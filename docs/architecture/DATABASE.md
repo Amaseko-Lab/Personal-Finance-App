@@ -163,17 +163,24 @@ A small spike, before wiring storage into the app, must prove (DATABASE.md and R
 
 ## Repository interface (the seam — what engine tests use)
 
+The production application-facing boundary lives in `src/store` (see
+`PRODUCTION_PERSISTENCE_REPORT.md`). In brief:
+
 ```ts
+// createMemoryStore() / createBrowserStore() → Store
 interface Store {
-  listAccounts(); saveAccount(a);
-  listTransactions(filter); saveTransaction(t); deleteTransaction(id);
-  listSplits(txnId); saveSplit(); deleteSplit();
-  upsertCategories(); upsertBudgetMonth(b);
-  listGoals(); saveGoal(g); saveContribution(c);
-  getDefaults(); // currency, budget defaults, settings
-  transaction(fn); // atomic batch for imports & multi-writes
+  backend; schemaVersion; name;
+  accounts;             // list / get / create / update / upsert / delete
+  transactions;         // list(filter) / get / create / update / delete
+                        // + createTransfer / updateTransfer / deleteTransfer (atomic)
+                        // + saveMany
+  budgetAssignments;    // list / get(cat,month) / upsert / delete
+  transaction(fn);      // atomic batch for imports & multi-writes
+  integrity(); status(); requestPersistentStorage();
+  close();              // release connection / terminate worker
 }
-interface TransactionalStore extends Store { withTxn<T>(fn: (tx: Store) => Promise<T>): Promise<T> }
 ```
 
-`FakeStore` (in-memory, implements the same) powers engine tests. Real adapter (SQLite) and FakeStore are the two implementations → this is a **real seam**.
+`createMemoryStore()` (real SQLite in memory) backs tests; `createBrowserStore()`
+(OPFS worker) runs the browser. The two share one `SqliteConnection` seam and
+one Store implementation → this is a **real seam**.

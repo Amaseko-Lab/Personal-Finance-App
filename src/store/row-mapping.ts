@@ -1,0 +1,216 @@
+/**
+ * Centralized, validated SQL row ⇄ domain-value mapping for the production
+ * Store.
+ *
+ * The application-facing Store receives and returns domain values
+ * (`Account`, `Transaction`, `Money`, `BudgetAssignment`). All conversion from
+ * raw SQLite rows happens here, in exactly one place, so field handling, enum
+ * validation, currency/date/month validation, Money reconstruction and
+ * optional/null semantics are consistent across every repository.
+ *
+ * Persisted values are **never trusted** just because the app wrote them. A
+ * row that cannot be mapped back to a valid domain value throws
+ * {@link InvalidStoredValueError} rather than constructing an invalid object.
+ * Only this module knows the raw column shape; repositories and the app never
+ * touch `account_id`/`amount_cents` etc. directly.
+ */
+
+import type { SqlRow } from '../persistence/connection';
+import { toBigIntMinorUnits } from '../persistence/int64';
+import {
+  createAccount,
+  type Account,
+  type AccountType,
+} from '../domain/ledger/account';
+import {
+  createTransaction,
+  type Transaction,
+  type TransactionKind,
+  type TransactionSplit,
+  type TransactionStatus,
+} from '../domain/ledger/transaction';
+import { Money } from '../domain/money/money';
+import {
+  createBudgetAssignment,
+  type BudgetAssignment,
+} from '../domain/budget/assignment';
+import type { RolloverPolicy } from '../domain/budget/rollover-policy';
+import { InvalidStoredValueError } from '../persistence/errors';
+
+const ACCOUNT_TYPES: readonly AccountType[] = [
+  'checking',
+  'savings',
+  'credit',
+  'cash',
+  'investment',
+  'liability',
+];
+const TRANSACTION_KINDS: readonly TransactionKind[] = [
+  'income',
+  'expense',
+  'transfer',
+  'openingBalance',
+];
+const TRANSACTION_STATUSES: readonly TransactionStatus[] = ['pending', 'cleared'];
+const ROLLOVER_POLICIES: readonly RolloverPolicy[] = ['none', 'surplus_only', 'full'];
+
+// --- raw column readers ----------------------------------------------------
+
+/**
+ * Read a column that must be present and non-null; reject anything else.
+ * A null/undefined column in a row that named it is stored-data corruption.
+ */
+export function textColumn(row: SqlRow, column: string): string {
+  const value = row[column];
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new InvalidStoredValueError(`stored column '${column}' is not a non-empty string`);
+  }
+  return value;
+}
+
+/** Read a nullable column as `string | undefined`. */
+export function nullableTextColumn(row: SqlRow, column: string): string | undefined {
+  const value = row[column];
+  if (value === null || value === undefined) return undefined;
+  if (typeof value !== 'string') {
+    throw new InvalidStoredValueError(`stored column '${column}' is not a string or null`);
+  }
+  return value;
+}
+
+/** Read a column that must be a non-null integer minor-unit value (bigint). */
+export function minorUnitsColumn(row: SqlRow, column: string): bigint {
+  const value = row[column];
+  if (typeof value !== 'bigint' && typeof value !== 'number') {
+    throw new InvalidStoredValueError(
+      `stored column '${column}' is not an integer`,
+    );
+  }
+  // Reading reconstructs the exact bigint (the 64-bit range was already
+  // validated on write); a `number` from the driver is exact below 2^53.
+  return toBigIntMinorUnits(value);
+}
+
+function assertEnum<T extends string>(value: string, allowed: readonly T[]): T {
+  const match = allowed.find((a) => a === value);
+  if (match === undefined) {
+    throw new InvalidStoredValueError(`invalid enum value '${value}'`);
+  }
+  return match;
+}
+
+// --- Account ---------------------------------------------------------------
+
+/** Map an `accounts` row to a domain {@link Account}, validating type + currency. */
+export function accountFromRow(row: SqlRow): Account {
+  const type = assertEnum(textColumn(row, 'type'), ACCOUNT_TYPES);
+  const currency = textColumn(row, 'currency');
+  try {
+    return createAccount({
+      id: textColumn(row, 'id'),
+      name: textColumn(row, 'name'),
+      type,
+      currency,
+    });
+  } catch (err) {
+    throw mapDomainFailure('account', err);
+  }
+}
+
+// --- Transaction & splits --------------------------------------------------
+
+/** Raw split data still keyed to its parent; currency is supplied by the parent row. */
+interface RawSplit {
+  readonly categoryId: string;
+  readonly amountCents: bigint;
+}
+
+/**
+ * Group `transaction_splits` rows by parent transaction id. Because split rows
+ * carry no currency column (it lives on the parent transaction), we keep them
+ * raw here and apply the parent's currency during `transactionFromRow`.
+ */
+export function groupSplitRows(rows: readonly SqlRow[]): Map<string, RawSplit[]> {
+  const byParent = new Map<string, RawSplit[]>();
+  for (const raw of rows) {
+    const parentId = textColumn(raw, 'transaction_id');
+    const splits = byParent.get(parentId) ?? [];
+    splits.push({
+      categoryId: textColumn(raw, 'category_id'),
+      amountCents: minorUnitsColumn(raw, 'amount_cents'),
+    });
+    byParent.set(parentId, splits);
+  }
+  return byParent;
+}
+
+/**
+ * Map a `transactions` row (with its split rows keyed by parent id) to a
+ * domain {@link Transaction}. The row's own `currency` supplies the parent and
+ * children currency. Validates status/kind enums, date, currency, and split
+ * reconciliation (the latter via `createTransaction`).
+ */
+export function transactionFromRow(
+  row: SqlRow,
+  splitGroups: ReadonlyMap<string, ReadonlyArray<RawSplit>>,
+): Transaction {
+  const id = textColumn(row, 'id');
+  const currency = textColumn(row, 'currency');
+  const status = assertEnum(textColumn(row, 'status'), TRANSACTION_STATUSES);
+  const kind = assertEnum(textColumn(row, 'kind'), TRANSACTION_KINDS);
+  const amount = Money.fromMinorUnits(minorUnitsColumn(row, 'amount_cents'), currency);
+
+  const childSplits: TransactionSplit[] = (splitGroups.get(id) ?? []).map((s) => ({
+    categoryId: s.categoryId,
+    amount: Money.fromMinorUnits(s.amountCents, currency),
+  }));
+  const categoryId = nullableTextColumn(row, 'category_id');
+  const transferId = nullableTextColumn(row, 'transfer_id');
+  const memo = nullableTextColumn(row, 'memo');
+
+  try {
+    return createTransaction({
+      id,
+      accountId: textColumn(row, 'account_id'),
+      date: textColumn(row, 'date'),
+      amount,
+      status,
+      kind,
+      ...(childSplits.length > 0 ? { splits: childSplits } : {}),
+      ...(categoryId !== undefined ? { categoryId } : {}),
+      ...(transferId !== undefined ? { transferId } : {}),
+      ...(memo !== undefined ? { memo } : {}),
+    });
+  } catch (err) {
+    throw mapDomainFailure('transaction', err);
+  }
+}
+
+// --- Budget assignment -----------------------------------------------------
+
+/** Map a `budget_assignments` row to a domain {@link BudgetAssignment}. */
+export function assignmentFromRow(row: SqlRow): BudgetAssignment {
+  const rollover = assertEnum(textColumn(row, 'rollover'), ROLLOVER_POLICIES);
+  try {
+    return createBudgetAssignment({
+      categoryId: textColumn(row, 'category_id'),
+      month: textColumn(row, 'month'),
+      assigned: Money.fromMinorUnits(
+        minorUnitsColumn(row, 'assigned_cents'),
+        textColumn(row, 'currency'),
+      ),
+      rollover,
+    });
+  } catch (err) {
+    throw mapDomainFailure('budget assignment', err);
+  }
+}
+
+// --- helpers ---------------------------------------------------------------
+
+function mapDomainFailure(kind: string, err: unknown): InvalidStoredValueError {
+  const detail = err instanceof Error ? err.message : String(err);
+  return new InvalidStoredValueError(
+    `stored ${kind} failed to map to a domain value: ${detail}`,
+  );
+}

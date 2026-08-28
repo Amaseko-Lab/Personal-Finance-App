@@ -69,3 +69,92 @@ export class IntegrityError extends PersistenceError {
     super('INTEGRITY_FAILED', `database integrity check failed: ${report}`);
   }
 }
+
+/**
+ * Raised when an update/delete targets a record that does not exist. The
+ * production write semantics are explicit: an "update the existing record" API
+ * must never silently no-op or invent a record; it reports the missing target.
+ */
+export class RecordNotFoundError extends PersistenceError {
+  constructor(kind: string, id: string) {
+    super('RECORD_NOT_FOUND', `${kind} '${id}' does not exist`);
+  }
+}
+
+/**
+ * Raised when a create/insert targets an id that already exists. The
+ * production repository never guesses whether a call means insert or upsert;
+ * an explicit-create on an existing id is a caller error.
+ */
+export class DuplicateRecordError extends PersistenceError {
+  constructor(kind: string, id: string) {
+    super('DUPLICATE_RECORD', `${kind} '${id}' already exists`);
+  }
+}
+
+/**
+ * Raised when a write would corrupt a linked transfer (both legs share one
+ * `transferId` and must change or die together). The production API routes
+ * transfer edits/deletes through dedicated atomic operations; a generic
+ * single-transaction update that would strand a leg is rejected.
+ */
+export class TransferIntegrityError extends PersistenceError {
+  constructor(message: string) {
+    super('TRANSFER_INTEGRITY', message);
+  }
+}
+
+/**
+ * Raised when a split edit would leave children that do not reconcile to the
+ * parent, or otherwise violate the split parent/children invariant.
+ */
+export class SplitIntegrityError extends PersistenceError {
+  constructor(message: string) {
+    super('SPLIT_INTEGRITY', message);
+  }
+}
+
+/**
+ * Raised when a store operation is invoked in a lifecycle state that cannot
+ * support it (e.g. using a closed store, or opening twice), or when the
+ * environment cannot host the requested backend.
+ */
+export class InvalidStoreStateError extends PersistenceError {
+  constructor(message: string) {
+    super('INVALID_STORE_STATE', message);
+  }
+}
+
+/**
+ * Raised when a stored row cannot be mapped back to a domain value (an enum
+ * outside its set, a malformed date/month, a currency code that fails
+ * validation, a Money value that cannot be reconstructed). Persisted values
+ * are never trusted merely because the app wrote them — the row mapper fails
+ * loudly rather than constructing an invalid domain object.
+ */
+export class InvalidStoredValueError extends PersistenceError {
+  constructor(message: string) {
+    super('INVALID_STORED_VALUE', message);
+  }
+}
+
+/**
+ * Raised when a worker-transported persistence error does not map onto a more
+ * specific subclass. It remains a structured {@link PersistenceError} with a
+ * stable `code` the application can switch on — never a bare `Error.message`.
+ */
+export class StorageBackendError extends PersistenceError {
+  constructor(code: string, message: string) {
+    super(code, message);
+  }
+}
+
+/**
+ * Raised when the persistence boundary receives invalid caller input (e.g. a
+ * malformed op argument from the WorkerSqliteConnection transport layer).
+ */
+export class InvalidInputError extends PersistenceError {
+  constructor(message: string) {
+    super('INVALID_INPUT', message);
+  }
+}

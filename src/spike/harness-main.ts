@@ -1,19 +1,20 @@
-import { openBrowserConnection } from '../persistence/browser/open-browser';
-import { openPersistence } from '../persistence/open';
+import { createBrowserStore } from '../store';
 import { createAccount } from '../domain/ledger/account';
 import { createTransaction } from '../domain/ledger/transaction';
 import { Money } from '../domain/money/money';
 
 /**
- * Developer diagnostic harness for the persistence spike (§33 + §10).
+ * Developer diagnostic harness for persistence (§33).
  *
  * Flow (driven by the Playwright test):
- *   /?seed=1  → open OPFS DB, clear, write a known marker record.
- *   /         → open the same OPFS DB and report whether the marker survived
+ *   /?seed=1  → open OPFS Store, reset, write a known marker record.
+ *   /         → open the same OPFS Store and report whether the marker survived
  *               the page reload.
  *
  * Everything is reported as JSON in #root so the browser test can assert on
- * durable state deterministically. This is NOT production UI.
+ * durable state deterministically. This is developer-only tooling — it is NOT
+ * linked from production navigation, and uses the production `createBrowserStore()`
+ * API so the harness doubles as a live smoke check of the real Store.
  */
 
 const MARKER_MEMO = 'OPFS-DURABLE-MARKER';
@@ -45,30 +46,35 @@ export function wireHarness(render: Renderer): void {
       crossOriginIsolated: globalThis.crossOriginIsolated === true,
       action: seed ? 'seed' : 'check',
     };
-    let conn;
+    let store;
     try {
-      conn = openBrowserConnection('meridian.db');
-      const backend = await conn.ready();
-      base.backend = backend;
-      base.opfs = backend !== 'unavailable';
+      store = await createBrowserStore('meridian.db');
+      base.backend = store.backend;
+      base.opfs = store.backend !== 'unavailable';
+      base.schemaVersion = store.schemaVersion;
       if (!base.opfs) {
         base.error = 'OPFS persistent backend is not available; refusing non-durable storage.';
         render(base);
         return;
       }
 
-      const { store, schemaVersion } = await openPersistence(conn);
-      base.schemaVersion = schemaVersion;
-
       if (seed) {
-        await clearAll(store);
-        await store.accounts.save(
+        // Reset to empty, then write the known marker.
+        await store.backup.restore({
+          formatVersion: 1,
+          schemaVersion: store.schemaVersion,
+          currency: 'USD',
+          accounts: [],
+          transactions: [],
+          budgetAssignments: [],
+        });
+        await store.accounts.create(
           createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }),
         );
-        await store.accounts.save(
+        await store.accounts.create(
           createAccount({ id: 'acc-savings', name: 'Savings', type: 'savings' }),
         );
-        await store.transactions.save(
+        await store.transactions.create(
           createTransaction({
             id: 'marker-salary',
             accountId: 'acc-checking',
@@ -103,24 +109,10 @@ export function wireHarness(render: Renderer): void {
     } catch (err) {
       base.error = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
       render(base);
+    } finally {
+      if (store !== undefined) await store.close().catch(() => undefined);
     }
   })();
-
-  function clearAll(
-    store: import('../persistence/sqlite-repos').PersistenceStore,
-  ): Promise<void> {
-    return store.transaction(async () => {
-      for (const a of await store.budgetAssignments.list()) {
-        await store.budgetAssignments.delete(a.categoryId, a.month);
-      }
-      for (const t of await store.transactions.list()) {
-        await store.transactions.delete(t.id);
-      }
-      for (const a of await store.accounts.list()) {
-        await store.accounts.delete(a.id);
-      }
-    });
-  }
 }
 
 // Auto-run when loaded as a module (this file is only reachable via the

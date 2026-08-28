@@ -1,100 +1,99 @@
-# CURRENT_STATE.md — Stage 1G (Persistence Spike) Complete
+# CURRENT_STATE.md — Stage 2 (Production Persistence Store) Complete
 
-> Stage 0 / 0.5 (product + architecture), Stage 1A (`Money`), Stage 1B
-> (transaction + ledger semantics), and Stage 1C (budget engine + rollover
-> semantics) are approved. **Stage 1G — the SQLite-WASM + OPFS persistence
-> spike (Phase 8) — is complete and recommends ADOPT WITH CONSTRAINTS.** No
-> production persistence, CSV import, UI screens, projections, charts, or AI
-> yet. **Next: the production repository implementation.** See
-> `PERSISTENCE_SPIKE_REPORT.md`.
+> Stage 0 / 0.5 (product + architecture), Stage 1A (`Money`), Stage 1B (ledger
+> semantics), Stage 1C (budget engine + rollover) and Stage 1G (SQLite-WASM +
+> OPFS **persistence spike**, ADOPT WITH CONSTRAINTS) are approved. **Stage 2 —
+> the production persistence Store — is complete.** The spike proved feasibility;
+> this stage productionized the boundary into a stable, application-facing
+> `src/store` Store. **Next: the savings-goals domain** (then design-system +
+> application shell). See `docs/PRODUCTION_PERSISTENCE_REPORT.md`.
 
-## What Stage 1C produced
+## What Stage 2 produced
 
-- **`src/domain/budget`** — a pure, framework-independent monthly budgeting engine
-  on the stable Stage 1B ledger:
-  - `month.ts` — canonical timezone-free `Month` (`YYYY-MM`), validation,
-    ordering, `nextMonth`/`previousMonth`/`shiftMonth`.
-  - `rollover-policy.ts` — `none | surplus_only | full` + the single deterministic
-    `rolloverCarry(policy, remaining)`.
-  - `assignment.ts` — authoritative `BudgetAssignment { categoryId, month,
-    assigned, rollover }` (derived values never stored).
-  - `budget.ts` — immutable `Budget.from(assignments, ledger)` with pure queries:
-    `categoryForMonth`, `categoryForMonths`, `carryInto`, `monthResults`,
-    `categories`, `effectivePolicyFor`.
-  - `errors.ts` — typed budget errors (`InvalidMonthError`,
-    `DuplicateBudgetAssignmentError`, …), reusing the money module's
-    `CurrencyMismatchError` for cross-currency rejection.
-- **Additive ledger extension** (`src/domain/ledger/ledger.ts`): the same single
-  fold now also buckets cleared category spending by calendar month, exposed as
-  `categorySpendingByMonth(categoryId, month)` and
-  `categoryIdsSpendingInMonth(month)`. No Stage 1B *semantics* changed — the
-  budget engine reuses the ledger's authoritative classification, never
-  re-classifying a transaction.
-- **Fully tested** — 6 new test files, +58 tests (243 total, of which the original
-  185 are untouched and still green).
+- **`src/store/**` — the production application-facing persistence boundary**
+  (the only module app code imports):
+  - `store.ts` + `factory.ts` — a coherent `Store` aggregate with explicit
+    lifecycle: `createMemoryStore()` (Node in-memory SQLite, tests / explicit
+    demo) and `createBrowserStore()` (OPFS `opfs-sahpool` in a dedicated worker).
+    Init = verify capabilities → start/connect worker → open → enable FKs → run
+    migrations → return a usable Store, or throw clearly (no silent non-durable
+    fallback for the real app).
+  - `repositories.ts` — `AccountRepository`, `TransactionRepository`
+    (splits + transfers), `BudgetAssignmentRepository` with **deterministic write
+    semantics**: `create` (INSERT, duplicate → error), `update` (requires
+    existing, missing → error), `upsert` (explicit), `delete`. Explicit
+    `createTransfer` / `updateTransfer` / `deleteTransfer` (atomic pair);
+    generic `update`/`delete` of a transfer leg is **rejected**
+    (`TransferIntegrityError`) so a linked transfer can never be silently
+    corrupted. Split edit replaces children atomically with stale-row removal and
+    exact domain-verified reconciliation.
+  - `row-mapping.ts` — centralized validated row ⇄ domain mapping (enums,
+    currency, date/month, Money, optional semantics) that fails loudly on
+    invalid persisted values.
+  - `backup.ts` — production export/restore: versioned JSON, **full validation**
+    (structure, version, enums, Money, dates/months, references, split
+    reconciliation, transfer pairing, duplicates), and **replace** restore inside
+    one transaction that leaves the existing DB intact on failure.
+  - `capability.ts` — storage capability + **durability** classification
+    (`durable`/`best_effort`/`unavailable`/`unknown`) plus explicit
+    `requestPersistentStorage()` (never auto-invoked at startup).
+- **Worker hardening** — typed `{ id, op, value/error, code }` messages with
+  **structured error codes** (`WORKER_INIT_FAILED`,
+  `WORKER_UNSUPPORTED_ENVIRONMENT`, `WORKER_MIGRATION_FAILED`,
+  `WORKER_CONSTRAINT_VIOLATION`, `WORKER_INVALID_INPUT`,
+  `WORKER_PERSISTENCE_FAILED`, `WORKER_CLOSED`) decoded into matching
+  `PersistenceError` subclasses. Fixed a latent bug: worker `backend` field is
+  now actually populated (it was documented as such but never assigned).
+- **Spike separation** — the app depends only on `src/store`; the spike harness
+  (`src/spike/`) remains developer-only (isolated Vite entry, not linked from
+  production nav) and now drives the production Store. `SqlitePersistenceStore`
+  (`src/persistence/sqlite-repos.ts`) stays as the spike seam, still passing its
+  266 tests, but is not re-exported to the app.
+- **Playwright reload test refactored** to the production Store API — still
+  proves a real OPFS cross-reload with exact Money.
 
-## Key decisions (Stage 1C)
+## Key decisions (Stage 2)
 
-1. **Month = `YYYY-MM`, no timezone.** Comparisons are pure string ordering.
-2. **Derived results, never stored.** `CategoryMonthResult` (assigned, carryIn,
-   available, spent, remaining, overspent) is query output only. Editing an
-   assignment or a ledger transaction re-derives automatically — no repair.
-3. **Rollover equations (exact):** `available = assigned + carryIn`;
-   `remaining = available − spent`. `carryIn(N) = rolloverCarry(policyOf(N−1),
-   remaining(N−1))` — spending never affects a month's starting carry.
-4. **Missing assignment:** still `assigned = 0` while rollover continues into the
-   month; the first known month carries zero (no invented history).
-5. **Policy changes:** the policy attached to the *previous* month's assignment
-   (nearest at-or-before N−1) governs what leaves it — a late `none` change does
-   not erase an earlier `full` overspend as it enters the next month.
-6. **Duplicates & currency:** duplicate `(category, month)` rejected; assignment
-   currency must match the ledger (single-currency MVP).
-7. **No YNAB extras** — no age-of-money, credit-card categories, group funding,
-   debt planners, or auto-assignment were added (scope control).
+1. **Write semantics are explicit per call.** `create ≠ update ≠ upsert`;
+   duplicate-create and missing-update are typed errors, never silent guesses.
+2. **Transfer integrity is enforced at the boundary.** A transfer is deleted or
+   edited only as an atomic pair; a generic single-record write on a transfer leg
+   is rejected.
+3. **Split integrity is enforced by the domain before persistence.** Updating a
+   split replaces children in one transaction with exact reconciliation; the
+   parent amount stays authoritative.
+4. **Backup/restore is REPLACE, validate-first.** A malformed or future-version
+   backup can never destroy live data.
+5. **Durability is reported honestly.** OPFS working ≠ evictable-proof; the Store
+   distinguishes backend, persist-grant, and durability, and never silently
+   degrades to non-durable storage for the real app.
 
 ## Verification (all green)
 
 - `npm run typecheck` → 0 errors (strict, `noUncheckedIndexedAccess`,
-  `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `noUnusedLocals/Parameters`).
-- `npm test` (vitest run) → **23 files, 243 tests, 0 failures** (Stage 1A/B: 17
-  files / 185 tests — unchanged; Stage 1C adds 6 files / 58 tests).
-- `npm run build` → production build succeeds → static `dist/` (Vercel-ready).
-- Engine purity verified: `src/domain/**` (now incl. `budget/`) imports no React /
-  browser / Vite / DB / Graphify / UI.
+  `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `noUnused*`).
+- `npm test` (vitest run) → **34 files / 305 tests, 0 failures** (266 existing
+  unaffected + 39 new Store tests: repositories, atomic transfers/splits,
+  rollback-on-failure, backup validation/restore, Money 64-bit boundary,
+  lifecycle/capability, domain-reconstruction acceptance).
+- `npm run build` → production build succeeds → static `dist/` (Vercel-ready);
+  `sqlite3.wasm` + DB worker chunk emitted correctly.
+- `npm run test:e2e` → Playwright OPFS reload-durability **pass** via the
+  production Store (`[browser] OPFS reload-durability OK via backend 'opfs-sahpool'`).
 
 ## Files (important)
 
 ```text
-src/domain/budget/{month,rollover-policy,assignment,budget,errors,index}.ts
-src/domain/ledger/ledger.ts                      # +2 additive month-scoped queries
-src/test/domain/budget/{month,rollover-policy,assignment,budget-calc,ledger-integration,property}.test.ts
-docs/STAGE1C_REPORT.md                            # full Stage 1C report
+src/store/{index,store,factory,repositories,row-mapping,backup,capability}.ts
+src/test/store/{store,backup,acceptance,lifecycle,capability,fixtures}.test.ts  (39 tests)
+src/persistence/errors.ts                 # + RecordNotFound/DuplicateTransfer/Split/State/data/backend errors
+src/persistence/browser/{worker-client,db.worker}.js   # structured cross-boundary error codes
+src/spike/harness-main.ts                 # now drives createBrowserStore()
+docs/PRODUCTION_PERSISTENCE_REPORT.md     # full Stage 2 report
 ```
 
-## What Stage 1G (persistence spike) produced
+## Next recommended task (Stage 3 — NOT started)
 
-- **`src/persistence/`** — a self-contained persistence spike behind the clean
-  repository seam (`SqliteConnection` + account/transaction/budget-account
-  repositories). Domain modules (`Money`/`Ledger`/`Budget`) are untouched and
-  never import SQLite/OPFS. Two backends share one seam: a Node in-memory
-  backend (Vitest) and a **Web Worker on the OPFS `opfs-sahpool` VFS** (browser).
-  Official `@sqlite.org/sqlite-wasm` v3.53.0.
-- **Proven:** exact `bigint` ↔ 64-bit `INTEGER` money round-trip (Option A);
-  schema migrations V1→V2 via `PRAGMA user_version` (run-once, rollback-safe);
-  atomic saves (transfer legs + split parent/children); FK + constraints; logical
-  JSON export/restore; and **browser reload durability** (Playwright, real
-  Chromium, backend `opfs-sahpool`). Acceptance dataset re-derives identical
-  balances/net worth/income/spending/categories/budget before and after
-  persistence. 10k transactions ≈ 450 ms insert / 125 ms load / 10 ms ledger.
-- **Quality gates green:** typecheck 0 errors · **266 tests** (243 existing
-  untouched + 23 new persistence) · production build (worker + `sqlite3.wasm`
-  emitted) · Playwright reload test pass.
-
-## Next recommended task (Stage 2 — NOT started)
-
-**The production repository implementation** — turn the spike's repository layer
-into the real `Store` the engine interface is written against (wire the write path,
-add remaining MVP repos: categories, goals), plus the primary backup/export and
-private-mode/eviction detection UX. See `PERSISTENCE_SPIKE_REPORT.md` §18.
-
-Stop here for review before Stage 2.
+**Savings-goals domain** (builds directly on Money-available and the now-present
+production Store), then design-system + application shell, then the first real
+transaction-management UI. See `PRODUCTION_PERSISTENCE_REPORT.md` §12.

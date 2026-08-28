@@ -1,4 +1,57 @@
 import type { SqliteConnection, SqlRow, SqlValue } from '../connection';
+import {
+  DatabaseOpenError,
+  MigrationError,
+  ConstraintError,
+  InvalidInputError,
+  StorageBackendError,
+  PersistenceError,
+} from '../errors';
+
+/**
+ * Stable machine-readable error codes that cross the worker boundary (#27), so
+ * the application can distinguish failure classes instead of relying on raw
+ * `Error.message`. These map 1:1 onto the {@link PersistenceError} subclasses
+ * on the client side.
+ */
+export const WORKER_ERROR_CODES = {
+  INITIALIZATION_FAILED: 'WORKER_INIT_FAILED',
+  UNSUPPORTED_ENVIRONMENT: 'WORKER_UNSUPPORTED_ENVIRONMENT',
+  MIGRATION_FAILED: 'WORKER_MIGRATION_FAILED',
+  CONSTRAINT_VIOLATION: 'WORKER_CONSTRAINT_VIOLATION',
+  PERSISTENCE_FAILED: 'WORKER_PERSISTENCE_FAILED',
+  INVALID_INPUT: 'WORKER_INVALID_INPUT',
+  CLOSED: 'WORKER_CLOSED',
+} as const;
+
+export type WorkerErrorCode = (typeof WORKER_ERROR_CODES)[keyof typeof WORKER_ERROR_CODES];
+
+/**
+ * Reconstruct a typed {@link PersistenceError} subclass from the worker's
+ * structured (code, message) envelope — never a bare `Error`. Unknown codes
+ * degrade to a generic {@link PersistenceError} (still structured, still a
+ * stable `code`), not a raw message string.
+ */
+function errorFromEnvelope(code: string | undefined, message: string): PersistenceError {
+  switch (code) {
+    case WORKER_ERROR_CODES.INITIALIZATION_FAILED:
+      return new DatabaseOpenError(message);
+    case WORKER_ERROR_CODES.UNSUPPORTED_ENVIRONMENT:
+      return new DatabaseOpenError(message);
+    case WORKER_ERROR_CODES.MIGRATION_FAILED:
+      return new MigrationError(message);
+    case WORKER_ERROR_CODES.CONSTRAINT_VIOLATION:
+      return new ConstraintError(message);
+    case WORKER_ERROR_CODES.INVALID_INPUT:
+      return new InvalidInputError(message);
+    case WORKER_ERROR_CODES.PERSISTENCE_FAILED:
+    case WORKER_ERROR_CODES.CLOSED:
+    case undefined:
+      return new StorageBackendError('PERSISTENCE_FAILED', message);
+    default:
+      return new StorageBackendError(code, message);
+  }
+}
 
 /**
  * A `SqliteConnection` whose SQL is executed inside our dedicated Web Worker
@@ -29,6 +82,8 @@ interface Resp {
   ok: boolean;
   value?: unknown;
   error?: string;
+  /** Stable machine-readable error code for cross-boundary classification (#27). */
+  code?: string;
 }
 interface Task {
   req: Req;
@@ -40,7 +95,7 @@ let nextId = 0;
 
 export class WorkerSqliteConnection implements SqliteConnection {
   readonly name: string;
-  /** Filled after the `open` op resolves ('' before then). */
+  /** The storage backend in use, populated once the `open` op resolves. */
   backend: string;
   private readonly worker: Worker;
   private readonly pending = new Map<number, (r: Resp) => void>();
@@ -61,9 +116,11 @@ export class WorkerSqliteConnection implements SqliteConnection {
       }
     };
     // Fire the 'open' op immediately so OPFS availability is known lazily.
-    this._ready = this.send({ id: ++nextId, op: 'open' }).then((r) =>
-      (r.value as { backend: string }).backend,
-    );
+    this._ready = this.send({ id: ++nextId, op: 'open' }).then((r) => {
+      const backend = (r.value as { backend: string }).backend;
+      this.backend = backend; // populate the field so the Store sees the real backend
+      return backend;
+    });
     void this._ready;
   }
 
@@ -108,7 +165,7 @@ export class WorkerSqliteConnection implements SqliteConnection {
         const task = this.tasks.shift()!;
         const resp = await this.send(task.req);
         if (resp.ok) task.resolve(resp.value);
-        else task.reject(new Error(resp.error ?? `sqlite worker op '${task.req.op}' failed`));
+        else task.reject(errorFromEnvelope(resp.code, resp.error ?? `sqlite worker op '${task.req.op}' failed`));
       }
     } finally {
       this.pumping = false;

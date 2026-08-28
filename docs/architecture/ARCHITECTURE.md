@@ -25,7 +25,8 @@ We favor **deep modules at clean seams, testable through their interfaces**. Mon
 
 - **One adapter = hypothetical seam; two adapters = real.** Where the MVP solves a problem one way, prefer an in-memory fake (small implementation, large adapter) for tests rather than premature interfaces — unless a real second implementation is imminent.
 - The three **real seams** in the foundation are:
-  1. **Storage seam** — `Store`/`Repository` interface between the engine and the persistence. One real adapter (SQLite/OPFS) + one in-memory fake for tests → **real seam**. Needed because swap-to-sync and testability are genuine variations.
+  1. **Storage seam** — `Store`/`Repository` interface between the engine and the persistence. One real adapter (SQLite/OPFS) + one in-memory fake for tests → **real seam**.
+     *Concrete (Stage 2): the production boundary lives in `src/store` — `createBrowserStore()` (OPFS worker) and `createMemoryStore()` (in-memory SQLite) share one `SqliteConnection` seam. Repositories are domain-oriented (accounts / transactions incl. splits+transfers / budget assignments) with deterministic write semantics, atomic transfer & split writes, validated replace-restore backup, and explicit lifecycle + durability status.*
   2. **AI-provider seam** — `AIProvider` interface (local vs cloud providers, plus `:null` no-op). Real because local and cloud vary now.
   3. **Import seam** — `Importer` interface per file format, a default CSV adapter, plus fakes (deterministic CSV) for tests. Real because formats multiply.
 - **Hypothetical seams we will NOT build yet:** sync transport, bank aggregation, desktop shell packaging.

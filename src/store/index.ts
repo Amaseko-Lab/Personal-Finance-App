@@ -1,0 +1,69 @@
+/**
+ * Public surface of the production Store.
+ *
+ * This is the only module application code should import for persistence. It
+ * exposes the {@link Store} boundary plus two facts factories:
+ *
+ *  - `createMemoryStore()` — a Node in-memory SQLite store (deterministic tests,
+ *    explicit demo mode). No OPFS, no worker, no browser.
+ *  - `createBrowserStore()` — the OPFS-backed store in a dedicated Web Worker,
+ *    using the official `@sqlite.org/sqlite-wasm` on the `opfs-sahpool` VFS.
+ *
+ * Nothing about SQL, table names, OPFS, workers, or WASM leaks past this
+ * surface. The spike layer in `src/persistence` (its `SqlitePersistenceStore`
+ * and developer harness) is intentionally NOT re-exported here.
+ */
+
+export type { Store } from './store';
+export { createStore } from './store';
+export { SCHEMA_VERSION } from '../persistence/migrations';
+
+export { createMemoryStore, createBrowserStore } from './factory';
+
+export type {
+  AccountRepository,
+  TransactionRepository,
+  BudgetAssignmentRepository,
+  TransactionFilter,
+  PersistedTransactionMeta,
+} from './repositories';
+
+export {
+  BACKUP_FORMAT_VERSION,
+  validateBackup,
+  exportBackup,
+  exportBackupJSON,
+  restoreBackup,
+  restoreBackupJSON,
+  type BackupData,
+  type BackupTransaction,
+  type BackupAssignment,
+  type BackupMoney,
+} from './backup';
+
+export type {
+  StorageBackend,
+  StorageCapability,
+  StorageStatus,
+  DurabilityState,
+} from './capability';
+export { requestPersistentStorage } from './capability';
+
+export {
+  PersistenceError,
+  MoneyOutOfRangeError,
+  DatabaseOpenError,
+  MigrationError,
+  BackupError,
+  ConstraintError as ConstraintViolationError,
+  IntegrityError,
+  RecordNotFoundError,
+  DuplicateRecordError,
+  TransferIntegrityError,
+  SplitIntegrityError,
+  InvalidStoreStateError,
+  InvalidStoredValueError,
+  InvalidInputError,
+  StorageBackendError,
+} from '../persistence/errors';
+export { assertStorableMinorUnits, INT64_MIN, INT64_MAX } from '../persistence/int64';

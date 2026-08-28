@@ -58,6 +58,31 @@ async function requireConn() {
   return conn;
 }
 
+// Classify a worker-side error into a stable machine-readable code (#27).
+// Distinguishes the cases the application must branch on: init/environment
+// failure, migration failure, constraint violation, or generic persistence.
+function classifyError(err) {
+  const msg = err && err.message ? `${err.name}: ${err.message}` : String(err);
+  if (reqIsUnsupported(msg) || msg.includes('OPFS persistent backend unavailable')) {
+    return { error: msg, code: 'WORKER_UNSUPPORTED_ENVIRONMENT' };
+  }
+  if (reqIsInit(msg) || msg.includes('sqlite3Init') || msg.includes('could not locate WASM')) {
+    return { error: msg, code: 'WORKER_INIT_FAILED' };
+  }
+  if (msg.includes('migration') || /v\d+ to v\d+/.test(msg)) {
+    return { error: msg, code: 'WORKER_MIGRATION_FAILED' };
+  }
+  // SQLite error codes: 19 = constraint, 2067 = FK, 1555 = uniqueness, 275 = CHECK.
+  const sqliteCode = err && typeof err.resultCode === 'number' ? err.resultCode : null;
+  if (sqliteCode === 19 || sqliteCode === 2067 || sqliteCode === 7875 || sqliteCode === 1555 || sqliteCode === 275) {
+    return { error: msg, code: 'WORKER_CONSTRAINT_VIOLATION' };
+  }
+  if (msg.includes('closed') || msg.includes('DB has been closed')) {
+    return { error: msg, code: 'WORKER_CLOSED' };
+  }
+  return { error: msg, code: 'WORKER_PERSISTENCE_FAILED' };
+}
+
 async function handle(req) {
   try {
     if (req.op === 'open') {
@@ -79,15 +104,19 @@ async function handle(req) {
       case 'userVersion': return { id: req.id, ok: true, value: await c.userVersion() };
       case 'setUserVersion': await c.setUserVersion(req.version ?? 0); return { id: req.id, ok: true };
       case 'integrityCheck': return { id: req.id, ok: true, value: await c.integrityCheck() };
-      default: return { id: req.id, ok: false, error: `unknown op '${req.op}'` };
+      default: return { id: req.id, ok: false, code: 'WORKER_INVALID_INPUT', error: `unknown op '${req.op}'` };
     }
   } catch (err) {
-    return {
-      id: req.id,
-      ok: false,
-      error: err && err.message ? `${err.name}: ${err.message}` : String(err),
-    };
+    const { error, code } = classifyError(err);
+    return { id: req.id, ok: false, error, code };
   }
+}
+
+function reqIsInit(msg) {
+  return /init|initialize|opfs|O.isSharedArrayBuffer|SharedArrayBuffer|installOpfs/.test(msg);
+}
+function reqIsUnsupported(msg) {
+  return /not available|unavailable|not supported|unsupported/.test(msg);
 }
 
 // Serial FIFO queue so message order == execution order.

@@ -1,0 +1,194 @@
+/**
+ * The production Store — the application-facing persistence boundary.
+ *
+ * A coherent aggregate of focused repositories (accounts, transactions incl.
+ * splits + transfers, budget assignments) plus explicit lifecycle, backup,
+ * storage-capability/durability status, and an atomic write boundary.
+ *
+ * ## Lifecycle
+ * A `Store` is `createMemoryStore()` (Node in-memory SQLite, for tests) or
+ * `createBrowserStore()` (OPFS via the dedicated worker). Initialization is:
+ * verify capabilities → start/connect the DB worker → open the database →
+ * enable foreign keys → run migrations → return a usable Store, or throw an
+ * explicit failure. There is no partially-initialized global state.
+ *
+ * ## Backend contract
+ * The Store holds a `SqliteConnection` and its own repository + backup set.
+ * `close()` releases the connection (and terminates the browser worker).
+ * Calling a repository after close throws {@link InvalidStoreStateError}.
+ *
+ * The application layer never sees SQL, table names, OPFS, workers, WASM or
+ * SQLite row shapes — it only receives and sends domain values.
+ */
+
+import type { SqliteConnection } from '../persistence/connection';
+import { runMigrations } from '../persistence/migrations';
+import { InvalidStoreStateError } from '../persistence/errors';
+import {
+  createRepositorySet,
+  type AccountRepository,
+  type TransactionRepository,
+  type BudgetAssignmentRepository,
+} from './repositories';
+import {
+  exportBackup,
+  exportBackupJSON,
+  validateBackup,
+  restoreBackup,
+  restoreBackupJSON,
+  type BackupData,
+} from './backup';
+import {
+  inspectStorage,
+  requestPersistentStorage,
+  type StorageBackend,
+  type StorageStatus,
+} from './capability';
+
+/** The application-facing persistence boundary. */
+export interface Store {
+  /** Storage backend this store is bound to. */
+  readonly backend: StorageBackend;
+  /** Human-readable DB identity (filename / path). */
+  readonly name: string;
+  /** Schema version the database was migrated to on open. */
+  readonly schemaVersion: number;
+
+  readonly accounts: AccountRepository;
+  readonly transactions: TransactionRepository;
+  readonly budgetAssignments: BudgetAssignmentRepository;
+
+  /** Run `fn` inside a single SQLite transaction (atomic multi-record writes). */
+  transaction<T>(fn: () => Promise<T>): Promise<T>;
+  /** `PRAGMA integrity_check` report ('' when clean). */
+  integrity(): Promise<string>;
+
+  /** Current storage capability + durability status (for future UI). */
+  status(): Promise<StorageStatus>;
+  /** Explicit request for persistent storage (never auto-invoked at startup). */
+  requestPersistentStorage(): Promise<boolean | null>;
+
+  backup: {
+    /** Export the full authoritative dataset (no derived values). */
+    export(meta?: { readonly created?: string }): Promise<BackupData>;
+    exportJSON(meta?: { readonly created?: string }): Promise<string>;
+    /** Fully validate an untrusted backup payload; throws {@link BackupError}. */
+    validate(data: unknown): BackupData;
+    /** Replace the current contents with the (validated) backup, atomically. */
+    restore(data: unknown): Promise<void>;
+    restoreJSON(json: string): Promise<void>;
+  };
+
+  /** Release the connection (terminates the browser worker). */
+  close(): Promise<void>;
+}
+
+/** Open a connection under schema control and return a configured Store. */
+export interface StoreOptions {
+  readonly connection: SqliteConnection;
+}
+
+class SqliteStore implements Store {
+  readonly backend: StorageBackend;
+  readonly name: string;
+  readonly schemaVersion: number;
+  readonly accounts: AccountRepository;
+  readonly transactions: TransactionRepository;
+  readonly budgetAssignments: BudgetAssignmentRepository;
+
+  private readonly conn: SqliteConnection;
+  private closed = false;
+
+  constructor(connection: SqliteConnection, schemaVersion: number) {
+    this.conn = connection;
+    this.schemaVersion = schemaVersion;
+    this.name = connection.name;
+    // The worker reports 'unavailable' when OPFS is not usable; the Node
+    // connection reports 'memory' / 'file'. Normalize to the StorageBackend set.
+    this.backend = normalizeBackend(connection.backend);
+    const assertOpen = (): void => this.assertOpen();
+    const repos = createRepositorySet(connection, assertOpen);
+    this.accounts = repos.accounts;
+    this.transactions = repos.transactions;
+    this.budgetAssignments = repos.budgetAssignments;
+  }
+
+  private assertOpen(): void {
+    if (this.closed) {
+      throw new InvalidStoreStateError('this store has been closed');
+    }
+  }
+
+  transaction<T>(fn: () => Promise<T>): Promise<T> {
+    this.assertOpen();
+    return this.conn.transaction(fn);
+  }
+
+  async integrity(): Promise<string> {
+    this.assertOpen();
+    const report = await this.conn.integrityCheck();
+    const lines = report.split('\n').filter((l) => l.trim().length > 0);
+    const clean = lines.length === 1 && lines[0]!.trim() === 'ok';
+    return clean ? '' : report;
+  }
+
+  async status(): Promise<StorageStatus> {
+    this.assertOpen();
+    return inspectStorage(this.backend);
+  }
+
+  requestPersistentStorage(): Promise<boolean | null> {
+    return requestPersistentStorage();
+  }
+
+  backup = {
+    export: (meta?: { readonly created?: string }): Promise<BackupData> =>
+      exportBackup(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta),
+    exportJSON: (meta?: { readonly created?: string }): Promise<string> =>
+      exportBackupJSON(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta),
+    validate: (data: unknown): BackupData => validateBackup(data),
+    restore: (data: unknown): Promise<void> =>
+      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data),
+    restoreJSON: (json: string): Promise<void> =>
+      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json),
+  };
+
+  async close(): Promise<void> {
+    if (this.closed) return;
+    this.closed = true;
+    await this.conn.close();
+  }
+}
+
+/**
+ * Initialize a raw SQLite connection into a ready {@link Store}: enable FK
+ * enforcement, run migrations, and wrap in the repository/backup aggregate.
+ * Returns the store and the schema version it migrated to.
+ */
+export async function createStore(options: StoreOptions): Promise<Store> {
+  const { connection } = options;
+  const conn = connection;
+  // Foreign keys are off by default per-connection — turn them on explicitly.
+  await conn.exec('PRAGMA foreign_keys = ON');
+  // WAL is best-effort (no-op on some backends/transient DBs).
+  try {
+    await conn.exec('PRAGMA journal_mode = WAL');
+  } catch {
+    /* WAL unavailable (e.g. some OPFS variants) — not fatal. */
+  }
+  const schemaVersion = await runMigrations(conn);
+  return new SqliteStore(conn, schemaVersion);
+}
+
+function normalizeBackend(raw: string): StorageBackend {
+  switch (raw) {
+    case 'opfs':
+    case 'opfs-sahpool':
+    case 'file':
+    case 'memory':
+    case 'unavailable':
+      return raw as StorageBackend;
+    default:
+      return 'unavailable';
+  }
+}
