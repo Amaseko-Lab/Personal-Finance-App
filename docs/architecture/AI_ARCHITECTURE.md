@@ -1,0 +1,68 @@
+# AI_ARCHITECTURE.md — Local & Cloud AI
+
+> Stage 0 foundation. Defines how AI plugs in without ever undermining the product's core promise: **your data stays local unless you choose otherwise, and AI proposes while the engine decides.**
+
+## Principles
+
+1. **Local-first provider by default.** The app comes with a working, deterministic path that never requires a model (rules-based categorization + the engine's own math). AI augments; it is never a hard dependency.
+2. **Never-silently-sent.** Any byte of user data that could leave the device for a cloud model requires an explicit, per-feature consent (a documented toggle in AI settings, default off). Core product functions (budgeting, ledger, CSV import correctness) work with AI completely disabled.
+3. **AI is a suggestion layer.** It produces *typed, validated proposals* (e.g. "category: Groceries, confidence 0.93") that flow through the same command surface as everything else. AI never writes numbers directly to the ledger; only user acceptance or a batch-rule acceptance does (see FINANCIAL_ENGINE invariant 5).
+4. **Auditable:** every AI decision that lands on data carries a trace (`ai_log`: provider, model, input scope, output, consent state, timestamp, linked row ids), so a user can always answer "why did this get categorized as X and who did it."
+5. **Deterministic floor:** rules engine always defined and equal to first-class (regex/glob payee rules) — AI is an optional refinement on top of the same interface.
+
+## The seam
+
+One **interface**, many **adapters** (local + cloud + null). This is a **real seam** (two+ real implementations vary now: on-device inference ≠ local server ≠ cloud).
+
+```ts
+// One interface under which local/cloud/null providers live.
+interface AIProvider {
+  id: string;                    // 'local-webgpu' | 'local-server' | 'cloud:anthropic' | 'null'
+  capabilities: AICapabilities;  // categorize: boolean; summarize: boolean; chat: boolean (degrees)
+  displayName: string;
+  // structured, schema'd requests only — never free-form money strings
+  suggestCategories(input: CategoryInput): Promise<CategorySuggestion[]>;
+  summarize(txn: SummarizeInput): Promise<Summary>;
+  // post-MVP chat/assistant is built on a similar typed envelope
+}
+
+interface CategoryInput { payee: string; memo?: string; amountCents: number; date: string; }
+interface CategorySuggestion { categoryId: string | null; confidence: number; reason?: string; }
+```
+
+Providers:
+
+| Provider type | Where it runs | Format | Use | Consent | Capabilities |
+|---|---|---|---|---|---|
+| **`local-webgpu`** | in the browser | Transformers.js / ONNX Runtime Web (WebGPU) | auto-categorization (small text-classification model); low latency, offline | never leaves device | categorize (basic), maybe summarize (byte) — tiered | 
+| **`local-server`** (optional) | user's local process (Ollama-type) | structured JSON via local HTTP | richer categorization & summarize, post-MVP dialogue | never leaves device | broader |
+| **`cloud:<provider>`** | a cloud provider (Anthropic/OpenAI-compatible), BYO-key | HTTPS, structured output | richer summarize/assistant, cross-device convenience | **explicit toggle per feature** | broad; chat |
+| **`null`** | no-op | Ø | rules-only mode; graceful degrade | — | none |
+
+## Routing & tiers
+
+- **Categorization tier ladder** (always falls through to a working answer):
+  1. Deterministic rules (`categorization/` engine) — always on.
+  2. Local model (WebGPU) if available → suggestions, batched in the Categorization screen's "suggest" pass.
+  3. A `null`/unavailable state is shown honestly ("Model unavailable") with zero loss of core function.
+
+- **Capability gating:** only the `categorize` capability is a Core-MVP AI feature. `summarize` (of a cleaned query) is MVP-adjacent. A full conversational assistant, `chat`, is post-MVP and built on the *same* provider seam so it inherits the local/cloud/consent logic for free.
+
+## Data & security
+
+- Never-less scopes: the engine passes only *the minimal, anonymizable slice* an AI call needs (payee strings + category list; amount where required), not the whole ledger, to any provider — including local.
+- Before a cloud call: the UI shows the exact data slice being sent and requires the user to turn on AI+cloud for that feature. Stored per-key (API key) in secure local storage, never in the store/DB, and never in app code.
+- Persist an `ai_log` audit trail (as above), and allow clearing it.
+- Release config: `AI_ALWAYS_LOCAL` (dev) as a hard guardrail flag.
+
+## MVP scope (what Stage 1 builds)
+
+1. Rules categorization engine (deep, deterministic) — **must**.
+2. `AIProvider` seam + `null` provider + adapter wiring (so UI never couples to a vendor).
+3. `local-webgpu` adapter producing category suggestions shown in the Categorization / Import confirm screen; accepted via the same command as manual category.
+4. Audit `ai_log`; settings screen to select provider & consent.
+(Dev cloud adapter may live behind an env-gated flag but is off by default.)
+
+## Not now (post-MVP)
+
+Conversational assistant, projection-narrative/AI "explain my future" text, schema-driven tool use, cloud-only modes, model fine-tuning/training.

@@ -1,0 +1,167 @@
+# DATABASE.md — Entities, Schema, Local-First Storage
+
+> Stage 0 foundation. Describes the entities and schema *we intend* behind the storage seam. Final column read type decided in Stage 1 alongside the SQLite WASM/OPFS + IndexedDB experiment.
+
+## Storage strategy
+
+- **Canonical store: SQLite (WASM, OPFS persistence)** held behind the repository seam. Rationale: a real relational engine for the joins the financial mix needs (transactions × categories × budgets × goals — >10k rows), full SQL, and easy later extension to a sync backend.
+- **In-memory fakes** implement the same interfaces for deterministic tests, and an **IndexedDB adapter** is the documented fallback for environments where OPFS is unavailable.
+- **Local-only by default.** Nothing goes to the network without explicit user action (export/upload or an enabled cloud-AI/cloud-sync feature). Store is isolated per profile/database instance.
+- **One source of truth:** balances, budget envelopes, projections, net worth are **derived** (via the engine) from the stored fact tables, never stored and allowed to drift.
+- **Integer money:** all `amount_*` columns store minor units (cents) as INTEGER (matching the engine's `Money`). Currency is a separate column (ISO 4217 code); MVP is single-currency per budget with multi-currency isolated per account as a documented stretch. **SQLite `INTEGER` is signed 64-bit but JS `bigint` is unbounded** — the adapter MUST validate minor units against the 64-bit range at the boundary (or store a lossless textual form for out-of-range values). See the "Persistence boundary" note in `FINANCIAL_ENGINE.md`. Not solved in Stage 1B.
+
+## Entity model (informational)
+
+Key facts. **Transaction** is the heart; everything else derives from it.
+
+```
+Account ─┐
+         │ 1:N
+Transaction ─── N:1 ──► Category
+  │  (transfers link two accounts via a child "transfer" leg)
+  └── TransactionSplit (1:N): each leg has amount + optional category
+BudgetMonth ──┬─► Category (envelope) with allocation
+Goals ──► GoalContributions
+```
+
+## Core schema (provisional, SQL-flavored)
+
+```sql
+-- >>> Account
+CREATE TABLE accounts (
+  id          TEXT PRIMARY KEY,          -- uuid
+  name        TEXT NOT NULL,
+  type        TEXT NOT NULL,             -- checking | savings | credit | cash | investment | liability
+  currency    TEXT NOT NULL DEFAULT 'USD',   -- ISO 4217; multi-currency stretch
+  hidden      INTEGER NOT NULL DEFAULT 0,
+  archivedAt  INTEGER,                   -- nullable ms epoch
+  sortOrder   INTEGER NOT NULL DEFAULT 0,
+  openedAt    INTEGER,                   -- first balance anchor (for net-worth series)
+  createdAt   INTEGER NOT NULL,
+  updatedAt   INTEGER NOT NULL
+);
+
+-- Transactions (the ledger fact table)
+CREATE TABLE transactions (
+  id            TEXT PRIMARY KEY,
+  accountId     TEXT NOT NULL REFERENCES accounts(id),
+  date          TEXT NOT NULL,           -- ISO 'YYYY-MM-DD' (app date; timezone handling in engine)
+  payee         TEXT,                    -- display name
+  amountCents   INTEGER NOT NULL,        -- net minor units for the whole txn
+  currency      TEXT NOT NULL,
+  status        TEXT NOT NULL DEFAULT 'settled',  -- pending | cleared | scheduled
+  notes         TEXT,
+  importRowId   TEXT,                    -- nullable; dedupe marker from import
+  createdAt     INTEGER NOT NULL,
+  updatedAt     INTEGER NOT NULL
+);
+
+-- Splits (each transaction can be split across categories/accounts)
+CREATE TABLE transaction_splits (
+  id           TEXT PRIMARY KEY,
+  transactionId TEXT NOT NULL REFERENCES transactions(id),
+  index        INTEGER NOT NULL,
+  categoryId   TEXT,                     -- nullable (transfer leg has accountId instead)
+  accountId    TEXT,                     -- for transfer legs (the "other side")
+  amountCents  INTEGER NOT NULL,         -- signed
+  notes        TEXT
+);
+-- Invariant: sum(split.amountCents) == transactions.amountCents
+-- A transfer = two rows in two accounts, cross-linked (child id / transferRef), net zero.
+
+-- Categories (hierarchy; the budgeting axis)
+CREATE TABLE categories (
+  id         TEXT PRIMARY KEY,
+  parentId   TEXT REFERENCES categories(id),   -- nullable (group)
+  name       TEXT NOT NULL,
+  type       TEXT NOT NULL DEFAULT 'expense',  -- expense | income | transfer | hidden
+  sortOrder  INTEGER NOT NULL DEFAULT 0,
+  deletedAt  INTEGER
+);
+
+-- Budgets: per category per month, an envelope allocation + rollover policy
+CREATE TABLE budget_months (
+  id           TEXT PRIMARY KEY,
+  year         INTEGER NOT NULL,
+  month        INTEGER NOT NULL,              -- 1-12
+  categoryId   TEXT NOT NULL REFERENCES categories(id),
+  allocatedCents INTEGER NOT NULL DEFAULT 0,  -- allocated for this month
+  rollover     TEXT NOT NULL DEFAULT 'none',  -- none | surplus_only | full  (actual-style)
+  carryoverCents INTEGER NOT NULL DEFAULT 0,  -- snapshot of the envelope carried into this month
+  UNIQUE (year, month, categoryId)
+);
+
+-- Goals
+CREATE TABLE goals (
+  id             TEXT PRIMARY KEY,
+  name           TEXT NOT NULL,
+  targetCents    INTEGER NOT NULL,
+  targetDate      TEXT,                    -- nullable (no deadline → by-save)
+  accountId      TEXT REFERENCES accounts(id),  -- optional linked pool account
+  categoryId     TEXT,                    -- optional linked budget line for contributions
+  plannedAwayContributionCents INTEGER,   -- the accepted monthly amount (see ENGINE)
+  createdAt      INTEGER NOT NULL,
+  updatedAt      INTEGER NOT NULL
+);
+CREATE TABLE goal_contributions (
+  id            TEXT PRIMARY KEY,
+  goalId        TEXT NOT NULL REFERENCES goals(id),
+  transactionId TEXT,                     -- optional link to the funding txn
+  amountCents   INTEGER NOT NULL,
+  date          TEXT NOT NULL,
+  createdAt     INTEGER NOT NULL
+);
+```
+
+## Values & constraints (write strictness)
+
+- Foreign keys **enforced** on; cascade rules explicit in the adapter layer (avoid silent ghost child rows).
+- Application-level uniqueness: a transaction `importRowId` + accountId is unique for import-dedupe.
+- Dates compare as `YYYY-MM-DD` (sorted lexicographically); a timezone is applied per user in the presentation/import layer, not stored against USD.
+- Soft-delete where it matters (categories, accounts) to preserve history in derived net-worth.
+
+## Post-MVP entity additions (note, not designed fully)
+
+- `investment_holdings`, `prices` (symbol→value at date), `forecast_scenarios` (parameter set), `reports_snapshots` (optional caching), `ai_log` (audit trail: which model, which provider, which rows were touched, consent state). These will be added to this doc in the Stage(s) that introduce them.
+
+## Migration strategy
+
+- SQLite schema versioned, using a migration runner (e.g. `aegir`-style list or Kysely `db.migrate`); MVP ships migration v1. Backward-in-place migrations must **not** alter stored money without a recompute pass.
+- Migrations track `PRAGMA user_version`; each migration is backward-compatible where possible; a migration failure must leave the DB openable at the prior version (or restore from backup) — never a half-applied schema.
+
+## Persistence spike (de-risk before the app depends on storage)
+
+A small spike, before wiring storage into the app, must prove (DATABASE.md and RISK_REGISTER R7–R10):
+
+1. create database · 2. create schema · 3. write accounts · 4. write transactions · 5. reload the browser · 6. recover records · 7. query a realistic transaction history · 8. export data/database · 9. restore data/database · 10. run a schema migration · 11. handle a migration failure safely · 12. test persistence behavior in supported browsers (Chromium, Safari/WebKit, mobile).
+
+**Purpose:** confirm SQLite-WASM + OPFS is the right canonical store (vs IndexedDB) across Safari/private/incognito/mobile, and lock the backup/restore/export/import story. Findings + risks recorded here / in RISK_REGISTER. Documents whether an IndexedDB adapter is a *fallback* or the primary for some browsers.
+
+## Backup / export / import / corruption recovery
+
+- **Backup & export:** a full database export (and structured JSON/CSV export) is a first-class feature and the user's real safety net against storage eviction — storage is not a backup (RISK R8). Backup is MVP-adjacent but the mechanism is designed now.
+- **Restore:** import a backup into a fresh profile; validates before replacing.
+- **Import:** CSV via the import seam (STAGE1_PLAN Phase 10); JSON via export/import. All imports go through preview → validate → dedupe → commit → undo.
+- **Corruption recovery:** `PRAGMA integrity_check` on open; on corruption, surface a clear restore path (backup) and export the readable subset; never silently lose data.
+
+## Compaction & lifecycle (large histories)
+
+- SQLite WAL + periodic **compaction**/`VACUUM`-style maintenance (and IndexedDB equivalent) for long-lived large DBs; OPFS growth handled deliberately.
+- Indexing planned for the 100k+ transaction case behind the repository seam (performance boundaries in VISUALIZATION_ARCHITECTURE §6 / RISK R11).
+
+## Repository interface (the seam — what engine tests use)
+
+```ts
+interface Store {
+  listAccounts(); saveAccount(a);
+  listTransactions(filter); saveTransaction(t); deleteTransaction(id);
+  listSplits(txnId); saveSplit(); deleteSplit();
+  upsertCategories(); upsertBudgetMonth(b);
+  listGoals(); saveGoal(g); saveContribution(c);
+  getDefaults(); // currency, budget defaults, settings
+  transaction(fn); // atomic batch for imports & multi-writes
+}
+interface TransactionalStore extends Store { withTxn<T>(fn: (tx: Store) => Promise<T>): Promise<T> }
+```
+
+`FakeStore` (in-memory, implements the same) powers engine tests. Real adapter (SQLite) and FakeStore are the two implementations → this is a **real seam**.

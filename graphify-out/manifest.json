@@ -1,0 +1,92 @@
+{
+  "CONTEXT.md": {
+    "mtime": 1787809928.4945703,
+    "seen": 1787820904.761716,
+    "ast_hash": "647bc39ef67ea083e491bf80980fde5f",
+    "semantic_hash": "647bc39ef67ea083e491bf80980fde5f"
+  },
+  "CURRENT_STATE.md": {
+    "mtime": 1787809871.3188972,
+    "seen": 1787820904.761716,
+    "ast_hash": "cf351b50788a47389a568bcfe26af559",
+    "semantic_hash": "cf351b50788a47389a568bcfe26af559"
+  },
+  "IDEA.md": {
+    "mtime": 1787799398.2854145,
+    "seen": 1787820904.761716,
+    "ast_hash": "ca3e7bc47ac8bfe18d5d3aa53670bd61",
+    "semantic_hash": "ca3e7bc47ac8bfe18d5d3aa53670bd61"
+  },
+  "PRODUCT.md": {
+    "mtime": 1787809905.0902781,
+    "seen": 1787820904.761716,
+    "ast_hash": "275ed25b1fdc2748fa71723fba6ab30b",
+    "semantic_hash": "275ed25b1fdc2748fa71723fba6ab30b"
+  },
+  "README.md": {
+    "mtime": 1787809965.509285,
+    "seen": 1787820904.761716,
+    "ast_hash": "0e09574a483ae011401f9939f457c14a",
+    "semantic_hash": "0e09574a483ae011401f9939f457c14a"
+  },
+  "docs/architecture/AI_ARCHITECTURE.md": {
+    "mtime": 1787809548.2637737,
+    "seen": 1787820904.761716,
+    "ast_hash": "317e62d18db7578f94b616fd69966ee5",
+    "semantic_hash": "317e62d18db7578f94b616fd69966ee5"
+  },
+  "docs/architecture/ARCHITECTURE.md": {
+    "mtime": 1787809405.941893,
+    "seen": 1787820904.761716,
+    "ast_hash": "ace540ee758f3d669223d4ca8d36c29a",
+    "semantic_hash": "ace540ee758f3d669223d4ca8d36c29a"
+  },
+  "docs/architecture/DATABASE.md": {
+    "mtime": 1787809456.771466,
+    "seen": 1787820904.761716,
+    "ast_hash": "e58733f8c54c22f0dddd0eb679343f8a",
+    "semantic_hash": "e58733f8c54c22f0dddd0eb679343f8a"
+  },
+  "docs/architecture/FINANCIAL_ENGINE.md": {
+    "mtime": 1787809509.3310864,
+    "seen": 1787820904.761716,
+    "ast_hash": "4639540d0433b7f55cd362b8e9fbe1a5",
+    "semantic_hash": "4639540d0433b7f55cd362b8e9fbe1a5"
+  },
+  "docs/design/COMPONENT_LIBRARY.md": {
+    "mtime": 1787809808.2981246,
+    "seen": 1787820904.761716,
+    "ast_hash": "4d412936182e191292cfdb3838255488",
+    "semantic_hash": "4d412936182e191292cfdb3838255488"
+  },
+  "docs/design/DATA_VISUALIZATION.md": {
+    "mtime": 1787809808.3383613,
+    "seen": 1787820904.761716,
+    "ast_hash": "f0c802f373ea12259091515a8e480c94",
+    "semantic_hash": "f0c802f373ea12259091515a8e480c94"
+  },
+  "docs/design/DESIGN_SYSTEM.md": {
+    "mtime": 1787809808.3383613,
+    "seen": 1787820904.761716,
+    "ast_hash": "e521c021a31dcf4ad08932107d8e0fe1",
+    "semantic_hash": "e521c021a31dcf4ad08932107d8e0fe1"
+  },
+  "docs/design/MOTION.md": {
+    "mtime": 1787809808.31561,
+    "seen": 1787820904.761716,
+    "ast_hash": "e1281382a194f12f51bd0ef76a011cf1",
+    "semantic_hash": "e1281382a194f12f51bd0ef76a011cf1"
+  },
+  "docs/design/REFERENCES.md": {
+    "mtime": 1787809625.81694,
+    "seen": 1787820904.761716,
+    "ast_hash": "2ce3a1d6c126bd23681deb462771f24c",
+    "semantic_hash": "2ce3a1d6c126bd23681deb462771f24c"
+  },
+  "docs/design/UX_RULES.md": {
+    "mtime": 1787809748.7453377,
+    "seen": 1787820904.761716,
+    "ast_hash": "3010791254ed1fba18fd2c94eee5df20",
+    "semantic_hash": "3010791254ed1fba18fd2c94eee5df20"
+  }
+}

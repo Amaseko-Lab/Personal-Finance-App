@@ -1,0 +1,171 @@
+# FINANCIAL_ENGINE.md — The Deep Module
+
+> Stage 0 foundation. The financial engine is the product's **deepest module**: a lot of behaviour behind a small command/query interface, placed at the seam between the UI and the store. The whole product's integrity rests on it, so this doc nails its boundaries and invariants before code.
+
+## What it is
+
+A pure, framework-agnostic TypeScript core (no React, no DOM, no HTTP). It is the **implementation** behind a small command/query **interface** that the UI and tests both cross. Everything a caller must know is tiny; everything it does is huge. That is **depth**.
+
+```
+┌──────────────────────────────────────────┐
+│  INTERFACE (small)                      │
+│  engine.commands.{addTransaction,       │
+│    categorize, setBudget, fundGoal,…}    │
+│  engine.queries.{balance, budgets,       │
+│    projection, netWorth, report,…}       │
+├──────────────────────────────────────────┤
+│  IMPLEMENTATION (deep, pure)            │
+│  ledger · money · budget · goals        │
+│  forecast · report · engineState        │
+└──────────────────────────────────────────┘
+        │ repository seam (DATABASE.md)
+        ▼
+    Store adapter (SQLite / FakeStore)
+```
+
+## Deletion test (is it earning its keep?)
+
+Delete the engine and the complexity must reappear across UI callers: every screen would recompute balances, rollover, projections in its own way → drift, bugs, and duplicated math. It earns its keep: **locality** (all money logic in one place) and **leverage** (one implementation served by every caller and test).
+
+## Money model (non-negotiable)
+
+- All amounts are **integer minor units** (100 per major unit) inside an immutable, framework-independent `Money` class — **implemented in `src/domain/money` (Stage 1A)**. It uses **BigInt**, not `number`, so there is no `2^53` safe-integer ceiling across decades of aggregates and long projections, and arithmetic is exact (`see money.ts` header for the full representation rationale).
+
+```ts
+type Currency = string;               // ISO 4217, e.g. 'USD'. MVP is single-currency but the
+                                      // code is structurally multi-currency-capable (carries one per value).
+class Money {
+  readonly minorUnits: bigint;        // integer minor units (never a float, never NaN)
+  readonly currency: Currency;
+  // Factories:  Money.zero(currency?)
+  //             Money.fromMinorUnits(integer)         — rejects fractional/unsafe numbers
+  //             Money.fromDecimalString('10.99')      — strict canonical-decimal parser
+  //             Money.fromJSON(...)                   — lossless round-trip of toJSON()
+  // Ops:  equals / compareTo / isGreaterThan… ; plus / minus / negated / abs ;
+  //       isZero / isPositive / isNegative / sign()
+  // Split: allocate(weights) / allocateEqually(n) — BigInt-exact deterministic
+  //       largest-remainder; sum(parts) === original, always (no unit lost or created).
+  // Serialization: toDecimalString() / toIntegerMinorUnitsString() / toJSON()
+  // Presentation:  format(locale) — Intl.NumberFormat at the boundary; never mutates.
+}
+```
+
+- **No floats for money, ever.** Rounding is explicit and happens at a defined point (tiers/budget math), never implicitly. The decimal parser (`src/domain/money/parse.ts`) is strict and **rejects** more-than-two decimals, whitespace, symbols, grouping, and scientific notation rather than silently rounding.
+- Split math is deterministic and **always reconciles exactly to the parent** (invariant #5/#7); `allocate` returns explicit whole parts whose sum equals the total.
+- Signed-by-flow: expenses are negative, income positive. Balances are sums of amounts.
+
+## Stage 1B ledger semantics (implemented)
+
+Transaction and ledger semantics are implemented in `src/domain/ledger` (pure TS, no React/db). The authoritative rules tests lock:
+
+- **Explicit financial meaning, never sign heuristics.** Each transaction has a `kind`: `income | expense | transfer | openingBalance`. A positive amount is income only when `kind='income'`; a positive leg of a transfer is a transfer, not income. Refunds/reimbursements/credit-card payments/adjustments later map onto income/expense without redesign.
+- **Ledger cap on `kind`**: `income`/`expense` classify ordinary reporting; `transfer` is excluded from ordinary income and spending and from net-worth movement (invariant #6); `openingBalance` counts toward balance/net worth only, never income.
+- **Transfers** are **two linked transaction legs** sharing a `transferId`, on **different accounts**, with exact opposite amounts (net zero). Construction rejects any transfer that is not exactly two legs, uses the same account twice, fails to reconcile to zero, or mixes currencies — **no silent correction**, so a broken transfer can never yield a misleading report (invariant #8).
+- **Splits** are a parent transaction plus children that reconcile **exactly** (`sum(splits) === parent`). The parent amount moves the account balance exactly once; the children determine category/reporting classification. Splits never double-count the account balance.
+- **Pending/cleared** (`status`): pending counts toward the *current* account balance but is excluded from the cleared balance and from all authoritative reporting (net worth, ordinary income/spending, category spending). This is deliberate and tested.
+- **Opening balance** is an explicit `openingBalance` transaction — auditable, import-friendly, deterministic; never income.
+- **Dates** are canonical ISO `YYYY-MM-DD` calendar dates with validation; no timezone, so a bank date never shifts.
+- **Edits/deletes are derivation-based**: balances are never stored; changing the input set to `Ledger.from` recomputes every derived value down one code path (invariant #3/#8).
+
+### Persistence boundary — BigInt vs SQLite signed 64-bit (future rule, NOT solved yet)
+
+`Money` is backed by JavaScript **`bigint`**, which is **unbounded**. SQLite `INTEGER` is **signed 64-bit** (`-9,223,372,036,854,775,808 … 9,223,372,036,854,775,807`). These are not automatically the same range, and a `bigint` outside the SQLite range must **never silently truncate or be mis-stored**. When persistence lands (STAGE1_PLAN Phase 7–9), the SQLite adapter boundary MUST apply exactly one of these rules, explicitly:
+
+- **Validate** every stored `Money.minorUnits` against the SQLite signed 64-bit limits at the adapter boundary and reject out-of-range values (the MVP path — values are comfortably within range), **or**
+- For values outside that range (long-horizon projections, exotic aggregates), store exact minor units as a **lossless textual representation** rather than an INTEGER.
+
+Do not silently assume every JavaScript `bigint` fits in a SQLite `INTEGER`. This is a persistence concern only and is not a reason to change `Money`'s BigInt representation.
+
+## Core invariants (the engine guarantees, tests lock)
+
+1. **Ledger consistency:** `sum(transaction_splits.amountCents) == transactions.amountCents` for every non-split txn (= its single split). Every txn has exactly one or more splits; splits cover the whole amount.
+2. **No money created or destroyed:** a transfer produces two rows (source and target account legs) whose net is zero. Any write that breaks the reconciliation is rejected.
+3. **Balances are derived, never stored:** `balance(account, asOfDate)` is computed by folding the sorted transaction set; there is no stored balance field to drift. (Caching is an engine-side optimization, invalidated on every write, same code path as a cold read.)
+4. **Determinism:** identical transaction set + same inputs ⇒ identical derived output (budgets, projections, net worth). No wall-clock or randomness in pure queries (only explicitly `now`‑labelled views are time-tagged).
+5. **No unreviewed mutation of money from AI/categorization:** the engine only ever applies *typed, validated* command intents. AI suggestions are proposals the user (or a batched rule) accepts into commands; the engine never consumes free text as a number.
+6. **Transfers never create income or expense, and never change net worth:** an internal transfer (incl. credit-card payments, cash withdrawals, goal funding) is one logical transaction with two account legs whose net is zero, categorized as `transfer`; it is excluded from ordinary income/expense and from net-worth movement.
+7. **Splits reconcile to the parent exactly:** `sum(splits) == parent` for *every* transaction; a split transaction is not committed until its legs sum to the parent amount (the leftover is explicit via `SplitResult`, never silently absorbed).
+8. **Edit/delete deterministically recomputes derived values:** any transaction mutation triggers a deterministic recompute of affected balances, budgets, and net-worth series along a single code path — never a hand-edited stored value (balances are never stored, invariant 3).
+9. **Budget calculations are deterministic and rollover is deterministic:** identical inputs ⇒ identical envelope available/spent/remaining and identical carryover; overspend policy (cap-to-zero vs infect-next-month) is a fixed, documented rule (locked by policy-table test, not per-run).
+10. **Historical records are never modified by projections; projection assumptions are never historical facts:** three strictly separated classes — (A) **historical financial facts** (transactions, account records, imports, reconciliations, investment valuations, historical balances/income/expense), (B) **user planning assumptions** (expected salary/expenses/savings rate/return/inflation, future purchases/recurring items), (C) **calculated projections** (projected net worth / balances / goals / retirement / cash flow / portfolio, scenario comparisons). A and B are independently editable facts; C is derived output, never written back over history. Projections run on a copy of assumptions, read history read-only.
+11. **Imported transactions retain provenance; AI categorization retains provenance:** every imported row keeps its source identity (import batch, external id/hash, bank format) for dedupe + audit; every AI/rule categorization records who/what decided it (`ai_log`; deterministic rules are first-class).
+12. **Duplicate detection is deterministic and reviewable:** the dedupe key (accountId + external id/hash) and matching are stable and reproducible; duplicates are surfaced for review, never silently merged.
+13. **Integer-exact money end-to-end:** authoritative monetary amounts are integer minor units at every boundary (engine, schema, AI input slices, formatting); no floating-point arithmetic for money anywhere.
+
+## Command vs query surface (the interface)
+
+### Commands (mutations) — do the work
+- `saveAccount`, `archiveAccount`
+- `addTransaction`, `updateTransaction`, `deleteTransaction`, `splitTransaction`
+- `categorize(transactionId, categoryId)` (user or rule/import-driven; accounts audit)
+- `setBudgetMonth(year, month, categoryId, allocationCents, rollover)`
+- `createGoal`, `addContribution`, `deleteContribution`, `setPlannedContribution`, `completeGoal`
+- `importResult(stagedRows)` — runs validation + dedup + commit as one atomic store transaction
+- `applyCategorizationRule(payeePattern, categoryId)` (+ impact report → preview only)
+
+Each returns a `Result` (success + a deterministic `state snapshot` for optimistic UI, or a typed error with a caller-visible reason, e.g. `BalanceMismatchError`).
+
+### Queries (derived) — read the state
+- `balance(account, asOf?)`, `balancesAll(asOf?)`, `netWorthSeries(from,to)`
+- `monthlyBuckets(categoryId, year, month)` → allocated/spent/carryover per envelope
+- `budgetHealth(year, month)` → over/under per category
+- `incomeVsExpense(year, month)`, `categoryRollup(year, month)`
+- `goalState(goalId)` → progress, months-to-target, suggested contribution
+- `availableToBudget()` (derived from money available across accounts, reconcilable)
+- `transactions(filter)` — search/sort/page
+
+Post-MVP: `projection(scenario)`, `scenarioCompare(a,b)`, `cashFlowSeries`.
+
+The interface is deliberately **small**: dozens of behaviours reachable through a handful of typed commands and queries. That's **depth-as-leverage**.
+
+## Internal structure (private, swappable, not part of interface)
+
+The engine's *internals* can be small modular parts with their own **internal seams** (tested by the engine's own tests), as long as they stay behind the public interface:
+
+- `money/` — `Money`, `Currency`, `parse/format`, split math.
+- `ledger/` — transaction model, transfer linking, balance folding (b-tree / segmented fold ≥ fast balance at arbitrary dates), reconciliation.
+- `budget/` — envelope algebra: allocation − spend ± carryover from rollover policies; overspend semantics; carryover snapshot.
+- `goals/` — progress = currentSaved / target; suggested monthly = remaining / monthsLeft (data-driven, capped by `availableToBudget`).
+- `import/` — column mapping, row validation, dedupe key, staging.
+- `categorization/` — deterministic rules engine (payee glob/regex, order, `asOf`) — the fallback that always works even with no AI.
+- `index/` — reverse indexes for fast search/joins over 10k rows.
+- (`forecast/`, `report/` — post-MVP).
+
+## Budgeting rules (rollover semantics, Actual-inspired)
+
+- Each **(category, month)** has an `allocatedCents`, a `rollover` policy, and a computed `carryoverCents` from the prior month.
+- `availableMonth = carried + allocated`; `spent = −sum(txn this month in category)`; `remaining = available − spent`.
+- Rollover policies: `none` (surplus does not carry), `surplus_only` (carried forward up to ceiling), `full` (unspent always rolls). Overspend (`remaining < 0`) either caps carryover to zero or infects the next month depending on policy — decided and documented in Stage 1 tests.
+- Ordering: months fold in sequence; `availableToBudget` surfaces how much of total available cash is uncontracted to any envelope/goal (the classic envelope "to budget" value).
+
+## Error model
+
+Typed errors, surfaced at the interface as explicit but actionable:
+- `BalanceError` (violation of invariant 1/2),
+- `CategoryCycleError`,
+- `GoalDeadlineImpossible` (needs >100% of available each month — surfaced as a warning, not a silent clamp),
+- `ImportValidationError` (per-row reasons),
+- `UnsupportedCurrencyError` (multi-currency stretch).
+
+Every error carries a user-facing `message` + machine `code` + where relevant affected index (for UI drills) — coexists with the guideline "errors state cause + fix".
+
+## Testability shape (so TDD can bite)
+
+- Engine is fully pure tests run against `FakeStore` **and** the real SQLite adapter (both cross the same seam → "the interface is the test surface").
+- **State-model tests (property-based):** arbitrary sequence of `add txn → split → categorize → budget → rollover` must never break invariants and match a trivial slow reference implementation on balances.
+- **Golden ledger tests:** a fixed checked-in transaction CSV → exact asserted `budgetHealth`, `netWorth` series, `goalState` snapshot.
+- **Rollover policy table test:** each policy × (surplus/deficit × extended and depleted) yields the documented carryover.
+- **Determinism test (fuzz):** same seed + same inputs ⇒ byte-identical output twice.
+- Import uses `FakeImporter`/CSV with known columns for validation, repeat/dedupe.
+
+Stage 1 eligibility of the engine: these tests pass before any UI exists.
+
+## Engine acceptance scenario (must pass before UI)
+
+The single end-to-end scenario that proves the core domain math before any UI work (full table in `STAGE1_PLAN.md`):
+
+**Start** checking $0. Salary +$5,000 checking; Groceries −$150 checking; Transfer −$1,000 checking/+$1,000 savings; Split −$100 checking into $60 dining / $40 entertainment.
+
+**Asserted:** Checking $3,750 · Savings $1,000 · Net worth $4,750 · Budget spend Groceries $150 / Dining $60 / Entertainment $40 · Transfer spending $0 · Total ordinary spending $250. The $1,000 transfer must not create income, expense, or net-worth change; splits sum exactly to the parent.
+
+Turn this into an automated engine test first (the acceptance is the first "golden" case).

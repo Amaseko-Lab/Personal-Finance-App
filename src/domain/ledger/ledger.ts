@@ -1,0 +1,376 @@
+import { Money } from '../money/money';
+import { DEFAULT_CURRENCY } from '../money/currency';
+import type { Account } from './account';
+import type { Transaction } from './transaction';
+import {
+  DuplicateAccountIdError,
+  DuplicateTransactionIdError,
+  IncompatibleCurrencyError,
+  InvalidTransferError,
+  UnknownAccountError,
+} from './errors';
+
+/**
+ * The authoritative, framework-independent ledger and reporting layer.
+ *
+ * The `Ledger` is a pure calculation over an immutable set of accounts and
+ * transactions. It is **derivation-based**: every query value (balances, net
+ * worth, income, spending, category totals) is recomputed from the provided
+ * authoritative records. No calculated balance is stored on a transaction or
+ * account, so editing or deleting a record merely changes the input set and the
+ * next fold produces the correct result — there is nothing to "fix" by hand
+ * (FINANCIAL_ENGINE.md invariant #3/#8).
+ *
+ * ## Construction is the validation boundary
+ *
+ * `Ledger.from(accounts, transactions)` validates the whole set up front and
+ * throws a typed error rather than producing misleading reports from broken
+ * data. It enforces:
+ *   - unique account ids and unique transaction ids (identity integrity);
+ *   - every transaction references an existing account;
+ *   - MVP single-currency: all accounts share one currency and every
+ *     transaction's currency matches its account;
+ *   - every transfer links **exactly two** legs on different accounts whose
+ *     amounts reconcile to zero (net-worth neutral).
+ *
+ * ## Pending vs cleared
+ *
+ * Pending transactions are included in the *current* account balance (money is
+ * moving) but are excluded from the cleared balance and from **all**
+ * authoritative reporting derived here (net worth, ordinary income, ordinary
+ * spending, category spending). This is a deliberate, tested decision.
+ *
+ * ## Reporting conventions
+ *
+ * Balances and net worth are **signed** Money; income/spending/category totals
+ * are reported as **non-negative magnitudes**.
+ */
+export interface TransferPair {
+  readonly transferId: string;
+  readonly sourceTransactionId: string;
+  readonly targetTransactionId: string;
+  readonly sourceAccountId: string;
+  readonly targetAccountId: string;
+}
+
+export class Ledger {
+  /** The single aggregated currency of this ledger (MVP single-currency). */
+  readonly currency: string;
+
+  private readonly _accountsById: ReadonlyMap<string, Account>;
+  private readonly _currentBalances: ReadonlyMap<string, Money>;
+  private readonly _clearedBalances: ReadonlyMap<string, Money>;
+  private readonly _ordinaryIncome: Money;
+  private readonly _ordinaryExpense: Money; // signed (negative for net spending)
+  private readonly _categorySpending: ReadonlyMap<string, Money>;
+  private readonly _transferInflow: Money;
+  private readonly _transferOutflow: Money; // magnitude
+  private readonly _transferPairs: readonly TransferPair[];
+
+  private constructor(
+    accountsById: ReadonlyMap<string, Account>,
+    currentBalances: ReadonlyMap<string, Money>,
+    clearedBalances: ReadonlyMap<string, Money>,
+    ordinaryIncome: Money,
+    ordinaryExpense: Money,
+    categorySpending: ReadonlyMap<string, Money>,
+    transferInflow: Money,
+    transferOutflow: Money,
+    transferPairs: readonly TransferPair[],
+  ) {
+    this.currency = [...accountsById.values()][0]?.currency ?? DEFAULT_CURRENCY;
+    this._accountsById = accountsById;
+    this._currentBalances = currentBalances;
+    this._clearedBalances = clearedBalances;
+    this._ordinaryIncome = ordinaryIncome;
+    this._ordinaryExpense = ordinaryExpense;
+    this._categorySpending = categorySpending;
+    this._transferInflow = transferInflow;
+    this._transferOutflow = transferOutflow;
+    this._transferPairs = transferPairs;
+  }
+
+  /**
+   * Validates the record set and returns a {@link Ledger} with every derived
+   * value pre-folded. Throws a typed {@link LedgerError} subclass on any invalid
+   * or ambiguous state (duplicate ids, unknown account, incompatible currency,
+   * malformed transfer).
+   */
+  static from(accounts: readonly Account[], transactions: readonly Transaction[]): Ledger {
+    const accountsById = new Map<string, Account>();
+    for (const account of accounts) {
+      if (accountsById.has(account.id)) {
+        throw new DuplicateAccountIdError(account.id);
+      }
+      accountsById.set(account.id, account);
+    }
+
+    // MVP single-currency ledger: every account must share a currency so that
+    // summing balances/net worth across accounts is well-defined.
+    if (accountsById.size > 0) {
+      const first = accounts[0]!;
+      for (const account of accounts) {
+        if (account.currency !== first.currency) {
+          throw new IncompatibleCurrencyError(
+            `ledger aggregates accounts with mixed currencies ('${first.currency}' vs '${account.currency}'); MVP is single-currency`,
+          );
+        }
+      }
+    }
+
+    const txnIds = new Set<string>();
+    for (const tx of transactions) {
+      if (txnIds.has(tx.id)) throw new DuplicateTransactionIdError(tx.id);
+      txnIds.add(tx.id);
+      const account = accountsById.get(tx.accountId);
+      if (account === undefined) throw new UnknownAccountError(tx.accountId);
+      if (tx.amount.currency !== account.currency) {
+        throw new IncompatibleCurrencyError(
+          `transaction '${tx.id}' currency '${tx.amount.currency}' does not match its account '${tx.accountId}' currency '${account.currency}'`,
+        );
+      }
+    }
+
+    const transferPairs = validateTransfers(transactions);
+    const derived = fold(transactions, ledgerCurrency(accountsById));
+
+    return new Ledger(
+      accountsById,
+      derived.currentBalances,
+      derived.clearedBalances,
+      derived.ordinaryIncome,
+      derived.ordinaryExpense,
+      derived.categorySpending,
+      derived.transferInflow,
+      derived.transferOutflow,
+      transferPairs,
+    );
+  }
+
+  // --- Queries -----------------------------------------------------------------
+
+  private requireAccount(accountId: string): Account {
+    const account = this._accountsById.get(accountId);
+    if (account === undefined) throw new UnknownAccountError(accountId);
+    return account;
+  }
+
+  /**
+   * Current account balance — the sum of ALL transactions on the account,
+   * including pending. This is the live balance you actually have/owe.
+   */
+  accountBalance(accountId: string): Money {
+    this.requireAccount(accountId);
+    return this._currentBalances.get(accountId) ?? Money.zero(this.currency);
+  }
+
+  /** Cleared account balance — pending transactions are excluded. */
+  clearedBalance(accountId: string): Money {
+    this.requireAccount(accountId);
+    return this._clearedBalances.get(accountId) ?? Money.zero(this.currency);
+  }
+
+  /**
+   * Total net worth across all included accounts = sum of cleared balances.
+   * Because internal transfer legs net to zero and never create income/spending,
+   * a transfer does not move net worth.
+   */
+  netWorth(): Money {
+    let total = Money.zero(this.currency);
+    for (const account of this._accountsById.values()) {
+      total = total.plus(this.clearedBalance(account.id));
+    }
+    return total;
+  }
+
+  /** Ordinary (cleared) income, a non-negative magnitude. */
+  ordinaryIncome(): Money {
+    return this._ordinaryIncome;
+  }
+
+  /** Ordinary (cleared) spending, reported as a non-negative magnitude. */
+  ordinarySpending(): Money {
+    return this._ordinaryExpense.minorUnits < 0n
+      ? this._ordinaryExpense.negated()
+      : this._ordinaryExpense;
+  }
+
+  /** Sum of cleared transfer legs moving money *into* accounts (magnitude). */
+  transferInflow(): Money {
+    return this._transferInflow;
+  }
+
+  /** Sum of cleared transfer legs moving money *out of* accounts (magnitude). */
+  transferOutflow(): Money {
+    return this._transferOutflow;
+  }
+
+  /** Spending in one category, derived from splits (and un-split category amounts), non-negative. */
+  categorySpending(categoryId: string): Money {
+    return this._categorySpending.get(categoryId) ?? Money.zero(this.currency);
+  }
+
+  /** Per-category spending totals as a read-only map (values are non-negative). */
+  categorySpendingTotals(): ReadonlyMap<string, Money> {
+    return this._categorySpending;
+  }
+
+  /** The validated transfer relationships in this ledger. */
+  transfers(): readonly TransferPair[] {
+    return this._transferPairs;
+  }
+}
+
+// --- Module helpers -------------------------------------------------------------
+
+function ledgerCurrency(accountsById: ReadonlyMap<string, Account>): string {
+  return [...accountsById.values()][0]?.currency ?? DEFAULT_CURRENCY;
+}
+
+function validateTransfers(transactions: readonly Transaction[]): TransferPair[] {
+  const byGroup = new Map<string, Transaction[]>();
+  for (const tx of transactions) {
+    if (tx.transferId === undefined) {
+      if (tx.kind === 'transfer') {
+        throw new InvalidTransferError(
+          `transaction '${tx.id}' is kind 'transfer' but has no transferId`,
+        );
+      }
+      continue;
+    }
+    if (tx.kind !== 'transfer') {
+      throw new InvalidTransferError(
+        `transaction '${tx.id}' carries transferId '${tx.transferId}' but is not kind 'transfer'`,
+      );
+    }
+    const group = byGroup.get(tx.transferId) ?? [];
+    group.push(tx);
+    byGroup.set(tx.transferId, group);
+  }
+
+  const pairs: TransferPair[] = [];
+  for (const [transferId, legs] of byGroup) {
+    if (legs.length !== 2) {
+      throw new InvalidTransferError(
+        `transfer '${transferId}' must link exactly two legs (found ${legs.length})`,
+      );
+    }
+    const a = legs[0]!;
+    const b = legs[1]!;
+    if (a.accountId === b.accountId) {
+      throw new InvalidTransferError(
+        `transfer '${transferId}' legs must be on different accounts (both on '${a.accountId}')`,
+      );
+    }
+    if (a.amount.currency !== b.amount.currency) {
+      throw new InvalidTransferError(
+        `transfer '${transferId}' legs have mismatched currencies ('${a.amount.currency}' vs '${b.amount.currency}')`,
+      );
+    }
+    if (!a.amount.plus(b.amount).isZero()) {
+      throw new InvalidTransferError(
+        `transfer '${transferId}' legs do not reconcile to zero (${a.amount.toDecimalString()} and ${b.amount.toDecimalString()})`,
+      );
+    }
+    // Determine which leg is out (-) and which is in (+).
+    const [sourceLeg, targetLeg] = a.amount.isNegative() ? [a, b] : [b, a];
+    pairs.push({
+      transferId,
+      sourceTransactionId: sourceLeg.id,
+      targetTransactionId: targetLeg.id,
+      sourceAccountId: sourceLeg.accountId,
+      targetAccountId: targetLeg.accountId,
+    });
+  }
+  return pairs;
+}
+
+// --- Derivation (single pass) ---------------------------------------------------
+
+interface FoldResult {
+  readonly currentBalances: ReadonlyMap<string, Money>;
+  readonly clearedBalances: ReadonlyMap<string, Money>;
+  readonly ordinaryIncome: Money;
+  readonly ordinaryExpense: Money;
+  readonly categorySpending: ReadonlyMap<string, Money>;
+  readonly transferInflow: Money;
+  readonly transferOutflow: Money;
+}
+
+function fold(transactions: readonly Transaction[], currency: string): FoldResult {
+  const current = new Map<string, bigint>();
+  const cleared = new Map<string, bigint>();
+  const category = new Map<string, bigint>();
+  let income = 0n;
+  let expense = 0n;
+  let inflow = 0n;
+  let outflow = 0n;
+
+  for (const tx of transactions) {
+    // The parent amount moves the account balance exactly once (even when the
+    // transaction carries split legs — the children only classify reporting).
+    current.set(tx.accountId, (current.get(tx.accountId) ?? 0n) + tx.amount.minorUnits);
+
+    if (tx.status !== 'cleared') continue; // pending: only current balance, below
+
+    cleared.set(tx.accountId, (cleared.get(tx.accountId) ?? 0n) + tx.amount.minorUnits);
+
+    switch (tx.kind) {
+      case 'income':
+        income += tx.amount.minorUnits;
+        break;
+      case 'expense':
+        expense += tx.amount.minorUnits;
+        break;
+      case 'transfer':
+        if (tx.amount.isPositive()) inflow += tx.amount.minorUnits;
+        else if (tx.amount.isNegative()) outflow += -tx.amount.minorUnits;
+        break;
+      case 'openingBalance':
+        break; // counts toward balances/net worth only, never income/spending
+    }
+
+    // Category (reporting) classification — expensed categories only. Transfers
+    // and opening balances have no category; income is reported on the income
+    // axis, never as "category spending". A split transaction's *children*
+    // classify; an un-split expense maps from its own categoryId. The parent is
+    // never double counted because exactly one of these two paths runs.
+    if (tx.kind !== 'expense') continue;
+    if (tx.splits.length > 0) {
+      for (const split of tx.splits) {
+        category.set(
+          split.categoryId,
+          (category.get(split.categoryId) ?? 0n) + split.amount.minorUnits,
+        );
+      }
+    } else if (tx.categoryId !== undefined) {
+      category.set(tx.categoryId, (category.get(tx.categoryId) ?? 0n) + tx.amount.minorUnits);
+    }
+  }
+
+  return {
+    currentBalances: toMoneyMap(current, currency),
+    clearedBalances: toMoneyMap(cleared, currency),
+    ordinaryIncome: Money.fromMinorUnits(income, currency),
+    ordinaryExpense: Money.fromMinorUnits(expense, currency),
+    categorySpending: toMoneyMapMagnitude(category, currency),
+    transferInflow: Money.fromMinorUnits(inflow, currency),
+    transferOutflow: Money.fromMinorUnits(outflow, currency),
+  };
+}
+
+function toMoneyMap(
+  values: ReadonlyMap<string, bigint>,
+  currency: string,
+): ReadonlyMap<string, Money> {
+  return new Map([...values].map(([id, v]) => [id, Money.fromMinorUnits(v, currency)]));
+}
+
+function toMoneyMapMagnitude(
+  values: ReadonlyMap<string, bigint>,
+  currency: string,
+): ReadonlyMap<string, Money> {
+  return new Map(
+    [...values].map(([id, v]) => [id, Money.fromMinorUnits(v < 0n ? -v : v, currency)]),
+  );
+}
