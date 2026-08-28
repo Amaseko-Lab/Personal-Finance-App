@@ -1,10 +1,12 @@
-# CURRENT_STATE.md — Stage 1C Complete
+# CURRENT_STATE.md — Stage 1G (Persistence Spike) Complete
 
-> Stage 0 / 0.5 (product + architecture) and Stage 1A (`Money`) and Stage 1B
-> (transaction + ledger semantics) approved; **Stage 1C (budget engine + rollover
-> semantics) is complete**. No persistence, CSV import, UI screens, projections,
-> charts, or AI yet. **Next: Stage 2 — a decision between savings goals (Phase 6)
-> and the SQLite-WASM + OPFS persistence spike (Phase 8).** See STAGE1C_REPORT §12.
+> Stage 0 / 0.5 (product + architecture), Stage 1A (`Money`), Stage 1B
+> (transaction + ledger semantics), and Stage 1C (budget engine + rollover
+> semantics) are approved. **Stage 1G — the SQLite-WASM + OPFS persistence
+> spike (Phase 8) — is complete and recommends ADOPT WITH CONSTRAINTS.** No
+> production persistence, CSV import, UI screens, projections, charts, or AI
+> yet. **Next: the production repository implementation.** See
+> `PERSISTENCE_SPIKE_REPORT.md`.
 
 ## What Stage 1C produced
 
@@ -69,11 +71,30 @@ src/test/domain/budget/{month,rollover-policy,assignment,budget-calc,ledger-inte
 docs/STAGE1C_REPORT.md                            # full Stage 1C report
 ```
 
-## Next recommended task (Stage 1F — NOT started)
+## What Stage 1G (persistence spike) produced
 
-**The SQLite-WASM + OPFS persistence spike (Phase 8)** — recommended over savings
-goals (Phase 6) now, because an authoritative `Money`/ledger/budget domain exists
-to exercise realistic storage, migrations, export/restore/reload. Rationale and
-the alternative (savings goals) are in `docs/STAGE1C_REPORT.md §12`.
+- **`src/persistence/`** — a self-contained persistence spike behind the clean
+  repository seam (`SqliteConnection` + account/transaction/budget-account
+  repositories). Domain modules (`Money`/`Ledger`/`Budget`) are untouched and
+  never import SQLite/OPFS. Two backends share one seam: a Node in-memory
+  backend (Vitest) and a **Web Worker on the OPFS `opfs-sahpool` VFS** (browser).
+  Official `@sqlite.org/sqlite-wasm` v3.53.0.
+- **Proven:** exact `bigint` ↔ 64-bit `INTEGER` money round-trip (Option A);
+  schema migrations V1→V2 via `PRAGMA user_version` (run-once, rollback-safe);
+  atomic saves (transfer legs + split parent/children); FK + constraints; logical
+  JSON export/restore; and **browser reload durability** (Playwright, real
+  Chromium, backend `opfs-sahpool`). Acceptance dataset re-derives identical
+  balances/net worth/income/spending/categories/budget before and after
+  persistence. 10k transactions ≈ 450 ms insert / 125 ms load / 10 ms ledger.
+- **Quality gates green:** typecheck 0 errors · **266 tests** (243 existing
+  untouched + 23 new persistence) · production build (worker + `sqlite3.wasm`
+  emitted) · Playwright reload test pass.
 
-Stop here for review before Stage 1F.
+## Next recommended task (Stage 2 — NOT started)
+
+**The production repository implementation** — turn the spike's repository layer
+into the real `Store` the engine interface is written against (wire the write path,
+add remaining MVP repos: categories, goals), plus the primary backup/export and
+private-mode/eviction detection UX. See `PERSISTENCE_SPIKE_REPORT.md` §18.
+
+Stop here for review before Stage 2.

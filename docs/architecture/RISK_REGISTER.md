@@ -22,11 +22,19 @@ Categories:
 
 | # | Risk | L | I | Mitigation |
 |---|------|----|----|------|
-| R7 | Database persistence failure / data loss in browser storage | Med | High | SQLite-WASM + OPFS spike proves persistence across reload; documented fallback (IndexedDB) + backup/export/import + corruption recovery path (DATABASE.md). |
-| R8 | Browser storage eviction or opaque-origin data loss | Med | High | Storage is not a backup. Export/backup is first-class; document eviction reality; warn on low storage. |
-| R9 | Schema migration failure (incl. migrations altering stored money) | Med | High | Versioned, backward-compatible migrations; "don't alter stored money without a recompute pass"; migration `PRAGMA user_version` + plan + rollback-safe (DATABASE.md). |
-| R10 | Database corruption | Low | High | WAL + integrity checks (`PRAGMA integrity_check`), corruption-detection on open, backup restore path. |
-| R11 | Performance at large transaction histories (100k+ rows) | Med | Med | Indexing; derived folding cached & invalidated; segmentation/fast-balance; keep query boundaries so workers/virtualization can be added (performance §). |
+| R7 | Database persistence failure / data loss in browser storage | Low | High | **Spike (Stage 1G): ADOPT WITH CONSTRAINTS.** OPFS durability proven across a real browser reload (Playwright, `opfs-sahpool`); `bigint`↔64-bit money exact; migrations/export/restore tested. Remaining: accept browser baseline (Chromium≥108, Firefox≥111, Safari≥16.4), refuse non-durable storage when OPFS is unavailable, and keep backup as the safety net. | 
+| R8 | Browser storage eviction or opaque-origin data loss | Med | High | Storage is not a backup. Request `navigator.storage.persist()` (best-effort); read `persisted()`/`estimate()` to warn; build primary backup/export UX (MVP-adjacent). Detect private/incognito reduced-durability and refuse/warn — never silently use non-durable storage. |
+| R9 | Schema migration failure (incl. migrations altering stored money) | Med | High | Versioned via `PRAGMA user_version`; each migration transactional + rollback-safe (proven). "Don't alter stored money without a recompute pass"; destructive migrations require an explicit backup first. Refuse a DB newer than the build. |
+| R10 | Database corruption | Low | High | `PRAGMA integrity_check` (available via store; run at startup/manual, not every hot path); on open/check failure surface a backup-restore path and export the readable subset; reset only as last resort. |
+| R11 | Performance at large transaction histories (100k+ rows) | Med | Med | Indexing; derived folding cached & invalidated; segmentation/fast-balance; keep query boundaries so workers/virtualization can be added (performance §). 10k-txn sanity: ~450 ms bulk insert / ~125 ms load / ~10 ms ledger rebuild (Node-WASM). |
+
+## Post-spike new risks
+
+| # | Risk | L | I | Mitigation |
+|---|------|----|----|------|
+| R23 | `opfs-sahpool` is single-tab (no multi-tab DB concurrency) | Med | Med | Accept for local-first MVP; multi-tab upgrade = the `opfs` VFS + COOP/COEP (+ cross-origin-isolation coupling) or app-level WebLocks coordination. |
+| R24 | Vite/static-host worker+MIME traps (`.ts` worker chunk wrong MIME; `sqlite3.wasm` not auto-emitted) | Med | High | **Resolved in the spike**: author the worker as `.js` + `?worker` import; import `sqlite3.wasm` via `?url` + `locateFile`. Preserve this Vite discipline in production or reload durability breaks in the built app. |
+| R25 | OPFS requires a Web Worker + secure context; Safari < 17 can't use the `opfs` VFS | Med | Med | Enforce browser baseline (worker + HTTPS); use `opfs-sahpool` (Safari 16.4+); document. |
 
 ## Visualization
 

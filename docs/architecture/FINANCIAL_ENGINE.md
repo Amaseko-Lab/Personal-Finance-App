@@ -100,14 +100,14 @@ Monthly envelope budgets on top of the Stage 1B ledger, in `src/domain/budget`
   pure queries: `categoryForMonth`, `categoryForMonths`, `carryInto`,
   `monthResults`, `categories`, `effectivePolicyFor`. No mutable BudgetManager.
 
-### Persistence boundary — BigInt vs SQLite signed 64-bit (future rule, NOT solved yet)
+### Persistence boundary — BigInt vs SQLite signed 64-bit (resolved by the Stage 1G spike)
 
-`Money` is backed by JavaScript **`bigint`**, which is **unbounded**. SQLite `INTEGER` is **signed 64-bit** (`-9,223,372,036,854,775,808 … 9,223,372,036,854,775,807`). These are not automatically the same range, and a `bigint` outside the SQLite range must **never silently truncate or be mis-stored**. When persistence lands (STAGE1_PLAN Phase 7–9), the SQLite adapter boundary MUST apply exactly one of these rules, explicitly:
+`Money` is backed by JavaScript **`bigint`**, which is **unbounded**. SQLite `INTEGER` is **signed 64-bit** (`-9,223,372,036,854,775,808 … 9,223,372,036,854,775,807`). These are not automatically the same range, and a `bigint` outside the SQLite range must **never silently truncate or be mis-stored**. The Stage 1G spike resolved this at the repository boundary using Option A:
 
-- **Validate** every stored `Money.minorUnits` against the SQLite signed 64-bit limits at the adapter boundary and reject out-of-range values (the MVP path — values are comfortably within range), **or**
-- For values outside that range (long-horizon projections, exotic aggregates), store exact minor units as a **lossless textual representation** rather than an INTEGER.
+- **Validate** every stored `Money.minorUnits` against the SQLite signed 64-bit limits at the adapter boundary and **reject** out-of-range values with a typed `MoneyOutOfRangeError` (the MVP path — values are comfortably within range). The driver round-trips `INTEGER` exactly as `bigint`, so in-range values lose nothing.
+- For values outside that range (long-horizon projections, exotic aggregates) the documented fallback is to store exact minor units as a **lossless textual representation** (Option B) — not needed for MVP.
 
-Do not silently assume every JavaScript `bigint` fits in a SQLite `INTEGER`. This is a persistence concern only and is not a reason to change `Money`'s BigInt representation.
+This is a persistence concern only and did not change `Money`'s `bigint` representation. Full evidence in `PERSISTENCE_SPIKE_REPORT.md`.
 
 ## Core invariants (the engine guarantees, tests lock)
 

@@ -1,0 +1,70 @@
+import type { SqliteConnection } from './connection';
+import { MigrationError } from './errors';
+import { SCHEMA_V1, SCHEMA_V2_ADDITIONS } from './schema';
+
+/**
+ * The latest schema version this build understands.
+ */
+export const SCHEMA_VERSION = 2;
+
+/**
+ * Migration failure rule (spike brief §12/§13):
+ *
+ * - Each migration runs inside its own transaction (BEGIN…COMMIT). `PRAGMA
+ *   user_version` is only bumped *after* the migration's schema statements
+ *   succeed, so a mid-migration failure rolls back and leaves the database at
+ *   its prior, openable version — never half-migrated.
+ * - On any failure the caller receives a {@link MigrationError}; the
+ *   application should surface it and refuse to operate on an unversioned/
+ *   partially-migrated DB, guiding the user to restore from backup.
+ * - Because migrations here are additive and non-destructive of stored money,
+ *   no pre-migration export is required for them; destructive/data-altering
+ *   migrations (a future release) must require an explicit backup first.
+ */
+
+type Migration = {
+  readonly version: number;
+  /** Statements to run to bring a DB at `version - 1` up to `version`. */
+  readonly up: string;
+};
+
+const MIGRATIONS: readonly Migration[] = [
+  // V1: initial schema.
+  { version: 1, up: SCHEMA_V1 },
+  // V2: add optional provenance column to transactions.
+  { version: 2, up: SCHEMA_V2_ADDITIONS },
+];
+
+/**
+ * Migrates `connection` to the latest schema version, if needed. Dies early if
+ * the DB reports a version *newer* than this build understands (downgrade —
+ * refuse rather than corrupt). Returns the version the DB ended at.
+ */
+export async function runMigrations(connection: SqliteConnection): Promise<number> {
+  const current = await connection.userVersion();
+
+  if (current > SCHEMA_VERSION) {
+    throw new MigrationError(
+      `database schema version ${current} is newer than this build supports (${SCHEMA_VERSION}); ` +
+        `refusing to open. Update the app before continuing.`,
+    );
+  }
+
+  for (const migration of MIGRATIONS) {
+    if (migration.version <= current) continue;
+    await connection.transaction(async () => {
+      try {
+        await connection.exec(migration.up);
+        await connection.setUserVersion(migration.version);
+      } catch (err) {
+        throw new MigrationError(
+          `migration to schema version ${migration.version} failed: ${
+            err instanceof Error ? err.message : String(err)
+          }. The database remains at version ${current}.`,
+        );
+      }
+    });
+  }
+
+  return SCHEMA_VERSION;
+}

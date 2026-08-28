@@ -1,14 +1,19 @@
 # DATABASE.md — Entities, Schema, Local-First Storage
 
-> Stage 0 foundation. Describes the entities and schema *we intend* behind the storage seam. Final column read type decided in Stage 1 alongside the SQLite WASM/OPFS + IndexedDB experiment.
+> Stage 0 foundation, updated by Stage 1G (persistence spike). Describes the
+> entities and schema behind the storage seam. **The SQLite-WASM + OPFS storage
+> strategy and the money-boundary column read are now validated by the spike**
+> (recommendation: **ADOPT WITH CONSTRAINTS**) — see `PERSISTENCE_SPIKE_REPORT.md`.
+> Column read type: **signed 64-bit `INTEGER`**, exact `bigint` round-trip, with
+> out-of-range values rejected at the adapter boundary (Option A).
 
 ## Storage strategy
 
-- **Canonical store: SQLite (WASM, OPFS persistence)** held behind the repository seam. Rationale: a real relational engine for the joins the financial mix needs (transactions × categories × budgets × goals — >10k rows), full SQL, and easy later extension to a sync backend.
+- **Canonical store: SQLite (WASM, OPFS persistence)** held behind the repository seam. Rationale: a real relational engine for the joins the financial mix needs (transactions × categories × budgets × goals — >10k rows), full SQL, and easy later extension to a sync backend. **Validated (Stage 1G):** SQLite runs in a dedicated **Web Worker** (OPFS requires a worker) on the **`opfs-sahpool` VFS** by default — no COOP/COEP headers, no cross-origin isolation, Safari ≥ 16.4. (The default `opfs` VFS — multi-tab — would require COOP/COEP + the async-proxy worker; see the spike report.)
 - **In-memory fakes** implement the same interfaces for deterministic tests, and an **IndexedDB adapter** is the documented fallback for environments where OPFS is unavailable.
 - **Local-only by default.** Nothing goes to the network without explicit user action (export/upload or an enabled cloud-AI/cloud-sync feature). Store is isolated per profile/database instance.
 - **One source of truth:** balances, budget envelopes, projections, net worth are **derived** (via the engine) from the stored fact tables, never stored and allowed to drift.
-- **Integer money:** all `amount_*` columns store minor units (cents) as INTEGER (matching the engine's `Money`). Currency is a separate column (ISO 4217 code); MVP is single-currency per budget with multi-currency isolated per account as a documented stretch. **SQLite `INTEGER` is signed 64-bit but JS `bigint` is unbounded** — the adapter MUST validate minor units against the 64-bit range at the boundary (or store a lossless textual form for out-of-range values). See the "Persistence boundary" note in `FINANCIAL_ENGINE.md`. Not solved in Stage 1B.
+- **Integer money:** all `amount_*` columns store minor units (cents) as INTEGER (matching the engine's `Money`). Currency is a separate column (ISO 4217 code); MVP is single-currency per budget with multi-currency isolated per account as a documented stretch. **Resolved (Stage 1G, Option A):** `bigint` minor units are stored as a signed 64-bit `INTEGER` and **validated against the 64-bit range at the adapter boundary**, rejecting out-of-range values (`MoneyOutOfRangeError`) rather than truncating or coercing. The driver round-trips `INTEGER` exactly as `bigint` across the full range, so no precision is ever lost. See `FINANCIAL_ENGINE.md` "Persistence boundary".
 
 ## Entity model (informational)
 
@@ -130,6 +135,13 @@ CREATE TABLE goal_contributions (
 - Migrations track `PRAGMA user_version`; each migration is backward-compatible where possible; a migration failure must leave the DB openable at the prior version (or restore from backup) — never a half-applied schema.
 
 ## Persistence spike (de-risk before the app depends on storage)
+
+> **Status (Stage 1G): COMPLETE — all 12 items validated; recommendation ADOPT
+> WITH CONSTRAINTS.** Full evidence in `PERSISTENCE_SPIKE_REPORT.md`. Summary:
+> create ✓ · schema ✓ · write accounts/transactions ✓ · real browser reload ✓
+> (Playwright, `opfs-sahpool`) · recover records ✓ · query ✓ · export/import ✓ ·
+> migration V1→V2 (rollback-safe) ✓ · migration-failure handled safely ✓ ·
+> browser behavior documented (Chromium/Firefox/Safari/iOS) ✓.
 
 A small spike, before wiring storage into the app, must prove (DATABASE.md and RISK_REGISTER R7–R10):
 
