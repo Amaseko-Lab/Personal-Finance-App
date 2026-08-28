@@ -63,6 +63,15 @@ export class Ledger {
   private readonly _ordinaryIncome: Money;
   private readonly _ordinaryExpense: Money; // signed (negative for net spending)
   private readonly _categorySpending: ReadonlyMap<string, Money>;
+  /**
+   * Cleared expense category spending bucketed by calendar month
+   * (`YYYY-MM`), then by categoryId. This is an additive, month-scoped view of
+   * the same derivation that `categorySpending` exposes all-time: it is built
+   * in the exact same single fold, reusing its classification (expense-only,
+   * splits classify, transfers/income/opening-balance excluded, cleared-only),
+   * so the budget engine never re-classifies transactions itself.
+   */
+  private readonly _categorySpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
   private readonly _transferInflow: Money;
   private readonly _transferOutflow: Money; // magnitude
   private readonly _transferPairs: readonly TransferPair[];
@@ -74,6 +83,7 @@ export class Ledger {
     ordinaryIncome: Money,
     ordinaryExpense: Money,
     categorySpending: ReadonlyMap<string, Money>,
+    categorySpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>,
     transferInflow: Money,
     transferOutflow: Money,
     transferPairs: readonly TransferPair[],
@@ -85,6 +95,7 @@ export class Ledger {
     this._ordinaryIncome = ordinaryIncome;
     this._ordinaryExpense = ordinaryExpense;
     this._categorySpending = categorySpending;
+    this._categorySpendingByMonth = categorySpendingByMonth;
     this._transferInflow = transferInflow;
     this._transferOutflow = transferOutflow;
     this._transferPairs = transferPairs;
@@ -141,6 +152,7 @@ export class Ledger {
       derived.ordinaryIncome,
       derived.ordinaryExpense,
       derived.categorySpending,
+      derived.categorySpendingByMonth,
       derived.transferInflow,
       derived.transferOutflow,
       transferPairs,
@@ -213,6 +225,27 @@ export class Ledger {
   /** Per-category spending totals as a read-only map (values are non-negative). */
   categorySpendingTotals(): ReadonlyMap<string, Money> {
     return this._categorySpending;
+  }
+
+  /**
+   * Spending in one category for one calendar month (`YYYY-MM`), derived from
+   * the same ledger classification as `categorySpending` (cleared expense
+   * splits / un-split categories; transfers, income and opening balances
+   * excluded). Non-negative magnitude. Returns zero for any month or category
+   * with no cleared expense.
+   */
+  categorySpendingByMonth(categoryId: string, month: string): Money {
+    return this._categorySpendingByMonth.get(month)?.get(categoryId) ?? Money.zero(this.currency);
+  }
+
+  /**
+   * The category ids that have any cleared expense in the given calendar month
+   * (`YYYY-MM`). Used by the budget engine to know which categories are active
+   * in a month even when they have no budget assignment.
+   */
+  categoryIdsSpendingInMonth(month: string): readonly string[] {
+    const inner = this._categorySpendingByMonth.get(month);
+    return inner === undefined ? [] : [...inner.keys()];
   }
 
   /** The validated transfer relationships in this ledger. */
@@ -293,6 +326,7 @@ interface FoldResult {
   readonly ordinaryIncome: Money;
   readonly ordinaryExpense: Money;
   readonly categorySpending: ReadonlyMap<string, Money>;
+  readonly categorySpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
   readonly transferInflow: Money;
   readonly transferOutflow: Money;
 }
@@ -301,6 +335,7 @@ function fold(transactions: readonly Transaction[], currency: string): FoldResul
   const current = new Map<string, bigint>();
   const cleared = new Map<string, bigint>();
   const category = new Map<string, bigint>();
+  const categoryByMonth = new Map<string, Map<string, bigint>>();
   let income = 0n;
   let expense = 0n;
   let inflow = 0n;
@@ -336,15 +371,24 @@ function fold(transactions: readonly Transaction[], currency: string): FoldResul
     // classify; an un-split expense maps from its own categoryId. The parent is
     // never double counted because exactly one of these two paths runs.
     if (tx.kind !== 'expense') continue;
+    // The spending's calendar month `YYYY-MM` (from a validated CalendarDate,
+    // so the slice is always a well-formed month prefix).
+    const month = tx.date.slice(0, 7);
+    const accumulate = (categoryId: string, amount: bigint) => {
+      category.set(categoryId, (category.get(categoryId) ?? 0n) + amount);
+      let monthly = categoryByMonth.get(month);
+      if (monthly === undefined) {
+        monthly = new Map<string, bigint>();
+        categoryByMonth.set(month, monthly);
+      }
+      monthly.set(categoryId, (monthly.get(categoryId) ?? 0n) + amount);
+    };
     if (tx.splits.length > 0) {
       for (const split of tx.splits) {
-        category.set(
-          split.categoryId,
-          (category.get(split.categoryId) ?? 0n) + split.amount.minorUnits,
-        );
+        accumulate(split.categoryId, split.amount.minorUnits);
       }
     } else if (tx.categoryId !== undefined) {
-      category.set(tx.categoryId, (category.get(tx.categoryId) ?? 0n) + tx.amount.minorUnits);
+      accumulate(tx.categoryId, tx.amount.minorUnits);
     }
   }
 
@@ -354,6 +398,7 @@ function fold(transactions: readonly Transaction[], currency: string): FoldResul
     ordinaryIncome: Money.fromMinorUnits(income, currency),
     ordinaryExpense: Money.fromMinorUnits(expense, currency),
     categorySpending: toMoneyMapMagnitude(category, currency),
+    categorySpendingByMonth: toMoneyMapByMonthMagnitude(categoryByMonth, currency),
     transferInflow: Money.fromMinorUnits(inflow, currency),
     transferOutflow: Money.fromMinorUnits(outflow, currency),
   };
@@ -372,5 +417,14 @@ function toMoneyMapMagnitude(
 ): ReadonlyMap<string, Money> {
   return new Map(
     [...values].map(([id, v]) => [id, Money.fromMinorUnits(v < 0n ? -v : v, currency)]),
+  );
+}
+
+function toMoneyMapByMonthMagnitude(
+  values: ReadonlyMap<string, ReadonlyMap<string, bigint>>,
+  currency: string,
+): ReadonlyMap<string, ReadonlyMap<string, Money>> {
+  return new Map(
+    [...values].map(([month, inner]) => [month, toMoneyMapMagnitude(inner, currency)]),
   );
 }

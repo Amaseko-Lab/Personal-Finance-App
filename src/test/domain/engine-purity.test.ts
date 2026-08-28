@@ -19,10 +19,11 @@ describe('engine purity — the domain never imports UI/framework/database', () 
     /\b(react|react-dom|vite|vitest|jsdom|@sqlite|sqlite|better-sqlite|dexie|indexeddb|opfs|graphify|@vitejs|tailwindcss)\b/i;
   const BROWSER_GLOBALS = /\b(document|window|navigator|localStorage|fetch)\b/;
 
-  it('scans at least the money and ledger modules', () => {
+  it('scans at least the money, ledger and budget modules', () => {
     expect(entries.length).toBeGreaterThan(0);
     expect(entries.some(([path]) => path.includes('/money/'))).toBe(true);
     expect(entries.some(([path]) => path.includes('/ledger/'))).toBe(true);
+    expect(entries.some(([path]) => path.includes('/budget/'))).toBe(true);
   });
 
   it('no domain file imports a forbidden module', () => {

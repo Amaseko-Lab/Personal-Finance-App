@@ -1,48 +1,79 @@
-# CURRENT_STATE.md — Stage 1B Complete
+# CURRENT_STATE.md — Stage 1C Complete
 
-> Stage 0 / 0.5 (product + architecture + financial-correctness review) and Stage 1A (scaffold + `Money` primitive) approved; **Stage 1B (transaction + ledger semantics) is complete**. No budgets, persistence, CSV import, UI screens, projections, charts, or AI yet. **Next: Stage 1C — NOT begun, awaiting review.**
+> Stage 0 / 0.5 (product + architecture) and Stage 1A (`Money`) and Stage 1B
+> (transaction + ledger semantics) approved; **Stage 1C (budget engine + rollover
+> semantics) is complete**. No persistence, CSV import, UI screens, projections,
+> charts, or AI yet. **Next: Stage 2 — a decision between savings goals (Phase 6)
+> and the SQLite-WASM + OPFS persistence spike (Phase 8).** See STAGE1C_REPORT §12.
 
-## What Stage 1B produced
+## What Stage 1C produced
 
-- **`src/domain/ledger`** — authoritative transaction & ledger semantics on top of the `Money` primitive:
-  - `account.ts` — minimal `Account` (id, name, type, currency). No stored balance; opening balance is a first-class transaction.
-  - `transaction.ts` — `Transaction` value model: amount, calendar date, status, explicit `kind`, category, splits, transfer link.
-  - `calendar-date.ts` — canonical ISO `YYYY-MM-DD` calendar-date type (no timezone).
-  - `ledger.ts` — `Ledger` derivation/query layer (balances, net worth, income, spending, category totals, transfer flows) with construction-time validation of all invariants.
-  - `errors.ts` — typed domain errors (no silent coercion).
-- **Fully tested** — 10 new test files, +102 tests (185 total). Includes the Stage 0.5 engine acceptance scenario as a first-class end-to-end test.
+- **`src/domain/budget`** — a pure, framework-independent monthly budgeting engine
+  on the stable Stage 1B ledger:
+  - `month.ts` — canonical timezone-free `Month` (`YYYY-MM`), validation,
+    ordering, `nextMonth`/`previousMonth`/`shiftMonth`.
+  - `rollover-policy.ts` — `none | surplus_only | full` + the single deterministic
+    `rolloverCarry(policy, remaining)`.
+  - `assignment.ts` — authoritative `BudgetAssignment { categoryId, month,
+    assigned, rollover }` (derived values never stored).
+  - `budget.ts` — immutable `Budget.from(assignments, ledger)` with pure queries:
+    `categoryForMonth`, `categoryForMonths`, `carryInto`, `monthResults`,
+    `categories`, `effectivePolicyFor`.
+  - `errors.ts` — typed budget errors (`InvalidMonthError`,
+    `DuplicateBudgetAssignmentError`, …), reusing the money module's
+    `CurrencyMismatchError` for cross-currency rejection.
+- **Additive ledger extension** (`src/domain/ledger/ledger.ts`): the same single
+  fold now also buckets cleared category spending by calendar month, exposed as
+  `categorySpendingByMonth(categoryId, month)` and
+  `categoryIdsSpendingInMonth(month)`. No Stage 1B *semantics* changed — the
+  budget engine reuses the ledger's authoritative classification, never
+  re-classifying a transaction.
+- **Fully tested** — 6 new test files, +58 tests (243 total, of which the original
+  185 are untouched and still green).
 
-## Key decisions (Stage 1B)
+## Key decisions (Stage 1C)
 
-1. **Explicit financial meaning (`kind`), never amount-sign heuristics** — `income | expense | transfer | openingBalance`. A positive amount is only income if `kind='income'`, etc. Smallest extensible set; refunds/reimbursements/CC-payments/adjustments later map onto income/expense without redesign.
-2. **Record model** — a transaction is an immutable value with `amount` (parent), `date`, `status`, `kind`, `categoryId?`, optional `splits`, optional `transferId`. Splits reconcile exactly to the parent; a split parent must not carry its own `categoryId`.
-3. **Transfers** — one logical transfer = **two linked transactions** (legs) sharing a `transferId`, on different accounts, exact opposite amounts. Validated at ledger construction: exactly two legs, different accounts, reconcile to zero, same currency. Malformed transfers throw — never silently misreport.
-4. **Splits** — parent amount moves the account balance **exactly once**; the children own category/reporting classification. `sum(splits)===parent` enforced at construction.
-5. **Pending/cleared** — pending counts toward the *current* account balance but is excluded from the cleared balance **and** from all authoritative reporting (net worth, income, spending, categories). Tested.
-6. **Opening balance** — an explicit `openingBalance` **transaction** (not hidden account metadata): auditable, import-friendly, deterministic; counts toward balance/net worth, never income.
-7. **Dates** — canonical `YYYY-MM-DD` calendar dates, validated, no timezone (a bank date never shifts).
-8. **Derivation-based edits/deletes** — balances are never stored; editing/deleting just changes the input set to `Ledger.from` and objects'recomputed. Tests prove it.
-9. **BigInt/SQLite boundary** — `Money` stays `bigint` (unbounded); documented that SQLite `INTEGER` is signed 64-bit, and the future persistence rule (validate at the SQLite adapter boundary, or store a lossless textual form) is recorded in `FINANCIAL_ENGINE.md`. Not solved now (Stage 7–9).
+1. **Month = `YYYY-MM`, no timezone.** Comparisons are pure string ordering.
+2. **Derived results, never stored.** `CategoryMonthResult` (assigned, carryIn,
+   available, spent, remaining, overspent) is query output only. Editing an
+   assignment or a ledger transaction re-derives automatically — no repair.
+3. **Rollover equations (exact):** `available = assigned + carryIn`;
+   `remaining = available − spent`. `carryIn(N) = rolloverCarry(policyOf(N−1),
+   remaining(N−1))` — spending never affects a month's starting carry.
+4. **Missing assignment:** still `assigned = 0` while rollover continues into the
+   month; the first known month carries zero (no invented history).
+5. **Policy changes:** the policy attached to the *previous* month's assignment
+   (nearest at-or-before N−1) governs what leaves it — a late `none` change does
+   not erase an earlier `full` overspend as it enters the next month.
+6. **Duplicates & currency:** duplicate `(category, month)` rejected; assignment
+   currency must match the ledger (single-currency MVP).
+7. **No YNAB extras** — no age-of-money, credit-card categories, group funding,
+   debt planners, or auto-assignment were added (scope control).
 
 ## Verification (all green)
 
-- `npm run typecheck` → 0 errors (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `noUnusedLocals/Parameters`).
-- `npm test` (vitest run) → **17 files, 185 tests, 0 failures** (Stage 1A: 4 files / 83 tests; Stage 1B adds 10 files / 102 tests).
+- `npm run typecheck` → 0 errors (strict, `noUncheckedIndexedAccess`,
+  `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `noUnusedLocals/Parameters`).
+- `npm test` (vitest run) → **23 files, 243 tests, 0 failures** (Stage 1A/B: 17
+  files / 185 tests — unchanged; Stage 1C adds 6 files / 58 tests).
 - `npm run build` → production build succeeds → static `dist/` (Vercel-ready).
-- Engine purity verified: `src/domain/**` imports no React / browser / Vite / DB / Graphify / UI, enforced by an automated guard test.
+- Engine purity verified: `src/domain/**` (now incl. `budget/`) imports no React /
+  browser / Vite / DB / Graphify / UI.
 
 ## Files (important)
 
+```text
+src/domain/budget/{month,rollover-policy,assignment,budget,errors,index}.ts
+src/domain/ledger/ledger.ts                      # +2 additive month-scoped queries
+src/test/domain/budget/{month,rollover-policy,assignment,budget-calc,ledger-integration,property}.test.ts
+docs/STAGE1C_REPORT.md                            # full Stage 1C report
 ```
-src/domain/ledger/{account,transaction,calendar-date,ledger,errors,index}.ts
-src/test/domain/ledger/{acceptance,calendar-date,account,transaction,ledger-construction,
-  balance,income-spending,transfer,split,edit-delete,opening-balance,property}.test.ts
-src/test/domain/engine-purity.test.ts   # domain imports no React/browser/Vite/DB/UI
-docs/STAGE1B_REPORT.md                   # full Stage 1B report
-```
 
-## Next recommended task (Stage 1C — NOT started)
+## Next recommended task (Stage 1F — NOT started)
 
-**Budget engine + rollover semantics on top of the now-stable ledger** (STAGE1_PLAN Phase 5): envelope budgets (allocated/spent/remaining), rollover policies (`none`/`surplus_only`/`full`), overspend semantics, carryover snapshot — building on the stable transaction/ledger derivations (income/spending/category totals) Stage 1B locks down. The persistence spike (Phase 8) can be pulled earlier only if a real need emerges from Stage 1C.
+**The SQLite-WASM + OPFS persistence spike (Phase 8)** — recommended over savings
+goals (Phase 6) now, because an authoritative `Money`/ledger/budget domain exists
+to exercise realistic storage, migrations, export/restore/reload. Rationale and
+the alternative (savings goals) are in `docs/STAGE1C_REPORT.md §12`.
 
-Stop here for review before Stage 1C.
+Stop here for review before Stage 1F.

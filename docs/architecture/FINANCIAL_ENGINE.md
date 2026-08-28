@@ -67,6 +67,39 @@ Transaction and ledger semantics are implemented in `src/domain/ledger` (pure TS
 - **Dates** are canonical ISO `YYYY-MM-DD` calendar dates with validation; no timezone, so a bank date never shifts.
 - **Edits/deletes are derivation-based**: balances are never stored; changing the input set to `Ledger.from` recomputes every derived value down one code path (invariant #3/#8).
 
+## Stage 1C budget engine (implemented)
+
+Monthly envelope budgets on top of the Stage 1B ledger, in `src/domain/budget`
+(pure TS, React/db-free, exact BigInt Money). Architecture:
+`ledger → budget engine → application/query layer`.
+
+- **Month model:** a canonical, timezone-free `Month` = `YYYY-MM` (branded), validated
+  (rejects `2026-00`/`2026-13`/single-digit/timestamps). Orders by plain string
+  comparison; `nextMonth`/`previousMonth`/`shiftMonth` are pure arithmetic.
+- **Assignment model:** one authoritative `BudgetAssignment { categoryId, month,
+  assigned: Money (non-negative), rollover }` per `(category, month)`. Only
+  user-set inputs are stored; spending/remaining/overspend are **derived**.
+- **Spending integration:** the budget's `spent` input is the ledger's own
+  category-spending semantics, bucketed by month in the **same single fold**
+  (expense-only, splits classify, parent not double counted, transfers/income/
+  opening-balance excluded, cleared-only). The engine never re-classifies a
+  transaction. Additive ledger queries: `categorySpendingByMonth(categoryId,
+  month)` and `categoryIdsSpendingInMonth(month)`.
+- **Core equations (exact):** `available = assigned + carryIn`;
+  `remaining = available − spent`; `overspent = remaining` when negative else 0.
+- **Rollover policies:** `none` (carry is always $0), `surplus_only`
+  (`max(remaining, 0)`), `full` (exact remaining).
+- **Carry timing:** `carryIn(N) = rolloverCarry(policyOf(N−1), remaining(N−1))`.
+  The policy governing month N−1 is the **nearest assignment at or before N−1**
+  (a missing month inherits the most recent prior policy). Spending never
+  influences a month's starting carry.
+- **Missing assignment:** `assigned = 0` in a month with no assignment, but
+  rollover continues into it (`§10`). **First known month** carries zero — no
+  invented history (`§11`).
+- **Public engine API:** small immutable `Budget.from(assignments, ledger)` with
+  pure queries: `categoryForMonth`, `categoryForMonths`, `carryInto`,
+  `monthResults`, `categories`, `effectivePolicyFor`. No mutable BudgetManager.
+
 ### Persistence boundary — BigInt vs SQLite signed 64-bit (future rule, NOT solved yet)
 
 `Money` is backed by JavaScript **`bigint`**, which is **unbounded**. SQLite `INTEGER` is **signed 64-bit** (`-9,223,372,036,854,775,808 … 9,223,372,036,854,775,807`). These are not automatically the same range, and a `bigint` outside the SQLite range must **never silently truncate or be mis-stored**. When persistence lands (STAGE1_PLAN Phase 7–9), the SQLite adapter boundary MUST apply exactly one of these rules, explicitly:
