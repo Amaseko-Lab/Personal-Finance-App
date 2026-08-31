@@ -31,7 +31,7 @@ describe('schema versioning & migration', () => {
     return conn;
   }
 
-  it('a V1 database migrates to V2 exactly once and keeps its data', async () => {
+  it('a V1 database migrates to the current version exactly once and keeps its data', async () => {
     const v1 = await buildV1Db();
     // Seed through the repo layer directly (no migration yet — the DB is V1).
     const v1Store = new SqlitePersistenceStore(v1);
@@ -39,9 +39,8 @@ describe('schema versioning & migration', () => {
 
     // Now the normal open path runs the pending migration.
     const { store, schemaVersion } = await openPersistence(v1);
-    expect(schemaVersion).toBe(2);
     expect(schemaVersion).toBe(SCHEMA_VERSION);
-    expect(await v1.userVersion()).toBe(2);
+    expect(await v1.userVersion()).toBe(SCHEMA_VERSION);
 
     // The V2 column now exists; pre-migration data is untouched.
     const cols = await v1.all('PRAGMA table_info(transactions)');
@@ -53,17 +52,17 @@ describe('schema versioning & migration', () => {
     await v1.close();
   });
 
-  it('opening a V2 database does not re-run the migrations', async () => {
+  it('opening an up-to-date database does not re-run the migrations', async () => {
     const conn = await buildV1Db();
     const { store } = await openPersistence(conn); // V1 -> V2
     await seedStore(store, acceptanceSeed());
-    expect(await conn.userVersion()).toBe(2);
+    expect(await conn.userVersion()).toBe(SCHEMA_VERSION);
 
     // Running migrations again must be a no-op (if V2 re-ran, the ALTER would
     // collide with the existing column and throw).
     const version = await runMigrations(conn);
-    expect(version).toBe(2);
-    expect(await conn.userVersion()).toBe(2);
+    expect(version).toBe(SCHEMA_VERSION);
+    expect(await conn.userVersion()).toBe(SCHEMA_VERSION);
     await conn.close();
   });
 

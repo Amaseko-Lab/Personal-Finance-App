@@ -31,6 +31,7 @@ import { assertStorableMinorUnits } from '../persistence/int64';
 import type { Account } from '../domain/ledger/account';
 import type { Transaction } from '../domain/ledger/transaction';
 import type { BudgetAssignment } from '../domain/budget/assignment';
+import type { Goal, GoalContribution } from '../domain/goals/goal';
 import {
   DuplicateRecordError,
   RecordNotFoundError,
@@ -40,6 +41,8 @@ import {
 import {
   accountFromRow,
   assignmentFromRow,
+  goalContributionFromRow,
+  goalFromRow,
   groupSplitRows,
   transactionFromRow,
 } from './row-mapping';
@@ -105,6 +108,48 @@ export interface BudgetAssignmentRepository {
   /** INSERT-OR-UPDATE on the (category_id, month) natural key. */
   upsert(assignment: BudgetAssignment): Promise<void>;
   delete(categoryId: string, month: string): Promise<void>;
+}
+
+/**
+ * Repository contract for authoritative savings goals. Write semantics mirror
+ * the account repository exactly (create/update/upsert/delete with explicit
+ * errors). Deleting a goal **cascades its contributions transactionally** (FK
+ * ON DELETE CASCADE) — goal records are planning/allocation metadata and never
+ * touch the authoritative ledger transaction history.
+ */
+export interface GoalRepository {
+  list(): Promise<Goal[]>;
+  get(id: string): Promise<Goal | undefined>;
+  /** INSERT. Throws {@link DuplicateRecordError} if the id already exists. */
+  create(goal: Goal, createdAt?: number): Promise<void>;
+  /** UPDATE. Throws {@link RecordNotFoundError} if the id does not exist. */
+  update(goal: Goal, updatedAt?: number): Promise<void>;
+  /** INSERT-OR-UPDATE by id (explicit upsert). */
+  upsert(goal: Goal, at?: number): Promise<void>;
+  /** DELETE (cascades to goal_contributions). No error if already absent. */
+  delete(id: string): Promise<void>;
+}
+
+/**
+ * Repository contract for authoritative goal contribution records. A
+ * contribution is planning/allocation metadata: its currency must match its
+ * goal's target currency, amounts are signed (withdrawal/reallocation), and
+ * deletion never touches ledger transactions.
+ */
+export interface GoalContributionRepository {
+  /** All contributions, or one goal's contributions when `goalId` is given. */
+  list(goalId?: string): Promise<GoalContribution[]>;
+  get(id: string): Promise<GoalContribution | undefined>;
+  /**
+   * INSERT. Throws {@link DuplicateRecordError} if the id already exists and
+   * {@link RecordNotFoundError} if the parent goal does not exist.
+   */
+  create(contribution: GoalContribution, createdAt?: number): Promise<void>;
+  /** UPDATE. Throws {@link RecordNotFoundError} if the id does not exist. */
+  update(contribution: GoalContribution, updatedAt?: number): Promise<void>;
+  /** INSERT-OR-UPDATE by id (explicit upsert). */
+  upsert(contribution: GoalContribution, at?: number): Promise<void>;
+  delete(id: string): Promise<void>;
 }
 
 /** Optional, persistence-only provenance carried next to a transaction (V2 column). */
@@ -426,6 +471,175 @@ class SqliteBudgetAssignmentRepository implements BudgetAssignmentRepository {
 
 // --- assembly ----------------------------------------------------------------
 
+class SqliteGoalRepository implements GoalRepository {
+  constructor(private readonly conn: SqliteConnection) {}
+
+  private static readonly COLS =
+    'id, name, target_cents, currency, target_month, account_id, category_id';
+
+  async list(): Promise<Goal[]> {
+    const rows = await this.conn.all(
+      `SELECT ${SqliteGoalRepository.COLS} FROM goals ORDER BY created_at, rowid`,
+    );
+    return rows.map(goalFromRow);
+  }
+
+  async get(id: string): Promise<Goal | undefined> {
+    const row = await this.conn.get(
+      `SELECT ${SqliteGoalRepository.COLS} FROM goals WHERE id = ?`,
+      [id],
+    );
+    return row === undefined ? undefined : goalFromRow(row);
+  }
+
+  async create(goal: Goal, createdAt?: number): Promise<void> {
+    const existing = await this.get(goal.id);
+    if (existing !== undefined) throw new DuplicateRecordError('goal', goal.id);
+    const now = createdAt ?? Date.now();
+    await this.conn.run(
+      `INSERT INTO goals (id, name, target_cents, currency, target_month, account_id, category_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        goal.id,
+        goal.name,
+        assertStorableMinorUnits(goal.target.minorUnits),
+        goal.target.currency,
+        goal.targetMonth ?? null,
+        goal.accountId ?? null,
+        goal.categoryId ?? null,
+        now,
+        now,
+      ],
+    );
+  }
+
+  async update(goal: Goal, updatedAt?: number): Promise<void> {
+    const existing = await this.get(goal.id);
+    if (existing === undefined) throw new RecordNotFoundError('goal', goal.id);
+    await this.conn.run(
+      `UPDATE goals SET name = ?, target_cents = ?, currency = ?, target_month = ?, account_id = ?, category_id = ?, updated_at = ?
+       WHERE id = ?`,
+      [
+        goal.name,
+        assertStorableMinorUnits(goal.target.minorUnits),
+        goal.target.currency,
+        goal.targetMonth ?? null,
+        goal.accountId ?? null,
+        goal.categoryId ?? null,
+        updatedAt ?? Date.now(),
+        goal.id,
+      ],
+    );
+  }
+
+  async upsert(goal: Goal, at?: number): Promise<void> {
+    const now = at ?? Date.now();
+    await this.conn.run(
+      `INSERT INTO goals (id, name, target_cents, currency, target_month, account_id, category_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         target_cents = excluded.target_cents,
+         currency = excluded.currency,
+         target_month = excluded.target_month,
+         account_id = excluded.account_id,
+         category_id = excluded.category_id,
+         updated_at = excluded.updated_at`,
+      [
+        goal.id,
+        goal.name,
+        assertStorableMinorUnits(goal.target.minorUnits),
+        goal.target.currency,
+        goal.targetMonth ?? null,
+        goal.accountId ?? null,
+        goal.categoryId ?? null,
+        now,
+        now,
+      ],
+    );
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.conn.run('DELETE FROM goals WHERE id = ?', [id]); // contributions cascade (FK)
+  }
+}
+
+class SqliteGoalContributionRepository implements GoalContributionRepository {
+  constructor(private readonly conn: SqliteConnection) {}
+
+  private static readonly COLS = 'id, goal_id, date, amount_cents, currency';
+
+  async list(goalId?: string): Promise<GoalContribution[]> {
+    const where = goalId !== undefined ? 'WHERE goal_id = ?' : '';
+    const rows = await this.conn.all(
+      `SELECT ${SqliteGoalContributionRepository.COLS} FROM goal_contributions ${where} ORDER BY date, rowid`,
+      goalId !== undefined ? [goalId] : [],
+    );
+    return rows.map(goalContributionFromRow);
+  }
+
+  async get(id: string): Promise<GoalContribution | undefined> {
+    const row = await this.conn.get(
+      `SELECT ${SqliteGoalContributionRepository.COLS} FROM goal_contributions WHERE id = ?`,
+      [id],
+    );
+    return row === undefined ? undefined : goalContributionFromRow(row);
+  }
+
+  async create(contribution: GoalContribution, createdAt?: number): Promise<void> {
+    const existing = await this.get(contribution.id);
+    if (existing !== undefined) throw new DuplicateRecordError('goal contribution', contribution.id);
+    const parent = await this.conn.get('SELECT id FROM goals WHERE id = ?', [contribution.goalId]);
+    if (parent === undefined) {
+      throw new RecordNotFoundError('goal', contribution.goalId);
+    }
+    await this.conn.run(
+      `INSERT INTO goal_contributions (id, goal_id, date, amount_cents, currency, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        contribution.id,
+        contribution.goalId,
+        contribution.date,
+        assertStorableMinorUnits(contribution.amount.minorUnits),
+        contribution.amount.currency,
+        createdAt ?? Date.now(),
+      ],
+    );
+  }
+
+  async update(contribution: GoalContribution, updatedAt?: number): Promise<void> {
+    const existing = await this.get(contribution.id);
+    if (existing === undefined) throw new RecordNotFoundError('goal contribution', contribution.id);
+    await this.conn.run(
+      `UPDATE goal_contributions SET goal_id = ?, date = ?, amount_cents = ?, currency = ?, created_at = ?
+       WHERE id = ?`,
+      [
+        contribution.goalId,
+        contribution.date,
+        assertStorableMinorUnits(contribution.amount.minorUnits),
+        contribution.amount.currency,
+        updatedAt ?? Date.now(),
+        contribution.id,
+      ],
+    );
+  }
+
+  async upsert(contribution: GoalContribution, at?: number): Promise<void> {
+    const existing = await this.get(contribution.id);
+    if (existing === undefined) {
+      await this.create(contribution, at);
+      return;
+    }
+    await this.update(contribution, at);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.conn.run('DELETE FROM goal_contributions WHERE id = ?', [id]);
+  }
+}
+
+// --- assembly (repositories) -----------------------------------------------
+
 /**
  * Build the concrete repository set. Each repository is wrapped in a guard
  * proxy so that any method call after the store is closed throws
@@ -439,14 +653,20 @@ export function createRepositorySet(
   accounts: AccountRepository;
   transactions: TransactionRepository;
   budgetAssignments: BudgetAssignmentRepository;
+  goals: GoalRepository;
+  goalContributions: GoalContributionRepository;
 } {
   const accounts = new SqliteAccountRepository(conn);
   const transactions = new SqliteTransactionRepository(conn);
   const budgetAssignments = new SqliteBudgetAssignmentRepository(conn);
+  const goals = new SqliteGoalRepository(conn);
+  const goalContributions = new SqliteGoalContributionRepository(conn);
   return {
     accounts: guard(accounts, assertOpen) as AccountRepository,
     transactions: guard(transactions, assertOpen) as TransactionRepository,
     budgetAssignments: guard(budgetAssignments, assertOpen) as BudgetAssignmentRepository,
+    goals: guard(goals, assertOpen) as GoalRepository,
+    goalContributions: guard(goalContributions, assertOpen) as GoalContributionRepository,
   };
 }
 

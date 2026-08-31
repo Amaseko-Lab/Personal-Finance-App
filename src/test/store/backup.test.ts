@@ -18,7 +18,7 @@ describe('backup export / restore (production Store)', () => {
       await seedStore(s, acceptanceSeed());
       const b = await s.backup.export({ created: '2026-08-01T00:00:00Z' });
       expect(b.formatVersion).toBe(BACKUP_FORMAT_VERSION);
-      expect(b.schemaVersion).toBe(2);
+      expect(b.schemaVersion).toBe(3);
       expect(b.currency).toBe('USD');
       const salary = b.transactions.find((t) => t.id === 't-salary')!;
       expect(salary.amount).toEqual({ minorUnits: '500000', currency: 'USD' });

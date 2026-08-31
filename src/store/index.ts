@@ -24,6 +24,8 @@ export type {
   AccountRepository,
   TransactionRepository,
   BudgetAssignmentRepository,
+  GoalRepository,
+  GoalContributionRepository,
   TransactionFilter,
   PersistedTransactionMeta,
 } from './repositories';
@@ -38,6 +40,8 @@ export {
   type BackupData,
   type BackupTransaction,
   type BackupAssignment,
+  type BackupGoal,
+  type BackupGoalContribution,
   type BackupMoney,
 } from './backup';
 

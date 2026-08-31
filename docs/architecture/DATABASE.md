@@ -118,6 +118,43 @@ CREATE TABLE goal_contributions (
 );
 ```
 
+### Goals schema — shipped (Stage 3, V3, actual)
+
+Stage 3 added the goals tables as **schema version 3** (additive migration,
+`PRAGMA user_version`, rollback-safe). Actual DDL lives in
+`src/persistence/schema.ts` (`SCHEMA_V3_ADDITIONS`):
+
+```sql
+CREATE TABLE goals (
+  id           TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  target_cents INTEGER NOT NULL,          -- non-negative minor units, i64-validated
+  currency     TEXT NOT NULL,
+  target_month TEXT,                       -- nullable 'YYYY-MM' (month precision)
+  account_id   TEXT,                       -- optional planning metadata
+  category_id  TEXT,                       -- optional planning metadata
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);
+CREATE TABLE goal_contributions (
+  id            TEXT PRIMARY KEY,
+  goal_id       TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+  date          TEXT NOT NULL,             -- canonical 'YYYY-MM-DD'
+  amount_cents  INTEGER NOT NULL,          -- SIGNED (withdrawal/reallocation)
+  currency      TEXT NOT NULL,
+  created_at    INTEGER NOT NULL
+);
+```
+
+Semantics: **progress is derived, never stored** — no saved/remaining/percent
+columns exist. Contributions are goal-allocation metadata (not ledger
+transactions); deleting a goal cascades its contributions and never touches
+`transactions`. Repository contracts: `GoalRepository` and
+`GoalContributionRepository` in `src/store/repositories.ts` (explicit
+create/update/upsert/delete semantics, closed-store guards, i64 Money
+boundary). Backups carry optional `goals` / `goalContributions` arrays (format
+version stays 1 — additive; no derived progress is ever exported).
+
 ## Values & constraints (write strictness)
 
 - Foreign keys **enforced** on; cascade rules explicit in the adapter layer (avoid silent ghost child rows).
@@ -175,6 +212,8 @@ interface Store {
                         // + createTransfer / updateTransfer / deleteTransfer (atomic)
                         // + saveMany
   budgetAssignments;    // list / get(cat,month) / upsert / delete
+  goals;                // list / get / create / update / upsert / delete (delete cascades contributions)
+  goalContributions;    // list(goalId?) / get / create / update / upsert / delete
   transaction(fn);      // atomic batch for imports & multi-writes
   integrity(); status(); requestPersistentStorage();
   close();              // release connection / terminate worker

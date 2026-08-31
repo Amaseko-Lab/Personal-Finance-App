@@ -31,11 +31,17 @@ import type { Transaction } from '../domain/ledger/transaction';
 import { createTransaction } from '../domain/ledger/transaction';
 import type { BudgetAssignment } from '../domain/budget/assignment';
 import { createBudgetAssignment } from '../domain/budget/assignment';
+import {
+  createGoal,
+  createGoalContribution,
+  type Goal,
+  type GoalContribution,
+} from '../domain/goals/goal';
 import { month } from '../domain/budget/month';
 import { calendarDate } from '../domain/ledger/calendar-date';
 import { Money } from '../domain/money/money';
 import { BackupError } from '../persistence/errors';
-import type { AccountRepository, TransactionRepository, BudgetAssignmentRepository } from './repositories';
+import type { AccountRepository, TransactionRepository, BudgetAssignmentRepository, GoalRepository, GoalContributionRepository } from './repositories';
 
 export const BACKUP_FORMAT_VERSION = 1;
 
@@ -64,6 +70,22 @@ export interface BackupAssignment {
   readonly rollover: BudgetAssignment['rollover'];
 }
 
+export interface BackupGoal {
+  readonly id: string;
+  readonly name: string;
+  readonly target: BackupMoney;
+  readonly targetMonth?: string;
+  readonly accountId?: string;
+  readonly categoryId?: string;
+}
+
+export interface BackupGoalContribution {
+  readonly id: string;
+  readonly goalId: string;
+  readonly date: string;
+  readonly amount: BackupMoney;
+}
+
 export interface BackupData {
   readonly formatVersion: number;
   readonly schemaVersion: number;
@@ -72,6 +94,14 @@ export interface BackupData {
   readonly accounts: readonly Account[];
   readonly transactions: readonly BackupTransaction[];
   readonly budgetAssignments: readonly BackupAssignment[];
+  /**
+   * Savings goals + their contribution records (authoritative inputs only —
+   * never derived progress). Optional fields so a **pre-goals (v1) backup**
+   * still validates: a missing array restores as empty. Format version stays 1
+   * because the change is purely additive.
+   */
+  readonly goals?: readonly BackupGoal[];
+  readonly goalContributions?: readonly BackupGoalContribution[];
 }
 
 // --- Export -----------------------------------------------------------------
@@ -115,11 +145,15 @@ export async function exportBackup(
   budgetAssignments: BudgetAssignmentRepository,
   sqliteSchemaVersion: number,
   meta?: { readonly created?: string },
+  goals?: GoalRepository,
+  goalContributions?: GoalContributionRepository,
 ): Promise<BackupData> {
-  const [accountRows, txnRows, assignmentRows] = await Promise.all([
+  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows] = await Promise.all([
     accounts.list(),
     transactions.list(),
     budgetAssignments.list(),
+    goals !== undefined ? goals.list() : Promise.resolve([]),
+    goalContributions !== undefined ? goalContributions.list() : Promise.resolve([]),
   ]);
   const currency =
     accountRows[0]?.currency ?? assignmentRows[0]?.assigned.currency ?? 'USD';
@@ -136,6 +170,24 @@ export async function exportBackup(
       assigned: serializeMoney(a.assigned),
       rollover: a.rollover,
     })),
+    goals: goalRows.map(serializeGoal),
+    goalContributions: contributionRows.map((c) => ({
+      id: c.id,
+      goalId: c.goalId,
+      date: c.date,
+      amount: serializeMoney(c.amount),
+    })),
+  };
+}
+
+function serializeGoal(g: Goal): BackupGoal {
+  return {
+    id: g.id,
+    name: g.name,
+    target: serializeMoney(g.target),
+    ...(g.targetMonth !== undefined ? { targetMonth: String(g.targetMonth) } : {}),
+    ...(g.accountId !== undefined ? { accountId: g.accountId } : {}),
+    ...(g.categoryId !== undefined ? { categoryId: g.categoryId } : {}),
   };
 }
 
@@ -146,8 +198,10 @@ export async function exportBackupJSON(
   budgetAssignments: BudgetAssignmentRepository,
   sqliteSchemaVersion: number,
   meta?: { readonly created?: string },
+  goals?: GoalRepository,
+  goalContributions?: GoalContributionRepository,
 ): Promise<string> {
-  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta);
+  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions);
   return JSON.stringify(backup);
 }
 
@@ -320,11 +374,66 @@ export function validateBackup(data: unknown): BackupData {
     if (!['none', 'surplus_only', 'full'].includes(rollover as string)) {
       throw new BackupError(`assignment '${categoryId}/${monthStr}' has invalid rollover '${String(rollover)}'`);
     }
-    const key = `${categoryId}\u0000${monthStr}`;
+    const key = `${categoryId}\\u0000${monthStr}`;
     if (assignmentKeys.has(key)) {
       throw new BackupError(`duplicate budget assignment for '${categoryId}' in '${monthStr}'`);
     }
     assignmentKeys.add(key);
+  }
+
+  // --- Savings goals (optional section: a pre-goals v1 backup restores as empty) ---
+  const goalsRaw = data.goals;
+  if (goalsRaw !== undefined && !Array.isArray(goalsRaw)) {
+    throw new BackupError('backup goals must be an array');
+  }
+  const contributionsRaw = data.goalContributions;
+  if (contributionsRaw !== undefined && !Array.isArray(contributionsRaw)) {
+    throw new BackupError('backup goalContributions must be an array');
+  }
+  const goalIds = new Set<string>();
+  for (const g of goalsRaw ?? []) {
+    if (!isRecord(g)) throw new BackupError('each goal must be an object');
+    const id = asString(g.id, 'goal id');
+    if (goalIds.has(id)) throw new BackupError(`duplicate goal id '${id}'`);
+    goalIds.add(id);
+    asString(g.name, `goal '${id}' name`);
+    const target = moneyFromBackup(g.target, `goal '${id}' target`);
+    if (target.isNegative()) {
+      throw new BackupError(`goal '${id}' target must be non-negative`);
+    }
+    if (g.targetMonth !== undefined) {
+      if (typeof g.targetMonth !== 'string') throw new BackupError(`goal '${id}' targetMonth must be a string`);
+      try {
+        month(g.targetMonth);
+      } catch {
+        throw new BackupError(`goal '${id}' has invalid target month '${g.targetMonth}'`);
+      }
+    }
+    if (g.accountId !== undefined && typeof g.accountId !== 'string') {
+      throw new BackupError(`goal '${id}' accountId must be a string`);
+    }
+    if (g.categoryId !== undefined && typeof g.categoryId !== 'string') {
+      throw new BackupError(`goal '${id}' categoryId must be a string`);
+    }
+  }
+
+  const contributionIds = new Set<string>();
+  for (const c of contributionsRaw ?? []) {
+    if (!isRecord(c)) throw new BackupError('each goal contribution must be an object');
+    const id = asString(c.id, 'goal contribution id');
+    if (contributionIds.has(id)) throw new BackupError(`duplicate goal contribution id '${id}'`);
+    contributionIds.add(id);
+    const goalId = asString(c.goalId, `goal contribution '${id}' goalId`);
+    if (!goalIds.has(goalId)) {
+      throw new BackupError(`goal contribution '${id}' references unknown goal '${goalId}'`);
+    }
+    const date = asString(c.date, `goal contribution '${id}' date`);
+    try {
+      calendarDate(date);
+    } catch {
+      throw new BackupError(`goal contribution '${id}' has invalid date '${date}'`);
+    }
+    moneyFromBackup(c.amount, `goal contribution '${id}'`);
   }
 
   return data as unknown as BackupData;
@@ -379,6 +488,42 @@ function deserializeAssignments(backup: BackupData): BudgetAssignment[] {
   });
 }
 
+function deserializeGoals(backup: BackupData): Goal[] {
+  return (backup.goals ?? []).map((g) => {
+    try {
+      return createGoal({
+        id: g.id,
+        name: g.name,
+        target: moneyFromBackup(g.target, `goal '${g.id}' target`),
+        ...(g.targetMonth !== undefined ? { targetMonth: g.targetMonth } : {}),
+        ...(g.accountId !== undefined ? { accountId: g.accountId } : {}),
+        ...(g.categoryId !== undefined ? { categoryId: g.categoryId } : {}),
+      });
+    } catch (err) {
+      throw new BackupError(
+        `goal '${g.id}' could not be reconstructed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  });
+}
+
+function deserializeGoalContributions(backup: BackupData): GoalContribution[] {
+  return (backup.goalContributions ?? []).map((c) => {
+    try {
+      return createGoalContribution({
+        id: c.id,
+        goalId: c.goalId,
+        date: c.date,
+        amount: moneyFromBackup(c.amount, `goal contribution '${c.id}'`),
+      });
+    } catch (err) {
+      throw new BackupError(
+        `goal contribution '${c.id}' could not be reconstructed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  });
+}
+
 /**
  * Restore a backup, **replacing** the current database contents.
  *
@@ -394,18 +539,37 @@ export async function restoreBackup(
   transactions: TransactionRepository,
   budgetAssignments: BudgetAssignmentRepository,
   data: unknown,
+  goals?: GoalRepository,
+  goalContributions?: GoalContributionRepository,
 ): Promise<void> {
   const backup = validateBackup(data);
   const txnDomains = deserializeTransactions(backup);
   const assignmentDomains = deserializeAssignments(backup);
+  const goalDomains = deserializeGoals(backup);
+  const contributionDomains = deserializeGoalContributions(backup);
 
   await conn.transaction(async () => {
     // Clear children before parents (respected by FK cascade but explicit).
+    for (const c of goalContributions !== undefined ? await goalContributions.list() : []) {
+      await goalContributions!.delete(c.id);
+    }
+    for (const g of goals !== undefined ? await goals.list() : []) {
+      await goals!.delete(g.id);
+    }
     for (const a of await budgetAssignments.list()) {
       await budgetAssignments.delete(a.categoryId, String(a.month));
     }
-    for (const t of await transactions.list()) {
-      await transactions.delete(t.id);
+    // Transfer legs must be removed as atomic pairs (a generic leg delete is
+    // rejected); delete every linked pair first, then the plain transactions.
+    const allTxns = await transactions.list();
+    const transferIds = new Set(
+      allTxns.filter((t) => t.transferId !== undefined).map((t) => t.transferId!),
+    );
+    for (const tid of transferIds) {
+      await transactions.deleteTransfer(tid);
+    }
+    for (const t of allTxns) {
+      if (t.transferId === undefined) await transactions.delete(t.id);
     }
     for (const a of await accounts.list()) {
       await accounts.delete(a.id);
@@ -417,6 +581,12 @@ export async function restoreBackup(
     for (const a of assignmentDomains) {
       await budgetAssignments.upsert(a);
     }
+    for (const g of goalDomains) {
+      await goals!.upsert(g);
+    }
+    for (const c of contributionDomains) {
+      await goalContributions!.upsert(c);
+    }
   });
 }
 
@@ -427,6 +597,8 @@ export async function restoreBackupJSON(
   transactions: TransactionRepository,
   budgetAssignments: BudgetAssignmentRepository,
   json: string,
+  goals?: GoalRepository,
+  goalContributions?: GoalContributionRepository,
 ): Promise<void> {
   let parsed: unknown;
   try {
@@ -434,5 +606,5 @@ export async function restoreBackupJSON(
   } catch {
     throw new BackupError('backup JSON is not valid JSON');
   }
-  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed);
+  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions);
 }

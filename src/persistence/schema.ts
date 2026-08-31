@@ -69,3 +69,41 @@ CREATE INDEX IF NOT EXISTS idx_budget_month ON budget_assignments(month);
 export const SCHEMA_V2_ADDITIONS = `
 ALTER TABLE transactions ADD COLUMN import_row_id TEXT;
 `;
+
+/**
+ * Version 3 — savings goals (Stage 3). Two new tables: authoritative goal
+ * records and their authoritative contribution records. Entirely additive; no
+ * existing table or column changes.
+ *
+ * - `goals.target_cents` is non-negative (validated in the domain too).
+ * - `goals.target_month` is nullable `YYYY-MM` (month precision — see
+ *   FINANCIAL_ENGINE.md goals section); derived progress is never stored.
+ * - `goal_contributions.amount_cents` is **signed** (withdrawals/
+ *   reallocation are legitimate goal allocation semantics).
+ * - Deleting a goal cascades its contributions (planning metadata, not ledger
+ *   facts — real transactions are untouched).
+ */
+export const SCHEMA_V3_ADDITIONS = `
+CREATE TABLE IF NOT EXISTS goals (
+  id           TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  target_cents INTEGER NOT NULL,          -- non-negative minor units, validated to i64
+  currency     TEXT NOT NULL,
+  target_month TEXT,                       -- nullable 'YYYY-MM' (no deadline → by-save)
+  account_id   TEXT,                       -- optional planning metadata
+  category_id  TEXT,                       -- optional planning metadata
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_goals_month ON goals(target_month);
+
+CREATE TABLE IF NOT EXISTS goal_contributions (
+  id            TEXT PRIMARY KEY,
+  goal_id       TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+  date          TEXT NOT NULL,             -- canonical 'YYYY-MM-DD'
+  amount_cents  INTEGER NOT NULL,          -- signed minor units
+  currency      TEXT NOT NULL,
+  created_at    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_goal_contrib_goal ON goal_contributions(goal_id);
+`;

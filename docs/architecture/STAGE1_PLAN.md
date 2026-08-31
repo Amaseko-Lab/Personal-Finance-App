@@ -76,12 +76,17 @@ Before any UI, the engine must pass this end-to-end domain scenario as an automa
 - **Tests:** rollover policy-table test (policy × surplus/deficit); overspend infection vs cap rule locked; month-sequencing determinism.
 - **Done when:** budgetHealth correct; rollover policy table passes for all documented policies.
 
-### Phase 6 — Savings goals
+### Phase 6 — Savings goals ✅ (implemented as Stage 3 — see `SAVINGS_GOALS_REPORT.md`)
 - **Items:** goals (target + optional deadline); contributions; suggested monthly (remaining/months, capped by availableToBudget).
 - **Purpose:** goal progress + contribution suggestion.
 - **Dependencies:** Phase 2 (availableToBudget), Phase 5 (budget link).
 - **Tests:** progress = saved/target; suggestion math; `GoalDeadlineImpossible` surfacing.
 - **Done when:** goalState + suggestion correct and deterministic.
+- **Stage 3 note:** the *domain* portion is done (explicit-contribution model,
+  month-precision deadlines, ceiling required-contribution, derived-only
+  progress, V3 persistence + backup). The `availableToBudget` suggestion cap
+  and `GoalDeadlineImpossible` warning are application/query-layer items and
+  remain open there (they need the composed accounts+budget view).
 
 ### Phase 7 — Persistence: repository abstraction + fakes
 - **Items:** `Store` interface + `FakeStore` in-memory adapter; schema v1 (DATABASE.md).

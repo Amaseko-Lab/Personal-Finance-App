@@ -100,6 +100,46 @@ Monthly envelope budgets on top of the Stage 1B ledger, in `src/domain/budget`
   pure queries: `categoryForMonth`, `categoryForMonths`, `carryInto`,
   `monthResults`, `categories`, `effectivePolicyFor`. No mutable BudgetManager.
 
+## Stage 3 savings-goals engine (implemented)
+
+Savings-goal semantics live in `src/domain/goals` (pure TS, React/db-free,
+exact BigInt Money). Architecture: `ledger → budget / goals → application`.
+Goals do **not** import the ledger or the budget engine — they are composable,
+never coupled (a budget category is never implicitly a goal).
+
+- **Progress model — explicit contributions (Option B).** `saved` is the exact
+  signed sum of a goal's own `GoalContribution` records, never an account
+  balance: multiple goals sharing one savings account would double-count.
+  Signed amounts express withdrawal/reallocation (move $500 A→B = −500 A,
+  +500 B; no special transfer concept). Contributions for other goal ids are
+  excluded; duplicate contribution ids are rejected; currency mismatches are
+  typed errors. `accountId`/`categoryId` on a goal are planning metadata only —
+  never authoritative progress. A checking→savings transfer never auto-becomes
+  a contribution (false attribution).
+- **Derived state only.** saved/remaining/overfunded/percentage/completeness/
+  required contribution are recomputed from `(goal, contributions, asOfMonth)`;
+  nothing is stored (invariant 3 discipline). `remaining = max(target−saved, 0)`;
+  `overfunded = max(saved−target, 0)`; the underlying `saved` is never capped.
+- **Target dates are month-precision `YYYY-MM`** (the budget `Month` model —
+  timezone-free, string-ordered; no `Date`). Months remaining counts full
+  periods **after** the current month **through** the target month inclusive
+  (2026-08 → 2026-12 = 4); the current month is already underway. Past/at
+  deadline while incomplete ⇒ overdue, zero periods, no required amount.
+- **Required monthly contribution** = `ceil(remaining / periods)` in exact
+  BigInt minor units — ceiling guarantees the target is reached, never
+  underfunds by rounding; zero for a complete goal; `undefined` (never
+  invented) without a target month.
+- **Completion percentage** is an integer basis-point query value
+  (`floor(saved×10000/target)`); a zero target is complete (10000 bps) — no
+  NaN/Infinity. Authoritative state stays Money.
+- **Public API:** `calculateGoal` / `calculateGoals` (isolated multi-goal),
+  `monthsRemaining`, `monthAfter` — pure queries, no mutable manager.
+- **Global allocation limit NOT yet enforced** (documented): the engine has no
+  `availableToBudget` input; `Σ goal allocations ≤ available funds` is a
+  future application/query-layer responsibility. Per-goal exactness is
+  enforced today. The engine-level `goalState(goalId)` query and the
+  `availableToBudget` cap on suggestions land in the application layer.
+
 ### Persistence boundary — BigInt vs SQLite signed 64-bit (resolved by the Stage 1G spike)
 
 `Money` is backed by JavaScript **`bigint`**, which is **unbounded**. SQLite `INTEGER` is **signed 64-bit** (`-9,223,372,036,854,775,808 … 9,223,372,036,854,775,807`). These are not automatically the same range, and a `bigint` outside the SQLite range must **never silently truncate or be mis-stored**. The Stage 1G spike resolved this at the repository boundary using Option A:

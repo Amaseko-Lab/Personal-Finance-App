@@ -35,6 +35,12 @@ import {
   type BudgetAssignment,
 } from '../domain/budget/assignment';
 import type { RolloverPolicy } from '../domain/budget/rollover-policy';
+import {
+  createGoal,
+  createGoalContribution,
+  type Goal,
+  type GoalContribution,
+} from '../domain/goals/goal';
 import { InvalidStoredValueError } from '../persistence/errors';
 
 const ACCOUNT_TYPES: readonly AccountType[] = [
@@ -203,6 +209,47 @@ export function assignmentFromRow(row: SqlRow): BudgetAssignment {
     });
   } catch (err) {
     throw mapDomainFailure('budget assignment', err);
+  }
+}
+
+// --- Goal & contribution ---------------------------------------------------
+
+/** Map a `goals` row to a domain {@link Goal}, validating target/month/currency. */
+export function goalFromRow(row: SqlRow): Goal {
+  try {
+    return createGoal({
+      id: textColumn(row, 'id'),
+      name: textColumn(row, 'name'),
+      target: Money.fromMinorUnits(minorUnitsColumn(row, 'target_cents'), textColumn(row, 'currency')),
+      ...(nullableTextColumn(row, 'target_month') !== undefined
+        ? { targetMonth: nullableTextColumn(row, 'target_month')! }
+        : {}),
+      ...(nullableTextColumn(row, 'account_id') !== undefined
+        ? { accountId: nullableTextColumn(row, 'account_id')! }
+        : {}),
+      ...(nullableTextColumn(row, 'category_id') !== undefined
+        ? { categoryId: nullableTextColumn(row, 'category_id')! }
+        : {}),
+    });
+  } catch (err) {
+    throw mapDomainFailure('goal', err);
+  }
+}
+
+/** Map a `goal_contributions` row to a domain {@link GoalContribution}. */
+export function goalContributionFromRow(row: SqlRow): GoalContribution {
+  try {
+    return createGoalContribution({
+      id: textColumn(row, 'id'),
+      goalId: textColumn(row, 'goal_id'),
+      date: textColumn(row, 'date'),
+      amount: Money.fromMinorUnits(
+        minorUnitsColumn(row, 'amount_cents'),
+        textColumn(row, 'currency'),
+      ),
+    });
+  } catch (err) {
+    throw mapDomainFailure('goal contribution', err);
   }
 }
 
