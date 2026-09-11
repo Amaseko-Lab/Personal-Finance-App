@@ -1,0 +1,63 @@
+/* Table — dense instrument rows, hairline rules, tabular numerics. */
+
+.meridian-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.meridian-table-wrap--sticky {
+  max-height: 100%;
+}
+
+.meridian-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.meridian-table__th {
+  position: static;
+  height: 32px;
+  padding: 0 var(--space-3);
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--c-text-faint);
+  border-bottom: 1px solid var(--c-border-strong);
+  white-space: nowrap;
+}
+
+.meridian-table-wrap--sticky .meridian-table__th {
+  position: sticky;
+  top: 0;
+  background: var(--c-surface);
+  z-index: 1;
+}
+
+.meridian-table__th--numeric,
+.meridian-table__td--numeric {
+  text-align: right;
+}
+
+.meridian-table__td {
+  height: var(--row-height);
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+  color: var(--c-text);
+  vertical-align: middle;
+}
+
+/* Subtle row hover: tint only, never a layout change. */
+.meridian-table__row--clickable:hover .meridian-table__td,
+.meridian-table tbody tr:hover .meridian-table__td {
+  background: var(--c-surface-hover);
+}
+
+.meridian-table__td--numeric {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}

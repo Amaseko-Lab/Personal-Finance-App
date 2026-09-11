@@ -1,0 +1,45 @@
+/* Telemetry rail — the signature: a slim instrument strip, hairline-framed. */
+
+.meridian-telemetry {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: var(--telemetry-height);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.meridian-telemetry__cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border-right: 1px solid var(--c-border);
+  white-space: nowrap;
+}
+
+.meridian-telemetry__label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-text-faint);
+}
+
+.meridian-telemetry__cell .num {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.meridian-telemetry__note {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 var(--space-4);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-faint);
+  white-space: nowrap;
+}

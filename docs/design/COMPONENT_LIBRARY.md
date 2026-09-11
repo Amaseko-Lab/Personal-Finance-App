@@ -1,23 +1,40 @@
-# COMPONENT_LIBRARY.md — Stage 0 Status
+# COMPONENT_LIBRARY.md — Implemented Primitives (Stage 4)
 
-> **Status: Stage 0 (foundation).** Placeholder. This catalog will be filled in Stage 1 alongside the design system and the `ui-ux-pro-max` component guidance.
+> **Status: Stage 4 — first primitives shipped.** Components live in
+> `src/components/ui/` and consume only design tokens
+> (`src/design-system/tokens.css`). Each is covered by component tests
+> (`src/test/ui/design-system.test.tsx`); the `/design-system` route is the
+> living catalog/preview.
 
-## Planned catalog orientation
+## Implemented (Stage 4)
 
-A bespoke set of components tuned to the product principles, not a stock dashboard kit:
+| Component | Contract |
+|---|---|
+| `Button` | variants `primary/secondary/ghost/destructive`, sizes `sm/md`, `fullWidth`, disabled; never pill-shaped |
+| `TextField` | visible label, persistent helper, inline `role="alert"` error via `aria-describedby`, `prefix`/`suffix`, disabled |
+| `TextArea` | as TextField, vertical resize |
+| `SelectField` | native select + label + helper |
+| `Checkbox` | real `<label>` click target, optional hint |
+| `MoneyText` | display-only exact `Money` → tabular numerals, proper `−` sign, `sign` policy (`auto/signed/plain`), `mutedZero`, `tone` (caller supplies semantics), `align` |
+| `PercentageText` | exact basis points in → consistent % string, optional explicit sign |
+| `DeltaText` | direction glyph ↑/↓ + signed value + tone; `positiveIsGood` decided by caller |
+| `Badge` | tone chips with glyph + color (never color alone) |
+| `StatusIndicator` | dot + text status |
+| `Divider` | hairline rule, inset variant |
+| `Table`/`THead`/`TBody`/`TR`/`TH`/`TD` | 34px rows, hairline rules, sticky header, `numeric` right-aligned tabular columns, subtle hover |
+| `EmptyState` / `ErrorNote` / `Skeleton` | cause + fix copy; `role="alert"`; shimmer (reduced-motion safe) |
+| `AppShell` / `PageHeader` / `TelemetryRail` (app/shell) | structural shell — see DESIGN_SYSTEM_FOUNDATION_REPORT §5 |
 
-- **Data primitives:** `Table` (dense ledger, virtualized), `Number` / `Amount` (tabular, signed, nullable), `MoneyInput`, `CategoryPicker`, `DateField`, `Filters`, `SearchBox`.
-- **Chrome:** `AppShell` (sidebar/tab navigation), `CommandPalette`, `Toast`/`UndoSurface`, `Modal`/`Sheet`, `Banner` (attention states), `EmptyState`.
-- **Data viz primitives:** see `DATA_VISUALIZATION.md` (custom SVG, bespoke).
-- **System:** `Button` (one primary per screen), `IconButton` (with aria-label), `Badge`, `Chip`, `Skeleton`, `Tooltip`.
+## Deferred (built when first needed)
 
-## Rules that will govern every component
+`CommandPalette`, `Toast`/`UndoSurface`, `Modal`/`Sheet` (→ Radix dialog),
+`Tooltip`/`Menu` (→ Radix), `MoneyInput` (decimal-aware), `DateField`,
+`Filters`/`SearchBox`, `CategoryPicker`, virtualized ledger table, chart
+primitives (DATA_VISUALIZATION).
+
+## Rules that govern every component
 
 - Accessibility floor per UX_RULES.md (labels, focus, contrast, keyboard, reduced-motion).
 - No default theming that reads generic; components consume only design tokens.
-- Every component ships with its own tests (Testing Library) and story.
+- Every component ships with tests; the preview route is the living story.
 - One primary CTA per screen; destructive/irreversible actions confirm + undo-able.
-
-## Next Stage
-
-Fill this out when tokens + primitives are built (Stage 1). Each component becomes a token-consuming, tested primitive here.

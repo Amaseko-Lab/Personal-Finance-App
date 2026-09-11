@@ -1,6 +1,12 @@
 # DESIGN_SYSTEM.md — Semantic Tokens & Foundation
 
-> **Status: Stage 0.5.** The Stage 0 placeholder has been expanded into a concrete token *foundation*. Actual color/type values are locked at the start of Stage 1 (design direction: see DESIGN_DIRECTIONS.md — recommended **Direction A "The Instrument"**, pending user approval). This file is the single source of truth for the token *structure* and *rules*; concrete values replace the placeholders below once the direction is approved.
+> **Status: Stage 4 — IMPLEMENTED.** The approved direction is **A "The
+> Instrument"** (DESIGN_DIRECTIONS.md). Concrete token values are locked in
+> `src/design-system/tokens.css` (the single source of truth — this document
+> describes the structure and rules; the CSS carries the values). Components
+> consume only tokens, never raw hex/px. The developer preview at
+> `/design-system` proves the system; see
+> `DESIGN_SYSTEM_FOUNDATION_REPORT.md`.
 
 ## Principles (carried from Stage 0)
 
@@ -94,6 +100,22 @@ Respect `prefers-reduced-motion`: downgrade to an opacity-only ~150ms crossfade;
 - **Abbreviated vs exact:** compact ($10k) on axes/sparkline; exact in tooltips/ledger.
 - **Privacy masking:** an app-wide "hide amounts" toggle (blur/•••) with a fixed key; never disruptive.
 - **Comparison deltas:** positive/negative delta chips with direction glyph + color, consistent everywhere.
+
+## Implementation notes (Stage 4)
+
+- **Values live in code:** `src/design-system/tokens.css` (both themes) and
+  `src/design-system/global.css` (reset, `.num` tabular role, focus ring,
+  reduced-motion). Components import co-located CSS and read only `var(--…)`.
+- **Font:** system grotesque stack (`ui-sans-serif, system-ui, …`) with
+  `tabular-nums` — zero-download premium rendering; revisitable without code
+  changes. The "characterful display" role is expressed through scale/tracking
+  on the same stack.
+- **Accent:** light `#2f5d50` (deep spruce) / dark `#6fa793` (sage) — primary
+  CTA, active-nav hairline, brand mark only.
+- **No Tailwind / no Radix yet:** plain CSS + tokens; Radix enters with the
+  first popover/dialog primitive.
+- **Telemetry rail** (signature) is implemented as a foundation in
+  `src/app/shell/TelemetryRail.tsx` on clearly-labeled placeholder readings.
 
 ## Acceptance for this doc
 

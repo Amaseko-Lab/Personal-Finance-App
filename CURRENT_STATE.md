@@ -1,80 +1,77 @@
-# CURRENT_STATE.md — Stage 3 (Savings-Goals Domain) Complete
+# CURRENT_STATE.md — Stage 4 (Design-System Foundation + App Shell) Complete
 
-> Stage 0 / 0.5 (product + architecture), Stage 1A (`Money`), Stage 1B (ledger
-> semantics), Stage 1C (budget engine + rollover), Stage 1G (SQLite-WASM + OPFS
-> **persistence spike**), Stage 2 (the production persistence Store) and
-> **Stage 3 — the savings-goals domain + goal persistence — are complete.**
-> Next: **design-system foundation + application shell**, then the first real
-> transaction-management UI. See `docs/SAVINGS_GOALS_REPORT.md`.
+> Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
+> engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
+> (savings-goals domain + persistence) and **Stage 4 — design-system foundation
+> + application shell — are complete.** Next: the **transaction-management UI**
+> (the first real screen over the Store). See
+> `docs/DESIGN_SYSTEM_FOUNDATION_REPORT.md`.
 
-## What Stage 3 produced
+## What Stage 4 produced
 
-- **`src/domain/goals/**` — the pure savings-goals domain** (React/db/OPFS-free,
-  exact BigInt Money):
-  - `goal.ts` — authoritative `Goal` (id, name, exact non-negative target,
-    optional `YYYY-MM` target month, optional account/category **planning
-    metadata**) and `GoalContribution` (id, goalId, `YYYY-MM-DD` date, **signed**
-    exact Money). Progress model: **explicit contributions (Option B)** — never
-    an account balance (multiple goals sharing one account would double-count).
-    Duplicate contribution ids rejected; cross-goal leakage structurally
-    impossible; currency mismatches typed.
-  - `progress.ts` — pure query engine: `calculateGoal` / `calculateGoals` /
-    `monthsRemaining` / `monthAfter`. Derived `GoalProgress` (exact `saved`,
-    clamped `remaining`, separate `overfunded`, integer-basis-point
-    `completionBps`, `isComplete`) and `GoalPlanning` (months-remaining rule:
-    **current month excluded, target month included**; overdue; **ceiling**
-    `ceil(remaining/periods)` required monthly contribution in BigInt — never
-    underfunds). No derived value is ever stored.
-- **Schema V3 + goal repositories** — additive migration (transactional,
-  rollback-safe); `goals` + `goal_contributions` tables (signed contribution
-  amounts; FK cascade); `GoalRepository` / `GoalContributionRepository` in
-  `src/store/repositories.ts` following the existing create/update/upsert/
-  delete semantics exactly. Goal deletion cascades contributions
-  transactionally and never touches the ledger.
-- **Backup/restore extended** — optional `goals` / `goalContributions` backup
-  sections (format version stays 1; additive ⇒ pre-goals backups still restore);
-  full validation (duplicate ids, references, negative targets, invalid months);
-  **fixed a real pre-existing restore bug**: the clear phase now removes
-  transfer legs as atomic pairs (`deleteTransfer`) instead of tripping
-  `TransferIntegrityError` on any store containing a transfer.
+- **`src/design-system/` — the token foundation** ("The Instrument"):
+  centralized semantic CSS variables for both designed-together themes
+  (warm-paper light / desaturated near-black dark), 4-point spacing, restrained
+  radii, elevation for transient surfaces only, motion tokens with a global
+  `prefers-reduced-motion` downgrade, and the global `.num` tabular-numeral
+  role. Components consume only tokens — no raw hex/px.
+- **`src/components/ui/` — the first primitive set:** Button (4 variants),
+  TextField/TextArea/SelectField/Checkbox (real labels, helpers, inline
+  `role="alert"` errors), MoneyText/PercentageText/DeltaText (display-only,
+  exact Money in, tabular numerals, glyphs + tone — semantics caller-supplied),
+  Badge/StatusIndicator/Divider, dense Table primitives (34px rows, sticky
+  header, numeric columns), EmptyState/ErrorNote/Skeleton (cause + fix copy).
+- **`src/app/shell/` — the application shell:** persistent collapsible sidebar
+  (desktop) → compact header + bottom tab bar (mobile, ≤5 items, 44px targets,
+  safe-area aware); **telemetry rail** (the Instrument signature — slim
+  hairline-framed live-readings strip, currently clearly-labeled placeholders);
+  quiet PageHeader; skip link; labeled nav landmarks; `aria-current` +
+  positional active indicator.
+- **Router + honest placeholders** (react-router deep links for Overview /
+  Transactions / Budget / Goals / Plan / Settings) and the developer
+  **`/design-system` preview** proving the whole system. **The Store is not
+  initialized by the app; no production financial screen exists.**
 
-## Key decisions (Stage 3)
+## Key decisions (Stage 4)
 
-1. **Explicit contributions, not linked-balance progress** — the only model
-   that avoids double-counting shared accounts; supports withdrawal/
-   reallocation via signed amounts.
-2. **Month-precision target dates** (`YYYY-MM`, the budget `Month` model) —
-   no `Date`, no timezone; monthly planning needs no day precision.
-3. **Ceiling rounding for required contributions** — guarantees the target is
-   reached; never rounds a goal underfunded.
-4. **Zero-target goals are complete** (10000 bps) — no NaN/Infinity anywhere.
-5. **Global `Σ allocations ≤ available funds` is documented as NOT yet
-   enforced** — it belongs to the future application/query layer; the engine
-   enforces per-goal exactness only.
+1. **Plain CSS + centralized tokens** (no Tailwind): matches the approved
+   "CSS vars token system" strategy; zero build-config risk; components read
+   only `var(--…)` values.
+2. **System grotesque font stack** with `tabular-nums` — premium rendering,
+   zero download; revisitable without code changes.
+3. **No Radix yet** — native elements cover the shell's a11y needs; Radix
+   enters with the first popover/dialog primitive.
+4. **One accent, reserved** (deep spruce / sage): primary CTA, active-nav
+   hairline, brand mark only.
+5. **Placeholder sections state what's planned** — never fake data screens.
+6. Per-file `// @vitest-environment jsdom` for UI tests (Vitest 4 dropped
+   `environmentMatchGlobs`).
 
 ## Verification (all green)
 
 - `npm run typecheck` → 0 errors (strict).
-- `npm test` → **36 files / 348 tests, 0 failures** (305 inherited + 34 domain
-  goals + 9 goal-persistence; 4 schema-version assertions updated 2→3).
+- `npm test` → **37 files / 362 tests, 0 failures** (348 inherited + 14 UI).
 - `npm run build` → production build succeeds → `dist/`.
-- `npm run test:e2e` → Playwright OPFS reload-durability **pass**.
+- `npm run test:e2e` → 5 new shell specs (load, deep links, keyboard,
+  design-system page, mobile viewport) **plus** the untouched OPFS
+  reload-durability spec — all pass.
 
 ## Files (important)
 
 ```text
-src/domain/goals/{goal,progress,errors,index}.ts
-src/test/domain/goals/goals.test.ts        # 34 tests
-src/test/store/goals.test.ts               # 9 tests
-src/persistence/{schema,migrations}.ts     # V3 (additive)
-src/store/{repositories,store,row-mapping,backup,index}.ts  # goal repos + backup
-docs/SAVINGS_GOALS_REPORT.md               # full Stage 3 report
+src/design-system/{tokens,global}.css
+src/components/ui/{Button,Field,MoneyText,Badge,Table,States}.{tsx,css} + index.ts
+src/app/shell/{AppShell,TelemetryRail}.{tsx,css}, nav.ts, index.ts
+src/app/{App.tsx,main.tsx}          # router + shell; App.tsx rewritten
+src/app/sections/{SectionPlaceholder,DesignSystemPage}.tsx
+src/test/ui/design-system.test.tsx  # 14 component tests (jsdom)
+e2e/shell.spec.ts                   # 5 Playwright shell specs
+docs/DESIGN_SYSTEM_FOUNDATION_REPORT.md
 ```
 
-## Next recommended task (Stage 4 — NOT started)
+## Next recommended task (Stage 5 — NOT started)
 
-**Design-system foundation + application shell** (token values locked, base
-primitives, AppShell + navigation). The authoritative MVP domain and the
-persistence layer are deep enough to support real UI without inventing backend
-semantics inside components. Then the transaction-management UI (the first real
-screen over the Store).
+**Transaction-management UI**: transaction list (search/filter/pagination) +
+add/edit over the production Store, composing the primitives built here. It is
+the foundational user-facing financial record and the Ledger/Store semantics
+already fully support it.

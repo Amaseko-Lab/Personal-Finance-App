@@ -1,0 +1,30 @@
+/**
+ * Application navigation IA (ARCHITECTURE.md). Primary sections only —
+ * every entry is a stable deep-linkable route. AI is deliberately NOT in the
+ * primary nav; Settings is a quiet footer entry.
+ */
+
+import type { ComponentType } from 'react';
+import { LayoutDashboard, ArrowLeftRight, Wallet, Target, PieChart, Settings } from 'lucide-react';
+
+export interface NavSection {
+  readonly id: string;
+  readonly label: string;
+  readonly path: string;
+  readonly Icon: ComponentType<{ size?: number | string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  /** Reserved concepts render but are marked not-yet-built (still navigable to a placeholder). */
+  readonly reserved?: boolean;
+}
+
+/** The ≤5 primary items (UX_RULES §3: mobile bottom bar max 5, icon + label). */
+export const PRIMARY_NAV: readonly NavSection[] = [
+  { id: 'overview', label: 'Overview', path: '/', Icon: LayoutDashboard },
+  { id: 'transactions', label: 'Transactions', path: '/transactions', Icon: ArrowLeftRight },
+  { id: 'budget', label: 'Budget', path: '/budget', Icon: Wallet },
+  { id: 'goals', label: 'Goals', path: '/goals', Icon: Target },
+  { id: 'plan', label: 'Plan', path: '/plan', Icon: PieChart, reserved: true },
+];
+
+export const SETTINGS_NAV: readonly NavSection[] = [
+  { id: 'settings', label: 'Settings', path: '/settings', Icon: Settings },
+];

@@ -1,21 +1,86 @@
-import { Money } from '../domain/money';
-
 /**
- * Stage 1A app shell — deliberately minimal, just enough to prove the
- * Vite + React + TypeScript scaffold runs and that the domain Money primitive
- * is wired through. No styling, no navigation, no dashboard.
+ * Application root: router + AppShell.
+ *
+ * The Store is intentionally NOT initialized here (§36) — the shell is pure
+ * structure. Financial screens arrive in later stages.
  */
-export default function App() {
-  const opening = Money.fromDecimalString('1000.00', 'USD');
 
+import type { ReactElement } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { AppShell } from './shell/AppShell';
+import { DesignSystemPage } from './sections/DesignSystemPage';
+import { SectionPlaceholder } from './sections/SectionPlaceholder';
+
+export default function App(): ReactElement {
   return (
-    <main>
-      <h1>Meridian</h1>
-      <p>Stage 1A scaffold is running.</p>
-      <p>
-        Money primitive smoke: {opening.format('en-US')} from{' '}
-        {opening.minorUnits.toString()} minor units.
-      </p>
-    </main>
+    <BrowserRouter>
+      <AppShell>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <SectionPlaceholder
+                title="Overview"
+                section="Overview"
+                planned="net worth, balances, month income/spending, budget pulse."
+              />
+            }
+          />
+          <Route
+            path="/transactions"
+            element={
+              <SectionPlaceholder
+                title="Transactions"
+                section="Transactions"
+                planned="searchable, filterable ledger with add/edit/split."
+              />
+            }
+          />
+          <Route
+            path="/budget"
+            element={
+              <SectionPlaceholder
+                title="Budget"
+                section="Budget"
+                planned="monthly envelopes, rollover, over/under."
+              />
+            }
+          />
+          <Route
+            path="/goals"
+            element={
+              <SectionPlaceholder
+                title="Goals"
+                section="Goals"
+                planned="savings goals, progress, contribution planning."
+              />
+            }
+          />
+          <Route
+            path="/plan"
+            element={
+              <SectionPlaceholder
+                title="Plan"
+                section="Plan / Projections"
+                planned="long-horizon projections and scenarios (post-MVP)."
+              />
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <SectionPlaceholder
+                title="Settings"
+                section="Settings"
+                planned="accounts, categories, import/export, storage status."
+              />
+            }
+          />
+          {/* Developer-only design-system preview (isolated from production IA). */}
+          <Route path="/design-system" element={<DesignSystemPage />} />
+          <Route path="*" element={<Navigate to="/" replace={true} />} />
+        </Routes>
+      </AppShell>
+    </BrowserRouter>
   );
 }

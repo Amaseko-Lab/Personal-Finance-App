@@ -1,14 +1,36 @@
-# MOTION.md — Stage 0 Status
+# MOTION.md — Motion Foundation (implemented Stage 4)
 
-> **Status: Stage 0 (foundation).** Placeholder. Full motion spec is generated alongside the design system in Stage 1.
+> **Status: Stage 4 — foundation locked.** Tokens live in
+> `src/design-system/tokens.css`; the reduced-motion contract is global
+> (`src/design-system/global.css`).
 
-## Direction (from UX_RULES)
+## Tokens
 
-- Tasteful, cause-effect motion; transform/opacity only; one or two key elements per view.
-- Shared tokens: enter slower, exit ~60% of enter; springs/ease; consistent everywhere.
-- Respects `prefers-reduced-motion` (opacity-only 150ms crossfade).
-- Signature: the number-dance — balances/budget-remaining update live with a subtle slide/emphasis when a mutation lands (the "why"-thread stays quiet otherwise).
+| Token | Value | Use |
+|---|---|---|
+| `--dur-fast` | 80ms | hover/press tints, nav transitions |
+| `--dur-base` | 140ms | small state changes |
+| `--dur-enter` | 160ms | entrances (menus, disclosures — future) |
+| `--ease-out` | cubic-bezier(0.22, 1, 0.36, 1) | default |
+| `--ease-in-out` | cubic-bezier(0.4, 0, 0.2, 1) | shimmer/looping only |
 
-## For Stage 1
+Rules: animate **transform/opacity only**; exits faster than enters; motion
+expresses cause-effect, never decoration; no animated financial values.
 
-- Exact durations/easings as tokens; entrance stagger policy; shared-element transition spec for the drilldown; reduced-motion rules; performance budget (<16ms main thread).
+## Reduced motion
+
+Global `@media (prefers-reduced-motion: reduce)` clamps every duration to
+**150ms** and restricts transitions to **opacity** — the documented crossfade
+downgrade. Interruptible by construction (CSS transitions only; input is never
+blocked).
+
+## Signature (reserved)
+
+The **number-dance**: balances/telemetry readings will get a subtle emphasis
+when a mutation lands. Implemented when the query layer makes values live
+(post Stage 4); the rail's structure is already in place.
+
+## Performance
+
+CSS transitions only (no JS animation loops); transform/opacity compositor
+properties; no layout-affecting animation anywhere in the shell.

@@ -1,0 +1,272 @@
+/* AppShell — flat workspace, hairline structure, no card grid. */
+
+.meridian-shell {
+  display: flex;
+  min-height: 100dvh;
+  max-width: var(--shell-max);
+  margin: 0 auto;
+}
+
+/* ---- Skip link ---- */
+
+.meridian-skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: calc(-1 * var(--space-10));
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  background: var(--c-accent);
+  color: #ffffff;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  text-decoration: none;
+  transition: top var(--dur-fast) var(--ease-out);
+}
+
+.meridian-skip-link:focus-visible {
+  top: var(--space-2);
+}
+
+/* ---- Sidebar (≥1024px) ---- */
+
+.meridian-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  border-right: 1px solid var(--c-border);
+  background: var(--c-page);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.meridian-shell[data-collapsed] .meridian-sidebar {
+  width: 56px;
+}
+
+.meridian-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--topbar-height);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.meridian-sidebar__mark {
+  width: 10px;
+  height: 10px;
+  background: var(--c-accent);
+  flex-shrink: 0;
+  /* instrument mark: a square "reading" that doubles as the brand */
+}
+
+.meridian-sidebar__name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text);
+}
+
+.meridian-sidebar__collapse {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--c-text-faint);
+  cursor: pointer;
+  font-size: 13px;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.meridian-sidebar__collapse:hover {
+  color: var(--c-text);
+  background: var(--c-surface-hover);
+}
+
+.meridian-nav__list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.meridian-nav__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 30px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--c-text-muted);
+  text-decoration: none;
+  font-size: 13px;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.meridian-nav__link:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+
+/* Current location: left hairline + tint + weight — positional, not color-only. */
+.meridian-nav__link--active {
+  background: var(--c-surface-selected);
+  border-left-color: var(--c-accent);
+  color: var(--c-text);
+  font-weight: 500;
+}
+
+.meridian-nav__link--secondary {
+  font-size: 12px;
+  height: 28px;
+}
+
+.meridian-sidebar__footer {
+  margin-top: auto;
+  border-top: 1px solid var(--c-border);
+}
+
+.meridian-shell[data-collapsed] .meridian-nav__label,
+.meridian-shell[data-collapsed] .meridian-sidebar__name {
+  display: none;
+}
+
+/* ---- Main column ---- */
+
+.meridian-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.meridian-content {
+  flex: 1;
+  padding: var(--space-6) var(--space-8) var(--space-12);
+  outline: none; /* focus-visible ring still applies on keyboard focus */
+}
+
+.meridian-content:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: -2px;
+}
+
+/* ---- Mobile header + bottom tab bar (<1024px) ---- */
+
+.meridian-mobile-header {
+  display: none;
+}
+
+.meridian-tabbar {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .meridian-sidebar {
+    display: none;
+  }
+
+  .meridian-mobile-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--topbar-height);
+    padding: 0 var(--space-4);
+    border-bottom: 1px solid var(--c-border);
+    background: var(--c-surface);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .meridian-mobile-header__name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .meridian-content {
+    padding: var(--space-4) var(--space-4) calc(var(--space-12) + 64px);
+  }
+
+  .meridian-tabbar {
+    display: block;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--c-surface-raised);
+    border-top: 1px solid var(--c-border);
+    box-shadow: var(--elev-1);
+    z-index: 20;
+    /* safe-area aware (UX_RULES §7) */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .meridian-nav__list--mobile {
+    flex-direction: row;
+    justify-content: space-around;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .meridian-nav__list--mobile .meridian-nav__link {
+    flex-direction: column;
+    gap: 2px;
+    height: auto;
+    min-width: 56px;
+    min-height: var(--tap-target);
+    padding: var(--space-1) var(--space-2);
+    border-left: none;
+    border-radius: var(--radius-sm);
+    font-size: 10px;
+    justify-content: center;
+  }
+
+  .meridian-nav__list--mobile .meridian-nav__link--active {
+    border-left: none;
+    color: var(--c-accent-text);
+  }
+}
+
+/* ---- Page header: quiet, one level of hierarchy ---- */
+
+.meridian-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.meridian-page-header__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--c-text);
+}
+
+.meridian-page-header__context {
+  margin: var(--space-1) 0 0;
+  font-size: 12px;
+  color: var(--c-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.meridian-page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}

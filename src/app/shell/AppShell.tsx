@@ -1,0 +1,148 @@
+/**
+ * AppShell — the structural frame of the application.
+ *
+ * Layout (Direction A):
+ *   ≥1024px: persistent slim left rail + content column. The rail carries
+ *   nav; the content column is telemetry rail (signature) → page header →
+ *   page content. Flat regions separated by hairlines — no card grid.
+ *   <1024px: compact top header + bottom tab bar (≤5 items, icon + label).
+ *
+ * Keyboard/a11y: skip link, `<nav>` landmarks with labels, current location
+ * marked with aria-current="page" AND a positional indicator (left hairline +
+ * tint — never color alone).
+ */
+
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router';
+import { PRIMARY_NAV, SETTINGS_NAV } from './nav';
+import { TelemetryRail, placeholderReadings } from './TelemetryRail';
+import './AppShell.css';
+
+export interface AppShellProps {
+  readonly children: ReactNode;
+  /** Hide the telemetry rail (e.g. on the design-system preview). */
+  readonly hideTelemetry?: boolean;
+}
+
+function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElement {
+  return (
+    <ul className={mobile ? 'meridian-nav__list meridian-nav__list--mobile' : 'meridian-nav__list'}>
+      {PRIMARY_NAV.map(({ id, label, path, Icon }) => (
+        <li key={id}>
+          <NavLink
+            to={path}
+            end={path === '/'}
+            className={({ isActive }) =>
+              `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`
+            }
+            aria-current="page"
+          >
+            <Icon size={15} aria-hidden={true} />
+            <span className="meridian-nav__label">{label}</span>
+          </NavLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function AppShell({ children, hideTelemetry = false }: AppShellProps): ReactElement {
+  // Local UI state only (navigation density) — no global state store yet.
+  const [collapsed, setCollapsed] = useState(false);
+  const location = useLocation();
+
+  return (
+    <div className="meridian-shell" data-collapsed={collapsed || undefined}>
+      <a href="#main-content" className="meridian-skip-link">
+        Skip to content
+      </a>
+
+      {/* Desktop sidebar */}
+      <aside className="meridian-sidebar" aria-label="Primary">
+        <div className="meridian-sidebar__brand">
+          <span className="meridian-sidebar__mark" aria-hidden="true" />
+          <span className="meridian-sidebar__name">Meridian</span>
+          <button
+            type="button"
+            className="meridian-sidebar__collapse"
+            aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((c) => !c)}
+          >
+            {collapsed ? '»' : '«'}
+          </button>
+        </div>
+        <nav aria-label="Primary navigation">
+          <NavList />
+        </nav>
+        <div className="meridian-sidebar__footer">
+          <nav aria-label="Secondary navigation">
+            <ul className="meridian-nav__list">
+              {SETTINGS_NAV.map(({ id, label, path, Icon }) => (
+                <li key={id}>
+                  <NavLink
+                    to={path}
+                    className={({ isActive }) =>
+                      `meridian-nav__link meridian-nav__link--secondary${
+                        isActive ? ' meridian-nav__link--active' : ''
+                      }`
+                    }
+                    aria-current="page"
+                  >
+                    <Icon size={15} aria-hidden={true} />
+                    <span className="meridian-nav__label">{label}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </aside>
+
+      {/* Content column */}
+      <div className="meridian-main">
+        {/* Mobile compact header */}
+        <header className="meridian-mobile-header">
+          <span className="meridian-sidebar__mark" aria-hidden="true" />
+          <span className="meridian-mobile-header__name">Meridian</span>
+        </header>
+
+        {!hideTelemetry && (
+          <TelemetryRail readings={placeholderReadings()} note="sample readings — query layer pending" />
+        )}
+
+        {/* Future home of a quiet persistence/durability status entry (§37). */}
+
+        <main id="main-content" className="meridian-content" tabIndex={-1} key={location.pathname}>
+          {children}
+        </main>
+
+        {/* Mobile bottom tab bar (≤5 items, icon + label) */}
+        <nav className="meridian-tabbar" aria-label="Primary navigation">
+          <NavList mobile={true} />
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+/** Page header: quiet title + optional context + optional actions slot. */
+export function PageHeader({
+  title,
+  context,
+  actions,
+}: {
+  readonly title: string;
+  readonly context?: string;
+  readonly actions?: ReactNode;
+}): ReactElement {
+  return (
+    <div className="meridian-page-header">
+      <div>
+        <h1 className="meridian-page-header__title">{title}</h1>
+        {context !== undefined && <p className="meridian-page-header__context">{context}</p>}
+      </div>
+      {actions !== undefined && <div className="meridian-page-header__actions">{actions}</div>}
+    </div>
+  );
+}

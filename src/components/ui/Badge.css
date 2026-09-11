@@ -1,0 +1,80 @@
+/* Badge / status — discreet chips, glyph + color (never color alone). */
+
+.meridian-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 20px;
+  padding: 0 var(--space-2);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-inset);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.meridian-badge--positive {
+  background: var(--c-positive-soft);
+  color: var(--c-positive);
+}
+.meridian-badge--negative {
+  background: var(--c-negative-soft);
+  color: var(--c-negative);
+}
+.meridian-badge--attention {
+  background: var(--c-attention-soft);
+  color: var(--c-attention);
+}
+.meridian-badge--info {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+.meridian-badge--accent {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+
+.meridian-badge__glyph {
+  font-size: 9px;
+  line-height: 1;
+}
+
+/* Status indicator: dot + text. */
+
+.meridian-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.meridian-status__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-text-faint);
+  flex-shrink: 0;
+}
+
+.meridian-status--positive .meridian-status__dot { background: var(--c-positive); }
+.meridian-status--negative .meridian-status__dot { background: var(--c-negative); }
+.meridian-status--attention .meridian-status__dot { background: var(--c-attention); }
+.meridian-status--info .meridian-status__dot { background: var(--c-info); }
+.meridian-status--accent .meridian-status__dot { background: var(--c-accent); }
+
+/* Divider */
+
+.meridian-divider {
+  border: none;
+  border-top: 1px solid var(--c-border);
+  margin: var(--space-4) 0;
+  width: 100%;
+}
+
+.meridian-divider--inset {
+  margin-left: var(--space-4);
+  width: calc(100% - var(--space-4));
+}

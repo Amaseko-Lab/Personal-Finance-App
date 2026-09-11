@@ -1,0 +1,81 @@
+/* State primitives — calm, precise, actionable. */
+
+.meridian-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-6);
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
+
+.meridian-empty__title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-text);
+}
+
+.meridian-empty__guidance {
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+
+.meridian-empty__action {
+  margin-top: var(--space-2);
+}
+
+.meridian-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-negative);
+  border-radius: var(--radius-sm);
+  background: var(--c-negative-soft);
+  color: var(--c-negative);
+  font-size: 13px;
+}
+
+.meridian-error__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--c-negative);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.meridian-error__title {
+  font-weight: 500;
+}
+
+.meridian-error__detail {
+  margin-top: 2px;
+  color: var(--c-text-muted);
+}
+
+.meridian-skeleton {
+  display: inline-block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--c-surface-inset) 0%,
+    var(--c-surface-hover) 50%,
+    var(--c-surface-inset) 100%
+  );
+  background-size: 200% 100%;
+  animation: meridian-shimmer 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes meridian-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}

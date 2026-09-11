@@ -1,0 +1,112 @@
+/* Form primitives — precise, quiet controls. */
+
+.meridian-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.meridian-field__label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--c-text-muted);
+}
+
+.meridian-field__control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.meridian-field__affix {
+  color: var(--c-text-faint);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meridian-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.meridian-input:hover:not(:disabled) {
+  border-color: var(--c-text-faint);
+}
+
+.meridian-input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.meridian-input[aria-invalid='true'] {
+  border-color: var(--c-negative);
+}
+
+.meridian-textarea {
+  height: auto;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.meridian-select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--c-text-muted) 50%),
+    linear-gradient(135deg, var(--c-text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 14px, calc(100% - 11px) 14px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: var(--space-6);
+}
+
+.meridian-field__helper {
+  font-size: 12px;
+  color: var(--c-text-faint);
+  line-height: 1.4;
+}
+
+.meridian-field__error {
+  font-size: 12px;
+  color: var(--c-negative);
+  line-height: 1.4;
+}
+
+/* Checkbox */
+
+.meridian-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.meridian-checkbox__input {
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--c-accent);
+  flex-shrink: 0;
+}
+
+.meridian-checkbox__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.meridian-checkbox__label {
+  font-size: 13px;
+  color: var(--c-text);
+  cursor: pointer;
+}

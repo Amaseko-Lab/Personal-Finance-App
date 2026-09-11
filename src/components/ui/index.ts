@@ -1,0 +1,35 @@
+/**
+ * Public surface of the design system.
+ * Components consume only tokens from `src/design-system/tokens.css`.
+ */
+
+export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
+export {
+  TextField,
+  TextArea,
+  SelectField,
+  Checkbox,
+  type TextFieldProps,
+  type TextAreaProps,
+  type SelectFieldProps,
+  type CheckboxProps,
+  type FieldValidation,
+} from './Field';
+export {
+  MoneyText,
+  PercentageText,
+  DeltaText,
+  type MoneyTextProps,
+  type PercentageTextProps,
+  type DeltaTextProps,
+  type Tone,
+} from './MoneyText';
+export {
+  Badge,
+  StatusIndicator,
+  Divider,
+  type BadgeProps,
+  type BadgeTone,
+} from './Badge';
+export { Table, THead, TBody, TR, TH, TD, type TableProps, type THProps, type TDProps } from './Table';
+export { EmptyState, ErrorNote, Skeleton, type EmptyStateProps, type ErrorNoteProps } from './States';

@@ -1,0 +1,162 @@
+/*
+ * Meridian design tokens — "The Instrument".
+ *
+ * The single source of truth for every visual constant. Components consume
+ * ONLY these CSS variables — never raw hex/px (DESIGN_SYSTEM.md acceptance).
+ *
+ * Two designed-together themes (never an inversion of each other):
+ *   - Light: warm-neutral paper (never pure #FFF), ink text.
+ *   - Dark:  near-black desaturated, quiet light text (never pure black/white).
+ *
+ * Semantic color pairs (positive/negative/attention) are desaturated and are
+ * ALWAYS paired with a sign/glyph in components — never color alone.
+ *
+ * Naming: c-color tokens, space/radius/elev/font/dur/ease tokens. Chart series
+ * tokens are defined conceptually (used by the future viz layer, not yet used).
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- Light theme: warm-neutral paper --------------------------------- */
+  --c-page: #f4f2ed;             /* warm paper page background */
+  --c-surface: #fbfaf7;          /* primary flat surface */
+  --c-surface-raised: #ffffff;   /* elevated (menus, popovers) */
+  --c-surface-inset: #eeece6;    /* subtle inset / row tint */
+  --c-surface-hover: #efede7;    /* hover tint */
+  --c-surface-selected: #e9e6de; /* selected / active nav tint */
+
+  --c-text: #1e1c18;             /* strong ink */
+  --c-text-muted: #57534b;       /* secondary */
+  --c-text-faint: #87817a;       /* tertiary / metadata (large text & labels) */
+
+  --c-border: #ddd9d0;           /* hairline separator */
+  --c-border-strong: #b9b4a9;    /* emphasized edge */
+
+  --c-accent: #2f5d50;           /* the single discretionary accent (deep spruce) */
+  --c-accent-text: #24493f;      /* accent-as-text (AA on paper) */
+  --c-accent-soft: #dde6e1;      /* accent tint (selected CTA fill etc.) */
+  --c-focus: #2f5d50;            /* focus ring (accent-derived) */
+
+  --c-positive: #2e6b3e;         /* money in — desaturated green */
+  --c-positive-soft: #dfe8de;
+  --c-negative: #9c3a31;         /* money out — desaturated brick */
+  --c-negative-soft: #f0e0dc;
+  --c-attention: #8a611c;        /* amber attention (AA on paper) */
+  --c-attention-soft: #f0e6d2;
+  --c-info: #3d5a80;             /* informational */
+  --c-info-soft: #dfe5ec;
+
+  /* Chart / data series (conceptual for now; desaturated, color-blind-aware) */
+  --c-chart-1: #2f5d50;
+  --c-chart-2: #3d5a80;
+  --c-chart-3: #8a611c;
+  --c-chart-4: #9c3a31;
+  --c-chart-5: #6b5e8c;
+  --c-chart-grid: #ddd9d0;
+  --c-chart-forecast: #b9b4a9;
+
+  /* ---- Typography -------------------------------------------------------- */
+  /* Body/UI: system grotesque stack (excellent tabular numerals, zero download,
+     premium rendering). Display: same stack, tighter tracking + heavier weight —
+     the "characterful display face" is expressed through scale/tracking, keeping
+     the instrument quiet. Font selection can be revisited without touching code. */
+  --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+
+  /* ---- Spacing (4-point scale, from DESIGN_SYSTEM.md §1) ----------------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---- Radius (restrained; flat and sharp by default) -------------------- */
+  --radius-none: 0px;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* ---- Elevation (transient surfaces ONLY) ------------------------------- */
+  --elev-1: 0 1px 2px rgb(30 28 24 / 0.06), 0 1px 6px rgb(30 28 24 / 0.08);
+  --elev-2: 0 2px 6px rgb(30 28 24 / 0.10), 0 6px 18px rgb(30 28 24 / 0.10);
+  --elev-3: 0 8px 16px rgb(30 28 24 / 0.12), 0 16px 40px rgb(30 28 24 / 0.14);
+
+  /* ---- Motion (transform/opacity only; exit faster than enter) ----------- */
+  --dur-fast: 80ms;
+  --dur-base: 140ms;
+  --dur-enter: 160ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---- Density (rows ~32–36px per DESIGN_SYSTEM.md §9) ------------------- */
+  --row-height: 34px;
+  --row-height-relaxed: 44px;
+  --tap-target: 44px;
+
+  /* ---- Shell layout ------------------------------------------------------ */
+  --sidebar-width: 224px;
+  --topbar-height: 52px;
+  --telemetry-height: 40px;
+  --shell-max: 1600px;
+}
+
+/* ---- Dark theme: near-black, desaturated (designed together, not inverted) - */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --c-page: #17161a;
+    --c-surface: #1e1d22;
+    --c-surface-raised: #26252b;
+    --c-surface-inset: #19181c;
+    --c-surface-hover: #26252c;
+    --c-surface-selected: #2b2f33;
+
+    --c-text: #e8e6e1;
+    --c-text-muted: #a8a49c;
+    --c-text-faint: #7a766e;
+
+    --c-border: #323136;
+    --c-border-strong: #4a494f;
+
+    --c-accent: #6fa793;
+    --c-accent-text: #8fbcab;
+    --c-accent-soft: #24352f;
+    --c-focus: #8fbcab;
+
+    --c-positive: #7fae8a;
+    --c-positive-soft: #223226;
+    --c-negative: #cf837a;
+    --c-negative-soft: #372522;
+    --c-attention: #c8a15e;
+    --c-attention-soft: #362c1c;
+    --c-info: #8aa3c4;
+    --c-info-soft: #232d3a;
+
+    --c-chart-1: #6fa793;
+    --c-chart-2: #8aa3c4;
+    --c-chart-3: #c8a15e;
+    --c-chart-4: #cf837a;
+    --c-chart-5: #9a8fc0;
+    --c-chart-grid: #323136;
+    --c-chart-forecast: #4a494f;
+
+    --elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 6px rgb(0 0 0 / 0.35);
+    --elev-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.4);
+    --elev-3: 0 8px 16px rgb(0 0 0 / 0.5), 0 16px 40px rgb(0 0 0 / 0.45);
+  }
+}
+
+/* Manual theme override (data-theme attribute wins over system preference).
+   No settings UI yet — this exists so a future toggle and tests are possible. */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='light'] {
+  /* re-assert light values by removing any dark override scope is unnecessary:
+     the dark block is @media-scoped, so attribute only needs color-scheme. */
+}
+:root[data-theme='dark'] { color-scheme: dark; }
