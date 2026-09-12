@@ -128,11 +128,13 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
 export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   readonly label: string;
   readonly helper?: ReactNode;
+  readonly error?: ReactNode;
+  readonly validation?: FieldValidation;
   readonly options: readonly { readonly value: string; readonly label: string }[];
 }
 
 export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(function SelectField(
-  { label, helper, options, id: idProp, ...rest },
+  { label, helper, error, validation = 'default', options, id: idProp, ...rest },
   ref,
 ): ReactElement {
   const autoId = useId();
@@ -142,7 +144,14 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(funct
       <label className="meridian-field__label" htmlFor={id}>
         {label}
       </label>
-      <select ref={ref} id={id} className="meridian-input meridian-select" {...rest}>
+      <select
+        ref={ref}
+        id={id}
+        className="meridian-input meridian-select"
+        aria-invalid={validation === 'invalid' || undefined}
+        aria-describedby={describedByIds(id, helper, error, validation)}
+        {...rest}
+      >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -150,6 +159,9 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(funct
         ))}
       </select>
       {helper !== undefined && <HelperText id={`${id}-helper`}>{helper}</HelperText>}
+      {validation === 'invalid' && error !== undefined && (
+        <ErrorText id={`${id}-error`}>{error}</ErrorText>
+      )}
     </div>
   );
 });

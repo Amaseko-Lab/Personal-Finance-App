@@ -270,3 +270,15 @@
   gap: var(--space-2);
   flex-shrink: 0;
 }
+
+/* ---- Boot state (Store opening / failed) ---- */
+
+.meridian-store-state {
+  padding: var(--space-5) 0;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+
+.meridian-store-state__actions {
+  margin-top: var(--space-3);
+}

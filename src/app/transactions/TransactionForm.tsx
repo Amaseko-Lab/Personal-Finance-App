@@ -1,0 +1,394 @@
+/**
+ * Transaction form — add and edit, including transfers.
+ *
+ * Money is parsed by the domain parser (`Money.fromDecimalString`), which
+ * rejects anything that is not `[+-]?digits[.dd]` rather than rounding. The
+ * form's own validation only decides *what to say*; the domain remains the
+ * authority, and a rejected domain value is surfaced as a field error.
+ *
+ * A transfer is one amount across two accounts. The form emits it through the
+ * transfer command path so the two legs are always written as a pair.
+ */
+
+import { useState, type ReactElement } from 'react';
+import { Money } from '../../domain/money/money';
+import type { Account } from '../../domain/ledger/account';
+import type { Transaction, TransactionKind, TransactionStatus } from '../../domain/ledger/transaction';
+import { Button, SelectField, TextArea, TextField } from '../../components/ui';
+import './TransactionForm.css';
+
+export interface TransactionFormProps {
+  readonly accounts: readonly Account[];
+  /** Present when editing; absent when adding. */
+  readonly editing?: Transaction | undefined;
+  /** The other leg of the transfer being edited, when applicable. */
+  readonly transferPartner?: Transaction | undefined;
+  readonly onCancel: () => void;
+  readonly onSubmit: (values: TransactionFormValues) => Promise<void>;
+}
+
+export type TransactionFormValues =
+  | {
+      readonly mode: 'single';
+      readonly accountId: string;
+      readonly date: string;
+      readonly amount: Money;
+      /** Never `transfer`: a transfer has its own mode and its own command. */
+      readonly kind: SingleKind;
+      readonly status: TransactionStatus;
+      readonly categoryId: string;
+      readonly memo: string;
+    }
+  | {
+      readonly mode: 'transfer';
+      readonly fromAccountId: string;
+      readonly toAccountId: string;
+      readonly date: string;
+      readonly amount: Money;
+      readonly status: TransactionStatus;
+      readonly memo: string;
+    };
+
+/** The kinds the single-transaction form can create (a transfer has its own mode). */
+type SingleKind = Exclude<TransactionKind, 'transfer'>;
+
+const KIND_OPTIONS: readonly { readonly value: SingleKind; readonly label: string }[] = [
+  { value: 'expense', label: 'Expense' },
+  { value: 'income', label: 'Income' },
+  { value: 'openingBalance', label: 'Opening balance' },
+];
+
+/**
+ * What the single Amount field *means* for each kind the form can create.
+ *
+ * `FINANCIAL_ENGINE.md` (Stage 1B ledger semantics): the **amount's sign is the
+ * direction of the movement** and `kind` is the *classification* — the two are
+ * never inferred from one another. Each kind therefore declares its entry model
+ * instead of the code guessing one:
+ *
+ *   - `income`  — a **magnitude**; the kind fixes the direction (money in).
+ *   - `expense` — a **magnitude**; the kind fixes the direction (money out).
+ *   - `openingBalance` — **signed**: an account can open with money in it
+ *     (positive) or overdrawn / as a liability (negative). Both are valid
+ *     domain values, so the field itself carries the sign and it round-trips
+ *     exactly. Assigning a direction here would silently re-sign a stored
+ *     balance, which changes reported balances and net worth.
+ */
+type AmountEntry = 'magnitudeIn' | 'magnitudeOut' | 'signed';
+
+const KIND_AMOUNT: Readonly<Record<SingleKind, AmountEntry>> = {
+  income: 'magnitudeIn',
+  expense: 'magnitudeOut',
+  openingBalance: 'signed',
+};
+
+/** True when the field carries the sign itself rather than only a magnitude. */
+function isSignedEntry(entry: AmountEntry): boolean {
+  return entry === 'signed';
+}
+
+/**
+ * The one place a form-entered single amount becomes a signed domain amount.
+ *
+ * A magnitude field discards whatever sign was typed (the kind above already
+ * states the direction); a signed field is passed through exactly as entered,
+ * so what the user sees is the value that is stored.
+ */
+function toDomainAmount(entry: AmountEntry, parsed: Money): Money {
+  if (isSignedEntry(entry)) return parsed;
+  const magnitude = parsed.abs();
+  return entry === 'magnitudeOut' ? magnitude.negated() : magnitude;
+}
+
+/**
+ * The text shown for an existing amount.
+ *
+ * A signed field shows the stored value with its sign; a magnitude field shows
+ * the magnitude (its direction comes from the kind). Either way an unmodified
+ * row round-trips to the exact stored amount.
+ */
+function amountFieldText(entry: AmountEntry, stored: Money): string {
+  return isSignedEntry(entry) ? stored.toDecimalString() : stored.abs().toDecimalString();
+}
+
+function todayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+interface Errors {
+  amount?: string;
+  date?: string;
+  account?: string;
+  toAccount?: string;
+}
+
+export function TransactionForm({
+  accounts,
+  editing,
+  transferPartner,
+  onCancel,
+  onSubmit,
+}: TransactionFormProps): ReactElement {
+  // A transfer can only be edited as a transfer when both legs are present.
+  // A lone leg is corrupt data; the page refuses to open the form for it, and
+  // silently falling back to a single transaction here would "repair" it by
+  // turning half a transfer into an unrelated expense.
+  const isTransfer = editing?.transferId !== undefined && transferPartner !== undefined;
+
+  // The source leg is the negative one. Reading the *clicked* leg's account
+  // would swap From/To whenever the user opened the incoming side.
+  const source = isTransfer ? (editing!.amount.isNegative() ? editing! : transferPartner!) : undefined;
+  const target = isTransfer ? (source === editing ? transferPartner! : editing!) : undefined;
+
+  const formLabel =
+    editing === undefined ? 'Add transaction' : isTransfer ? 'Edit transfer' : 'Edit transaction';
+
+  // Editing a transfer keeps you in transfer mode; editing a single transaction
+  // stays single (switching would have to invent or drop a transferId).
+  const [mode, setMode] = useState<'single' | 'transfer'>(isTransfer ? 'transfer' : 'single');
+
+  const [accountId, setAccountId] = useState(
+    source?.accountId ?? editing?.accountId ?? accounts[0]?.id ?? '',
+  );
+  const [toAccountId, setToAccountId] = useState(
+    target?.accountId ??
+      accounts.find((a) => a.id !== (editing?.accountId ?? ''))?.id ??
+      '',
+  );
+  const [date, setDate] = useState(editing !== undefined ? String(editing.date) : todayIso());
+
+  const initialKind: SingleKind =
+    editing !== undefined && editing.kind !== 'transfer' ? editing.kind : 'expense';
+  const [kind, setKind] = useState<SingleKind>(initialKind);
+
+  // The field's text follows the kind's entry model, so an existing negative
+  // opening balance opens showing its sign instead of being quietly inverted.
+  const [amount, setAmount] = useState(
+    editing === undefined ? '' : amountFieldText(KIND_AMOUNT[initialKind], editing.amount),
+  );
+  const [status, setStatus] = useState<TransactionStatus>(editing?.status ?? 'cleared');
+  const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
+  const [memo, setMemo] = useState(editing?.memo ?? '');
+  const [errors, setErrors] = useState<Errors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name }));
+
+  const amountEntry = KIND_AMOUNT[kind];
+  const categoryAllowed = mode === 'single' && kind !== 'openingBalance';
+
+  /**
+   * Change the classification.
+   *
+   * An opening balance cannot carry a category — `createTransaction` rejects it
+   * — so any category the user had selected is cleared on the way in. That
+   * keeps stale form state from reaching the command and surfacing a domain
+   * rejection for a value the new kind cannot legally hold. Switching back to a
+   * classified kind restores the normal, editable Category field.
+   */
+  function changeKind(next: SingleKind): void {
+    setKind(next);
+    if (next === 'openingBalance') setCategoryId('');
+  }
+
+  function parseAmount(): Money | string {
+    const raw = amount.trim();
+    if (raw === '') return 'Enter an amount.';
+    try {
+      const magnitude = Money.fromDecimalString(raw.replace(/^\+/, ''));
+      if (magnitude.isZero()) return 'Amount must not be zero.';
+      return magnitude;
+    } catch {
+      return 'Enter a valid amount with up to two decimals, e.g. -42.18.';
+    }
+  }
+
+  async function handleSubmit(event: React.FormEvent): Promise<void> {
+    event.preventDefault();
+    const next: Errors = {};
+
+    const parsed = parseAmount();
+    if (typeof parsed === 'string') next.amount = parsed;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) next.date = 'Enter a date as YYYY-MM-DD.';
+    if (accountId === '') next.account = 'Choose an account.';
+    if (mode === 'transfer' && toAccountId === accountId) {
+      next.toAccount = 'Choose a different account for the other side.';
+    }
+
+    setErrors(next);
+    if (Object.keys(next).length > 0 || typeof parsed === 'string') return;
+
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      if (mode === 'transfer') {
+        await onSubmit({
+          mode: 'transfer',
+          fromAccountId: accountId,
+          toAccountId,
+          date,
+          amount: parsed.abs(),
+          status,
+          memo: memo.trim(),
+        });
+      } else {
+        // The kind's entry model decides how the typed value becomes a signed
+        // domain amount; see KIND_AMOUNT.
+        await onSubmit({
+          mode: 'single',
+          accountId,
+          date,
+          amount: toDomainAmount(amountEntry, parsed),
+          kind,
+          status,
+          // An opening balance is never categorised, so nothing is submitted for
+          // one even if a value somehow survived in state.
+          categoryId: categoryAllowed ? categoryId.trim() : '',
+          memo: memo.trim(),
+        });
+      }
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form
+      className="txn-form"
+      aria-label={formLabel}
+      onSubmit={(e) => void handleSubmit(e)}
+      noValidate={true}
+    >
+      <div className="txn-form__mode" role="group" aria-label="Transaction mode">
+        <Button
+          size="sm"
+          variant={mode === 'single' ? 'primary' : 'secondary'}
+          aria-pressed={mode === 'single'}
+          onClick={() => setMode('single')}
+          disabled={isTransfer}
+        >
+          Single
+        </Button>
+        <Button
+          size="sm"
+          variant={mode === 'transfer' ? 'primary' : 'secondary'}
+          aria-pressed={mode === 'transfer'}
+          onClick={() => setMode('transfer')}
+          disabled={editing !== undefined && !isTransfer}
+        >
+          Transfer
+        </Button>
+      </div>
+
+      <SelectField
+        label={mode === 'transfer' ? 'From account' : 'Account'}
+        value={accountId}
+        onChange={(e) => setAccountId(e.target.value)}
+        options={accountOptions}
+        validation={errors.account !== undefined ? 'invalid' : 'default'}
+        {...(errors.account !== undefined ? { error: errors.account } : {})}
+      />
+
+      {mode === 'transfer' && (
+        <SelectField
+          label="To account"
+          value={toAccountId}
+          onChange={(e) => setToAccountId(e.target.value)}
+          options={accountOptions}
+          validation={errors.toAccount !== undefined ? 'invalid' : 'default'}
+          {...(errors.toAccount !== undefined ? { error: errors.toAccount } : {})}
+        />
+      )}
+
+      <TextField
+        label="Date"
+        type="date"
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+        validation={errors.date !== undefined ? 'invalid' : 'default'}
+        {...(errors.date !== undefined ? { error: errors.date } : {})}
+      />
+
+      <TextField
+        label="Amount"
+        inputMode="decimal"
+        prefix="$"
+        placeholder="0.00"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        helper={
+          mode === 'transfer'
+            ? 'Moved from the first account to the second.'
+            : isSignedEntry(amountEntry)
+              ? 'The balance as it stands — negative if the account is overdrawn.'
+              : 'Sign is set by the type above.'
+        }
+        validation={errors.amount !== undefined ? 'invalid' : 'default'}
+        {...(errors.amount !== undefined ? { error: errors.amount } : {})}
+      />
+
+      {mode === 'single' && (
+        <SelectField
+          label="Type"
+          value={kind}
+          onChange={(e) => changeKind(e.target.value as SingleKind)}
+          options={KIND_OPTIONS}
+        />
+      )}
+
+      {/* An opening balance cannot carry a category (domain invariant), so the
+          field is not offered for one rather than accepting a value the domain
+          would have to reject. */}
+      {categoryAllowed && (
+        <TextField
+          label="Category"
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+          helper="Optional. Leave blank if you have not categorized this yet."
+          autoComplete="off"
+        />
+      )}
+
+      <SelectField
+        label="Status"
+        value={status}
+        onChange={(e) => setStatus(e.target.value as TransactionStatus)}
+        options={[
+          { value: 'cleared', label: 'Cleared' },
+          { value: 'pending', label: 'Pending' },
+        ]}
+        helper="Pending rows are excluded from reporting."
+      />
+
+      <TextArea
+        label="Memo"
+        rows={2}
+        value={memo}
+        onChange={(e) => setMemo(e.target.value)}
+        helper="Optional; searchable."
+      />
+
+      {submitError !== null && (
+        <div className="txn-form__error" role="alert">
+          {submitError}
+        </div>
+      )}
+
+      <div className="txn-form__actions">
+        <Button type="submit" variant="primary" disabled={submitting}>
+          {submitting ? 'Saving…' : editing === undefined ? 'Add transaction' : 'Save changes'}
+        </Button>
+        <Button type="button" onClick={onCancel} disabled={submitting}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -1,8 +1,11 @@
 /**
- * Application root: router + AppShell.
+ * Application root: Store bootstrap → router → AppShell.
  *
- * The Store is intentionally NOT initialized here (§36) — the shell is pure
- * structure. Financial screens arrive in later stages.
+ * The Store is opened once by {@link bootStore} and provided through
+ * {@link StoreProvider}; every route below therefore shares one coherent
+ * persistence lifecycle. Routes that need the Store render only once it is
+ * ready (or show the explicit failure), so no component ever opens its own
+ * database.
  */
 
 import type { ReactElement } from 'react';
@@ -10,77 +13,109 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { AppShell } from './shell/AppShell';
 import { DesignSystemPage } from './sections/DesignSystemPage';
 import { SectionPlaceholder } from './sections/SectionPlaceholder';
+import { StoreProvider, StoreReady } from './store/StoreProvider';
+import { bootStore } from './store/boot';
+import { TransactionsRoute } from './transactions/TransactionsRoute';
+import { Button, ErrorNote } from '../components/ui';
+
+/** Gate: children render only once the Store is ready; failure is explicit. */
+function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
+  return (
+    <StoreReady
+      loading={
+        <div className="meridian-store-state" aria-busy="true" aria-live="polite">
+          Opening your local database…
+        </div>
+      }
+      failed={(error, retry) => (
+        <div className="meridian-store-state">
+          <ErrorNote
+            title="Your local database could not be opened"
+            detail={`${error.message} Nothing has been written or lost — the app refuses to run on non-durable storage rather than pretend to save your data.`}
+          />
+          <div className="meridian-store-state__actions">
+            <Button variant="secondary" onClick={retry}>
+              Try again
+            </Button>
+          </div>
+        </div>
+      )}
+    >
+      {children}
+    </StoreReady>
+  );
+}
 
 export default function App(): ReactElement {
   return (
-    <BrowserRouter>
-      <AppShell>
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <SectionPlaceholder
-                title="Overview"
-                section="Overview"
-                planned="net worth, balances, month income/spending, budget pulse."
-              />
-            }
-          />
-          <Route
-            path="/transactions"
-            element={
-              <SectionPlaceholder
-                title="Transactions"
-                section="Transactions"
-                planned="searchable, filterable ledger with add/edit/split."
-              />
-            }
-          />
-          <Route
-            path="/budget"
-            element={
-              <SectionPlaceholder
-                title="Budget"
-                section="Budget"
-                planned="monthly envelopes, rollover, over/under."
-              />
-            }
-          />
-          <Route
-            path="/goals"
-            element={
-              <SectionPlaceholder
-                title="Goals"
-                section="Goals"
-                planned="savings goals, progress, contribution planning."
-              />
-            }
-          />
-          <Route
-            path="/plan"
-            element={
-              <SectionPlaceholder
-                title="Plan"
-                section="Plan / Projections"
-                planned="long-horizon projections and scenarios (post-MVP)."
-              />
-            }
-          />
-          <Route
-            path="/settings"
-            element={
-              <SectionPlaceholder
-                title="Settings"
-                section="Settings"
-                planned="accounts, categories, import/export, storage status."
-              />
-            }
-          />
-          {/* Developer-only design-system preview (isolated from production IA). */}
-          <Route path="/design-system" element={<DesignSystemPage />} />
-          <Route path="*" element={<Navigate to="/" replace={true} />} />
-        </Routes>
-      </AppShell>
-    </BrowserRouter>
+    <StoreProvider boot={bootStore}>
+      <BrowserRouter>
+        <AppShell>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <SectionPlaceholder
+                  title="Overview"
+                  section="Overview"
+                  planned="net worth, balances, month income/spending, budget pulse."
+                />
+              }
+            />
+            <Route
+              path="/transactions"
+              element={
+                <StoreGate>
+                  <TransactionsRoute />
+                </StoreGate>
+              }
+            />
+            <Route
+              path="/budget"
+              element={
+                <SectionPlaceholder
+                  title="Budget"
+                  section="Budget"
+                  planned="monthly envelopes, rollover, over/under."
+                />
+              }
+            />
+            <Route
+              path="/goals"
+              element={
+                <SectionPlaceholder
+                  title="Goals"
+                  section="Goals"
+                  planned="savings goals, progress, contribution planning."
+                />
+              }
+            />
+            <Route
+              path="/plan"
+              element={
+                <SectionPlaceholder
+                  title="Plan"
+                  section="Plan / Projections"
+                  planned="long-horizon projections and scenarios (post-MVP)."
+                />
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <SectionPlaceholder
+                  title="Settings"
+                  section="Settings"
+                  planned="accounts, categories, import/export, storage status."
+                />
+              }
+            />
+            {/* Developer-only design-system preview (isolated from production IA). */}
+            <Route path="/design-system" element={<DesignSystemPage />} />
+            <Route path="*" element={<Navigate to="/" replace={true} />} />
+          </Routes>
+        </AppShell>
+      </BrowserRouter>
+    </StoreProvider>
   );
 }

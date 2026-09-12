@@ -1,0 +1,260 @@
+import { test, expect, type Page } from '@playwright/test';
+import { gotoSeededTransactions, waitForAppState, waitForReadyState } from './helpers';
+
+/**
+ * The Transactions workflow, end to end against the PRODUCTION build:
+ *
+ *   app boot → production Store (SQLite-WASM + OPFS) → Transactions →
+ *   create → display → edit → reload → persisted data
+ *
+ * The seeded dataset (`?seed=1`, see `src/app/store/state-reporter.ts`) is two
+ * accounts and five rows: an income, an expense, a transfer pair and a pending
+ * expense. Every seeded memo starts with "Seed " so failures are easy to read.
+ */
+
+const SUMMARY = '.txn-pagination__summary';
+
+/** Collect console errors so a worker/WASM/OPFS failure is visible in the report. */
+function collectConsoleErrors(page: Page): () => string[] {
+  const errors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  return () => errors;
+}
+
+test('create → display → edit → reload keeps the record in OPFS', async ({ page }) => {
+  const consoleErrors = collectConsoleErrors(page);
+
+  await gotoSeededTransactions(page);
+  const seeded = await waitForReadyState(page);
+  expect(seeded.backend).not.toBe('unavailable');
+  expect(seeded.accountCount).toBe(2);
+  expect(seeded.transactionCount).toBe(5);
+
+  // Create through the real form.
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  const form = page.getByRole('form', { name: 'Add transaction' });
+  await form.getByLabel('Account').selectOption('acc-checking');
+  await form.getByLabel('Date').fill('2026-08-06');
+  await form.getByLabel('Amount').fill('42.50');
+  await form.getByLabel('Type', { exact: true }).selectOption('expense');
+  await form.getByLabel('Memo').fill('E2E coffee');
+  await form.getByRole('button', { name: 'Add transaction' }).click();
+
+  await expect(page.getByText('E2E coffee')).toBeVisible();
+  await expect(page.locator(SUMMARY)).toContainText('6 records');
+
+  // Reload: a fresh JS context and worker re-open the same OPFS file, so the
+  // count below comes from the database, not from React state.
+  await page.goto('/transactions');
+  const afterCreate = await waitForReadyState(page);
+  expect(afterCreate.transactionCount).toBe(6);
+  await expect(page.getByText('E2E coffee')).toBeVisible();
+
+  // Edit it.
+  await page.getByRole('button', { name: 'Edit E2E coffee' }).click();
+  const editForm = page.getByRole('form', { name: 'Edit transaction' });
+  await editForm.getByLabel('Amount').fill('99.99');
+  await editForm.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('99.99')).toBeVisible();
+  await expect(page.locator(SUMMARY)).toContainText('6 records');
+
+  // The edit — not just the original row — survives another reload.
+  await page.goto('/transactions');
+  const afterEdit = await waitForReadyState(page);
+  expect(afterEdit.transactionCount).toBe(6);
+  await expect(page.getByText('99.99')).toBeVisible();
+  await expect(page.getByText('E2E coffee')).toBeVisible();
+
+  expect(consoleErrors()).toEqual([]);
+});
+
+test('deleting a transaction removes it from disk', async ({ page }) => {
+  await gotoSeededTransactions(page);
+  page.on('dialog', (dialog) => void dialog.accept());
+
+  const row = page.getByRole('row', { name: /Seed groceries/ });
+  await row.getByRole('button', { name: 'Delete' }).click();
+
+  await expect(page.locator(SUMMARY)).toContainText('4 records');
+  await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(0);
+
+  await page.goto('/transactions');
+  const after = await waitForReadyState(page);
+  expect(after.transactionCount).toBe(4);
+  await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(0);
+});
+
+test('transfers stay a linked pair through edit and delete', async ({ page }) => {
+  await gotoSeededTransactions(page);
+  page.on('dialog', (dialog) => void dialog.accept());
+
+  // Each leg names the other side of the movement.
+  await expect(page.getByText('Checking → Savings')).toBeVisible();
+  await expect(page.getByText('Savings → Checking')).toBeVisible();
+
+  // Open the *incoming* leg (Savings ← Checking). From/To must still read in the
+  // direction the money moves, and the row cannot become an ordinary one.
+  const incomingRow = page.getByRole('row', { name: /Savings → Checking/ });
+  await incomingRow.getByRole('button', { name: 'Edit Seed transfer' }).click();
+  const form = page.getByRole('form', { name: 'Edit transfer' });
+  await expect(form.getByLabel('From account')).toHaveValue('acc-checking');
+  await expect(form.getByLabel('To account')).toHaveValue('acc-savings');
+  await expect(form.getByRole('button', { name: 'Transfer' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(form.getByRole('button', { name: 'Single' })).toBeDisabled();
+
+  // One amount, two legs: both must move together and stay exact opposites.
+  await form.getByLabel('Amount').fill('1234.56');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+
+  // Exactly two cells carry the new amount …
+  const amountCells = page.getByRole('cell', { name: '$1,234.56' });
+  await expect(amountCells).toHaveCount(2);
+  // … and they carry opposite signs, so the pair still nets to zero.
+  const texts = await amountCells.allInnerTexts();
+  expect(texts.filter((t) => t.includes('−'))).toHaveLength(1);
+  expect(texts.filter((t) => !t.includes('−'))).toHaveLength(1);
+
+  // Still a pair after a reload.
+  await page.goto('/transactions');
+  await waitForReadyState(page);
+  await expect(page.getByText('Checking → Savings')).toBeVisible();
+  await expect(page.getByText('Savings → Checking')).toBeVisible();
+
+  // Deleting either leg removes both.
+  const transferRow = page.getByRole('row', { name: /Seed transfer/ }).first();
+  await transferRow.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator(SUMMARY)).toContainText('3 records');
+
+  await page.goto('/transactions');
+  const after = await waitForReadyState(page);
+  expect(after.transactionCount).toBe(3);
+  await expect(page.getByText('Checking → Savings')).toHaveCount(0);
+  await expect(page.getByText('Savings → Checking')).toHaveCount(0);
+});
+
+test('search and filters refine the ledger', async ({ page }) => {
+  await gotoSeededTransactions(page);
+  await expect(page.locator(SUMMARY)).toContainText('5 records');
+
+  // Search matches the memo.
+  await page.getByLabel('Search').fill('Seed groceries');
+  await expect(page.locator(SUMMARY)).toContainText('1 record');
+  await expect(page.getByText('Seed groceries')).toBeVisible();
+
+  // Search also covers the category, so the pending row matches 'groceries' too.
+  await page.getByLabel('Search').fill('groceries');
+  await expect(page.locator(SUMMARY)).toContainText('2 records');
+
+  // No match is a *filtered* empty state — never the "no data yet" state.
+  await page.getByLabel('Search').fill('zzzz-no-match');
+  await expect(page.getByText('No transactions match these filters')).toBeVisible();
+  await expect(page.getByText('No transactions yet')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Clear all filters' }).click();
+  await expect(page.locator(SUMMARY)).toContainText('5 records');
+
+  // Movement: transfers are two of the five rows.
+  await page.getByLabel('Movement').selectOption('exclude');
+  await expect(page.locator(SUMMARY)).toContainText('3 records');
+  await page.getByLabel('Movement').selectOption('only');
+  await expect(page.locator(SUMMARY)).toContainText('2 records');
+  await page.getByLabel('Movement').selectOption('all');
+
+  // Status.
+  await page.getByLabel('Status').selectOption('pending');
+  await expect(page.locator(SUMMARY)).toContainText('1 record');
+  await page.getByLabel('Status').selectOption('');
+
+  // Kind chips.
+  await page.getByRole('button', { name: 'Expense', pressed: false }).click();
+  await expect(page.locator(SUMMARY)).toContainText('2 records');
+  await page.getByRole('button', { name: 'Transfer', pressed: false }).click();
+  await expect(page.locator(SUMMARY)).toContainText('4 records');
+
+  // Date range.
+  await page.getByRole('button', { name: 'Expense', pressed: true }).click();
+  await page.getByRole('button', { name: 'Transfer', pressed: true }).click();
+  await page.getByLabel('From').fill('2026-08-04');
+  await expect(page.locator(SUMMARY)).toContainText('1 record');
+});
+
+test('first run asks for an account, and the account persists', async ({ page }) => {
+  // No ?seed=1: a fresh browser context starts with an empty OPFS database.
+  await page.goto('/transactions');
+  const empty = await waitForReadyState(page);
+  expect(empty.accountCount).toBe(0);
+  expect(empty.transactionCount).toBe(0);
+
+  await expect(page.getByText('Add your first account')).toBeVisible();
+  const form = page.getByRole('form', { name: 'Add your first account' });
+  await form.getByLabel('Account name').fill('Everyday Checking');
+  await form.getByLabel('Type').selectOption('checking');
+  await form.getByRole('button', { name: 'Create account' }).click();
+
+  // The real ledger mounts, in its empty state — the honest "no rows" state.
+  await expect(page.getByText('No transactions yet')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add your first transaction' })).toBeVisible();
+
+  // Reload: the account persisted, and re-initialization did not add another.
+  await page.goto('/transactions');
+  const after = await waitForReadyState(page);
+  expect(after.accountCount).toBe(1);
+  await expect(page.getByText('Add your first account')).toHaveCount(0);
+  await expect(page.getByText('No transactions yet')).toBeVisible();
+});
+
+test('repeated Store initialization does not duplicate records', async ({ page }) => {
+  await gotoSeededTransactions(page);
+  const first = await waitForReadyState(page);
+
+  for (let i = 0; i < 3; i += 1) {
+    await page.goto('/transactions');
+    const state = await waitForReadyState(page);
+    expect(state.transactionCount).toBe(first.transactionCount);
+    expect(state.accountCount).toBe(first.accountCount);
+  }
+
+  await expect(page.locator(SUMMARY)).toContainText('5 records');
+});
+
+test('a failed Store initialization is surfaced, never blank', async ({ page }) => {
+  const consoleErrors = collectConsoleErrors(page);
+  await page.goto('/transactions?forceBootFailure=1');
+
+  const state = await waitForAppState(page);
+  expect(state.ok).toBe(false);
+
+  // The shell still renders, and the failure is explained with a way out.
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.getByText('Your local database could not be opened')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByText('No transactions yet')).toHaveCount(0);
+
+  expect(consoleErrors()).toEqual([]);
+});
+
+test('the ledger is one DOM at every viewport', async ({ page }) => {
+  await gotoSeededTransactions(page);
+  await expect(page.locator(SUMMARY)).toContainText('5 records');
+
+  // One node per row — a second, hidden copy (a table for wide screens and a
+  // card list for narrow ones) would double every control in the a11y tree.
+  await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(1);
+  await expect(page.locator('.txn-ledger tbody tr')).toHaveCount(5);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(1);
+  await expect(page.locator('.txn-ledger tbody tr')).toHaveCount(5);
+
+  // Reflowed, not overflowing, and the table semantics survive.
+  await expect(page.getByRole('table')).toBeAttached();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(2);
+});

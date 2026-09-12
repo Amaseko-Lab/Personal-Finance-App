@@ -1,0 +1,222 @@
+/* Transactions page — dense ledger, hairline structure, responsive reflow. */
+
+.txn-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Controls ---- */
+
+.txn-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.txn-kindfilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+/* ---- Form host ---- */
+
+.txn-form-host {
+  margin-bottom: var(--space-5);
+}
+
+.txn-form-host__title {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+/* ---- Ledger ---- */
+
+.txn-ledger {
+  min-height: 120px;
+}
+
+.txn-cell--date {
+  white-space: nowrap;
+  color: var(--c-text-muted);
+}
+
+.txn-cell--account {
+  color: var(--c-text-muted);
+}
+
+.txn-cell__sub {
+  font-size: 11px;
+  color: var(--c-text-faint);
+  margin-top: 1px;
+}
+
+.txn-cell--actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The payee is the row's primary affordance — a real button for keyboard use. */
+.txn-cell__link {
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.txn-cell__link:hover {
+  color: var(--c-accent-text);
+  text-decoration: underline;
+}
+
+.txn-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+
+/* ---- Pagination ---- */
+
+.txn-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--c-border);
+}
+
+.txn-pagination__summary {
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.txn-pagination__controls {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ---- Responsive: one DOM, two presentations ----
+ *
+ * The rows are rendered once as a semantic table. Below 1024px the cells are
+ * reflowed into stacked records with CSS grid: the presentation changes, the
+ * markup and the accessibility tree do not.
+ */
+
+@media (max-width: 1023px) {
+  .txn-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .txn-ledger .meridian-table-wrap {
+    overflow-x: visible;
+  }
+
+  .txn-ledger .meridian-table,
+  .txn-ledger .meridian-table tbody {
+    display: block;
+  }
+
+  /* Keep the header row in the accessibility tree so each cell keeps its
+     column association, but take it out of the visual layout. */
+  .txn-ledger .meridian-table thead {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .txn-ledger .meridian-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'payee   amount'
+      'date    account'
+      'type    type'
+      'actions actions';
+    align-items: baseline;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .txn-ledger .meridian-table__td {
+    height: auto;
+    padding: 0;
+    border-bottom: none;
+    vertical-align: baseline;
+  }
+
+  /* Row hover tint is a table affordance; stacked records don't need it. */
+  .txn-ledger .meridian-table tbody tr:hover .meridian-table__td {
+    background: none;
+  }
+
+  .txn-cell--payee {
+    grid-area: payee;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .txn-cell--amount {
+    grid-area: amount;
+  }
+
+  .txn-cell--date {
+    grid-area: date;
+  }
+
+  .txn-cell--account {
+    grid-area: account;
+    text-align: right;
+  }
+
+  .txn-cell--type {
+    grid-area: type;
+  }
+
+  .txn-cell--actions {
+    grid-area: actions;
+    display: flex;
+    gap: var(--space-2);
+    text-align: left;
+  }
+
+  .txn-cell--date,
+  .txn-cell--account {
+    font-size: 12px;
+  }
+
+  .txn-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .txn-pagination__controls {
+    justify-content: space-between;
+  }
+}

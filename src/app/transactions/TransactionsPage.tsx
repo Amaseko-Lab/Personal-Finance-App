@@ -1,0 +1,484 @@
+/**
+ * Transactions — the first real screen over the production Store.
+ *
+ * Hierarchy: page header (title + primary "Add transaction") → form (when
+ * open) → filter bar → the ledger.
+ *
+ * The ledger is rendered **once**. Desktop shows a dense table; below 1024px
+ * the same markup reflows into stacked records via CSS grid. Rendering the rows
+ * twice — a table for wide screens and a card list for narrow ones — would put
+ * every cell, button and amount in the accessibility tree twice, so the
+ * presentation changes here and the DOM does not.
+ *
+ * All money is exact `Money`; nothing here does money math. Filtering, ordering
+ * and pagination come from the pure `query` layer; writes go through `commands`
+ * and then reload from the Store, so what is on screen is what is persisted.
+ */
+
+import { useMemo, useState, type ReactElement } from 'react';
+import { PageHeader } from '../shell/AppShell';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorNote,
+  MoneyText,
+  SelectField,
+  Skeleton,
+  Table,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+  TextField,
+} from '../../components/ui';
+import { type Transaction, type TransactionKind } from '../../domain/ledger/transaction';
+import { useStore } from '../store/StoreProvider';
+import { useTransactions } from './useTransactions';
+import { hasActiveFilters } from './query';
+import { TransactionForm, type TransactionFormValues } from './TransactionForm';
+import {
+  addTransaction,
+  addTransfer,
+  editTransfer,
+  editTransaction,
+  removeTransaction,
+  removeTransfer,
+} from './commands';
+import './TransactionsPage.css';
+
+const KIND_FILTERS: readonly { readonly kind: TransactionKind; readonly label: string }[] = [
+  { kind: 'expense', label: 'Expense' },
+  { kind: 'income', label: 'Income' },
+  { kind: 'transfer', label: 'Transfer' },
+  { kind: 'openingBalance', label: 'Opening' },
+];
+
+const CLEARED_FILTERS = {
+  search: '',
+  accountId: '',
+  kinds: [],
+  transfer: 'all',
+  direction: 'all',
+  fromDate: '',
+  toDate: '',
+  status: '',
+} as const;
+
+function KindBadge({ transaction }: { readonly transaction: Transaction }): ReactElement {
+  switch (transaction.kind) {
+    case 'income':
+      return <Badge tone="positive">Income</Badge>;
+    case 'expense':
+      return <Badge>Expense</Badge>;
+    case 'transfer':
+      return <Badge tone="info">Transfer</Badge>;
+    case 'openingBalance':
+      return <Badge tone="accent">Opening</Badge>;
+  }
+}
+
+/** The row's primary text: the memo when there is one, else what the row is. */
+function payeeOf(transaction: Transaction): string {
+  if (transaction.memo !== undefined && transaction.memo !== '') return transaction.memo;
+  return transaction.transferId !== undefined ? 'Transfer' : '—';
+}
+
+export function TransactionsPage(): ReactElement {
+  const store = useStore();
+  const data = useTransactions(store);
+  const { result, query, patchQuery } = data;
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Transaction | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  /** The other leg of a transfer, looked up from the authoritative set. */
+  function partnerOf(transaction: Transaction): Transaction | undefined {
+    if (transaction.transferId === undefined) return undefined;
+    return data.transactions.find(
+      (t) => t.transferId === transaction.transferId && t.id !== transaction.id,
+    );
+  }
+
+  /** The other leg of the transfer being edited (if any). */
+  const transferPartner = useMemo(
+    () => (editing !== null ? partnerOf(editing) : undefined),
+    [editing, data.transactions],
+  );
+
+  const accountOptions = useMemo(
+    () => [
+      { value: '', label: 'All accounts' },
+      ...data.accounts.map((a) => ({ value: a.id, label: a.name })),
+    ],
+    [data.accounts],
+  );
+
+  function openAdd(): void {
+    setEditing(null);
+    setActionError(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(transaction: Transaction): void {
+    // A transfer leg with no partner is corrupt data. Editing it through the
+    // single-leg path would "repair" it by silently turning it into an expense,
+    // so refuse instead and say why.
+    if (transaction.transferId !== undefined && partnerOf(transaction) === undefined) {
+      setActionError(
+        'This transfer is missing its other side, so it can’t be edited safely. Reload to re-read the ledger.',
+      );
+      return;
+    }
+    setEditing(transaction);
+    setActionError(null);
+    setFormOpen(true);
+  }
+
+  function closeForm(): void {
+    setFormOpen(false);
+    setEditing(null);
+  }
+
+  async function handleSubmit(values: TransactionFormValues): Promise<void> {
+    if (values.mode === 'transfer') {
+      const draft = {
+        fromAccountId: values.fromAccountId,
+        toAccountId: values.toAccountId,
+        date: values.date,
+        amount: values.amount,
+        status: values.status,
+        ...(values.memo !== '' ? { memo: values.memo } : {}),
+      };
+      if (editing !== null && editing.transferId !== undefined) {
+        // One amount, two accounts: the command rewrites both legs together so
+        // the pair stays exact. The id is preserved, so the rows keep identity.
+        await editTransfer(store, editing.transferId, draft);
+      } else {
+        await addTransfer(store, draft);
+      }
+    } else if (editing !== null) {
+      await editTransaction(store, editing.id, {
+        accountId: values.accountId,
+        date: values.date,
+        amount: values.amount,
+        kind: values.kind,
+        status: values.status,
+        ...(values.categoryId !== '' ? { categoryId: values.categoryId } : {}),
+        ...(values.memo !== '' ? { memo: values.memo } : {}),
+      });
+    } else {
+      await addTransaction(store, {
+        accountId: values.accountId,
+        date: values.date,
+        amount: values.amount,
+        kind: values.kind,
+        status: values.status,
+        ...(values.categoryId !== '' ? { categoryId: values.categoryId } : {}),
+        ...(values.memo !== '' ? { memo: values.memo } : {}),
+      });
+    }
+    await data.reload();
+    closeForm();
+  }
+
+  async function handleDelete(transaction: Transaction): Promise<void> {
+    const label =
+      transaction.transferId !== undefined
+        ? 'Delete this transfer? Both sides of the movement are removed.'
+        : 'Delete this transaction?';
+    if (!window.confirm(label)) return;
+    setBusyId(transaction.id);
+    setActionError(null);
+    try {
+      if (transaction.transferId !== undefined) {
+        await removeTransfer(store, transaction.transferId);
+      } else {
+        await removeTransaction(store, transaction.id);
+      }
+      await data.reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const filtersActive = hasActiveFilters(query);
+
+  /** Loading / error / empty / rows — exactly one of these renders. */
+  function renderBody(): ReactElement {
+    if (data.loading) {
+      return (
+        <div className="txn-skeleton" aria-busy="true" aria-live="polite">
+          <span className="txn-visually-hidden">Loading transactions…</span>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} height={20} />
+          ))}
+        </div>
+      );
+    }
+
+    if (data.error !== null) {
+      return (
+        <ErrorNote
+          title="We couldn't read your transactions"
+          detail={`${data.error.message} — your data is still on disk; reload to try again.`}
+        />
+      );
+    }
+
+    if (result.isEmptySource) {
+      return (
+        <EmptyState
+          title="No transactions yet"
+          guidance="Record your first transaction to start the ledger. Balances and reports derive from these records."
+          action={
+            <Button variant="primary" onClick={openAdd}>
+              Add your first transaction
+            </Button>
+          }
+        />
+      );
+    }
+
+    if (result.isEmptyByFilter) {
+      return (
+        <EmptyState
+          title="No transactions match these filters"
+          guidance="Your ledger has transactions, but none match the current search and filters."
+          action={<Button onClick={() => patchQuery(CLEARED_FILTERS)}>Clear all filters</Button>}
+        />
+      );
+    }
+
+    return (
+      <div className="txn-ledger">
+        <Table stickyHeader={true}>
+          <THead>
+            <tr>
+              <TH width="110px">Date</TH>
+              <TH width="32%">Payee / memo</TH>
+              <TH width="150px">Type</TH>
+              <TH width="16%">Account</TH>
+              <TH numeric={true} width="140px">
+                Amount
+              </TH>
+              <TH width="150px">
+                <span className="txn-visually-hidden">Actions</span>
+              </TH>
+            </tr>
+          </THead>
+          <TBody>
+            {result.items.map((item) => {
+              const t = item.transaction;
+              const payee = payeeOf(t);
+              return (
+                <TR key={t.id}>
+                  <TD className="txn-cell--date num">{String(t.date)}</TD>
+                  <TD className="txn-cell--payee">
+                    <button
+                      type="button"
+                      className="txn-cell__link"
+                      onClick={() => openEdit(t)}
+                      aria-label={`Edit ${payee}`}
+                    >
+                      {payee}
+                    </button>
+                    {item.counterpartyAccount !== undefined && (
+                      <div className="txn-cell__sub">
+                        {item.account?.name ?? '—'} → {item.counterpartyAccount.name}
+                      </div>
+                    )}
+                  </TD>
+                  <TD className="txn-cell--type">
+                    <KindBadge transaction={t} />
+                    {t.status === 'pending' && (
+                      <>
+                        {' '}
+                        <Badge tone="attention">Pending</Badge>
+                      </>
+                    )}
+                  </TD>
+                  <TD className="txn-cell--account">{item.account?.name ?? '—'}</TD>
+                  <TD className="txn-cell--amount" numeric={true}>
+                    <MoneyText value={t.amount} sign="auto" align="right" />
+                  </TD>
+                  <TD className="txn-cell--actions">
+                    <Button size="sm" variant="ghost" onClick={() => openEdit(t)}>
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={busyId === t.id}
+                      onClick={() => void handleDelete(t)}
+                    >
+                      Delete
+                    </Button>
+                  </TD>
+                </TR>
+              );
+            })}
+          </TBody>
+        </Table>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Transactions"
+        context={`${result.total} ${result.total === 1 ? 'record' : 'records'}${filtersActive ? ' · filtered' : ''}`}
+        actions={
+          <Button variant="primary" onClick={openAdd}>
+            Add transaction
+          </Button>
+        }
+      />
+
+      {formOpen && (
+        <div className="txn-form-host">
+          <h2 className="txn-form-host__title">
+            {editing === null
+              ? 'Add transaction'
+              : editing.transferId !== undefined
+                ? 'Edit transfer'
+                : 'Edit transaction'}
+          </h2>
+          <TransactionForm
+            accounts={data.accounts}
+            {...(editing !== null ? { editing } : {})}
+            {...(transferPartner !== undefined ? { transferPartner } : {})}
+            onCancel={closeForm}
+            onSubmit={handleSubmit}
+          />
+        </div>
+      )}
+
+      {actionError !== null && (
+        <ErrorNote title="That change didn't save" detail={actionError} />
+      )}
+
+      <div className="txn-controls">
+        <TextField
+          label="Search"
+          type="search"
+          value={query.search}
+          onChange={(e) => patchQuery({ search: e.target.value })}
+          placeholder="Payee, memo, account, amount…"
+          autoComplete="off"
+        />
+        <SelectField
+          label="Account"
+          value={query.accountId}
+          onChange={(e) => patchQuery({ accountId: e.target.value })}
+          options={accountOptions}
+        />
+        <SelectField
+          label="Movement"
+          value={query.transfer}
+          onChange={(e) => patchQuery({ transfer: e.target.value as 'all' | 'only' | 'exclude' })}
+          options={[
+            { value: 'all', label: 'All movements' },
+            { value: 'exclude', label: 'Exclude transfers' },
+            { value: 'only', label: 'Transfers only' },
+          ]}
+        />
+        <SelectField
+          label="Direction"
+          value={query.direction}
+          onChange={(e) => patchQuery({ direction: e.target.value as 'all' | 'in' | 'out' })}
+          options={[
+            { value: 'all', label: 'In and out' },
+            { value: 'in', label: 'Money in' },
+            { value: 'out', label: 'Money out' },
+          ]}
+        />
+        <SelectField
+          label="Status"
+          value={query.status}
+          onChange={(e) =>
+            patchQuery({ status: e.target.value as '' | 'cleared' | 'pending' })
+          }
+          options={[
+            { value: '', label: 'Any status' },
+            { value: 'cleared', label: 'Cleared' },
+            { value: 'pending', label: 'Pending' },
+          ]}
+        />
+        <TextField
+          label="From"
+          type="date"
+          value={query.fromDate}
+          onChange={(e) => patchQuery({ fromDate: e.target.value })}
+        />
+        <TextField
+          label="To"
+          type="date"
+          value={query.toDate}
+          onChange={(e) => patchQuery({ toDate: e.target.value })}
+        />
+      </div>
+
+      <div className="txn-kindfilters" role="group" aria-label="Transaction kind">
+        {KIND_FILTERS.map(({ kind, label }) => {
+          const active = query.kinds.includes(kind);
+          return (
+            <Button
+              key={kind}
+              size="sm"
+              variant={active ? 'primary' : 'secondary'}
+              aria-pressed={active}
+              onClick={() =>
+                patchQuery({
+                  kinds: active
+                    ? query.kinds.filter((k) => k !== kind)
+                    : [...query.kinds, kind],
+                })
+              }
+            >
+              {label}
+            </Button>
+          );
+        })}
+        {filtersActive && (
+          <Button size="sm" variant="ghost" onClick={() => patchQuery(CLEARED_FILTERS)}>
+            Clear filters
+          </Button>
+        )}
+      </div>
+
+      {renderBody()}
+
+      {!data.loading && data.error === null && result.total > 0 && (
+        <div className="txn-pagination">
+          <span className="txn-pagination__summary num">
+            {result.total} {result.total === 1 ? 'record' : 'records'} · page {result.page} of{' '}
+            {result.pageCount}
+          </span>
+          <div className="txn-pagination__controls">
+            <Button
+              size="sm"
+              disabled={!result.hasPrev}
+              onClick={() => patchQuery({ page: result.page - 1 })}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              disabled={!result.hasNext}
+              onClick={() => patchQuery({ page: result.page + 1 })}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

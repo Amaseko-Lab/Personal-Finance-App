@@ -1,0 +1,42 @@
+/* Transaction form — dense single column, hairline structure, no cards. */
+
+.txn-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 520px;
+  padding: var(--space-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+}
+
+.txn-form__mode {
+  display: flex;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.txn-form__actions {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--c-border);
+}
+
+.txn-form__error {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--c-negative);
+  border-radius: var(--radius-sm);
+  background: var(--c-negative-soft);
+  color: var(--c-negative);
+  font-size: 13px;
+}
+
+@media (max-width: 1023px) {
+  .txn-form {
+    max-width: none;
+    padding: var(--space-4);
+  }
+}
