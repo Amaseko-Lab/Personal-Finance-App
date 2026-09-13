@@ -152,8 +152,59 @@ transactions); deleting a goal cascades its contributions and never touches
 `transactions`. Repository contracts: `GoalRepository` and
 `GoalContributionRepository` in `src/store/repositories.ts` (explicit
 create/update/upsert/delete semantics, closed-store guards, i64 Money
-boundary). Backups carry optional `goals` / `goalContributions` arrays (format
-version stays 1 — additive; no derived progress is ever exported).
+boundary). Backups carry optional `goals` / `goalContributions` arrays (goals were
+additive while the format was still v1; the current format is **v2**, bumped by
+Stage 6 import provenance — see below — and no derived progress is ever exported).
+
+### CSV import provenance — shipped (Stage 6, V4, actual)
+
+Stage 6 added CSV import provenance as **schema version 4** (additive migration —
+no existing table or column changed, and the legacy V2 `transactions.import_row_id`
+column is left untouched). Actual DDL lives in `src/persistence/schema.ts`
+(`SCHEMA_V4_ADDITIONS`):
+
+```sql
+CREATE TABLE import_batches (
+  id                   TEXT PRIMARY KEY,      -- batch identity (undo scope)
+  account_id           TEXT NOT NULL REFERENCES accounts(id),
+  source_name          TEXT NOT NULL,         -- the CSV file name, display only
+  adapter_version      TEXT NOT NULL,         -- the dedupe-key adapter scope, e.g. 'csv-v1'
+  imported_at          INTEGER NOT NULL,
+  accepted_count       INTEGER NOT NULL CHECK (accepted_count >= 0),
+  accepted_total_cents INTEGER NOT NULL,      -- signed minor units, i64-validated
+  currency             TEXT NOT NULL
+);
+CREATE TABLE import_rows (
+  batch_id         TEXT NOT NULL REFERENCES import_batches(id) ON DELETE CASCADE,
+  transaction_id   TEXT NOT NULL UNIQUE REFERENCES transactions(id) ON DELETE CASCADE,
+  source_record    INTEGER NOT NULL CHECK (source_record > 0),
+  source_line      INTEGER NOT NULL CHECK (source_line > 0),
+  dedupe_key       TEXT NOT NULL UNIQUE,      -- adapter + account + identity
+  external_id      TEXT,
+  PRIMARY KEY (batch_id, source_record)
+);
+```
+
+Semantics: a batch is the **undo scope and the dedupe history**. `import_rows` is
+simultaneously provenance, ownership, and the unique key consulted on re-import —
+the `UNIQUE` constraints, not application-only checks, are what make dedupe
+deterministic under a check-then-write race. `transaction_id UNIQUE` proves a
+transaction belongs to at most one import. Deleting a batch alone intentionally
+does **not** delete ledger rows, so the only destructive path stays the guarded,
+atomic `undo`. The pure importer keeps every amount as exact `Money` and the
+repository revalidates count, total, currency, kind, sign, status, and ownership
+before a single row is written.
+
+Repository contract: `ImportBatchRepository` in `src/store/import-repository.ts`
+(`get` / `list` / `listRows` / `findExistingDedupeKeys` / `commit` / `undo`), reached
+as `store.importBatches`. `commit` and `undo` own their SQLite transactions so the
+application never composes raw import writes.
+
+Backups emit **format version 2**, which carries `importBatches` / `importRows`;
+format v1 remains accepted and restores with empty import provenance, so a
+pre-Stage-6 backup still loads. Export rejects nothing on restore by accident: v2
+payloads are validated for account/currency agreement, ownership, exact counts and
+totals, i64 bounds, and key uniqueness before any destructive write.
 
 ## Values & constraints (write strictness)
 
@@ -190,7 +241,7 @@ A small spike, before wiring storage into the app, must prove (DATABASE.md and R
 
 - **Backup & export:** a full database export (and structured JSON/CSV export) is a first-class feature and the user's real safety net against storage eviction — storage is not a backup (RISK R8). Backup is MVP-adjacent but the mechanism is designed now.
 - **Restore:** import a backup into a fresh profile; validates before replacing.
-- **Import:** CSV via the import seam (STAGE1_PLAN Phase 10); JSON via export/import. All imports go through preview → validate → dedupe → commit → undo.
+- **Import:** CSV via the import seam (STAGE1_PLAN Phase 10); JSON via export/import. Shipped CSV import order is map → validate → dedupe → preview → atomic commit → undo (Stage 6); the earlier preview-first wording below describes the intended safety property, not a different sequence.
 - **Corruption recovery:** `PRAGMA integrity_check` on open; on corruption, surface a clear restore path (backup) and export the readable subset; never silently lose data.
 
 ## Compaction & lifecycle (large histories)
@@ -214,6 +265,7 @@ interface Store {
   budgetAssignments;    // list / get(cat,month) / upsert / delete
   goals;                // list / get / create / update / upsert / delete (delete cascades contributions)
   goalContributions;    // list(goalId?) / get / create / update / upsert / delete
+  importBatches;        // get / list / listRows / findExistingDedupeKeys / commit / undo (atomic)
   transaction(fn);      // atomic batch for imports & multi-writes
   integrity(); status(); requestPersistentStorage();
   close();              // release connection / terminate worker

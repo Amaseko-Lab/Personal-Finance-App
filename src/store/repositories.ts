@@ -32,6 +32,7 @@ import type { Account } from '../domain/ledger/account';
 import type { Transaction } from '../domain/ledger/transaction';
 import type { BudgetAssignment } from '../domain/budget/assignment';
 import type { Goal, GoalContribution } from '../domain/goals/goal';
+import { SqliteImportBatchRepository, type ImportBatchRepository } from './import-repository';
 import {
   DuplicateRecordError,
   RecordNotFoundError,
@@ -655,18 +656,21 @@ export function createRepositorySet(
   budgetAssignments: BudgetAssignmentRepository;
   goals: GoalRepository;
   goalContributions: GoalContributionRepository;
+  importBatches: ImportBatchRepository;
 } {
   const accounts = new SqliteAccountRepository(conn);
   const transactions = new SqliteTransactionRepository(conn);
   const budgetAssignments = new SqliteBudgetAssignmentRepository(conn);
   const goals = new SqliteGoalRepository(conn);
   const goalContributions = new SqliteGoalContributionRepository(conn);
+  const importBatches = new SqliteImportBatchRepository(conn);
   return {
     accounts: guard(accounts, assertOpen) as AccountRepository,
     transactions: guard(transactions, assertOpen) as TransactionRepository,
     budgetAssignments: guard(budgetAssignments, assertOpen) as BudgetAssignmentRepository,
     goals: guard(goals, assertOpen) as GoalRepository,
     goalContributions: guard(goalContributions, assertOpen) as GoalContributionRepository,
+    importBatches: guard(importBatches, assertOpen) as ImportBatchRepository,
   };
 }
 

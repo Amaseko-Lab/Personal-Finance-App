@@ -14,7 +14,7 @@ describe('Store lifecycle', () => {
   it('createMemoryStore opens a migrated in-memory store with a clear backend', async () => {
     const s = await freshStore();
     try {
-      expect(s.schemaVersion).toBe(3);
+      expect(s.schemaVersion).toBe(4);
       expect(s.backend).toBe('memory');
     } finally {
       await s.close();

@@ -18,7 +18,7 @@ describe('backup export / restore (production Store)', () => {
       await seedStore(s, acceptanceSeed());
       const b = await s.backup.export({ created: '2026-08-01T00:00:00Z' });
       expect(b.formatVersion).toBe(BACKUP_FORMAT_VERSION);
-      expect(b.schemaVersion).toBe(3);
+      expect(b.schemaVersion).toBe(4);
       expect(b.currency).toBe('USD');
       const salary = b.transactions.find((t) => t.id === 't-salary')!;
       expect(salary.amount).toEqual({ minorUnits: '500000', currency: 'USD' });
@@ -127,7 +127,7 @@ describe('backup export / restore (production Store)', () => {
       budgetAssignments: [],
     })).toBeTruthy();
     // future/unknown format version
-    expect(() => validateBackup({ formatVersion: 2, schemaVersion: 2, transactions: [], budgetAssignments: [], accounts: [] })).toThrow(BackupError);
+    expect(() => validateBackup({ formatVersion: 3, schemaVersion: 2, transactions: [], budgetAssignments: [], accounts: [] })).toThrow(BackupError);
     // invalid account enum
     expect(() => validateBackup({ formatVersion: 1, schemaVersion: 2, transactions: [], budgetAssignments: [], accounts: [{ id: 'a', name: 'A', type: 'nope', currency: 'USD' }] })).toThrow(BackupError);
   });
@@ -147,5 +147,86 @@ describe('restore is the replace path (production Store)', () => {
     } finally {
       await s.close();
     }
+  });
+});
+
+function validImportBackup(): Record<string, unknown> {
+  return {
+    formatVersion: 2,
+    schemaVersion: 4,
+    currency: 'USD',
+    accounts: [
+      { id: 'a', name: 'A', type: 'checking', currency: 'USD' },
+      { id: 'other', name: 'Other', type: 'checking', currency: 'USD' },
+    ],
+    transactions: [{
+      id: 'imported',
+      accountId: 'a',
+      date: '2026-09-01',
+      amount: { minorUnits: '-50', currency: 'USD' },
+      status: 'pending',
+      kind: 'expense',
+    }],
+    budgetAssignments: [],
+    importBatches: [{
+      id: 'batch',
+      accountId: 'a',
+      sourceName: 'bank.csv',
+      adapterVersion: 'bank-v1',
+      importedAt: 123,
+      acceptedCount: 1,
+      acceptedTotalCents: '-50',
+      currency: 'USD',
+    }],
+    importRows: [{
+      batchId: 'batch',
+      transactionId: 'imported',
+      sourceRecord: 1,
+      sourceLine: 2,
+      dedupeKey: 'key',
+    }],
+  };
+}
+
+describe('backup v2 import provenance validation', () => {
+  it('round-trips pending imported transactions and provenance', async () => {
+    const s = await freshStore();
+    try {
+      await s.backup.restore(validImportBackup());
+
+      expect((await s.transactions.get('imported'))?.status).toBe('pending');
+      expect(await s.importBatches.listRows('batch')).toEqual([{
+        batchId: 'batch',
+        transactionId: 'imported',
+        sourceRecord: 1,
+        sourceLine: 2,
+        dedupeKey: 'key',
+        externalId: undefined,
+      }]);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it.each([
+    ['batch account mismatch', (backup: any) => { backup.importBatches[0].accountId = 'other'; }],
+    ['batch currency mismatch', (backup: any) => { backup.importBatches[0].currency = 'EUR'; }],
+    ['transaction account mismatch', (backup: any) => { backup.transactions[0].accountId = 'other'; }],
+    ['transaction currency mismatch', (backup: any) => { backup.transactions[0].amount.currency = 'EUR'; }],
+    ['expense sign mismatch', (backup: any) => {
+      backup.transactions[0].amount.minorUnits = '50';
+      backup.importBatches[0].acceptedTotalCents = '50';
+    }],
+    ['empty external id', (backup: any) => { backup.importRows[0].externalId = ''; }],
+    ['non-string external id', (backup: any) => { backup.importRows[0].externalId = 7; }],
+    ['batch total outside signed i64', (backup: any) => {
+      backup.transactions[0].amount.minorUnits = '-9223372036854775809';
+      backup.importBatches[0].acceptedTotalCents = '-9223372036854775809';
+    }],
+  ])('rejects %s before mutation', (_name, mutate) => {
+    const backup = validImportBackup();
+    mutate(backup);
+
+    expect(() => validateBackup(backup)).toThrow(BackupError);
   });
 });

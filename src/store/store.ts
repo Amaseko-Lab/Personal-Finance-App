@@ -46,6 +46,7 @@ import {
   type StorageBackend,
   type StorageStatus,
 } from './capability';
+import type { ImportBatchRepository } from './import-repository';
 
 /** The application-facing persistence boundary. */
 export interface Store {
@@ -61,6 +62,7 @@ export interface Store {
   readonly budgetAssignments: BudgetAssignmentRepository;
   readonly goals: GoalRepository;
   readonly goalContributions: GoalContributionRepository;
+  readonly importBatches: ImportBatchRepository;
 
   /** Run `fn` inside a single SQLite transaction (atomic multi-record writes). */
   transaction<T>(fn: () => Promise<T>): Promise<T>;
@@ -101,6 +103,7 @@ class SqliteStore implements Store {
   readonly budgetAssignments: BudgetAssignmentRepository;
   readonly goals: GoalRepository;
   readonly goalContributions: GoalContributionRepository;
+  readonly importBatches: ImportBatchRepository;
 
   private readonly conn: SqliteConnection;
   private closed = false;
@@ -119,6 +122,7 @@ class SqliteStore implements Store {
     this.budgetAssignments = repos.budgetAssignments;
     this.goals = repos.goals;
     this.goalContributions = repos.goalContributions;
+    this.importBatches = repos.importBatches;
   }
 
   private assertOpen(): void {
@@ -151,14 +155,14 @@ class SqliteStore implements Store {
 
   backup = {
     export: (meta?: { readonly created?: string }): Promise<BackupData> =>
-      exportBackup(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions),
+      exportBackup(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions, this.importBatches),
     exportJSON: (meta?: { readonly created?: string }): Promise<string> =>
-      exportBackupJSON(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions),
+      exportBackupJSON(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions, this.importBatches),
     validate: (data: unknown): BackupData => validateBackup(data),
     restore: (data: unknown): Promise<void> =>
-      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions),
+      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions, this.importBatches),
     restoreJSON: (json: string): Promise<void> =>
-      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json, this.goals, this.goalContributions),
+      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json, this.goals, this.goalContributions, this.importBatches),
   };
 
   async close(): Promise<void> {

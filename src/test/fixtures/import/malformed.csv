@@ -1,0 +1,9 @@
+Date,Memo,Amount,Status,External ID
+2026-02-30,Bad date,10,cleared,bad-1
+ 2026-01-01,Whitespace date,1,cleared,bad-2
+2026-01-02,Zero,0,cleared,bad-3
+2026-01-03,Symbol,$1.00,cleared,bad-4
+2026-01-04,Precision,1.234,cleared,bad-5
+2026-01-05,Bad status,1,Cleared,bad-6
+2026-01-06,Overflow,92233720368547758.08,cleared,bad-7
+2026-01-07,Good,2.50,,good-1

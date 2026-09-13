@@ -38,6 +38,7 @@ import { useStore } from '../store/StoreProvider';
 import { useTransactions } from './useTransactions';
 import { hasActiveFilters } from './query';
 import { TransactionForm, type TransactionFormValues } from './TransactionForm';
+import { ImportCsvPanel } from './ImportCsvPanel';
 import {
   addTransaction,
   addTransfer,
@@ -335,9 +336,12 @@ export function TransactionsPage(): ReactElement {
         title="Transactions"
         context={`${result.total} ${result.total === 1 ? 'record' : 'records'}${filtersActive ? ' · filtered' : ''}`}
         actions={
-          <Button variant="primary" onClick={openAdd}>
-            Add transaction
-          </Button>
+          <>
+            <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} />
+            <Button variant="primary" onClick={openAdd}>
+              Add transaction
+            </Button>
+          </>
         }
       />
 

@@ -107,3 +107,30 @@ CREATE TABLE IF NOT EXISTS goal_contributions (
 );
 CREATE INDEX IF NOT EXISTS idx_goal_contrib_goal ON goal_contributions(goal_id);
 `;
+
+export const SCHEMA_V4_ADDITIONS = `
+CREATE TABLE import_batches (
+  id                   TEXT PRIMARY KEY CHECK(length(id) > 0),
+  account_id           TEXT NOT NULL REFERENCES accounts(id),
+  source_name          TEXT NOT NULL CHECK(length(source_name) > 0),
+  adapter_version      TEXT NOT NULL CHECK(length(adapter_version) > 0),
+  imported_at          INTEGER NOT NULL,
+  accepted_count       INTEGER NOT NULL CHECK(accepted_count >= 0),
+  accepted_total_cents INTEGER NOT NULL,
+  currency             TEXT NOT NULL CHECK(length(currency) > 0)
+);
+CREATE INDEX idx_import_batches_account
+  ON import_batches(account_id, imported_at);
+
+CREATE TABLE import_rows (
+  batch_id       TEXT NOT NULL REFERENCES import_batches(id) ON DELETE CASCADE,
+  transaction_id TEXT NOT NULL UNIQUE REFERENCES transactions(id) ON DELETE CASCADE,
+  source_record  INTEGER NOT NULL CHECK(source_record > 0),
+  source_line    INTEGER NOT NULL CHECK(source_line > 0),
+  dedupe_key     TEXT NOT NULL UNIQUE CHECK(length(dedupe_key) > 0),
+  external_id    TEXT,
+  PRIMARY KEY(batch_id, source_record)
+);
+CREATE INDEX idx_import_rows_batch
+  ON import_rows(batch_id, source_record);
+`;

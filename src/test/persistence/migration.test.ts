@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { openNodeConnection } from '../../persistence/node/open-node';
 import { openPersistence } from '../../persistence/open';
 import { runMigrations, SCHEMA_VERSION } from '../../persistence/migrations';
-import { SCHEMA_V1 } from '../../persistence/schema';
+import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS } from '../../persistence/schema';
 import { MigrationError } from '../../persistence/errors';
 import { SqlitePersistenceStore } from '../../persistence/sqlite-repos';
 import type { SqliteConnection } from '../../persistence/connection';
@@ -28,6 +28,14 @@ describe('schema versioning & migration', () => {
     const conn = await openNodeConnection();
     await conn.exec(SCHEMA_V1);
     await conn.setUserVersion(1);
+    return conn;
+  }
+
+  async function buildV3Db(): Promise<SqliteConnection> {
+    const conn = await buildV1Db();
+    await conn.exec(SCHEMA_V2_ADDITIONS);
+    await conn.exec(SCHEMA_V3_ADDITIONS);
+    await conn.setUserVersion(3);
     return conn;
   }
 
@@ -83,6 +91,63 @@ describe('schema versioning & migration', () => {
     // The V1 schema is still fully usable.
     await conn.run('INSERT INTO accounts (id, name, type, currency) VALUES (?,?,?,?)', [
       'a1', 'Checking', 'checking', 'USD',
+    ]);
+    await conn.close();
+  });
+
+  it('migrates V3 to V4 with data, foreign keys, and indexes intact', async () => {
+    const conn = await buildV3Db();
+    await conn.run('INSERT INTO accounts (id, name, type, currency) VALUES (?, ?, ?, ?)', [
+      'a', 'Checking', 'checking', 'USD',
+    ]);
+    await conn.run(
+      'INSERT INTO transactions (id, account_id, date, amount_cents, currency, status, kind, import_row_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ['existing', 'a', '2026-09-01', -50n, 'USD', 'cleared', 'expense', 'legacy-row'],
+    );
+
+    expect(await runMigrations(conn)).toBe(4);
+    expect(await conn.userVersion()).toBe(4);
+    expect(await conn.get('SELECT id, import_row_id FROM transactions WHERE id = ?', ['existing']))
+      .toMatchObject({ id: 'existing', import_row_id: 'legacy-row' });
+
+    const tables = await conn.all(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('import_batches', 'import_rows') ORDER BY name",
+    );
+    expect(tables.map((row) => row.name)).toEqual(['import_batches', 'import_rows']);
+    const indexes = await conn.all(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_import_%' ORDER BY name",
+    );
+    expect(indexes.map((row) => row.name)).toEqual([
+      'idx_import_batches_account',
+      'idx_import_rows_batch',
+    ]);
+    const batchForeignKeys = await conn.all('PRAGMA foreign_key_list(import_batches)');
+    expect(batchForeignKeys).toEqual(expect.arrayContaining([
+      expect.objectContaining({ table: 'accounts', from: 'account_id', to: 'id' }),
+    ]));
+    const rowForeignKeys = await conn.all('PRAGMA foreign_key_list(import_rows)');
+    expect(rowForeignKeys).toEqual(expect.arrayContaining([
+      expect.objectContaining({ table: 'import_batches', from: 'batch_id', to: 'id' }),
+      expect.objectContaining({ table: 'transactions', from: 'transaction_id', to: 'id' }),
+    ]));
+    await conn.close();
+  });
+
+  it('rolls back a forced V4 collision without advancing or leaving partial V4 schema', async () => {
+    const conn = await buildV3Db();
+    await conn.exec('CREATE TABLE import_rows (collision TEXT)');
+
+    await expect(runMigrations(conn)).rejects.toBeInstanceOf(MigrationError);
+
+    expect(await conn.userVersion()).toBe(3);
+    expect(await conn.get(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'import_batches'",
+    )).toBeUndefined();
+    expect(await conn.all(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_import_%'",
+    )).toEqual([]);
+    expect(await conn.all('PRAGMA table_info(import_rows)')).toEqual([
+      expect.objectContaining({ name: 'collision' }),
     ]);
     await conn.close();
   });

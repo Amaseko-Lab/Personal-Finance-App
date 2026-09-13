@@ -29,6 +29,7 @@ export type {
   TransactionFilter,
   PersistedTransactionMeta,
 } from './repositories';
+export type { ImportBatch, ImportProvenance, ImportCommitInput, ImportBatchRepository } from './import-repository';
 
 export {
   BACKUP_FORMAT_VERSION,

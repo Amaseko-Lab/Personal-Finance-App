@@ -2,10 +2,12 @@
  * Production backup/export/restore.
  *
  * ## Format
- * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 1`) carrying the
+ * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 2`) carrying the
  * app schema version at export, the authoritative fact tables (accounts,
  * transactions — including transfer legs and split children — and budget
- * assignments) and exact Money as integer minor-unit strings. **No derived
+ * assignments), CSV import provenance, and exact Money as integer minor-unit
+ * strings. Legacy format v1 backups are accepted and restore with empty import
+ * provenance. **No derived
  * values are stored** (balances, net worth, budget remaining are recomputed
  * after restore); IDs, dates, statuses, transfer links and split children are
  * all preserved.
@@ -41,9 +43,21 @@ import { month } from '../domain/budget/month';
 import { calendarDate } from '../domain/ledger/calendar-date';
 import { Money } from '../domain/money/money';
 import { BackupError } from '../persistence/errors';
-import type { AccountRepository, TransactionRepository, BudgetAssignmentRepository, GoalRepository, GoalContributionRepository } from './repositories';
+import { INT64_MAX, INT64_MIN } from '../persistence/int64';
+import type {
+  AccountRepository,
+  TransactionRepository,
+  BudgetAssignmentRepository,
+  GoalRepository,
+  GoalContributionRepository,
+} from './repositories';
+import type { ImportBatchRepository, ImportProvenance } from './import-repository';
+export type BackupImportBatch = Omit<
+  import('./import-repository').ImportBatch,
+  'acceptedTotalCents'
+> & { readonly acceptedTotalCents: string };
 
-export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_FORMAT_VERSION = 2;
 
 export interface BackupMoney {
   readonly minorUnits: string;
@@ -96,12 +110,14 @@ export interface BackupData {
   readonly budgetAssignments: readonly BackupAssignment[];
   /**
    * Savings goals + their contribution records (authoritative inputs only —
-   * never derived progress). Optional fields so a **pre-goals (v1) backup**
-   * still validates: a missing array restores as empty. Format version stays 1
-   * because the change is purely additive.
+   * never derived progress). Optional fields allow legacy format v1 backups to
+   * validate; missing goal or import-provenance arrays restore as empty. Current
+   * format v2 carries import provenance explicitly.
    */
   readonly goals?: readonly BackupGoal[];
   readonly goalContributions?: readonly BackupGoalContribution[];
+  readonly importBatches?: readonly BackupImportBatch[];
+  readonly importRows?: readonly ImportProvenance[];
 }
 
 // --- Export -----------------------------------------------------------------
@@ -147,14 +163,19 @@ export async function exportBackup(
   meta?: { readonly created?: string },
   goals?: GoalRepository,
   goalContributions?: GoalContributionRepository,
+  importBatches?: ImportBatchRepository,
 ): Promise<BackupData> {
-  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows] = await Promise.all([
+  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches] = await Promise.all([
     accounts.list(),
     transactions.list(),
     budgetAssignments.list(),
     goals !== undefined ? goals.list() : Promise.resolve([]),
     goalContributions !== undefined ? goalContributions.list() : Promise.resolve([]),
+    importBatches !== undefined ? importBatches.list() : Promise.resolve([]),
   ]);
+  const importRows = importBatches
+    ? (await Promise.all(batches.map((batch) => importBatches.listRows(batch.id)))).flat()
+    : [];
   const currency =
     accountRows[0]?.currency ?? assignmentRows[0]?.assigned.currency ?? 'USD';
   return {
@@ -172,11 +193,13 @@ export async function exportBackup(
     })),
     goals: goalRows.map(serializeGoal),
     goalContributions: contributionRows.map((c) => ({
-      id: c.id,
-      goalId: c.goalId,
-      date: c.date,
-      amount: serializeMoney(c.amount),
+      id: c.id, goalId: c.goalId, date: c.date, amount: serializeMoney(c.amount),
     })),
+    importBatches: batches.map((batch) => ({
+      ...batch,
+      acceptedTotalCents: String(batch.acceptedTotalCents),
+    })),
+    importRows,
   };
 }
 
@@ -200,8 +223,9 @@ export async function exportBackupJSON(
   meta?: { readonly created?: string },
   goals?: GoalRepository,
   goalContributions?: GoalContributionRepository,
+  importBatches?: ImportBatchRepository,
 ): Promise<string> {
-  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions);
+  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches);
   return JSON.stringify(backup);
 }
 
@@ -239,7 +263,7 @@ function asString(v: unknown, where: string): string {
  */
 export function validateBackup(data: unknown): BackupData {
   if (!isRecord(data)) throw new BackupError('backup must be a JSON object');
-  if (data.formatVersion !== BACKUP_FORMAT_VERSION) {
+  if (data.formatVersion !== 1 && data.formatVersion !== BACKUP_FORMAT_VERSION) {
     throw new BackupError(
       `unsupported backup format version ${String(data.formatVersion)}; this build supports ${BACKUP_FORMAT_VERSION}`,
     );
@@ -250,6 +274,7 @@ export function validateBackup(data: unknown): BackupData {
   if (!Array.isArray(data.accounts)) throw new BackupError('backup is missing accounts array');
   if (!Array.isArray(data.transactions)) throw new BackupError('backup is missing transactions array');
   if (!Array.isArray(data.budgetAssignments)) throw new BackupError('backup is missing budgetAssignments array');
+  if (data.formatVersion === 2 && (!Array.isArray(data.importBatches) || !Array.isArray(data.importRows))) throw new BackupError('format 2 backup requires importBatches and importRows arrays');
 
   const accounts = data.accounts as unknown[];
   const transactions = data.transactions as unknown[];
@@ -257,6 +282,7 @@ export function validateBackup(data: unknown): BackupData {
 
   // Account reference + duplicate-id set (used by transfer/id checks too).
   const accountIds = new Set<string>();
+  const accountCurrencies = new Map<string, string>();
   for (const a of accounts) {
     if (!isRecord(a)) throw new BackupError('each account must be an object');
     const id = asString(a.id, 'account id');
@@ -270,12 +296,22 @@ export function validateBackup(data: unknown): BackupData {
     if (!/^[A-Z]{3}$/.test(currency)) throw new BackupError(`invalid account currency '${currency}'`);
     if (accountIds.has(id)) throw new BackupError(`duplicate account id '${id}'`);
     accountIds.add(id);
+    accountCurrencies.set(id, currency);
     void name;
   }
 
   const txnIds = new Set<string>();
   const splitsById = new Map<string, { categoryId: string; amount: Money }[]>();
   const transferLegs = new Map<string, { id: string; accountId: string; amount: Money; currency: string }[]>();
+  const transactionsById = new Map<string, {
+    accountId: string;
+    amount: Money;
+    status: unknown;
+    kind: unknown;
+    categoryId: unknown;
+    transferId: unknown;
+    splitCount: number;
+  }>();
 
   for (const t of transactions) {
     if (!isRecord(t)) throw new BackupError('each transaction must be an object');
@@ -333,6 +369,15 @@ export function validateBackup(data: unknown): BackupData {
       }
     }
     splitsById.set(id, splits);
+    transactionsById.set(id, {
+      accountId,
+      amount,
+      status,
+      kind,
+      categoryId,
+      transferId,
+      splitCount: splits.length,
+    });
 
     if (transferId !== undefined) {
       const legs = transferLegs.get(transferId) ?? [];
@@ -436,6 +481,113 @@ export function validateBackup(data: unknown): BackupData {
     moneyFromBackup(c.amount, `goal contribution '${id}'`);
   }
 
+  const rawBatches = (data.importBatches ?? []) as unknown[];
+  const rawRows = (data.importRows ?? []) as unknown[];
+  const batchesById = new Map<string, {
+    accountId: string;
+    currency: string;
+    acceptedCount: number;
+    acceptedTotalCents: bigint;
+  }>();
+  for (const rawBatch of rawBatches) {
+    if (!isRecord(rawBatch)) throw new BackupError('each import batch must be an object');
+    const id = asString(rawBatch.id, 'import batch id');
+    if (batchesById.has(id)) throw new BackupError(`duplicate import batch id '${id}'`);
+    const accountId = asString(rawBatch.accountId, `import batch '${id}' accountId`);
+    const currency = asString(rawBatch.currency, `import batch '${id}' currency`);
+    if (!accountIds.has(accountId)) {
+      throw new BackupError(`import batch '${id}' references unknown account '${accountId}'`);
+    }
+    if (!/^[A-Z]{3}$/.test(currency) || accountCurrencies.get(accountId) !== currency) {
+      throw new BackupError(`import batch '${id}' currency does not match its account`);
+    }
+    if (
+      typeof rawBatch.acceptedTotalCents !== 'string' ||
+      !/^-?\d+$/.test(rawBatch.acceptedTotalCents)
+    ) {
+      throw new BackupError(`import batch '${id}' accepted total must be an integer string`);
+    }
+    const acceptedTotalCents = BigInt(rawBatch.acceptedTotalCents);
+    if (acceptedTotalCents < INT64_MIN || acceptedTotalCents > INT64_MAX) {
+      throw new BackupError(`import batch '${id}' accepted total is outside signed i64`);
+    }
+    if (
+      !Number.isSafeInteger(rawBatch.acceptedCount) ||
+      (rawBatch.acceptedCount as number) < 0 ||
+      !Number.isSafeInteger(rawBatch.importedAt)
+    ) {
+      throw new BackupError(`invalid import batch '${id}' count or timestamp`);
+    }
+    asString(rawBatch.sourceName, `import batch '${id}' sourceName`);
+    asString(rawBatch.adapterVersion, `import batch '${id}' adapterVersion`);
+    batchesById.set(id, {
+      accountId,
+      currency,
+      acceptedCount: rawBatch.acceptedCount as number,
+      acceptedTotalCents,
+    });
+  }
+
+  const ownedTransactions = new Set<string>();
+  const dedupeKeys = new Set<string>();
+  const sourceRecords = new Set<string>();
+  const counts = new Map<string, number>();
+  const totals = new Map<string, bigint>();
+  for (const rawRow of rawRows) {
+    if (!isRecord(rawRow)) throw new BackupError('each import row must be an object');
+    const batchId = asString(rawRow.batchId, 'import row batchId');
+    const transactionId = asString(rawRow.transactionId, 'import row transactionId');
+    const dedupeKey = asString(rawRow.dedupeKey, 'import row dedupeKey');
+    const batch = batchesById.get(batchId);
+    const transaction = transactionsById.get(transactionId);
+    const sourceRecordKey = `${batchId}\0${String(rawRow.sourceRecord)}`;
+    if (
+      batch === undefined ||
+      transaction === undefined ||
+      ownedTransactions.has(transactionId) ||
+      dedupeKeys.has(dedupeKey) ||
+      sourceRecords.has(sourceRecordKey) ||
+      !Number.isSafeInteger(rawRow.sourceRecord) ||
+      (rawRow.sourceRecord as number) <= 0 ||
+      !Number.isSafeInteger(rawRow.sourceLine) ||
+      (rawRow.sourceLine as number) <= 0
+    ) {
+      throw new BackupError('invalid or duplicate import row');
+    }
+    if (
+      rawRow.externalId !== undefined &&
+      (typeof rawRow.externalId !== 'string' || rawRow.externalId.length === 0)
+    ) {
+      throw new BackupError(`import row '${dedupeKey}' externalId must be a non-empty string`);
+    }
+    if (
+      transaction.accountId !== batch.accountId ||
+      transaction.amount.currency !== batch.currency ||
+      (transaction.status !== 'pending' && transaction.status !== 'cleared') ||
+      (transaction.kind !== 'income' && transaction.kind !== 'expense') ||
+      transaction.categoryId !== undefined ||
+      transaction.transferId !== undefined ||
+      transaction.splitCount > 0 ||
+      transaction.amount.isZero() ||
+      (transaction.kind === 'income' && transaction.amount.isNegative()) ||
+      (transaction.kind === 'expense' && !transaction.amount.isNegative())
+    ) {
+      throw new BackupError(`transaction '${transactionId}' is not import-owned`);
+    }
+    ownedTransactions.add(transactionId);
+    dedupeKeys.add(dedupeKey);
+    sourceRecords.add(sourceRecordKey);
+    counts.set(batchId, (counts.get(batchId) ?? 0) + 1);
+    totals.set(batchId, (totals.get(batchId) ?? 0n) + transaction.amount.minorUnits);
+  }
+  for (const [id, batch] of batchesById) {
+    if (
+      (counts.get(id) ?? 0) !== batch.acceptedCount ||
+      (totals.get(id) ?? 0n) !== batch.acceptedTotalCents
+    ) {
+      throw new BackupError(`import batch '${id}' count or total mismatch`);
+    }
+  }
   return data as unknown as BackupData;
 }
 
@@ -541,7 +693,9 @@ export async function restoreBackup(
   data: unknown,
   goals?: GoalRepository,
   goalContributions?: GoalContributionRepository,
+  importBatches?: ImportBatchRepository,
 ): Promise<void> {
+  void importBatches;
   const backup = validateBackup(data);
   const txnDomains = deserializeTransactions(backup);
   const assignmentDomains = deserializeAssignments(backup);
@@ -549,6 +703,9 @@ export async function restoreBackup(
   const contributionDomains = deserializeGoalContributions(backup);
 
   await conn.transaction(async () => {
+    // Provenance children must be cleared before ledger parents.
+    await conn.run('DELETE FROM import_rows');
+    await conn.run('DELETE FROM import_batches');
     // Clear children before parents (respected by FK cascade but explicit).
     for (const c of goalContributions !== undefined ? await goalContributions.list() : []) {
       await goalContributions!.delete(c.id);
@@ -578,6 +735,28 @@ export async function restoreBackup(
       await accounts.create(account);
     }
     await transactions.saveMany(txnDomains);
+    for (const batch of backup.importBatches ?? []) {
+      await conn.run('INSERT INTO import_batches VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
+        batch.id,
+        batch.accountId,
+        batch.sourceName,
+        batch.adapterVersion,
+        batch.importedAt,
+        batch.acceptedCount,
+        BigInt(batch.acceptedTotalCents),
+        batch.currency,
+      ]);
+    }
+    for (const row of backup.importRows ?? []) {
+      await conn.run('INSERT INTO import_rows VALUES (?, ?, ?, ?, ?, ?)', [
+        row.batchId,
+        row.transactionId,
+        row.sourceRecord,
+        row.sourceLine,
+        row.dedupeKey,
+        row.externalId ?? null,
+      ]);
+    }
     for (const a of assignmentDomains) {
       await budgetAssignments.upsert(a);
     }
@@ -599,6 +778,7 @@ export async function restoreBackupJSON(
   json: string,
   goals?: GoalRepository,
   goalContributions?: GoalContributionRepository,
+  importBatches?: ImportBatchRepository,
 ): Promise<void> {
   let parsed: unknown;
   try {
@@ -606,5 +786,5 @@ export async function restoreBackupJSON(
   } catch {
     throw new BackupError('backup JSON is not valid JSON');
   }
-  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions);
+  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches);
 }
