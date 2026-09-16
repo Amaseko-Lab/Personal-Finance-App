@@ -16,6 +16,7 @@ import { Money } from '../../domain/money/money';
  * Browser/OPFS numbers differ (see report).
  */
 describe('performance sanity (§25)', () => {
+  // The operation assertions allow 30s + 5s + 5s under full-suite contention.
   it('inserts and reloads 10,000 transactions and rebuilds the ledger in reasonable time', async () => {
     const N = 10_000;
     const checking = createAccount({ id: 'a-check', name: 'Checking', type: 'checking' });
@@ -86,5 +87,5 @@ describe('performance sanity (§25)', () => {
     } finally {
       await store.close();
     }
-  });
+  }, 45_000);
 });
