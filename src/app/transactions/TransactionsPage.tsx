@@ -47,6 +47,7 @@ import {
   removeTransaction,
   removeTransfer,
 } from './commands';
+import { categorizeTransaction } from './categorization-commands';
 import './TransactionsPage.css';
 
 const KIND_FILTERS: readonly { readonly kind: TransactionKind; readonly label: string }[] = [
@@ -113,7 +114,7 @@ export function TransactionsPage(): ReactElement {
   const accountOptions = useMemo(
     () => [
       { value: '', label: 'All accounts' },
-      ...data.accounts.map((a) => ({ value: a.id, label: a.name })),
+      ...data.accounts.map((a) => ({ value: a.id, label: a.archived ? `${a.name} (Archived)` : a.name })),
     ],
     [data.accounts],
   );
@@ -145,6 +146,7 @@ export function TransactionsPage(): ReactElement {
   }
 
   async function handleSubmit(values: TransactionFormValues): Promise<void> {
+    let saved: Transaction | undefined;
     if (values.mode === 'transfer') {
       const draft = {
         fromAccountId: values.fromAccountId,
@@ -162,7 +164,7 @@ export function TransactionsPage(): ReactElement {
         await addTransfer(store, draft);
       }
     } else if (editing !== null) {
-      await editTransaction(store, editing.id, {
+    saved = await editTransaction(store, editing.id, {
         accountId: values.accountId,
         date: values.date,
         amount: values.amount,
@@ -170,9 +172,10 @@ export function TransactionsPage(): ReactElement {
         status: values.status,
         ...(values.categoryId !== '' ? { categoryId: values.categoryId } : {}),
         ...(values.memo !== '' ? { memo: values.memo } : {}),
+        ...(values.splits !== undefined ? { splits: values.splits } : {}),
       });
     } else {
-      await addTransaction(store, {
+      saved = await addTransaction(store, {
         accountId: values.accountId,
         date: values.date,
         amount: values.amount,
@@ -180,7 +183,12 @@ export function TransactionsPage(): ReactElement {
         status: values.status,
         ...(values.categoryId !== '' ? { categoryId: values.categoryId } : {}),
         ...(values.memo !== '' ? { memo: values.memo } : {}),
+        ...(values.splits !== undefined ? { splits: values.splits } : {}),
       });
+    }
+    if (saved !== undefined && values.mode === 'single' && saved.splits.length === 0) {
+      if (values.categoryId !== '') await categorizeTransaction(store, saved, values.categoryId);
+      else await store.categorizationProvenance.delete(saved.id);
     }
     await data.reload();
     closeForm();
@@ -294,6 +302,11 @@ export function TransactionsPage(): ReactElement {
                         {item.account?.name ?? '—'} → {item.counterpartyAccount.name}
                       </div>
                     )}
+                    {t.categoryId !== undefined && (
+                      <div className="txn-cell__sub">
+                        Category: {data.categories.find((category) => category.id === t.categoryId)?.name ?? t.categoryId}
+                      </div>
+                    )}
                   </TD>
                   <TD className="txn-cell--type">
                     <KindBadge transaction={t} />
@@ -356,6 +369,7 @@ export function TransactionsPage(): ReactElement {
           </h2>
           <TransactionForm
             accounts={data.accounts}
+            categories={data.categories}
             {...(editing !== null ? { editing } : {})}
             {...(transferPartner !== undefined ? { transferPartner } : {})}
             onCancel={closeForm}

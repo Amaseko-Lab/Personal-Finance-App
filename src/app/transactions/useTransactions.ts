@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Account } from '../../domain/ledger/account';
 import type { Transaction } from '../../domain/ledger/transaction';
+import type { Category } from '../../domain/categorization/category';
 import type { Store } from '../../store';
 import {
   DEFAULT_QUERY,
@@ -21,6 +22,7 @@ import {
 export interface TransactionsData {
   readonly accounts: readonly Account[];
   readonly transactions: readonly Transaction[];
+  readonly categories: readonly Category[];
   readonly result: TransactionQueryResult;
   readonly loading: boolean;
   readonly error: Error | null;
@@ -39,18 +41,21 @@ export interface TransactionsData {
 export function useTransactions(store: Store): TransactionsData {
   const [accounts, setAccounts] = useState<readonly Account[]>([]);
   const [transactions, setTransactions] = useState<readonly Transaction[]>([]);
+  const [categories, setCategories] = useState<readonly Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [query, setQuery] = useState<TransactionQuery>(DEFAULT_QUERY);
 
   const reload = useCallback(async () => {
     try {
-      const [nextAccounts, nextTransactions] = await Promise.all([
+      const [nextAccounts, nextTransactions, nextCategories] = await Promise.all([
         store.accounts.list(),
         store.transactions.list(),
+        store.categories.list(),
       ]);
       setAccounts(nextAccounts);
       setTransactions(nextTransactions);
+      setCategories(nextCategories);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err : new Error(String(err)));
@@ -64,13 +69,15 @@ export function useTransactions(store: Store): TransactionsData {
     setLoading(true);
     void (async () => {
       try {
-        const [nextAccounts, nextTransactions] = await Promise.all([
+        const [nextAccounts, nextTransactions, nextCategories] = await Promise.all([
           store.accounts.list(),
           store.transactions.list(),
+          store.categories.list(),
         ]);
         if (cancelled) return;
         setAccounts(nextAccounts);
         setTransactions(nextTransactions);
+        setCategories(nextCategories);
         setError(null);
       } catch (err) {
         if (cancelled) return;
@@ -108,5 +115,5 @@ export function useTransactions(store: Store): TransactionsData {
     [transactions, accounts, query],
   );
 
-  return { accounts, transactions, result, loading, error, query, patchQuery, reload };
+  return { accounts, transactions, categories, result, loading, error, query, patchQuery, reload };
 }

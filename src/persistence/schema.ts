@@ -134,3 +134,69 @@ CREATE TABLE import_rows (
 CREATE INDEX idx_import_rows_batch
   ON import_rows(batch_id, source_record);
 `;
+
+/**
+ * Version 5 — categories, categorization rules and categorization provenance
+ * (Stage 7). Three new tables, entirely additive; no existing table/column
+ * changes.
+ *
+ * - `categories` — authoritative ledger categories. Soft-archive lifecycle:
+ *   there is **no delete path** anywhere in the app for a referenced category
+ *   (transactions, splits, rules, budget assignments and provenance all hold
+ *   a category id). `archived` is an explicit boolean, never a magic name.
+ * - `categorization_rules` — deterministic payee-pattern rules. The literal
+ *   pattern is matched case-insensitively against the transaction memo;
+ *   evaluation order is `order` ascending with `id` as the total-order
+ *   tie-break. `disabled_at`/`updated_at` are wall-clock bookkeeping only —
+ *   never used for ordering or matching.
+ * - `categorization_provenance` — ONE current provenance row per transaction
+ *   (PRIMARY KEY transaction_id = upsert semantics): how the category was
+ *   decided, and the `previous_*` snapshot of the decision it replaced.
+ *   Deterministic rule reapplication overwrites in place instead of
+ *   appending. This is independent of Stage 6 CSV import provenance
+ *   (`import_batches` / `import_rows` / `import_row_id`), which is untouched.
+ */
+export const SCHEMA_V5_ADDITIONS = `
+CREATE TABLE categories (
+  id       TEXT PRIMARY KEY CHECK(length(id) > 0),
+  name     TEXT NOT NULL CHECK(length(name) > 0),
+  archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0, 1))
+);
+
+CREATE TABLE categorization_rules (
+  id            TEXT PRIMARY KEY CHECK(length(id) > 0),
+  payee_pattern TEXT NOT NULL CHECK(length(payee_pattern) > 0),
+  category_id   TEXT NOT NULL REFERENCES categories(id),
+  enabled       INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0, 1)),
+  order_num     INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+CREATE INDEX idx_categorization_rules_order
+  ON categorization_rules(order_num, id);
+
+CREATE TABLE categorization_provenance (
+  transaction_id TEXT PRIMARY KEY REFERENCES transactions(id) ON DELETE CASCADE,
+  category_id    TEXT NOT NULL REFERENCES categories(id),
+  origin         TEXT NOT NULL CHECK(origin IN ('manual','rule')),
+  rule_id        TEXT,
+  previous_category_id TEXT,
+  previous_origin      TEXT CHECK(previous_origin IN ('manual','rule')),
+  previous_rule_id     TEXT,
+  recorded_at    INTEGER NOT NULL,
+  CHECK (
+    (origin = 'rule' AND rule_id IS NOT NULL) OR (origin = 'manual' AND rule_id IS NULL)
+  ),
+  CHECK (
+    (previous_category_id IS NULL AND previous_origin IS NULL AND previous_rule_id IS NULL) OR
+    (previous_category_id IS NOT NULL AND previous_origin IS NOT NULL AND
+      ((previous_origin = 'rule' AND previous_rule_id IS NOT NULL) OR (previous_origin = 'manual' AND previous_rule_id IS NULL)))
+  )
+);
+CREATE INDEX idx_categorization_provenance_category
+  ON categorization_provenance(category_id);
+`;
+
+/** Version 6 — account archive state (Stage 7). */
+export const SCHEMA_V6_ADDITIONS = `
+ALTER TABLE accounts ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0, 1));
+`;

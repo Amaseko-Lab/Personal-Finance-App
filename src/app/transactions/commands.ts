@@ -34,6 +34,7 @@ export interface TransactionDraft {
   readonly kind: TransactionKind;
   readonly status: TransactionStatus;
   readonly categoryId?: string;
+  readonly splits?: readonly import('../../domain/ledger/transaction').TransactionSplit[];
   readonly memo?: string;
 }
 
@@ -70,6 +71,7 @@ function draftToTransaction(id: string, draft: TransactionDraft): Transaction {
     amount: draft.amount,
     kind: draft.kind,
     status: draft.status,
+    ...(draft.splits !== undefined ? { splits: draft.splits } : {}),
     ...(draft.categoryId !== undefined && draft.categoryId !== ''
       ? { categoryId: draft.categoryId }
       : {}),

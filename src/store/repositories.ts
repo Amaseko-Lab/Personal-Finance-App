@@ -32,6 +32,10 @@ import type { Account } from '../domain/ledger/account';
 import type { Transaction } from '../domain/ledger/transaction';
 import type { BudgetAssignment } from '../domain/budget/assignment';
 import type { Goal, GoalContribution } from '../domain/goals/goal';
+import type { Category } from '../domain/categorization/category';
+import type { CategorizationRule } from '../domain/categorization/rule';
+import type { CategorizationProvenance } from '../domain/categorization/provenance';
+import type { CategorizationOrigin } from '../domain/categorization/provenance';
 import { SqliteImportBatchRepository, type ImportBatchRepository } from './import-repository';
 import {
   DuplicateRecordError,
@@ -42,6 +46,9 @@ import {
 import {
   accountFromRow,
   assignmentFromRow,
+  categorizationProvenanceFromRow,
+  categorizationRuleFromRow,
+  categoryFromRow,
   goalContributionFromRow,
   goalFromRow,
   groupSplitRows,
@@ -69,6 +76,8 @@ export interface AccountRepository {
   upsert(account: Account): Promise<void>;
   /** DELETE (cascades to transactions/splits). No error if already absent. */
   delete(id: string): Promise<void>;
+  /** Archive without deleting historical transactions. */
+  archive(id: string): Promise<void>;
 }
 
 export interface TransactionRepository {
@@ -153,6 +162,77 @@ export interface GoalContributionRepository {
   delete(id: string): Promise<void>;
 }
 
+/**
+ * Repository contract for authoritative ledger categories (Stage 7).
+ *
+ * There is deliberately **no delete** — categories are soft-archived, because
+ * transactions, split legs, budget assignments, rules and provenance all hold
+ * a category id that must keep resolving to its historical meaning. Name
+ * uniqueness across categories is enforced here (explicit DuplicateRecordError,
+ * case-sensitive), mirroring account creation.
+ */
+export interface CategoryRepository {
+  /** All categories, archived ones included, ordered by name. */
+  list(): Promise<Category[]>;
+  get(id: string): Promise<Category | undefined>;
+  /** INSERT. Throws {@link DuplicateRecordError} on a duplicate id or name. */
+  create(category: Category): Promise<void>;
+  /** UPDATE (rename / archive flag). Throws {@link RecordNotFoundError} if absent. */
+  update(category: Category): Promise<void>;
+  /** INSERT-OR-UPDATE by id (explicit upsert). */
+  upsert(category: Category): Promise<void>;
+}
+
+/**
+ * Repository contract for deterministic categorization rules (Stage 7).
+ *
+ * Evaluation order is authoritative in the domain (`order` ascending, id
+ * tie-break); this repository only persists and lists. There is deliberately
+ * **no delete**: disable a rule (`enabled: false`) instead — deleting would
+ * erase the provenance `rule_id` references. `updatedAt` bookkeeping is
+ * supplied by the caller (or defaults to now) and never affects matching.
+ */
+export interface CategorizationRuleRepository {
+  /** All rules, disabled ones included, in authoritative order (order, id). */
+  list(): Promise<CategorizationRule[]>;
+  get(id: string): Promise<CategorizationRule | undefined>;
+  /** INSERT. Throws {@link DuplicateRecordError} if the id already exists. */
+  create(rule: CategorizationRule, updatedAt?: number): Promise<void>;
+  /** UPDATE. Throws {@link RecordNotFoundError} if the id does not exist. */
+  update(rule: CategorizationRule, updatedAt?: number): Promise<void>;
+  /** INSERT-OR-UPDATE by id (explicit upsert). */
+  upsert(rule: CategorizationRule, at?: number): Promise<void>;
+}
+
+/**
+ * Repository contract for categorization provenance (Stage 7) — the single
+ * current fact of *how* each categorized transaction's category was decided.
+ *
+ * One row per transaction (upsert on `transactionId`). Writing a new record
+ * replaces the prior one in place; the replaced decision is captured in the
+ * new record's `previous` snapshot by the caller, so manual → rule transitions
+ * stay auditable while deterministic rule reapplication overwrites instead of
+ * appending duplicates. Independent of Stage 6 import provenance.
+ */
+export interface CategorizationProvenanceRepository {
+  /** All provenance records, ordered by transaction id. */
+  list(): Promise<CategorizationProvenance[]>;
+  /** The provenance record for one transaction, when its category is decided. */
+  get(transactionId: string): Promise<CategorizationProvenance | undefined>;
+  /** All provenance records carrying the given category id. */
+  listByCategory(categoryId: string): Promise<CategorizationProvenance[]>;
+  /** All provenance records with the given origin. */
+  listByOrigin(origin: CategorizationOrigin): Promise<CategorizationProvenance[]>;
+  /**
+   * INSERT-OR-REPLACE on the transaction natural key. Throws
+   * {@link RecordNotFoundError} if the transaction does not exist (provenance
+   * never dangles).
+   */
+  upsert(provenance: CategorizationProvenance, recordedAt?: number): Promise<void>;
+  /** Remove a transaction's provenance (used by backup restore reset). */
+  delete(transactionId: string): Promise<void>;
+}
+
 /** Optional, persistence-only provenance carried next to a transaction (V2 column). */
 export interface PersistedTransactionMeta {
   readonly importRowId?: string;
@@ -192,23 +272,24 @@ class SqliteAccountRepository implements AccountRepository {
   constructor(private readonly conn: SqliteConnection) {}
 
   async list(): Promise<Account[]> {
-    const rows = await this.conn.all('SELECT id, name, type, currency FROM accounts ORDER BY name');
+    const rows = await this.conn.all('SELECT id, name, type, currency, archived FROM accounts ORDER BY name');
     return rows.map(accountFromRow);
   }
 
   async get(id: string): Promise<Account | undefined> {
-    const row = await this.conn.get('SELECT id, name, type, currency FROM accounts WHERE id = ?', [id]);
+    const row = await this.conn.get('SELECT id, name, type, currency, archived FROM accounts WHERE id = ?', [id]);
     return row === undefined ? undefined : accountFromRow(row);
   }
 
   async create(account: Account): Promise<void> {
     const existing = await this.get(account.id);
     if (existing !== undefined) throw new DuplicateRecordError('account', account.id);
-    await this.conn.run('INSERT INTO accounts (id, name, type, currency) VALUES (?, ?, ?, ?)', [
+    await this.conn.run('INSERT INTO accounts (id, name, type, currency, archived) VALUES (?, ?, ?, ?, ?)', [
       account.id,
       account.name,
       account.type,
       account.currency,
+      account.archived ? 1 : 0,
     ]);
   }
 
@@ -216,21 +297,27 @@ class SqliteAccountRepository implements AccountRepository {
     const existing = await this.get(account.id);
     if (existing === undefined) throw new RecordNotFoundError('account', account.id);
     await this.conn.run(
-      'UPDATE accounts SET name = ?, type = ?, currency = ? WHERE id = ?',
-      [account.name, account.type, account.currency, account.id],
+      'UPDATE accounts SET name = ?, type = ?, currency = ?, archived = ? WHERE id = ?',
+      [account.name, account.type, account.currency, account.archived ? 1 : 0, account.id],
     );
   }
 
   async upsert(account: Account): Promise<void> {
     await this.conn.run(
-      `INSERT INTO accounts (id, name, type, currency) VALUES (?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET name = excluded.name, type = excluded.type, currency = excluded.currency`,
-      [account.id, account.name, account.type, account.currency],
+      `INSERT INTO accounts (id, name, type, currency, archived) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET name = excluded.name, type = excluded.type, currency = excluded.currency, archived = excluded.archived`,
+      [account.id, account.name, account.type, account.currency, account.archived ? 1 : 0],
     );
   }
 
   async delete(id: string): Promise<void> {
     await this.conn.run('DELETE FROM accounts WHERE id = ?', [id]);
+  }
+
+  async archive(id: string): Promise<void> {
+    const existing = await this.get(id);
+    if (existing === undefined) throw new RecordNotFoundError('account', id);
+    await this.conn.run('UPDATE accounts SET archived = 1 WHERE id = ?', [id]);
   }
 }
 
@@ -281,6 +368,10 @@ class SqliteTransactionRepository implements TransactionRepository {
   async create(transaction: Transaction, meta?: PersistedTransactionMeta): Promise<void> {
     const existing = await this.get(transaction.id);
     if (existing !== undefined) throw new DuplicateRecordError('transaction', transaction.id);
+    const account = await this.conn.get('SELECT archived FROM accounts WHERE id = ?', [transaction.accountId]);
+    if (account !== undefined && (account.archived === 1 || account.archived === '1')) {
+      throw new InvalidStoreStateError(`account '${transaction.accountId}' is archived; restore it before adding transactions`);
+    }
     await this.conn.transaction(async () => {
       await this.insertTransaction(this.conn, transaction, meta);
     });
@@ -639,6 +730,201 @@ class SqliteGoalContributionRepository implements GoalContributionRepository {
   }
 }
 
+// --- categorization (Stage 7) ----------------------------------------------
+
+class SqliteCategoryRepository implements CategoryRepository {
+  constructor(private readonly conn: SqliteConnection) {}
+
+  async list(): Promise<Category[]> {
+    const rows = await this.conn.all('SELECT id, name, archived FROM categories ORDER BY name');
+    return rows.map(categoryFromRow);
+  }
+
+  async get(id: string): Promise<Category | undefined> {
+    const row = await this.conn.get(
+      'SELECT id, name, archived FROM categories WHERE id = ?',
+      [id],
+    );
+    return row === undefined ? undefined : categoryFromRow(row);
+  }
+
+  async create(category: Category): Promise<void> {
+    const existing = await this.get(category.id);
+    if (existing !== undefined) throw new DuplicateRecordError('category', category.id);
+    await this.assertNameAvailable(category);
+    await this.conn.run('INSERT INTO categories (id, name, archived) VALUES (?, ?, ?)', [
+      category.id,
+      category.name,
+      category.archived ? 1 : 0,
+    ]);
+  }
+
+  async update(category: Category): Promise<void> {
+    const existing = await this.get(category.id);
+    if (existing === undefined) throw new RecordNotFoundError('category', category.id);
+    await this.assertNameAvailable(category);
+    await this.conn.run('UPDATE categories SET name = ?, archived = ? WHERE id = ?', [
+      category.name,
+      category.archived ? 1 : 0,
+      category.id,
+    ]);
+  }
+
+  async upsert(category: Category): Promise<void> {
+    const existing = await this.get(category.id);
+    if (existing === undefined) {
+      await this.create(category);
+      return;
+    }
+    await this.update(category);
+  }
+
+  /** A second category must not claim an already-used name (case-sensitive). */
+  private async assertNameAvailable(category: Category): Promise<void> {
+    const row = await this.conn.get(
+      'SELECT id FROM categories WHERE name = ? AND id != ?',
+      [category.name, category.id],
+    );
+    if (row !== undefined) {
+      throw new DuplicateRecordError('category', category.name);
+    }
+  }
+}
+
+class SqliteCategorizationRuleRepository implements CategorizationRuleRepository {
+  constructor(private readonly conn: SqliteConnection) {}
+
+  private static readonly COLS =
+    'id, payee_pattern, category_id, enabled, order_num';
+
+  async list(): Promise<CategorizationRule[]> {
+    const rows = await this.conn.all(
+      `SELECT ${SqliteCategorizationRuleRepository.COLS} FROM categorization_rules ORDER BY order_num, id`,
+    );
+    return rows.map(categorizationRuleFromRow);
+  }
+
+  async get(id: string): Promise<CategorizationRule | undefined> {
+    const row = await this.conn.get(
+      `SELECT ${SqliteCategorizationRuleRepository.COLS} FROM categorization_rules WHERE id = ?`,
+      [id],
+    );
+    return row === undefined ? undefined : categorizationRuleFromRow(row);
+  }
+
+  async create(rule: CategorizationRule, updatedAt?: number): Promise<void> {
+    const existing = await this.get(rule.id);
+    if (existing !== undefined) throw new DuplicateRecordError('categorization rule', rule.id);
+    await this.assertCategoryExists(rule.categoryId);
+    await this.conn.run(
+      `INSERT INTO categorization_rules (id, payee_pattern, category_id, enabled, order_num, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [rule.id, rule.payeePattern, rule.categoryId, rule.enabled ? 1 : 0, rule.order, updatedAt ?? Date.now()],
+    );
+  }
+
+  async update(rule: CategorizationRule, updatedAt?: number): Promise<void> {
+    const existing = await this.get(rule.id);
+    if (existing === undefined) throw new RecordNotFoundError('categorization rule', rule.id);
+    await this.assertCategoryExists(rule.categoryId);
+    await this.conn.run(
+      `UPDATE categorization_rules SET payee_pattern = ?, category_id = ?, enabled = ?, order_num = ?, updated_at = ?
+       WHERE id = ?`,
+      [rule.payeePattern, rule.categoryId, rule.enabled ? 1 : 0, rule.order, updatedAt ?? Date.now(), rule.id],
+    );
+  }
+
+  async upsert(rule: CategorizationRule, at?: number): Promise<void> {
+    const existing = await this.get(rule.id);
+    if (existing === undefined) {
+      await this.create(rule, at);
+      return;
+    }
+    await this.update(rule, at);
+  }
+
+  private async assertCategoryExists(categoryId: string): Promise<void> {
+    const row = await this.conn.get('SELECT id FROM categories WHERE id = ?', [categoryId]);
+    if (row === undefined) throw new RecordNotFoundError('category', categoryId);
+  }
+}
+
+class SqliteCategorizationProvenanceRepository implements CategorizationProvenanceRepository {
+  constructor(private readonly conn: SqliteConnection) {}
+
+  private static readonly COLS =
+    'transaction_id, category_id, origin, rule_id, previous_category_id, previous_origin, previous_rule_id';
+
+  async list(): Promise<CategorizationProvenance[]> {
+    const rows = await this.conn.all(
+      `SELECT ${SqliteCategorizationProvenanceRepository.COLS} FROM categorization_provenance ORDER BY transaction_id`,
+    );
+    return rows.map(categorizationProvenanceFromRow);
+  }
+
+  async get(transactionId: string): Promise<CategorizationProvenance | undefined> {
+    const row = await this.conn.get(
+      `SELECT ${SqliteCategorizationProvenanceRepository.COLS} FROM categorization_provenance WHERE transaction_id = ?`,
+      [transactionId],
+    );
+    return row === undefined ? undefined : categorizationProvenanceFromRow(row);
+  }
+
+  async listByCategory(categoryId: string): Promise<CategorizationProvenance[]> {
+    const rows = await this.conn.all(
+      `SELECT ${SqliteCategorizationProvenanceRepository.COLS} FROM categorization_provenance WHERE category_id = ? ORDER BY transaction_id`,
+      [categoryId],
+    );
+    return rows.map(categorizationProvenanceFromRow);
+  }
+
+  async listByOrigin(origin: CategorizationOrigin): Promise<CategorizationProvenance[]> {
+    const rows = await this.conn.all(
+      `SELECT ${SqliteCategorizationProvenanceRepository.COLS} FROM categorization_provenance WHERE origin = ? ORDER BY transaction_id`,
+      [origin],
+    );
+    return rows.map(categorizationProvenanceFromRow);
+  }
+
+  async upsert(provenance: CategorizationProvenance, recordedAt?: number): Promise<void> {
+    const txn = await this.conn.get('SELECT id FROM transactions WHERE id = ?', [
+      provenance.transactionId,
+    ]);
+    if (txn === undefined) {
+      throw new RecordNotFoundError('transaction', provenance.transactionId);
+    }
+    await this.conn.run(
+      `INSERT INTO categorization_provenance
+         (transaction_id, category_id, origin, rule_id, previous_category_id, previous_origin, previous_rule_id, recorded_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(transaction_id) DO UPDATE SET
+         category_id = excluded.category_id,
+         origin = excluded.origin,
+         rule_id = excluded.rule_id,
+         previous_category_id = excluded.previous_category_id,
+         previous_origin = excluded.previous_origin,
+         previous_rule_id = excluded.previous_rule_id,
+         recorded_at = excluded.recorded_at`,
+      [
+        provenance.transactionId,
+        provenance.categoryId,
+        provenance.origin,
+        provenance.ruleId ?? null,
+        provenance.previous?.categoryId ?? null,
+        provenance.previous?.origin ?? null,
+        provenance.previous?.ruleId ?? null,
+        recordedAt ?? Date.now(),
+      ],
+    );
+  }
+
+  async delete(transactionId: string): Promise<void> {
+    await this.conn.run('DELETE FROM categorization_provenance WHERE transaction_id = ?', [
+      transactionId,
+    ]);
+  }
+}
+
 // --- assembly (repositories) -----------------------------------------------
 
 /**
@@ -657,6 +943,9 @@ export function createRepositorySet(
   goals: GoalRepository;
   goalContributions: GoalContributionRepository;
   importBatches: ImportBatchRepository;
+  categories: CategoryRepository;
+  categorizationRules: CategorizationRuleRepository;
+  categorizationProvenance: CategorizationProvenanceRepository;
 } {
   const accounts = new SqliteAccountRepository(conn);
   const transactions = new SqliteTransactionRepository(conn);
@@ -664,6 +953,9 @@ export function createRepositorySet(
   const goals = new SqliteGoalRepository(conn);
   const goalContributions = new SqliteGoalContributionRepository(conn);
   const importBatches = new SqliteImportBatchRepository(conn);
+  const categories = new SqliteCategoryRepository(conn);
+  const categorizationRules = new SqliteCategorizationRuleRepository(conn);
+  const categorizationProvenance = new SqliteCategorizationProvenanceRepository(conn);
   return {
     accounts: guard(accounts, assertOpen) as AccountRepository,
     transactions: guard(transactions, assertOpen) as TransactionRepository,
@@ -671,6 +963,12 @@ export function createRepositorySet(
     goals: guard(goals, assertOpen) as GoalRepository,
     goalContributions: guard(goalContributions, assertOpen) as GoalContributionRepository,
     importBatches: guard(importBatches, assertOpen) as ImportBatchRepository,
+    categories: guard(categories, assertOpen) as CategoryRepository,
+    categorizationRules: guard(categorizationRules, assertOpen) as CategorizationRuleRepository,
+    categorizationProvenance: guard(
+      categorizationProvenance,
+      assertOpen,
+    ) as CategorizationProvenanceRepository,
   };
 }
 

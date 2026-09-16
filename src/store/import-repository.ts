@@ -102,7 +102,7 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
     assertStorableMinorUnits(batch.acceptedTotalCents);
 
     const account = await this.connection.get(
-      'SELECT currency FROM accounts WHERE id = ?',
+      'SELECT currency, archived FROM accounts WHERE id = ?',
       [batch.accountId],
     );
     if (account === undefined) {
@@ -110,6 +110,9 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
     }
     if (account.currency !== batch.currency) {
       throw new InvalidInputError('batch currency must match account');
+    }
+    if (account.archived === 1 || account.archived === '1') {
+      throw new InvalidInputError('cannot import into an archived account');
     }
 
     const sourceRecords = new Set<number>();

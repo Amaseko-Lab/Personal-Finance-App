@@ -39,6 +39,7 @@ export interface Account {
   readonly name: string;
   readonly type: AccountType;
   readonly currency: CurrencyCode;
+  readonly archived?: boolean;
 }
 
 export interface CreateAccountInput {
@@ -46,6 +47,7 @@ export interface CreateAccountInput {
   readonly name: string;
   readonly type: AccountType;
   readonly currency?: CurrencyCode;
+  readonly archived?: boolean;
 }
 
 /**
@@ -63,5 +65,17 @@ export function createAccount(input: CreateAccountInput): Account {
   }
   const currency = input.currency ?? 'USD';
   assertValidCurrency(currency); // throws InvalidMoneyError on a bad code
-  return { id: input.id, name: input.name, type: input.type, currency };
+  const archived = input.archived ?? false;
+  if (typeof archived !== 'boolean') {
+    throw new InvalidAccountError(`account '${input.id}' archived flag must be a boolean`);
+  }
+  return { id: input.id, name: input.name, type: input.type, currency, ...(archived ? { archived: true } : {}) };
+}
+
+export function archiveAccount(account: Account): Account {
+  return { ...account, archived: true };
+}
+
+export function restoreAccount(account: Account): Account {
+  return { ...account, archived: false };
 }

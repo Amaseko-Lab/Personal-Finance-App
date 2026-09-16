@@ -17,6 +17,7 @@ import { StoreProvider, StoreReady } from './store/StoreProvider';
 import { bootStore } from './store/boot';
 import { TransactionsRoute } from './transactions/TransactionsRoute';
 import { Button, ErrorNote } from '../components/ui';
+import { SettingsPage } from './sections/SettingsPage';
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
@@ -103,11 +104,7 @@ export default function App(): ReactElement {
             <Route
               path="/settings"
               element={
-                <SectionPlaceholder
-                  title="Settings"
-                  section="Settings"
-                  planned="accounts, categories, import/export, storage status."
-                />
+                <StoreGate><SettingsPage /></StoreGate>
               }
             />
             {/* Developer-only design-system preview (isolated from production IA). */}

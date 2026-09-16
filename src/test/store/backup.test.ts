@@ -3,6 +3,7 @@ import { createMemoryStore, validateBackup, BACKUP_FORMAT_VERSION, BackupError, 
 import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
 import { Ledger } from '../../domain/ledger/ledger';
+import { SCHEMA_VERSION } from '../../persistence/migrations';
 import { Budget } from '../../domain/budget/budget';
 import { month } from '../../domain/budget/month';
 import { acceptanceSeed, seedStore, money } from './fixtures';
@@ -18,7 +19,7 @@ describe('backup export / restore (production Store)', () => {
       await seedStore(s, acceptanceSeed());
       const b = await s.backup.export({ created: '2026-08-01T00:00:00Z' });
       expect(b.formatVersion).toBe(BACKUP_FORMAT_VERSION);
-      expect(b.schemaVersion).toBe(4);
+      expect(b.schemaVersion).toBe(SCHEMA_VERSION);
       expect(b.currency).toBe('USD');
       const salary = b.transactions.find((t) => t.id === 't-salary')!;
       expect(salary.amount).toEqual({ minorUnits: '500000', currency: 'USD' });

@@ -13,12 +13,13 @@
 import { useState, type ReactElement } from 'react';
 import { Money } from '../../domain/money/money';
 import type { Account } from '../../domain/ledger/account';
-import type { Transaction, TransactionKind, TransactionStatus } from '../../domain/ledger/transaction';
+import type { Transaction, TransactionKind, TransactionStatus, TransactionSplit } from '../../domain/ledger/transaction';
 import { Button, SelectField, TextArea, TextField } from '../../components/ui';
 import './TransactionForm.css';
 
 export interface TransactionFormProps {
   readonly accounts: readonly Account[];
+  readonly categories?: readonly { readonly id: string; readonly name: string; readonly archived: boolean }[];
   /** Present when editing; absent when adding. */
   readonly editing?: Transaction | undefined;
   /** The other leg of the transfer being edited, when applicable. */
@@ -37,6 +38,7 @@ export type TransactionFormValues =
       readonly kind: SingleKind;
       readonly status: TransactionStatus;
       readonly categoryId: string;
+      readonly splits?: readonly TransactionSplit[];
       readonly memo: string;
     }
   | {
@@ -128,6 +130,7 @@ interface Errors {
 
 export function TransactionForm({
   accounts,
+  categories = [],
   editing,
   transferPartner,
   onCancel,
@@ -172,12 +175,18 @@ export function TransactionForm({
   );
   const [status, setStatus] = useState<TransactionStatus>(editing?.status ?? 'cleared');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
+  const [splitMode, setSplitMode] = useState((editing?.splits.length ?? 0) > 0);
+  const [splitLines, setSplitLines] = useState(() => editing?.splits.map((split) => ({ categoryId: split.categoryId, amount: split.amount.toDecimalString() })) ?? [{ categoryId: '', amount: '' }]);
   const [memo, setMemo] = useState(editing?.memo ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name }));
+  // Archived accounts remain in the ledger for history, but cannot receive
+  // new transactions or be selected while editing an existing row.
+  const accountOptions = accounts
+    .filter((a) => !a.archived || a.id === editing?.accountId || a.id === source?.accountId || a.id === target?.accountId)
+    .map((a) => ({ value: a.id, label: a.archived ? `${a.name} (Archived)` : a.name }));
 
   const amountEntry = KIND_AMOUNT[kind];
   const categoryAllowed = mode === 'single' && kind !== 'openingBalance';
@@ -222,6 +231,10 @@ export function TransactionForm({
 
     setErrors(next);
     if (Object.keys(next).length > 0 || typeof parsed === 'string') return;
+    if (mode === 'single' && categoryAllowed && splitMode && (splitLines.some((line) => line.categoryId === '' || line.amount.trim() === '') || splitLines.length < 2)) {
+      setSubmitError('Add at least two split lines, each with a category and exact amount.');
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
@@ -249,6 +262,9 @@ export function TransactionForm({
           // An opening balance is never categorised, so nothing is submitted for
           // one even if a value somehow survived in state.
           categoryId: categoryAllowed ? categoryId.trim() : '',
+          ...(categoryAllowed && splitMode ? {
+            splits: splitLines.map((line) => ({ categoryId: line.categoryId, amount: Money.fromDecimalString(line.amount, parsed.currency) })),
+          } : {}),
           memo: memo.trim(),
         });
       }
@@ -347,13 +363,36 @@ export function TransactionForm({
           field is not offered for one rather than accepting a value the domain
           would have to reject. */}
       {categoryAllowed && (
-        <TextField
+        categories.length === 0 ? <TextField
           label="Category"
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
           helper="Optional. Leave blank if you have not categorized this yet."
-          autoComplete="off"
+        /> : <SelectField
+          label="Category"
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+          options={[
+            { value: '', label: 'Uncategorized' },
+            ...categories.filter((category) => !category.archived).map((category) => ({ value: category.id, label: category.name })),
+          ]}
+          helper="Optional. Leave blank if you have not categorized this yet."
         />
+      )}
+      {categoryAllowed && (
+        <div className="txn-form__splits">
+          <Button type="button" size="sm" onClick={() => setSplitMode((value) => !value)}>
+            {splitMode ? 'Use one category' : 'Split transaction'}
+          </Button>
+          {splitMode && splitLines.map((line, index) => (
+            <div className="txn-form__split-line" key={index}>
+              <SelectField label={`Split ${index + 1} category`} value={line.categoryId} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, categoryId: e.target.value } : current))} options={[{ value: '', label: 'Choose category' }, ...categories.filter((c) => !c.archived).map((c) => ({ value: c.id, label: c.name }))]} />
+              <TextField label={`Split ${index + 1} amount`} inputMode="decimal" value={line.amount} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, amount: e.target.value } : current))} />
+              {splitLines.length > 1 && <Button type="button" size="sm" onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))}>Remove</Button>}
+            </div>
+          ))}
+          {splitMode && <Button type="button" size="sm" onClick={() => setSplitLines((lines) => [...lines, { categoryId: '', amount: '' }])}>Add split line</Button>}
+        </div>
       )}
 
       <SelectField

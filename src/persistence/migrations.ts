@@ -1,11 +1,11 @@
 import type { SqliteConnection } from './connection';
 import { MigrationError } from './errors';
-import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS } from './schema';
+import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS, SCHEMA_V5_ADDITIONS, SCHEMA_V6_ADDITIONS } from './schema';
 
 /**
  * The latest schema version this build understands.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 6;
 
 /**
  * Migration failure rule (spike brief §12/§13):
@@ -36,6 +36,9 @@ const MIGRATIONS: readonly Migration[] = [
   // V3: savings goals + goal contributions (Stage 3, additive).
   { version: 3, up: SCHEMA_V3_ADDITIONS },
   { version: 4, up: SCHEMA_V4_ADDITIONS },
+  // V5: categories + categorization rules + categorization provenance (Stage 7).
+  { version: 5, up: SCHEMA_V5_ADDITIONS },
+  { version: 6, up: SCHEMA_V6_ADDITIONS },
 ];
 
 /**

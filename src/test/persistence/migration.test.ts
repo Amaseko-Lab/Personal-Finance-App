@@ -105,8 +105,8 @@ describe('schema versioning & migration', () => {
       ['existing', 'a', '2026-09-01', -50n, 'USD', 'cleared', 'expense', 'legacy-row'],
     );
 
-    expect(await runMigrations(conn)).toBe(4);
-    expect(await conn.userVersion()).toBe(4);
+    expect(await runMigrations(conn)).toBe(SCHEMA_VERSION);
+    expect(await conn.userVersion()).toBe(SCHEMA_VERSION);
     expect(await conn.get('SELECT id, import_row_id FROM transactions WHERE id = ?', ['existing']))
       .toMatchObject({ id: 'existing', import_row_id: 'legacy-row' });
 

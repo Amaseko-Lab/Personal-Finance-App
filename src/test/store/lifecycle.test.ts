@@ -3,6 +3,7 @@ import { createMemoryStore, InvalidStoreStateError, type Store } from '../../sto
 import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
 import { Money } from '../../domain/money/money';
+import { SCHEMA_VERSION } from '../../persistence/migrations';
 
 const money = (s: string): Money => Money.fromDecimalString(s, 'USD');
 
@@ -14,7 +15,7 @@ describe('Store lifecycle', () => {
   it('createMemoryStore opens a migrated in-memory store with a clear backend', async () => {
     const s = await freshStore();
     try {
-      expect(s.schemaVersion).toBe(4);
+      expect(s.schemaVersion).toBe(SCHEMA_VERSION);
       expect(s.backend).toBe('memory');
     } finally {
       await s.close();
@@ -58,6 +59,20 @@ describe('Store lifecycle', () => {
       expect(status.backend).toBe('memory');
       expect(['best_effort', 'unavailable']).toContain(status.durability);
       expect(status.privateModeRisk).toBe('unknown');
+    } finally {
+      await s.close();
+    }
+  });
+
+  it('archived accounts retain history but reject new transactions', async () => {
+    const s = await freshStore();
+    try {
+      await s.accounts.create(createAccount({ id: 'archived', name: 'Old account', type: 'checking' }));
+      await s.transactions.create(createTransaction({ id: 'history', accountId: 'archived', date: '2026-01-01', amount: money('-1.00'), kind: 'expense' }));
+      await s.accounts.archive('archived');
+      expect((await s.accounts.get('archived'))?.archived).toBe(true);
+      expect(await s.transactions.get('history')).toBeDefined();
+      await expect(s.transactions.create(createTransaction({ id: 'new', accountId: 'archived', date: '2026-01-02', amount: money('-2.00'), kind: 'expense' }))).rejects.toThrow(/archived/);
     } finally {
       await s.close();
     }

@@ -26,6 +26,9 @@ export type {
   BudgetAssignmentRepository,
   GoalRepository,
   GoalContributionRepository,
+  CategoryRepository,
+  CategorizationRuleRepository,
+  CategorizationProvenanceRepository,
   TransactionFilter,
   PersistedTransactionMeta,
 } from './repositories';
@@ -44,6 +47,9 @@ export {
   type BackupGoal,
   type BackupGoalContribution,
   type BackupMoney,
+  type BackupCategory,
+  type BackupCategorizationRule,
+  type BackupCategorizationProvenance,
 } from './backup';
 
 export type {

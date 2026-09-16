@@ -1,11 +1,34 @@
-# CURRENT_STATE.md — Stage 6 (Safe CSV Import) Complete
+# CURRENT_STATE.md — Stage 7 (Categorization and Account Lifecycle) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
 > (savings-goals domain + persistence), 4 (design-system foundation + application
 > shell), 5 (transaction application UI), and **Stage 6 — safe CSV import — are
-> complete.** CSV import is the first review-before-write journey over the
-> production Store. See `docs/STAGE6_REPORT.md`.
+> complete. Stage 7 adds account/category lifecycle, manual categorization,
+> deterministic rules, inspectable preview, and provenance. See
+> `docs/STAGE7_REPORT.md`.
+
+## What Stage 7 produced
+
+- **Account lifecycle:** accounts can be created, edited, archived, restored,
+  and displayed with archive state. Archived accounts remain available for
+  history but are excluded from new transaction selectors; Store repositories
+  reject new transactions against archived accounts.
+- **Categorization:** categories and manual transaction categorization are
+  persisted through Store commands. Manual replacement and uncategorization
+  clear stale rule provenance.
+- **Rules:** rules can be created, edited, enabled/disabled, and reordered.
+  Order is persisted and deterministic; enabled rules alone participate in
+  application, with atomic Store transaction boundaries.
+- **Inspectable preview:** Settings lists each affected transaction with date,
+  memo, old category, new category, and matching rule before application.
+  Preview is pure and non-mutating.
+- **Persistence and backup:** Stage 7 categories, rules, priority/state,
+  account archive state, categorized transactions, provenance, and split
+  category state round-trip through the existing backup format and validation.
+- **Coverage:** Settings component tests cover lifecycle, rule management,
+  preview, and application; production Chromium E2E covers the complete
+  account/rule/preview/apply/reload journey.
 
 ## What Stage 6 produced
 
@@ -62,7 +85,17 @@
 6. **Backup format is versioned honestly:** import provenance is a real format
    change (v2); older v1 backups keep restoring.
 
-## Verification (all green)
+## Stage 7 verification (all green)
+
+- `npm run typecheck` → PASS.
+- `npm test` → **48 files / 487 tests, 0 failures**.
+- `npm run build` → PASS (production build succeeds).
+- `npm run test:e2e` → **17 tests passing** (Chromium).
+- `git diff --check` → PASS.
+
+Independent final audit found no unresolved Stage 7 REQUIRED/BLOCKER findings.
+
+## Verification (Stage 6 baseline)
 
 - `npm run typecheck` → PASS (app, node, and E2E TypeScript projects).
 - `npm test` → **45 files / 457 tests, 0 failures**.

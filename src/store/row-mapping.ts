@@ -42,6 +42,18 @@ import {
   type GoalContribution,
 } from '../domain/goals/goal';
 import { InvalidStoredValueError } from '../persistence/errors';
+import {
+  createCategory,
+  type Category,
+} from '../domain/categorization/category';
+import {
+  createCategorizationRule,
+  type CategorizationRule,
+} from '../domain/categorization/rule';
+import {
+  createCategorizationProvenance,
+  type CategorizationProvenance,
+} from '../domain/categorization/provenance';
 
 const ACCOUNT_TYPES: readonly AccountType[] = [
   'checking',
@@ -111,12 +123,17 @@ function assertEnum<T extends string>(value: string, allowed: readonly T[]): T {
 export function accountFromRow(row: SqlRow): Account {
   const type = assertEnum(textColumn(row, 'type'), ACCOUNT_TYPES);
   const currency = textColumn(row, 'currency');
+  const archivedRaw = row['archived'];
+  if (archivedRaw !== undefined && archivedRaw !== null && archivedRaw !== 0 && archivedRaw !== 1 && archivedRaw !== '0' && archivedRaw !== '1') {
+    throw new InvalidStoredValueError("stored column 'archived' is not a 0/1 boolean");
+  }
   try {
     return createAccount({
       id: textColumn(row, 'id'),
       name: textColumn(row, 'name'),
       type,
       currency,
+      ...(archivedRaw === 1 || archivedRaw === '1' ? { archived: true } : {}),
     });
   } catch (err) {
     throw mapDomainFailure('account', err);
@@ -250,6 +267,76 @@ export function goalContributionFromRow(row: SqlRow): GoalContribution {
     });
   } catch (err) {
     throw mapDomainFailure('goal contribution', err);
+  }
+}
+
+// --- Category / categorization rule / categorization provenance (Stage 7) --
+
+/** Map a `categories` row to a domain {@link Category}. */
+export function categoryFromRow(row: SqlRow): Category {
+  const archivedRaw = row['archived'];
+  if (archivedRaw !== 0 && archivedRaw !== 1 && archivedRaw !== '0' && archivedRaw !== '1') {
+    throw new InvalidStoredValueError(`stored column 'archived' is not a 0/1 boolean`);
+  }
+  try {
+    return createCategory({
+      id: textColumn(row, 'id'),
+      name: textColumn(row, 'name'),
+      archived: Number(archivedRaw) === 1,
+    });
+  } catch (err) {
+    throw mapDomainFailure('category', err);
+  }
+}
+
+/** Map a `categorization_rules` row to a domain {@link CategorizationRule}. */
+export function categorizationRuleFromRow(row: SqlRow): CategorizationRule {
+  const enabledRaw = row['enabled'];
+  if (enabledRaw !== 0 && enabledRaw !== 1 && enabledRaw !== '0' && enabledRaw !== '1') {
+    throw new InvalidStoredValueError(`stored column 'enabled' is not a 0/1 boolean`);
+  }
+  const orderRaw = row['order_num'];
+  if (typeof orderRaw !== 'number' && typeof orderRaw !== 'bigint') {
+    throw new InvalidStoredValueError(`stored column 'order_num' is not an integer`);
+  }
+  try {
+    return createCategorizationRule({
+      id: textColumn(row, 'id'),
+      payeePattern: textColumn(row, 'payee_pattern'),
+      categoryId: textColumn(row, 'category_id'),
+      enabled: Number(enabledRaw) === 1,
+      order: Number(orderRaw),
+    });
+  } catch (err) {
+    throw mapDomainFailure('categorization rule', err);
+  }
+}
+
+/** Map a `categorization_provenance` row to a domain {@link CategorizationProvenance}. */
+export function categorizationProvenanceFromRow(row: SqlRow): CategorizationProvenance {
+  const previousCategoryId = nullableTextColumn(row, 'previous_category_id');
+  const previousOriginRaw = nullableTextColumn(row, 'previous_origin');
+  const previousRuleId = nullableTextColumn(row, 'previous_rule_id');
+  try {
+    return createCategorizationProvenance({
+      transactionId: textColumn(row, 'transaction_id'),
+      categoryId: textColumn(row, 'category_id'),
+      origin: assertEnum(textColumn(row, 'origin'), ['manual', 'rule'] as const),
+      ...(nullableTextColumn(row, 'rule_id') !== undefined
+        ? { ruleId: nullableTextColumn(row, 'rule_id')! }
+        : {}),
+      ...(previousCategoryId !== undefined && previousOriginRaw !== undefined
+        ? {
+            previous: {
+              categoryId: previousCategoryId,
+              origin: assertEnum(previousOriginRaw, ['manual', 'rule'] as const),
+              ...(previousRuleId !== undefined ? { ruleId: previousRuleId } : {}),
+            },
+          }
+        : {}),
+    });
+  } catch (err) {
+    throw mapDomainFailure('categorization provenance', err);
   }
 }
 

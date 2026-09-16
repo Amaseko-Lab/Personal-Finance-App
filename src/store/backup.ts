@@ -52,6 +52,15 @@ import type {
   GoalContributionRepository,
 } from './repositories';
 import type { ImportBatchRepository, ImportProvenance } from './import-repository';
+import { createCategory } from '../domain/categorization/category';
+import { createCategorizationRule } from '../domain/categorization/rule';
+import type { CategorizationProvenance } from '../domain/categorization/provenance';
+import { createCategorizationProvenance } from '../domain/categorization/provenance';
+import type {
+  CategoryRepository,
+  CategorizationRuleRepository,
+  CategorizationProvenanceRepository,
+} from './repositories';
 export type BackupImportBatch = Omit<
   import('./import-repository').ImportBatch,
   'acceptedTotalCents'
@@ -100,6 +109,35 @@ export interface BackupGoalContribution {
   readonly amount: BackupMoney;
 }
 
+/** Backup shape of a ledger category (Stage 7). */
+export interface BackupCategory {
+  readonly id: string;
+  readonly name: string;
+  readonly archived: boolean;
+}
+
+/** Backup shape of a categorization rule (Stage 7). */
+export interface BackupCategorizationRule {
+  readonly id: string;
+  readonly payeePattern: string;
+  readonly categoryId: string;
+  readonly enabled: boolean;
+  readonly order: number;
+}
+
+/** Backup shape of a categorization provenance record (Stage 7). */
+export interface BackupCategorizationProvenance {
+  readonly transactionId: string;
+  readonly categoryId: string;
+  readonly origin: 'manual' | 'rule';
+  readonly ruleId?: string;
+  readonly previous?: {
+    readonly categoryId: string;
+    readonly origin: 'manual' | 'rule';
+    readonly ruleId?: string;
+  };
+}
+
 export interface BackupData {
   readonly formatVersion: number;
   readonly schemaVersion: number;
@@ -118,6 +156,15 @@ export interface BackupData {
   readonly goalContributions?: readonly BackupGoalContribution[];
   readonly importBatches?: readonly BackupImportBatch[];
   readonly importRows?: readonly ImportProvenance[];
+  /**
+   * Stage 7 categorization facts. Optional so legacy format v1 backups and
+   * pre-Stage 7 format v2 backups still validate; missing arrays restore as
+   * empty. No new format version was needed — these are additive optional
+   * sections of format v2, exactly like the goal/import sections before them.
+   */
+  readonly categories?: readonly BackupCategory[];
+  readonly categorizationRules?: readonly BackupCategorizationRule[];
+  readonly categorizationProvenance?: readonly BackupCategorizationProvenance[];
 }
 
 // --- Export -----------------------------------------------------------------
@@ -164,14 +211,20 @@ export async function exportBackup(
   goals?: GoalRepository,
   goalContributions?: GoalContributionRepository,
   importBatches?: ImportBatchRepository,
+  categories?: CategoryRepository,
+  categorizationRules?: CategorizationRuleRepository,
+  categorizationProvenance?: CategorizationProvenanceRepository,
 ): Promise<BackupData> {
-  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches] = await Promise.all([
+  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows] = await Promise.all([
     accounts.list(),
     transactions.list(),
     budgetAssignments.list(),
     goals !== undefined ? goals.list() : Promise.resolve([]),
     goalContributions !== undefined ? goalContributions.list() : Promise.resolve([]),
     importBatches !== undefined ? importBatches.list() : Promise.resolve([]),
+    categories !== undefined ? categories.list() : Promise.resolve([]),
+    categorizationRules !== undefined ? categorizationRules.list() : Promise.resolve([]),
+    categorizationProvenance !== undefined ? categorizationProvenance.list() : Promise.resolve([]),
   ]);
   const importRows = importBatches
     ? (await Promise.all(batches.map((batch) => importBatches.listRows(batch.id)))).flat()
@@ -200,6 +253,33 @@ export async function exportBackup(
       acceptedTotalCents: String(batch.acceptedTotalCents),
     })),
     importRows,
+    categories: categoryRows.map((c) => ({ id: c.id, name: c.name, archived: c.archived })),
+    categorizationRules: ruleRows.map((r) => ({
+      id: r.id,
+      payeePattern: r.payeePattern,
+      categoryId: r.categoryId,
+      enabled: r.enabled,
+      order: r.order,
+    })),
+    categorizationProvenance: provenanceRows.map(serializeProvenance),
+  };
+}
+
+function serializeProvenance(p: CategorizationProvenance): BackupCategorizationProvenance {
+  return {
+    transactionId: p.transactionId,
+    categoryId: p.categoryId,
+    origin: p.origin,
+    ...(p.ruleId !== undefined ? { ruleId: p.ruleId } : {}),
+    ...(p.previous !== undefined
+      ? {
+          previous: {
+            categoryId: p.previous.categoryId,
+            origin: p.previous.origin,
+            ...(p.previous.ruleId !== undefined ? { ruleId: p.previous.ruleId } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -224,8 +304,11 @@ export async function exportBackupJSON(
   goals?: GoalRepository,
   goalContributions?: GoalContributionRepository,
   importBatches?: ImportBatchRepository,
+  categories?: CategoryRepository,
+  categorizationRules?: CategorizationRuleRepository,
+  categorizationProvenance?: CategorizationProvenanceRepository,
 ): Promise<string> {
-  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches);
+  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance);
   return JSON.stringify(backup);
 }
 
@@ -289,6 +372,9 @@ export function validateBackup(data: unknown): BackupData {
     const name = asString(a.name, 'account name');
     const type = asString(a.type, 'account type');
     const currency = asString(a.currency, 'account currency');
+    if (a.archived !== undefined && typeof a.archived !== 'boolean') {
+      throw new BackupError(`account '${id}' archived must be a boolean`);
+    }
     if (!['checking', 'savings', 'credit', 'cash', 'investment', 'liability'].includes(type)) {
       throw new BackupError(`invalid account type '${type}'`);
     }
@@ -351,6 +437,7 @@ export function validateBackup(data: unknown): BackupData {
       throw new BackupError(`transaction '${id}' memo must be a string`);
     }
 
+
     // Split children: validate reconciliation here (authoritative, no SQL).
     const rawSplits = t.splits;
     const splits: { categoryId: string; amount: Money }[] = [];
@@ -360,6 +447,7 @@ export function validateBackup(data: unknown): BackupData {
       for (const s of rawSplits) {
         if (!isRecord(s)) throw new BackupError(`transaction '${id}' has an invalid split`);
         const sc = asString(s.categoryId, `transaction '${id}' split categoryId`);
+
         const sm = moneyFromBackup(s.amount, `transaction '${id}' split`);
         sum = sum.plus(sm);
         splits.push({ categoryId: sc, amount: sm });
@@ -479,6 +567,108 @@ export function validateBackup(data: unknown): BackupData {
       throw new BackupError(`goal contribution '${id}' has invalid date '${date}'`);
     }
     moneyFromBackup(c.amount, `goal contribution '${id}'`);
+  }
+
+  // --- Stage 7 categorization sections (optional: legacy backups restore as empty) ---
+  const categoriesRaw = data.categories;
+  if (categoriesRaw !== undefined && !Array.isArray(categoriesRaw)) {
+    throw new BackupError('backup categories must be an array');
+  }
+  const categoryIds = new Set<string>();
+  for (const c of categoriesRaw ?? []) {
+    if (!isRecord(c)) throw new BackupError('each category must be an object');
+    const id = asString(c.id, 'category id');
+    if (categoryIds.has(id)) throw new BackupError(`duplicate category id '${id}'`);
+    categoryIds.add(id);
+    asString(c.name, `category '${id}' name`);
+    if (typeof c.archived !== 'boolean') {
+      throw new BackupError(`category '${id}' archived must be a boolean`);
+    }
+  }
+
+  const rulesRaw = data.categorizationRules;
+  if (rulesRaw !== undefined && !Array.isArray(rulesRaw)) {
+    throw new BackupError('backup categorizationRules must be an array');
+  }
+  const ruleIds = new Set<string>();
+  for (const r of rulesRaw ?? []) {
+    if (!isRecord(r)) throw new BackupError('each categorization rule must be an object');
+    const id = asString(r.id, 'categorization rule id');
+    if (ruleIds.has(id)) throw new BackupError(`duplicate categorization rule id '${id}'`);
+    ruleIds.add(id);
+    asString(r.payeePattern, `categorization rule '${id}' payeePattern`);
+    const categoryId = asString(r.categoryId, `categorization rule '${id}' categoryId`);
+    if (!categoryIds.has(categoryId)) {
+      throw new BackupError(`categorization rule '${id}' references unknown category '${categoryId}'`);
+    }
+    if (typeof r.enabled !== 'boolean') {
+      throw new BackupError(`categorization rule '${id}' enabled must be a boolean`);
+    }
+    if (typeof r.order !== 'number' || !Number.isSafeInteger(r.order)) {
+      throw new BackupError(`categorization rule '${id}' order must be a safe integer`);
+    }
+  }
+
+  const provenanceRaw = data.categorizationProvenance;
+  if (provenanceRaw !== undefined && !Array.isArray(provenanceRaw)) {
+    throw new BackupError('backup categorizationProvenance must be an array');
+  }
+  const provenanceTxnIds = new Set<string>();
+  for (const p of provenanceRaw ?? []) {
+    if (!isRecord(p)) throw new BackupError('each categorization provenance record must be an object');
+    const transactionId = asString(p.transactionId, 'categorization provenance transactionId');
+    if (provenanceTxnIds.has(transactionId)) {
+      throw new BackupError(`duplicate categorization provenance for transaction '${transactionId}'`);
+    }
+    provenanceTxnIds.add(transactionId);
+    const categoryId = asString(p.categoryId, `categorization provenance '${transactionId}' categoryId`);
+    if (!categoryIds.has(categoryId)) {
+      throw new BackupError(`categorization provenance '${transactionId}' references unknown category '${categoryId}'`);
+    }
+
+    const origin = p.origin;
+    if (origin !== 'manual' && origin !== 'rule') {
+      throw new BackupError(`categorization provenance '${transactionId}' has invalid origin '${String(origin)}'`);
+    }
+    if (origin === 'rule') {
+      const ruleId = asString(p.ruleId, `categorization provenance '${transactionId}' ruleId`);
+      if (!ruleIds.has(ruleId)) {
+        throw new BackupError(`categorization provenance '${transactionId}' references unknown rule '${ruleId}'`);
+      }
+    } else if (p.ruleId !== undefined) {
+      throw new BackupError(`categorization provenance '${transactionId}' with manual origin must not carry a ruleId`);
+    }
+    if (p.previous !== undefined) {
+      if (!isRecord(p.previous)) {
+        throw new BackupError(`categorization provenance '${transactionId}' previous must be an object`);
+      }
+      const prevCategoryId = asString(
+        p.previous.categoryId,
+        `categorization provenance '${transactionId}' previous categoryId`,
+      );
+      if (!categoryIds.has(prevCategoryId)) {
+        throw new BackupError(
+          `categorization provenance '${transactionId}' previous references unknown category '${prevCategoryId}'`,
+        );
+      }
+      const prevOrigin = p.previous.origin;
+      if (prevOrigin !== 'manual' && prevOrigin !== 'rule') {
+        throw new BackupError(
+          `categorization provenance '${transactionId}' previous has invalid origin '${String(prevOrigin)}'`,
+        );
+      }
+      if (prevOrigin === 'rule') {
+        const prevRuleId = asString(
+          p.previous.ruleId,
+          `categorization provenance '${transactionId}' previous ruleId`,
+        );
+        if (!ruleIds.has(prevRuleId)) {
+          throw new BackupError(
+            `categorization provenance '${transactionId}' previous references unknown rule '${prevRuleId}'`,
+          );
+        }
+      }
+    }
   }
 
   const rawBatches = (data.importBatches ?? []) as unknown[];
@@ -694,6 +884,9 @@ export async function restoreBackup(
   goals?: GoalRepository,
   goalContributions?: GoalContributionRepository,
   importBatches?: ImportBatchRepository,
+  categories?: CategoryRepository,
+  categorizationRules?: CategorizationRuleRepository,
+  categorizationProvenance?: CategorizationProvenanceRepository,
 ): Promise<void> {
   void importBatches;
   const backup = validateBackup(data);
@@ -701,6 +894,45 @@ export async function restoreBackup(
   const assignmentDomains = deserializeAssignments(backup);
   const goalDomains = deserializeGoals(backup);
   const contributionDomains = deserializeGoalContributions(backup);
+  const categoryDomains = (backup.categories ?? []).map((c) => {
+    try {
+      return createCategory({ id: c.id, name: c.name, archived: c.archived });
+    } catch (err) {
+      throw new BackupError(
+        `category '${c.id}' could not be reconstructed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  });
+  const ruleDomains = (backup.categorizationRules ?? []).map((r) => {
+    try {
+      return createCategorizationRule({
+        id: r.id,
+        payeePattern: r.payeePattern,
+        categoryId: r.categoryId,
+        enabled: r.enabled,
+        order: r.order,
+      });
+    } catch (err) {
+      throw new BackupError(
+        `categorization rule '${r.id}' could not be reconstructed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  });
+  const provenanceDomains = (backup.categorizationProvenance ?? []).map((p) => {
+    try {
+      return createCategorizationProvenance({
+        transactionId: p.transactionId,
+        categoryId: p.categoryId,
+        origin: p.origin,
+        ...(p.ruleId !== undefined ? { ruleId: p.ruleId } : {}),
+        ...(p.previous !== undefined ? { previous: p.previous } : {}),
+      });
+    } catch (err) {
+      throw new BackupError(
+        `categorization provenance '${p.transactionId}' could not be reconstructed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  });
 
   await conn.transaction(async () => {
     // Provenance children must be cleared before ledger parents.
@@ -766,6 +998,24 @@ export async function restoreBackup(
     for (const c of contributionDomains) {
       await goalContributions!.upsert(c);
     }
+    // Stage 7 categorization facts (optional sections — legacy backups are
+    // empty here). Provenance references transactions + categories + rules, so
+    // it is written last; restore clears in the same order it clears other
+    // provenance (children before parents).
+    if (categories !== undefined) {
+      await conn.run('DELETE FROM categorization_provenance');
+      await conn.run('DELETE FROM categorization_rules');
+      await conn.run('DELETE FROM categories');
+      for (const c of categoryDomains) {
+        await categories.upsert(c);
+      }
+      for (const r of ruleDomains) {
+        await categorizationRules!.upsert(r);
+      }
+      for (const p of provenanceDomains) {
+        await categorizationProvenance!.upsert(p);
+      }
+    }
   });
 }
 
@@ -779,6 +1029,9 @@ export async function restoreBackupJSON(
   goals?: GoalRepository,
   goalContributions?: GoalContributionRepository,
   importBatches?: ImportBatchRepository,
+  categories?: CategoryRepository,
+  categorizationRules?: CategorizationRuleRepository,
+  categorizationProvenance?: CategorizationProvenanceRepository,
 ): Promise<void> {
   let parsed: unknown;
   try {
@@ -786,5 +1039,5 @@ export async function restoreBackupJSON(
   } catch {
     throw new BackupError('backup JSON is not valid JSON');
   }
-  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches);
+  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance);
 }
