@@ -34,12 +34,12 @@ test('primary navigation deep-links to each section', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Transactions' })).toBeVisible();
 
   await sidebar.getByRole('link', { name: 'Budget' }).click();
-  await expect(page).toHaveURL(/\/budget$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
-
-  // Placeholder content is honest (not a fake dashboard).
-  await expect(page.getByText('not yet built')).toBeVisible();
-});
+    await expect(page).toHaveURL(/\/budget$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
+    // Month-addressable budget page: navigation controls and a month label.
+    await expect(page.getByRole('button', { name: 'Previous month' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next month' })).toBeVisible();
+  });
 
 test('keyboard navigation reaches the skip link and main content', async ({ page }) => {
   await gotoShell(page);

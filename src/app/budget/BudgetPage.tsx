@@ -1,0 +1,274 @@
+import { useState, useMemo, type ReactElement } from 'react';
+import { Money } from '../../domain/money/money';
+import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
+import type { BudgetRow } from './query';
+import { formatMonthLabel } from './month-label';
+import { categorySpendingTransactions } from './spending-query';
+import type { BudgetData } from './useBudget';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorNote,
+  MoneyText,
+  SelectField,
+  Skeleton,
+  Table,
+  TBody,
+  TD,
+  TextField,
+  TH,
+  THead,
+  TR,
+} from '../../components/ui';
+import './BudgetPage.css';
+
+const POLICY_LABELS: Readonly<Record<RolloverPolicy, string>> = {
+  none: 'No rollover',
+  surplus_only: 'Surplus only',
+  full: 'Full',
+};
+
+/** Per-category inline editor: amount (exact decimal) + rollover policy. */
+function RowEditor({
+  row,
+  busy,
+  error,
+  onSave,
+  onClear,
+}: {
+  readonly row: BudgetRow;
+  readonly busy: boolean;
+  readonly error: string | undefined;
+  readonly onSave: (assigned: string, rollover: RolloverPolicy) => void;
+  readonly onClear: () => void;
+}): ReactElement {
+  const [amount, setAmount] = useState(row.assignment?.assigned.toDecimalString() ?? '');
+  const [rollover, setRollover] = useState<RolloverPolicy>(row.rollover);
+  const [validation, setValidation] = useState<string | null>(null);
+
+  const submit = (): void => {
+    const trimmed = amount.trim();
+    if (trimmed === '') return;
+    try {
+      const parsed = Money.fromDecimalString(trimmed);
+      if (parsed.minorUnits < 0n) {
+        setValidation('Assignments cannot be negative.');
+        return;
+      }
+      setValidation(null);
+      onSave(trimmed, rollover);
+    } catch {
+      setValidation('Enter an exact amount like 120.00 (no symbols).');
+    }
+  };
+
+  return (
+    <TD numeric={false} className="meridian-budget__editor">
+      <div className="meridian-budget__editor-row">
+        <TextField
+          label={`Assigned for ${row.name}`}
+          className="meridian-budget__amount"
+          inputMode="decimal"
+          autoComplete="off"
+          value={amount}
+          onChange={(event) => setAmount(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') submit();
+          }}
+          validation={validation !== null || error !== undefined ? 'invalid' : 'default'}
+          error={validation ?? error}
+        />
+        <SelectField
+          label={`Rollover for ${row.name}`}
+          value={rollover}
+          onChange={(event) => setRollover(event.currentTarget.value as RolloverPolicy)}
+          options={ROLLOVER_POLICIES.map((policy) => ({ value: policy, label: POLICY_LABELS[policy] }))}
+        />
+        <Button variant="secondary" size="sm" disabled={busy} onClick={submit}>
+          Save
+        </Button>
+        {row.assignment !== undefined && (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={onClear}
+            aria-label={`Clear assignment for ${row.name}`}
+          >
+            Clear
+          </Button>
+        )}
+      </div>
+      {error !== undefined && (
+        <div className="meridian-budget__write-error" role="alert">
+          {error}
+        </div>
+      )}
+    </TD>
+  );
+}
+
+export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElement {
+  const {
+    selected,
+    model,
+    loading,
+    error,
+    writeError,
+    drillCategoryId,
+    setAssignment,
+    clearAssignment,
+    openDrill,
+    closeDrill,
+  } = data;
+
+  const drillRow = useMemo(
+    () => model?.rows.find((row) => row.categoryId === drillCategoryId) ?? null,
+    [model, drillCategoryId],
+  );
+  const drillContributions = useMemo(
+    () =>
+      drillRow === null || model === null
+        ? null
+        : categorySpendingTransactions(model.transactions, drillRow.categoryId, selected),
+    [drillRow, model, selected],
+  );
+
+  if (loading && model === null) {
+    return (
+      <div aria-busy="true" className="meridian-budget__loading">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div key={index} className="meridian-budget__loading-row">
+            <Skeleton width="40%" height={16} />
+            <Skeleton width="20%" height={16} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (error !== null) {
+    return <ErrorNote title="We couldn't load your budget" detail={`${error.message} Reload the page to try again.`} />;
+  }
+
+  if (model === null) {
+    return (
+      <div className="meridian-store-state" aria-busy="true" aria-live="polite">
+        Loading…
+      </div>
+    );
+  }
+
+  if (model.rows.length === 0) {
+    return (
+      <EmptyState
+        title="No budget categories yet"
+        guidance="Create a category in Settings, then set an amount here to start a monthly envelope."
+      />
+    );
+  }
+
+  return (
+    <section className="meridian-budget" aria-label={`Budget for ${formatMonthLabel(selected)}`}>
+      <Table>
+        <THead>
+          <TR>
+            <TH>Category</TH>
+            <TH>Assignment</TH>
+            <TH numeric>Carry in</TH>
+            <TH numeric>Spent</TH>
+            <TH numeric>Remaining</TH>
+            <TH>Status</TH>
+          </TR>
+        </THead>
+        <TBody>
+          {model.rows.map((row) => {
+            const rowError =
+              writeError?.categoryId === row.categoryId ? writeError.message : undefined;
+            return (
+              <TR key={row.categoryId}>
+                <TD>
+                  <span className="meridian-budget__category">{row.name}</span>
+                  {row.archived && <Badge tone="neutral">archived</Badge>}
+                </TD>
+                <RowEditor
+                  row={row}
+                  busy={false}
+                  error={rowError}
+                  onSave={(amount, rollover) => {
+                    void setAssignment(row.categoryId, Money.fromDecimalString(amount), rollover);
+                  }}
+                  onClear={() => {
+                    void clearAssignment(row.categoryId);
+                  }}
+                />
+                <TD numeric>
+                  <MoneyText value={row.carryIn} align="right" sign="signed" mutedZero />
+                </TD>
+                <TD numeric>
+                  <button
+                    type="button"
+                    className="meridian-budget__drill"
+                    aria-label={`View ${row.spent.toDecimalString()} spent on ${row.name}`}
+                    onClick={() => openDrill(row.categoryId)}
+                  >
+                    <MoneyText value={row.spent} align="right" mutedZero />
+                  </button>
+                </TD>
+                <TD numeric>
+                  <MoneyText
+                    value={row.remaining}
+                    align="right"
+                    sign="signed"
+                    tone={row.isOverspent ? 'negative' : row.remaining.isPositive() ? 'positive' : 'muted'}
+                  />
+                </TD>
+                <TD>
+                  <StatusBadge row={row} />
+                </TD>
+              </TR>
+            );
+          })}
+        </TBody>
+      </Table>
+
+      {drillRow !== null && model !== null && (
+        <div className="meridian-budget__drill-panel" aria-label={`Transactions behind ${drillRow.name} for ${formatMonthLabel(selected)}`}>
+          <div className="meridian-budget__drill-head">
+            <div>
+              <strong>{drillRow.name}</strong> · spent in {formatMonthLabel(selected)}
+            </div>
+            <Button variant="ghost" size="sm" onClick={closeDrill}>
+              Close
+            </Button>
+          </div>
+          {drillContributions === null || drillContributions.length === 0 ? (
+            <p className="meridian-budget__drill-empty">No cleared expenses produced this amount.</p>
+          ) : (
+            <ul className="meridian-budget__drill-list">
+              {drillContributions.map((contribution) => (
+                <li key={contribution.transaction.id} className="meridian-budget__drill-item">
+                  <span>{String(contribution.transaction.date)}</span>
+                  <span className="meridian-budget__drill-memo">
+                    {contribution.transaction.memo ?? 'Untitled'}
+                  </span>
+                  <MoneyText value={contribution.amount} align="right" tone="negative" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function StatusBadge({ row }: { readonly row: BudgetRow }): ReactElement {
+  if (row.assignment === undefined && row.spent.isZero()) return <Badge tone="neutral">no assignment</Badge>;
+  if (row.isOverspent) return <Badge tone="negative">overspent</Badge>;
+  if (row.remaining.isZero() && !row.spent.isZero()) return <Badge tone="info">exhausted</Badge>;
+  if (row.carryIn.isNegative()) return <Badge tone="attention">carried deficit</Badge>;
+  if (row.spent.isZero() && row.assignment !== undefined) return <Badge tone="info">no spending</Badge>;
+  return <Badge tone="positive">available</Badge>;
+}

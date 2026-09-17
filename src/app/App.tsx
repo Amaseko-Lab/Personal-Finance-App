@@ -18,6 +18,7 @@ import { bootStore } from './store/boot';
 import { TransactionsRoute } from './transactions/TransactionsRoute';
 import { Button, ErrorNote } from '../components/ui';
 import { SettingsPage } from './sections/SettingsPage';
+import { BudgetRoute } from './budget/BudgetRoute';
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
@@ -74,11 +75,9 @@ export default function App(): ReactElement {
             <Route
               path="/budget"
               element={
-                <SectionPlaceholder
-                  title="Budget"
-                  section="Budget"
-                  planned="monthly envelopes, rollover, over/under."
-                />
+                <StoreGate>
+                  <BudgetRoute />
+                </StoreGate>
               }
             />
             <Route

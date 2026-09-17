@@ -1,0 +1,193 @@
+/* Budget page — monthly envelope table, calm + dense, responsive reflow. */
+
+.meridian-budget__month-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.meridian-budget__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+
+.meridian-budget__loading-row {
+  display: flex;
+  gap: var(--space-4);
+}
+
+/* ---- Category cell ---- */
+
+.meridian-budget__category {
+  font-weight: 500;
+}
+
+.meridian-budget__category + .meridian-badge {
+  margin-left: var(--space-2);
+}
+
+/* ---- Inline editor ---- */
+
+.meridian-budget__editor-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.meridian-budget__amount {
+  width: 96px;
+}
+
+.meridian-budget__editor-row .meridian-field {
+  margin-bottom: 0;
+}
+
+.meridian-budget__editor-row .meridian-select {
+  min-width: 124px;
+}
+
+.meridian-budget__write-error {
+  margin-top: var(--space-1);
+  color: var(--c-danger);
+  font-size: 11px;
+}
+
+/* ---- Drill affordance (a real button for keyboard access) ---- */
+
+.meridian-budget__drill {
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--c-accent-text);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.meridian-budget__drill:hover {
+  text-decoration: underline;
+}
+
+/* ---- Drill-through audit panel ---- */
+
+.meridian-budget__drill-panel {
+  margin-top: var(--space-4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  background: var(--c-surface-raised);
+}
+
+.meridian-budget__drill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  font-size: 14px;
+}
+
+.meridian-budget__drill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.meridian-budget__drill-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--c-border);
+  font-size: 13px;
+}
+
+.meridian-budget__drill-empty {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 13px;
+}
+
+/* ---- Responsive reflow: one DOM, stacked records on narrow viewports ---- */
+
+@media (max-width: 1023px) {
+  .meridian-budget table,
+  .meridian-budget tbody,
+  .meridian-budget thead {
+    display: block;
+  }
+
+  .meridian-budget thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .meridian-budget tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'category category'
+      'editor   editor'
+      'carry    spent'
+      'remaining remaining'
+      'status   status';
+    align-items: start;
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .meridian-budget tbody tr:hover .meridian-table__td {
+    background: none;
+  }
+
+  .meridian-budget .meridian-table__td {
+    height: auto;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .meridian-budget tr > td:first-child {
+    grid-area: category;
+  }
+
+  .meridian-budget__editor {
+    grid-area: editor;
+  }
+
+  .meridian-budget tr > td:nth-child(4) {
+    grid-area: carry;
+  }
+
+  .meridian-budget tr > td:nth-child(5) {
+    grid-area: spent;
+  }
+
+  .meridian-budget tr > td:nth-child(6) {
+    grid-area: remaining;
+  }
+
+  .meridian-budget tr > td:nth-child(7) {
+    grid-area: status;
+  }
+
+  .meridian-budget__editor-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .meridian-budget__amount {
+    width: 100%;
+  }
+}

@@ -1,0 +1,101 @@
+import { test, expect, type Page } from '@playwright/test';
+import { waitForReadyState } from './helpers';
+
+/**
+ * Stage 8 — Budget Application UI, production build (vite preview, Chromium).
+ *
+ * Uses the deterministic `?seed=1` dataset (seed month is 2026-08: groceries
+ * −150.00 cleared, −70.00 pending; salary income; transfer pair) and exercises
+ * the month-addressable page against the real OPFS-backed Store.
+ */
+
+async function goBudget(page: Page, seed = true): Promise<void> {
+  await page.goto(seed ? '/budget?seed=1' : '/budget');
+  await waitForReadyState(page);
+  await expect(page.getByRole('heading', { name: 'Budget', level: 1 })).toBeVisible();
+}
+
+/** Click Previous/Next until the heading shows the seed month (2026-08). */
+async function goToSeedMonth(page: Page): Promise<void> {
+  const seedYear = 2026;
+  const seedMonth = 8; // August
+  const now = new Date();
+  const delta = (now.getFullYear() - seedYear) * 12 + (now.getMonth() + 1 - seedMonth);
+  const button = delta > 0 ? 'Previous month' : 'Next month';
+  for (let i = 0; i < Math.abs(delta); i++) {
+    await page.getByRole('button', { name: button }).click();
+  }
+  await expect(page.getByText('August 2026')).toBeVisible();
+}
+
+const groceriesRow = (page: Page) => page.locator('tr').filter({ hasText: 'groceries' }).first();
+
+test('budget shows the seed month: authoritative spent from cleared expenses only', async ({ page }) => {
+  await goBudget(page);
+  // Default view is the browser's current month, where the seed writes no rows →
+  // the honest empty state renders.
+  await expect(page.getByText('No budget categories yet')).toBeVisible();
+
+  await goToSeedMonth(page);
+
+  const row = groceriesRow(page);
+  // Cleared −150.00 shows as spent; the pending −70.00 never enters the equation;
+  // income and transfers are not category spending.
+  await expect(row).toContainText('$150.00');
+  await expect(row.getByText('overspent')).toBeVisible();
+});
+
+test('assignment edit persists and reloads from the Store, incl. over a page reload', async ({ page }) => {
+  await goBudget(page);
+  await goToSeedMonth(page);
+
+  const row = groceriesRow(page);
+  const amount = row.getByLabel('Assigned for groceries');
+  await amount.fill('200.00');
+  await amount.press('Enter');
+  // available = 200, spent = 150 → remaining +$50.00
+  await expect(row).toContainText('+$50.00');
+  await expect(row.getByText('available')).toBeVisible();
+
+  // Durability: reload WITHOUT the seed param (otherwise it would reset the DB)
+  // and re-navigate to the seed month — the assignment must survive.
+  await page.goto('/budget');
+  await waitForReadyState(page);
+  await goToSeedMonth(page);
+  await expect(groceriesRow(page)).toContainText('+$50.00');
+});
+
+test('drill-through shows the exact transactions behind spent, and only that month', async ({ page }) => {
+  await goBudget(page);
+  await goToSeedMonth(page);
+  await groceriesRow(page).getByRole('button', { name: /View .* spent on groceries/ }).click();
+  const panel = page.getByLabel(/Transactions behind groceries/);
+  await expect(panel.getByText('Seed groceries')).toBeVisible();
+  // The two-leg transfer and income are never enumerated as groceries spending.
+  await expect(panel.getByText('Seed transfer')).toHaveCount(0);
+  await expect(panel.getByText('Seed salary')).toHaveCount(0);
+});
+
+test('budget table stays within the viewport at a compact width (no horizontal overflow)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await goBudget(page);
+  await goToSeedMonth(page);
+  await expect(groceriesRow(page)).toContainText('$150.00');
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  expect(overflow).toBe(false);
+});
+
+test('keyboard reaches an assigned field and commits with Enter', async ({ page }) => {
+  await goBudget(page);
+  await goToSeedMonth(page);
+  const amount = groceriesRow(page).getByLabel('Assigned for groceries');
+  await amount.focus();
+  await expect(amount).toBeFocused();
+  await page.keyboard.type('100.00');
+  await page.keyboard.press('Enter');
+  // available = 100, spent = 150 → overspent −$50.00
+  await expect(groceriesRow(page).getByText('overspent')).toBeVisible();
+  await expect(groceriesRow(page)).toContainText('−$50.00');
+});
