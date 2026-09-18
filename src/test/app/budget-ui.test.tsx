@@ -12,6 +12,9 @@ import { render, screen, within, cleanup, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { BudgetRoute } from '../../app/budget/BudgetRoute';
+import { BudgetPage } from '../../app/budget/BudgetPage';
+import type { BudgetData } from '../../app/budget/useBudget';
+import type { BudgetMonthModel, BudgetRow } from '../../app/budget/query';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
 import { createMemoryStore, type Store } from '../../store';
 import { createAccount } from '../../domain/ledger/account';
@@ -68,6 +71,95 @@ async function renderBudget(seed?: (store: Store) => Promise<void>): Promise<Sto
 }
 
 const foodRow = (): HTMLElement => screen.getByText('Food').closest('tr')!;
+
+/** A minimal `BudgetData` for direct `BudgetPage` presentation tests of its state branches. */
+function budgetData(overrides: Partial<BudgetData>): BudgetData {
+  const noop = (): void => undefined;
+  return {
+    model: null,
+    loading: false,
+    error: null,
+    selected: MONTH,
+    writeError: null,
+    drillCategoryId: null,
+    gotoPreviousMonth: noop,
+    gotoNextMonth: noop,
+    gotoMonth: noop,
+    setAssignment: async () => true,
+    clearAssignment: async () => true,
+    openDrill: noop,
+    closeDrill: noop,
+    reload: async () => undefined,
+    ...overrides,
+  };
+}
+
+/** A stripe budget `BudgetMonthModel` with one named row, defaulting to zeroed Money. */
+function monthModel(monthValue: string, rows: readonly BudgetRow[]): BudgetMonthModel {
+  return { month: month(monthValue), currency: 'USD', rows, transactions: [] };
+}
+
+function budgetRow(categoryId: string): BudgetRow {
+  const zero = Money.zero('USD');
+  return {
+    categoryId,
+    month: MONTH,
+    name: categoryId,
+    archived: false,
+    assignment: undefined,
+    policySourceMonth: undefined,
+    assigned: zero,
+    carryIn: zero,
+    available: zero,
+    spent: zero,
+    remaining: zero,
+    isOverspent: false,
+    overspent: zero,
+    rollover: 'none',
+  };
+}
+
+describe('Budget screen — loading & error states', () => {
+  it('shows an accessible loading skeleton while the first month is still resolving', () => {
+    render(<BudgetPage data={budgetData({ loading: true })} />);
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
+  it('does not render stale previous-month rows under a newly-selected month', () => {
+    render(
+      <BudgetPage
+        data={budgetData({
+          selected: month('2026-02'),
+          model: monthModel('2026-01', [budgetRow('food')]),
+          loading: true,
+        })}
+      />,
+    );
+    // The stale model must not show: stay on the loading skeleton instead.
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('surfaces a budget load error instead of rendering rows', async () => {
+    const store = await createMemoryStore();
+    openStores.push(store);
+    await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }));
+    await store.categories.create(createCategory({ id: 'food', name: 'Food' }));
+    // Force the authoritative budget read to reject; the page must surface it.
+    vi.spyOn(store.budgetAssignments, 'list').mockRejectedValue(new Error('simulated budget load failure'));
+    render(
+      <StoreProvider boot={() => Promise.resolve(store)}>
+        <MemoryRouter initialEntries={['/budget']}>
+          <StoreReady loading={<div>granting store</div>} failed={(error) => <div>{error.message}</div>}>
+            <BudgetRoute initialMonth={MONTH} />
+          </StoreReady>
+        </MemoryRouter>
+      </StoreProvider>,
+    );
+    expect(await screen.findByText("We couldn't load your budget")).toBeDefined();
+    expect(screen.getByText(/Reload the page to try again/)).toBeDefined();
+  });
+});
 
 describe('Budget screen — structure', () => {
   it('shows the selected month and exactly one row per category', async () => {

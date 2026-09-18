@@ -30,6 +30,19 @@ async function goToSeedMonth(page: Page): Promise<void> {
 
 const groceriesRow = (page: Page) => page.locator('tr').filter({ hasText: 'groceries' }).first();
 
+test('budget table column model is consistent: header and body cells match 1:1', async ({ page }) => {
+  await goBudget(page);
+  await goToSeedMonth(page);
+  const headerCells = await page.locator('thead th').count();
+  await expect(page.locator('tbody tr')).toHaveCount(1); // seed month ⇒ exactly one category row
+  const bodyCells = await page.locator('tbody tr').first().locator('td').count();
+  // The Assignment cell intentionally folds amount + rollover into one cell, so the
+  // header must be 6 columns to match the 6 body cells (regression for the 7-vs-6 bug).
+  expect(headerCells).toBe(6);
+  expect(bodyCells).toBe(6);
+  expect(headerCells).toBe(bodyCells);
+});
+
 test('budget shows the seed month: authoritative spent from cleared expenses only', async ({ page }) => {
   await goBudget(page);
   // Default view is the browser's current month, where the seed writes no rows →

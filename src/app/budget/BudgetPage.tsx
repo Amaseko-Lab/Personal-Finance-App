@@ -135,24 +135,29 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     [drillRow, model, selected],
   );
 
-  if (loading && model === null) {
-    return (
-      <div aria-busy="true" className="meridian-budget__loading">
-        {Array.from({ length: 5 }, (_, index) => (
-          <div key={index} className="meridian-budget__loading-row">
-            <Skeleton width="40%" height={16} />
-            <Skeleton width="20%" height={16} />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   if (error !== null) {
     return <ErrorNote title="We couldn't load your budget" detail={`${error.message} Reload the page to try again.`} />;
   }
 
-  if (model === null) {
+  // Render rows only for the month that is actually selected. While the reload
+  // for a newly-chosen month is in flight (or the very first load is pending),
+  // `model` is either null or still the previous month — showing those rows
+  // under the new month's heading would be a stale-month mismatch. Money values
+  // are never wrong (the model is internally consistent); this only prevents
+  // displaying the previous month's table during the transition.
+  if (model === null || model.month !== selected) {
+    if (loading) {
+      return (
+        <div aria-busy="true" className="meridian-budget__loading">
+          {Array.from({ length: 5 }, (_, index) => (
+            <div key={index} className="meridian-budget__loading-row">
+              <Skeleton width="40%" height={16} />
+              <Skeleton width="20%" height={16} />
+            </div>
+          ))}
+        </div>
+      );
+    }
     return (
       <div className="meridian-store-state" aria-busy="true" aria-live="polite">
         Loading…
@@ -253,7 +258,12 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                   <span className="meridian-budget__drill-memo">
                     {contribution.transaction.memo ?? 'Untitled'}
                   </span>
-                  <MoneyText value={contribution.amount} align="right" tone="negative" />
+                  <MoneyText
+                    value={contribution.amount}
+                    align="right"
+                    sign="signed"
+                    tone={contribution.amount.isNegative() ? 'negative' : contribution.amount.isPositive() ? 'positive' : 'muted'}
+                  />
                 </li>
               ))}
             </ul>

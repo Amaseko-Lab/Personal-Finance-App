@@ -38,32 +38,64 @@
   domain tests.
 - **Transaction drill-through / auditability:** clicking a month's Spent value
   opens an audit panel listing every transaction that produced it (date, memo,
-  exact contribution), reusing the ledger's exact classification rule (split
-  children contribute their own magnitude; un-split expenses their parent amount;
-  only that calendar month; cleared expenses only). The panel total reconciles to
-  the row's `spent`.
+  exact **signed** contribution), reusing the ledger's exact classification rule
+  (split children contribute their own amount; un-split expenses their parent
+  amount; only that calendar month; cleared expenses only). The magnitude of the
+  panel's signed contributions reconciles to the row's `spent` — including when
+  a category-month mixes a refund and a charge (a net-then-magnitude rule
+  matching `Ledger.categorySpendingByMonth`).
 - **States and accessibility:** loading skeleton (`aria-busy`), an honest empty
   state, an explicit error note on load failure, a real button for drill-through
   (keyboard-reachable), labelled fields, labelled month controls, and Enter-to-save
   on the assignment editor. Below 1024px the table reflows to stacked records in
   a single DOM (no horizontal page overflow at 360px, verified in production).
+  Rows are only ever rendered for the month actually selected: while a newly-
+  chosen month's reload is in flight (or the first load is pending) the page
+  stays on the loading skeleton instead of showing the previous month's rows
+  under the new month's heading (a stale-month render gate).
 - **Coverage:** application/unit (`budget-query`, `budget-commands`,
   `budget-spending-query`), Store integration (`budget-assignments`), component
-  (`budget-ui`: 8 tests incl. rollover carry, overspent labelling, assignment
-  save/clear, month navigation, drill), and five production Chromium E2E journeys
-  in `e2e/budget.spec.ts` (authoritative spent, assignment persistence over a
-  page reload, drill-through, compact-viewport no-overflow, keyboard commit).
-  The `/budget` placeholder assertion in `e2e/shell.spec.ts` was updated to the
-  real page.
+  (`budget-ui`: 11 tests incl. rollover carry, overspent labelling, assignment
+  save/clear, month navigation, drill, plus loading / stale-month / load-error
+  state coverage), and six production Chromium E2E journeys in
+  `e2e/budget.spec.ts` (column-model integrity, authoritative spent, assignment
+  persistence over a page reload, drill-through, compact-viewport no-overflow,
+  keyboard commit). The `/budget` placeholder assertion in `e2e/shell.spec.ts`
+  was updated to the real page.
 
 ## Stage 8 verification (all green)
 
 - `npm run typecheck` → PASS.
-- `npm test` → **53 files / 508 tests, 0 failures**.
+- `npm test` → **53 files / 513 tests, 0 failures** (508 committed Stage 8 + 3
+  state-branch repair tests + 2 drill mixed-sign regression tests).
 - `npm run build` → PASS (production build succeeds).
-- `npm run test:e2e` → **22 tests passing** (Chromium): the 17 Stage 7 suite plus
-  5 Stage 8 budget journeys.
+- `npm run test:e2e` → **23 tests passing** (Chromium): the 17 Stage 7 suite plus
+  6 Stage 8 budget journeys (incl. the responsive column-model integrity test).
 - `git diff --check` → PASS.
+
+All gates above were re-run **after** the independent-verification repairs
+landed (stale-month render gate + three state-branch tests, then the drill
+mixed-sign reconciliation); the recorded counts are from that post-repair run.
+
+## Independent verification (Stage 8)
+
+An independent verifier (separate from the builder) reviewed the Stage 8 commit
+`05637335587402964` per `docs/VERIFICATION_PROTOCOL.md` (against a clean detached
+worktree of the commit; it measured 53 files / 508 tests and 22 E2E on that
+committed state). Its verdict was **`FAIL — REQUIRED findings remain`** with a
+single REQUIRED: **drill-through mixed-sign reconciliation** (the drill summed
+per-transaction magnitudes while `spent` is net-then-magnitude, so a
+category-month mixing a refund or opposite-sign split child with a charge
+over-stated the panel total). That finding was adjudicated valid
+(`ledger.ts:377-385,423-429` vs the old drill), repaired in `spending-query.ts`
+(signed contributions, magnitude-of-sum reconciliation, sign-aware display), and
+re-verified green with two adversarial regression tests. Builder-side findings
+are 0 BLOCKER / 0 REQUIRED / 6 FOLLOW-UP (deferred, not repaired). A later
+documentation REQUIRED for stale pre-repair wording in `docs/STAGE8_REPORT.md`
+was fixed without production changes. A fresh narrow independent re-verification
+confirmed both documents agree and returned **`PASS — Stage 8 satisfies the
+approved acceptance boundary.`** The Stage 8 repairs are ready for the
+follow-up repair commit; Stage 9 has not begun.
 
 ## What Stage 7 produced (previous)
 
