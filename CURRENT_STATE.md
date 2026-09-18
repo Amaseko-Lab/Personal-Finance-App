@@ -94,8 +94,8 @@ are 0 BLOCKER / 0 REQUIRED / 6 FOLLOW-UP (deferred, not repaired). A later
 documentation REQUIRED for stale pre-repair wording in `docs/STAGE8_REPORT.md`
 was fixed without production changes. A fresh narrow independent re-verification
 confirmed both documents agree and returned **`PASS — Stage 8 satisfies the
-approved acceptance boundary.`** The Stage 8 repairs are ready for the
-follow-up repair commit; Stage 9 has not begun.
+approved acceptance boundary.`** The Stage 8 repairs are included in the
+committed Stage 8 baseline; Stage 9 has not begun.
 
 ## What Stage 7 produced (previous)
 
@@ -178,6 +178,6 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 ## Next recommended task
 
 No next-stage implementation has begun. **Stage 9 has not been started.** The
-Stage 8 commit is the only change this run produced; goals UI, overview /
+Stage 8 repair commit is the completed baseline; goals UI, overview /
 net-worth, visualization, and AI remain separate approved-stage scope in
 `docs/NEXT_STAGES_PLAN.md`.

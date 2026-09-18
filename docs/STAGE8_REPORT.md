@@ -280,8 +280,8 @@ domain change, no schema change, no test weakened):
   cases, each asserting the authoritative `Ledger.categorySpendingByMonth` value
   and the drill's magnitude-of-sum reconciliation.
 
-These are uncommitted working-tree repairs on top of the Stage 8 commit
-`05637335587402964`; all full gates were re-run green after the production,
+These repairs were applied on top of the Stage 8 commit
+`05637335587402964` and are included in the follow-up repair commit; all full gates were re-run green after the production,
 test, and E2E repairs landed (see Final gates). The later documentation-only
 wording repair was verified with `git diff --check` and did not change
 production behavior. The six FOLLOW-UP findings (e.g. misnamed
@@ -329,19 +329,19 @@ and that no new BLOCKER or REQUIRED finding was introduced.
 - `git diff --check` — PASS.
 
 All gates above were re-run **after** the independent-review repairs landed
-(including the drill mixed-sign reconciliation); the counts reflect the repaired
-working tree.
+(including the drill mixed-sign reconciliation); the counts reflect the
+committed repaired baseline.
 
 ## Status
 
 Stage 9 has not begun. The Stage 8 commit `05637335587402964` plus the
-working-tree repairs (stale-month render gate and three state-branch tests, the
-drill mixed-sign reconciliation, and the final documentation consistency fix)
-are the only Stage 8 changes. Builder-side findings: 0 BLOCKER / 0 REQUIRED /
+follow-up repair commit (stale-month render gate and three state-branch tests,
+the drill mixed-sign reconciliation, and the final documentation consistency
+fix) are the only Stage 8 changes. Builder-side findings: 0 BLOCKER / 0 REQUIRED /
 6 FOLLOW-UP (deferred). The original independent verification's single
 REQUIRED (drill-through mixed-sign reconciliation) was repaired and accepted
 with adversarial regression tests. The subsequent documentation REQUIRED
 (stale current-behavior magnitude wording) was corrected without production
 changes. A fresh narrow independent re-verification returned **`PASS — Stage 8
-satisfies the approved acceptance boundary.`** All repairs are ready for the
-follow-up Stage 8 repair commit. No Stage 9 work has begun.
+satisfies the approved acceptance boundary.`** The repaired baseline is
+committed. No Stage 9 work has begun.
