@@ -31,16 +31,32 @@ async function goToSeedMonth(page: Page): Promise<void> {
 const groceriesRow = (page: Page) => page.locator('tr').filter({ hasText: 'groceries' }).first();
 
 test('budget table column model is consistent: header and body cells match 1:1', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await goBudget(page);
   await goToSeedMonth(page);
-  const headerCells = await page.locator('thead th').count();
   await expect(page.locator('tbody tr')).toHaveCount(1); // seed month ⇒ exactly one category row
+  const headerCells = await page.locator('thead th').count();
   const bodyCells = await page.locator('tbody tr').first().locator('td').count();
   // The Assignment cell intentionally folds amount + rollover into one cell, so the
   // header must be 6 columns to match the 6 body cells (regression for the 7-vs-6 bug).
   expect(headerCells).toBe(6);
   expect(bodyCells).toBe(6);
   expect(headerCells).toBe(bodyCells);
+
+  const semanticAreas = await page.locator('tbody tr').first().locator('td').evaluateAll((cells) =>
+    cells.map((cell) => ({
+      semantic: cell.getAttribute('data-budget-cell'),
+      gridArea: getComputedStyle(cell).gridArea,
+    })),
+  );
+  expect(semanticAreas).toEqual([
+    { semantic: 'category', gridArea: 'category' },
+    { semantic: 'assignment', gridArea: 'editor' },
+    { semantic: 'carry', gridArea: 'carry' },
+    { semantic: 'spent', gridArea: 'spent' },
+    { semantic: 'remaining', gridArea: 'remaining' },
+    { semantic: 'status', gridArea: 'status' },
+  ]);
 });
 
 test('budget shows the seed month: authoritative spent from cleared expenses only', async ({ page }) => {

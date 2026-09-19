@@ -64,7 +64,7 @@ function RowEditor({
   };
 
   return (
-    <TD numeric={false} className="meridian-budget__editor">
+    <TD numeric={false} className="meridian-budget__editor" data-budget-cell="assignment">
       <div className="meridian-budget__editor-row">
         <TextField
           label={`Assigned for ${row.name}`}
@@ -193,7 +193,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
               writeError?.categoryId === row.categoryId ? writeError.message : undefined;
             return (
               <TR key={row.categoryId}>
-                <TD>
+                <TD data-budget-cell="category">
                   <span className="meridian-budget__category">{row.name}</span>
                   {row.archived && <Badge tone="neutral">archived</Badge>}
                 </TD>
@@ -208,10 +208,10 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     void clearAssignment(row.categoryId);
                   }}
                 />
-                <TD numeric>
+                <TD numeric data-budget-cell="carry">
                   <MoneyText value={row.carryIn} align="right" sign="signed" mutedZero />
                 </TD>
-                <TD numeric>
+                <TD numeric data-budget-cell="spent">
                   <button
                     type="button"
                     className="meridian-budget__drill"
@@ -221,7 +221,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     <MoneyText value={row.spent} align="right" mutedZero />
                   </button>
                 </TD>
-                <TD numeric>
+                <TD numeric data-budget-cell="remaining">
                   <MoneyText
                     value={row.remaining}
                     align="right"
@@ -229,7 +229,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     tone={row.isOverspent ? 'negative' : row.remaining.isPositive() ? 'positive' : 'muted'}
                   />
                 </TD>
-                <TD>
+                <TD data-budget-cell="status">
                   <StatusBadge row={row} />
                 </TD>
               </TR>

@@ -226,7 +226,8 @@ independent-review state branches — accessible loading skeleton, no stale-mont
 rows under a newly-selected month, and the load-error note on read failure.
 
 **Production E2E** — `e2e/budget.spec.ts` (6) against `vite preview` + OPFS:
-the table column model is consistent (header and body cells 1:1); authoritative
+the table column model and compact semantic cell placement are consistent (header
+and body cells 1:1); authoritative
 spent from cleared expenses (pending / transfer / income excluded); assignment
 edit persists and survives a page reload; drill-through enumerates only the
 contributing month; compact 360px viewport has no horizontal overflow; keyboard
@@ -237,8 +238,9 @@ now asserts the real `/budget` page rather than the placeholder.
 
 - Corrected a table column-count mismatch (7 header columns vs 6 body cells —
   the editor folds Assigned + Rollover into one cell) to 6 header columns, and
-  realigned the responsive grid `nth-child` mapping so the `status` cell keeps
-  its grid area (it was previously unplaced in the stacked layout).
+  replaced positional responsive grid selectors with explicit `data-budget-cell`
+  mapping so the compact category, assignment, carry, spent, remaining, and
+  status cells retain their intended grid areas.
 - Removed a stale `.meridian-budget__row--open` rule left over from an earlier
   row-highlight design.
 - Removed an unused exported helper (`monthKeyFrom`) from `month-label.ts`.
@@ -281,7 +283,7 @@ domain change, no schema change, no test weakened):
   and the drill's magnitude-of-sum reconciliation.
 
 These repairs were applied on top of the Stage 8 commit
-`05637335587402964` and are included in the follow-up repair commit; all full gates were re-run green after the production,
+`05637335587402964` and are included in the follow-up repair commits; all full gates were re-run green after the production,
 test, and E2E repairs landed (see Final gates). The later documentation-only
 wording repair was verified with `git diff --check` and did not change
 production behavior. The six FOLLOW-UP findings (e.g. misnamed
@@ -305,6 +307,26 @@ and that no new BLOCKER or REQUIRED finding was introduced.
   acceptance boundary.`**
 - Post-documentation verification: `git diff --check` — PASS; the full gates
   below remain the measured results for the repaired implementation.
+
+## Post-baseline reconciliation repair
+
+A read-only reconciliation of the committed Stage 8 baseline confirmed that the
+compact row's six body cells were being assigned responsive grid areas from the
+wrong positional selectors: the carry selector began at `nth-child(4)` even
+though carry is body cell 3, and the trailing status selector targeted a
+nonexistent seventh cell. The repair adds explicit `data-budget-cell` semantics
+to the rendered cells and maps those semantics directly to the compact grid
+areas. No budget equations, ledger classification, persistence schema, or
+financial meaning changed.
+
+The existing production column-model regression was strengthened to wait for the
+data-bearing row and assert the complete semantic-to-grid-area mapping at a
+360px viewport. The regression was observed RED against the old mapping and
+GREEN after the repair. The stale `CURRENT_STATE.md` statement about a missing
+repo-root `AFK_KANBAN_EXECUTION_POLICY.md` was removed after direct repository
+inspection confirmed that file was absent. The untracked Stage 9 audit report
+and alternate Playwright configuration were preserved outside the repository
+and explicitly removed; neither is part of the Stage 8 baseline.
 
 ## Deferred limitations / follow-ups
 
@@ -335,9 +357,10 @@ committed repaired baseline.
 ## Status
 
 Stage 9 has not begun. The Stage 8 commit `05637335587402964` plus the
-follow-up repair commit (stale-month render gate and three state-branch tests,
-the drill mixed-sign reconciliation, and the final documentation consistency
-fix) are the only Stage 8 changes. Builder-side findings: 0 BLOCKER / 0 REQUIRED /
+follow-up repair commits (stale-month render gate and three state-branch tests,
+the drill mixed-sign reconciliation, the final documentation consistency fix,
+and the responsive semantic-cell mapping reconciliation) are the only Stage 8
+changes. Builder-side findings: 0 BLOCKER / 0 REQUIRED /
 6 FOLLOW-UP (deferred). The original independent verification's single
 REQUIRED (drill-through mixed-sign reconciliation) was repaired and accepted
 with adversarial regression tests. The subsequent documentation REQUIRED

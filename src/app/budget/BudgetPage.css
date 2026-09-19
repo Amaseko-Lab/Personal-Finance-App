@@ -158,27 +158,27 @@
     border-bottom: none;
   }
 
-  .meridian-budget tr > td:first-child {
+  .meridian-budget [data-budget-cell='category'] {
     grid-area: category;
   }
 
-  .meridian-budget__editor {
+  .meridian-budget [data-budget-cell='assignment'] {
     grid-area: editor;
   }
 
-  .meridian-budget tr > td:nth-child(4) {
+  .meridian-budget [data-budget-cell='carry'] {
     grid-area: carry;
   }
 
-  .meridian-budget tr > td:nth-child(5) {
+  .meridian-budget [data-budget-cell='spent'] {
     grid-area: spent;
   }
 
-  .meridian-budget tr > td:nth-child(6) {
+  .meridian-budget [data-budget-cell='remaining'] {
     grid-area: remaining;
   }
 
-  .meridian-budget tr > td:nth-child(7) {
+  .meridian-budget [data-budget-cell='status'] {
     grid-area: status;
   }
 

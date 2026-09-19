@@ -58,7 +58,8 @@
   (`budget-ui`: 11 tests incl. rollover carry, overspent labelling, assignment
   save/clear, month navigation, drill, plus loading / stale-month / load-error
   state coverage), and six production Chromium E2E journeys in
-  `e2e/budget.spec.ts` (column-model integrity, authoritative spent, assignment
+  `e2e/budget.spec.ts` (column-model and compact semantic-cell placement
+  integrity, authoritative spent, assignment
   persistence over a page reload, drill-through, compact-viewport no-overflow,
   keyboard commit). The `/budget` placeholder assertion in `e2e/shell.spec.ts`
   was updated to the real page.
@@ -73,9 +74,9 @@
   6 Stage 8 budget journeys (incl. the responsive column-model integrity test).
 - `git diff --check` → PASS.
 
-All gates above were re-run **after** the independent-verification repairs
-landed (stale-month render gate + three state-branch tests, then the drill
-mixed-sign reconciliation); the recorded counts are from that post-repair run.
+All gates above were re-run **after** the independent-verification repairs and
+the responsive semantic-cell mapping reconciliation landed; the recorded counts
+are from that post-repair run.
 
 ## Independent verification (Stage 8)
 
@@ -154,7 +155,7 @@ src/test/app/budget-commands.test.ts                   # save/reset, negative/cu
 src/test/app/budget-spending-query.test.ts             # drill classification incl. splits + exclusions
 src/test/store/budget-assignments.test.ts              # persistence, rollover config, archived category, atomicity
 src/test/app/budget-ui.test.tsx                        # budget screen component tests
-e2e/budget.spec.ts                                     # production budget journeys (5)
+e2e/budget.spec.ts                                     # production budget journeys (6)
 e2e/shell.spec.ts                                      # /budget placeholder → real page
 src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused Stage 1C engine (unchanged)
 ```
@@ -172,8 +173,6 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
   in this stage (pre-existing style for all screens).
 - Import streaming, delete-confirmation UX, and `npm audit` remain deferred from
   earlier stages.
-- A repo-root `AFK_KANBAN_EXECUTION_POLICY.md` (a queue/execution-policy note
-  outside Stage 8 scope) is left untracked and is not part of the Stage 8 commit.
 
 ## Next recommended task
 
