@@ -1,14 +1,72 @@
-# CURRENT_STATE.md — Stage 8 (Budget Application UI) Complete
+# CURRENT_STATE.md — Stage 9 (Savings Goals Application) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
 > (savings-goals domain + persistence), 4 (design-system foundation + application
-> shell), 5 (transaction application UI), 6 (safe CSV import), and **Stage 7 —
-> account/category lifecycle and categorization — are complete. Stage 8 adds the
-> monthly budget application UI on top of the Stage 1C budget engine. See
-> `docs/STAGE8_REPORT.md`.**
+> shell), 5 (transaction application UI), 6 (safe CSV import), 7
+> (account/category lifecycle and categorization), 8 (monthly budget application
+> UI), and **Stage 9 — savings goals application UI and available-funds planning —
+> are complete. See `docs/STAGE9_REPORT.md`.**
+
+## What Stage 9 produced
+
+- **Production savings-goals page at `/goals`:** goals can be created, edited,
+  deleted, and displayed with target, target month, account/category planning
+  metadata, progress, remaining, overfunded amount, and completion state.
+- **Signed contribution workflow:** contributions can be added, edited, and
+  deleted with canonical dates and exact signed amounts. Contribution history is
+  visible per goal. Positive contributions reserve funds; negative contributions
+  release funds. Saved amounts are never capped at the target, and completed or
+  overfunded goals remain allocated until authoritative goal/contribution state
+  changes.
+- **Authoritative available-funds composition:** the application query layer
+  computes exactly `L - B_remaining(m) - G`, where `L` is cleared balances from
+  non-archived checking, savings, and cash accounts; `B_remaining(m)` is the
+  signed sum of selected-month `Budget.monthResults(m)[].remaining`; and `G`
+  is the signed sum of `calculateGoals(...).progress.saved` across all goals.
+  Pending, investment, credit, liability, and archived accounts are excluded.
+  The signed `availableToBudget` value remains visible; separate
+  `availableCapacity = max(availableToBudget, 0)` is used only for non-negative
+  allocation/deadline guidance.
+- **Auditability and honest limitations:** the query model exposes cleared
+  liquid funds, signed budget remaining, signed goal allocations, signed
+  availability, and capacity. Goal contributions are not inferred to overlap
+  with budget assignments because the existing model has no provenance link;
+  both remain explicit reservations. Negative availability is explained in the
+  UI rather than clamped or hidden.
+- **Deadline guidance:** target-month goals expose required monthly funding,
+  capacity-limited guidance, and an impossible-deadline warning when the
+  remaining target cannot be met under the signed planning result. Completed and
+  overdue goals do not produce misleading deadline warnings.
+- **States, accessibility, and responsive behavior:** loading, load-error,
+  write-error, empty, signed-negative-availability, labelled month controls,
+  semantic alerts/statuses, and compact responsive layouts are covered in the
+  component tests and styles. Goal arithmetic remains in the application/query
+  layer, never in React components or `src/domain/goals`.
+- **Persistence and production wiring:** the existing Stage 3 goals and
+  contributions schema/repositories are reused without a schema migration.
+  `/goals` is wired through the production Store gate. The production Chromium
+  journey creates a goal, records a contribution, verifies signed availability,
+  navigates without the seed URL, and confirms persisted history.
+
+## Stage 9 verification (all green)
+
+- `npm run typecheck` → PASS.
+- `npm test` → **56 files / 527 tests, 0 failures**.
+- `npm run build` → PASS (production build succeeds).
+- `npm run test:e2e` → **25 tests passing** (Chromium), including 2 Stage 9
+  savings-goal journeys.
+- `git diff --check` → PASS.
+
+The Stage 9 requirements audit found 0 unresolved BLOCKER or REQUIRED findings.
+The two initial E2E numeric failures were repaired by aligning the assertions
+with signed overspending in the selected month's `remaining` value: the seeded
+month's unassigned `$150` expense makes budget remaining `-$150`, producing
+`+$4,750.00` after a `$250` contribution and `-$1,000.00` after a `$6,000`
+contribution. No Stage 10 work has begun.
 
 ## What Stage 8 produced
+
 
 - **Month-addressable budget page at `/budget`:** a header month label with
   Previous / Next / "This month" navigation and a dense envelope table — one row
@@ -96,7 +154,7 @@ documentation REQUIRED for stale pre-repair wording in `docs/STAGE8_REPORT.md`
 was fixed without production changes. A fresh narrow independent re-verification
 confirmed both documents agree and returned **`PASS — Stage 8 satisfies the
 approved acceptance boundary.`** The Stage 8 repairs are included in the
-committed Stage 8 baseline; Stage 9 has not begun.
+committed Stage 8 baseline.
 
 ## What Stage 7 produced (previous)
 
@@ -174,9 +232,20 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 - Import streaming, delete-confirmation UX, and `npm audit` remain deferred from
   earlier stages.
 
+## Known / deferred limitations (Stage 9)
+
+- Goal contributions and budget assignments have no shared provenance link, so
+  the application intentionally keeps both as explicit reservations and does not
+  infer, prohibit, or deduplicate overlap.
+- The browser suite runs Playwright Chromium only; compact viewport coverage is
+  not a real-device browser project (pre-existing).
+- The `?seed=1` and `?forceBootFailure=1` test URL switches remain in the
+  production bundle for browser verification (pre-existing).
+- No performance threshold is defined for a large ledger, and import streaming,
+  delete-confirmation UX, and `npm audit` remain deferred from earlier stages.
+
 ## Next recommended task
 
-No next-stage implementation has begun. **Stage 9 has not been started.** The
-Stage 8 repair commit is the completed baseline; goals UI, overview /
-net-worth, visualization, and AI remain separate approved-stage scope in
-`docs/NEXT_STAGES_PLAN.md`.
+No next-stage implementation has begun. **Stage 10 has not been started.** The
+Stage 9 commit is the completed baseline; overview / net-worth, visualization,
+and AI remain separate approved-stage scope in `docs/NEXT_STAGES_PLAN.md`.

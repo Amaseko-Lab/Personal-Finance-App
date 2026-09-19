@@ -19,6 +19,7 @@ import { TransactionsRoute } from './transactions/TransactionsRoute';
 import { Button, ErrorNote } from '../components/ui';
 import { SettingsPage } from './sections/SettingsPage';
 import { BudgetRoute } from './budget/BudgetRoute';
+import { GoalsRoute } from './goals/GoalsRoute';
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
@@ -83,11 +84,9 @@ export default function App(): ReactElement {
             <Route
               path="/goals"
               element={
-                <SectionPlaceholder
-                  title="Goals"
-                  section="Goals"
-                  planned="savings goals, progress, contribution planning."
-                />
+                <StoreGate>
+                  <GoalsRoute />
+                </StoreGate>
               }
             />
             <Route

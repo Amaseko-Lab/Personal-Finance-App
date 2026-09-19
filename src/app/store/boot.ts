@@ -27,6 +27,7 @@ import {
 } from './state-reporter';
 
 let bootPromise: Promise<Store> | null = null;
+let seedPromise: Promise<boolean> | null = null;
 
 const FORCE_FAILURE_PARAM = 'forceBootFailure';
 
@@ -68,12 +69,17 @@ export async function bootStore(): Promise<Store> {
 
   const store = await bootPromise;
 
-  let seeded = false;
-  try {
-    seeded = (await seedStoreIfRequested(store)) !== null;
-  } catch {
-    // Seeding is opt-in test setup; a failure here is not a boot failure.
+  if (seedPromise === null) {
+    seedPromise = (async () => {
+      try {
+        return (await seedStoreIfRequested(store)) !== null;
+      } catch {
+        // Seeding is opt-in test setup; a failure here is not a boot failure.
+        return false;
+      }
+    })();
   }
+  const seeded = await seedPromise;
 
   try {
     const counts = await readCounts(store);
@@ -95,4 +101,5 @@ export async function bootStore(): Promise<Store> {
 /** Test-only: drop the memoized promise so a fresh Store can be opened. */
 export function resetStoreBootForTests(): void {
   bootPromise = null;
+  seedPromise = null;
 }
