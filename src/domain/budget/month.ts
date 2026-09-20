@@ -1,4 +1,5 @@
 import { InvalidMonthError } from './errors';
+import { calendarDate, type CalendarDate } from '../ledger/calendar-date';
 
 /**
  * A canonical budget month, `YYYY-MM`.
@@ -87,4 +88,28 @@ export function shiftMonth(m: Month, delta: number): Month {
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
+}
+
+/**
+ * The first calendar day of `m` (`YYYY-MM-01`), returned as a timezone-free
+ * {@link CalendarDate} (the ledger's date model). Because `m` is already a
+ * validated `YYYY-MM` month, the first day always exists. This is the bridge
+ * between month-granular budgets (rollover/carry chains) and day-granular
+ * ledger history (as-of net worth), both of which stay on calendar dates.
+ */
+export function monthStartDate(m: Month): CalendarDate {
+  return calendarDate(`${m}-01`);
+}
+
+/**
+ * The last calendar day of `m`, e.g. `2026-02` → `2026-02-28` and `2028-02` →
+ * `2028-02-29`. Uses the same timezone-free, UTC days-in-month rule as the
+ * ledger's `calendar-date` module (`Date.UTC(year, month, 0)` gives the last
+ * day of the named month), so leap years are handled exactly with no timezone.
+ */
+export function monthEndDate(m: Month): CalendarDate {
+  const year = Number(m.slice(0, 4));
+  const monthIndex = Number(m.slice(5, 7));
+  const daysInMonth = new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
+  return calendarDate(`${m}-${pad2(daysInMonth)}`);
 }

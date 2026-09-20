@@ -47,7 +47,7 @@ type IsoDate = string;            // 'YYYY-MM-DD' — same lexical convention as
 
 interface TimeSeriesPoint {       // a single (date, value) sample
   date: IsoDate;
-  value: number;                  // minor units (cents) for money series
+  value: Money;                   // EXACT money (BigInt minor units), never a float
 }
 interface TimeSeries {             // monotonic samples
   label: string;
@@ -84,6 +84,13 @@ interface FinancialAxisFormat { style: 'currency' | 'percent' | 'count'; precisi
 These map to what the actual product charts consume (see §5). Adding types later is cheap; the hard rule is that the engine never emits these.
 
 *The exact types are refined when the first real chart is built; do not over-engineer the set up front.*
+
+**Stage 10 refinement (implemented).** The first real chart was built in Stage 10 (the Overview net-worth history line), so the money boundary above is now settled and is no longer provisional:
+
+- The shipped neutral models live in `src/viz/models.ts` (`MoneyTimeSeries`, `MonthlyFlowSeries`, `ChartTableModel`). Every financial value is an exact `Money` (BigInt minor units) — **not** the `number` sketch shown above.
+- `src/viz/selectors.ts` maps those models to table models and contains **no money arithmetic at all**; the application read models supply every derived value (including each point's `change`).
+- `lineChartGeometry` is the one and only place a `Money` becomes a finite `number`, and only for SVG coordinates. Those numbers never aggregate, compare, round, or replace an accessible value; min/max are compared as integers.
+- The `CategorySeries`, `ProjectionSeries`, `ScenarioSeries` and `RangeSeries` sketches remain unbuilt aspirational shapes — category-mix reports and projections are explicit non-goals of the approved stage, and no renderer consumes them today.
 
 ## 3. Financial chart semantics (charts must mean something)
 

@@ -20,6 +20,9 @@ import { Button, ErrorNote } from '../components/ui';
 import { SettingsPage } from './sections/SettingsPage';
 import { BudgetRoute } from './budget/BudgetRoute';
 import { GoalsRoute } from './goals/GoalsRoute';
+import { OverviewProvider } from './overview/OverviewProvider';
+import { OverviewRoute } from './overview/OverviewRoute';
+import { NetWorthRoute } from './net-worth/NetWorthRoute';
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
@@ -53,63 +56,71 @@ export default function App(): ReactElement {
   return (
     <StoreProvider boot={bootStore}>
       <BrowserRouter>
-        <AppShell>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <SectionPlaceholder
-                  title="Overview"
-                  section="Overview"
-                  planned="net worth, balances, month income/spending, budget pulse."
-                />
-              }
-            />
-            <Route
-              path="/transactions"
-              element={
-                <StoreGate>
-                  <TransactionsRoute />
-                </StoreGate>
-              }
-            />
-            <Route
-              path="/budget"
-              element={
-                <StoreGate>
-                  <BudgetRoute />
-                </StoreGate>
-              }
-            />
-            <Route
-              path="/goals"
-              element={
-                <StoreGate>
-                  <GoalsRoute />
-                </StoreGate>
-              }
-            />
-            <Route
-              path="/plan"
-              element={
-                <SectionPlaceholder
-                  title="Plan"
-                  section="Plan / Projections"
-                  planned="long-horizon projections and scenarios (post-MVP)."
-                />
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <StoreGate><SettingsPage /></StoreGate>
-              }
-            />
-            {/* Developer-only design-system preview (isolated from production IA). */}
-            <Route path="/design-system" element={<DesignSystemPage />} />
-            <Route path="*" element={<Navigate to="/" replace={true} />} />
-          </Routes>
-        </AppShell>
+        <OverviewProvider>
+          <AppShell>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <StoreGate>
+                    <OverviewRoute />
+                  </StoreGate>
+                }
+              />
+              <Route
+                path="/net-worth"
+                element={
+                  <StoreGate>
+                    <NetWorthRoute />
+                  </StoreGate>
+                }
+              />
+              <Route
+                path="/transactions"
+                element={
+                  <StoreGate>
+                    <TransactionsRoute />
+                  </StoreGate>
+                }
+              />
+              <Route
+                path="/budget"
+                element={
+                  <StoreGate>
+                    <BudgetRoute />
+                  </StoreGate>
+                }
+              />
+              <Route
+                path="/goals"
+                element={
+                  <StoreGate>
+                    <GoalsRoute />
+                  </StoreGate>
+                }
+              />
+              <Route
+                path="/plan"
+                element={
+                  <SectionPlaceholder
+                    title="Plan"
+                    section="Plan / Projections"
+                    planned="long-horizon projections and scenarios (post-MVP)."
+                  />
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <StoreGate><SettingsPage /></StoreGate>
+                }
+              />
+              {/* Developer-only design-system preview (isolated from production IA). */}
+              <Route path="/design-system" element={<DesignSystemPage />} />
+              <Route path="*" element={<Navigate to="/" replace={true} />} />
+            </Routes>
+          </AppShell>
+        </OverviewProvider>
       </BrowserRouter>
     </StoreProvider>
   );

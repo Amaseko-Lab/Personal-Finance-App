@@ -4,11 +4,10 @@ import { calculateGoals, type Goal, type GoalContribution, type GoalResult } fro
 import type { Account } from '../../domain/ledger/account';
 import { Ledger } from '../../domain/ledger/ledger';
 import type { Category } from '../../domain/categorization/category';
-import { Money } from '../../domain/money/money';
+import type { Money } from '../../domain/money/money';
 import type { Store } from '../../store';
+import { availabilityPulse } from './availability';
 import { GoalDeadlineImpossible } from './errors';
-
-const LIQUID_ACCOUNT_TYPES = new Set<Account['type']>(['checking', 'savings', 'cash']);
 
 export interface GoalRow {
   readonly goal: Goal;
@@ -62,25 +61,24 @@ export async function loadGoals(store: Store, selectedMonth: string): Promise<Go
   const budget = Budget.from(assignments, ledger);
   const budgetRows = budget.monthResults(asOfMonth);
   const currency = ledger.currency;
-  const zero = Money.zero(currency);
-
-  const liquidCleared = accounts.reduce(
-    (sum, account) =>
-      !account.archived && LIQUID_ACCOUNT_TYPES.has(account.type)
-        ? sum.plus(ledger.clearedBalance(account.id))
-        : sum,
-    zero,
-  );
-  const budgetRemaining = budgetRows.reduce((sum, row) => sum.plus(row.remaining), zero);
 
   const orderedGoals = [...goals].sort((left, right) => compareText(left.id, right.id));
   const orderedContributions = [...contributions].sort(compareContributions);
   const results = calculateGoals(orderedGoals, orderedContributions, asOfMonth);
-  const allocatedToGoals = results.reduce((sum, result) => sum.plus(result.progress.saved), zero);
-  const availableToBudget = liquidCleared.minus(budgetRemaining).minus(allocatedToGoals);
-  const availableCapacity = availableToBudget.isNegative() ? zero : availableToBudget;
   const accountsById = new Map(accounts.map((account) => [account.id, account]));
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
+
+  // The Stage 9 liquid/allocation equation lives in one pure helper shared with
+  // the Overview read model, so the two views can never disagree on it.
+  const pulse = availabilityPulse({
+    accounts,
+    ledger,
+    budgetRows,
+    goals: orderedGoals,
+    contributions: orderedContributions,
+    month: asOfMonth,
+  });
+  const { liquidCleared, budgetRemaining, allocatedToGoals, availableToBudget, availableCapacity } = pulse;
 
   const rows = orderedGoals.map((goal, index) => {
     const result = results[index]!;

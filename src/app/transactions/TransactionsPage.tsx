@@ -36,7 +36,7 @@ import {
 import { type Transaction, type TransactionKind } from '../../domain/ledger/transaction';
 import { useStore } from '../store/StoreProvider';
 import { useTransactions } from './useTransactions';
-import { hasActiveFilters } from './query';
+import { hasActiveFilters, type TransactionQuery } from './query';
 import { TransactionForm, type TransactionFormValues } from './TransactionForm';
 import { ImportCsvPanel } from './ImportCsvPanel';
 import {
@@ -87,9 +87,13 @@ function payeeOf(transaction: Transaction): string {
   return transaction.transferId !== undefined ? 'Transfer' : '—';
 }
 
-export function TransactionsPage(): ReactElement {
+export function TransactionsPage({
+  initialQuery,
+}: {
+  readonly initialQuery?: TransactionQuery;
+}): ReactElement {
   const store = useStore();
-  const data = useTransactions(store);
+  const data = useTransactions(store, initialQuery);
   const { result, query, patchQuery } = data;
 
   const [formOpen, setFormOpen] = useState(false);

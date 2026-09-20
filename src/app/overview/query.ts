@@ -1,0 +1,251 @@
+import { Budget } from '../../domain/budget/budget';
+import { month, monthEndDate, monthStartDate, shiftMonth, type Month } from '../../domain/budget/month';
+import type { Account } from '../../domain/ledger/account';
+import { Ledger } from '../../domain/ledger/ledger';
+import { HistoricalBalances } from '../../domain/ledger/historical';
+import type { CalendarDate } from '../../domain/ledger/calendar-date';
+import { Money } from '../../domain/money/money';
+import type { Store } from '../../store';
+import {
+  DEFAULT_QUERY,
+  queryTransactions,
+  type TransactionQueryResult,
+} from '../transactions/query';
+import { availabilityPulse } from '../goals/availability';
+import {
+  toneOf,
+  type MoneyTimeSeries,
+  type MoneyTimeSeriesPoint,
+  type MonthlyFlowPeriod,
+  type MonthlyFlowSeries,
+} from '../../viz/models';
+
+const MONTH_LABELS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/** Deterministic account order shared by every Overview/NetWorth read model. */
+function compareAccounts(left: Account, right: Account): number {
+  if (left.name !== right.name) return left.name < right.name ? -1 : 1;
+  if (left.id === right.id) return 0;
+  return left.id < right.id ? -1 : 1;
+}
+
+/** Short human label for a month, e.g. `Aug 2026`. */
+function monthLabel(m: Month): string {
+  const year = m.slice(0, 4);
+  const monthIndex = Number(m.slice(5, 7));
+  return `${MONTH_LABELS[monthIndex - 1]} ${year}`;
+}
+
+/** The `count` months ascending that end at `selected` (inclusive). */
+function monthSequence(selected: Month, count: number): Month[] {
+  const out: Month[] = [];
+  for (let i = count - 1; i >= 0; i--) {
+    out.push(shiftMonth(selected, -i));
+  }
+  return out;
+}
+
+/** The magnitude of a signed Money, mirroring `Ledger.ordinarySpending`. */
+function magnitude(value: Money): Money {
+  return value.minorUnits < 0n ? value.negated() : value;
+}
+
+export interface OverviewAccountRow {
+  readonly account: Account;
+  readonly currentBalance: Money;
+  readonly clearedBalance: Money;
+  readonly archived: boolean;
+}
+
+export interface OverviewMonthFlow {
+  readonly income: Money;
+  readonly spending: Money;
+  readonly ordinaryNet: Money;
+}
+
+export interface OverviewBudgetPulse {
+  readonly assigned: Money;
+  readonly spent: Money;
+  readonly remaining: Money;
+  readonly overspentCount: number;
+  readonly categoryCount: number;
+}
+
+export interface OverviewGoalPulse {
+  readonly liquidCleared: Money;
+  readonly budgetRemaining: Money;
+  readonly allocatedToGoals: Money;
+  readonly availableToBudget: Money;
+  readonly availableCapacity: Money;
+}
+
+export interface OverviewHistoryRange {
+  readonly months: number;
+  readonly from: Month;
+  readonly to: Month;
+  readonly earliestFactDate: CalendarDate | undefined;
+  readonly hasAnyTransaction: boolean;
+}
+
+export interface OverviewModel {
+  readonly month: Month;
+  readonly asOfDate: CalendarDate;
+  readonly currency: string;
+  readonly netWorth: Money;
+  readonly accounts: readonly OverviewAccountRow[];
+  readonly monthFlow: OverviewMonthFlow;
+  readonly budgetPulse: OverviewBudgetPulse;
+  readonly goalPulse: OverviewGoalPulse;
+  readonly recentTransactions: TransactionQueryResult;
+  readonly netWorthHistory: MoneyTimeSeries;
+  readonly monthlyFlow: MonthlyFlowSeries;
+  readonly history: OverviewHistoryRange;
+}
+
+export const DEFAULT_HISTORY_MONTHS = 24;
+export const DEFAULT_RECENT_LIMIT = 5;
+
+export interface OverviewOptions {
+  readonly historyMonths?: number;
+  readonly recentLimit?: number;
+}
+
+/**
+ * ONE authoritative fact snapshot for the whole Overview page.
+ *
+ * It reads the six required repositories in a single `Promise.all`, folds the
+ * ledger and budget **once** each, and derives every displayed value from those
+ * in-memory facts — it never re-reads the Store and no two sections can drift
+ * because they share the same fold. The net-worth history and monthly-flow
+ * series both sample the fixed month sequence ending at the selected month,
+ * independent of whether a month has transactions (empty months are honest
+ * zero/unchanged samples, never dropped).
+ */
+export async function loadOverview(
+  store: Store,
+  selectedMonth: string | Month,
+  options?: OverviewOptions,
+): Promise<OverviewModel> {
+  const asOfMonth = typeof selectedMonth === 'string' ? month(selectedMonth) : selectedMonth;
+  const historyMonths = Math.max(1, Math.floor(options?.historyMonths ?? DEFAULT_HISTORY_MONTHS));
+  const recentLimit = Math.max(1, Math.floor(options?.recentLimit ?? DEFAULT_RECENT_LIMIT));
+
+  const [accounts, transactions, assignments, goals, contributions, categories] = await Promise.all([
+    store.accounts.list(),
+    store.transactions.list(),
+    store.budgetAssignments.list(),
+    store.goals.list(),
+    store.goalContributions.list(),
+    store.categories.list(),
+  ]);
+  void categories; // read once for parity; not rendered on Overview
+
+  const ledger = Ledger.from(accounts, transactions);
+  const budget = Budget.from(assignments, ledger);
+  // The ledger above already validated exactly these facts, so the historical
+  // fold reuses it instead of folding the transaction set a second time.
+  const historical = HistoricalBalances.fromValidated(ledger, accounts, transactions);
+  const currency = ledger.currency;
+
+  const sequence = monthSequence(asOfMonth, historyMonths);
+  const netWorthPoints: MoneyTimeSeriesPoint[] = [];
+  const flowPeriods: MonthlyFlowPeriod[] = [];
+  for (const m of sequence) {
+    const from = monthStartDate(m);
+    const to = monthEndDate(m);
+    const flow = historical.flow(from, to);
+    const value = historical.asOf(to).netWorth;
+    netWorthPoints.push({
+      id: `nw-${m}`,
+      date: to,
+      label: monthLabel(m),
+      value,
+      // The exact movement *within* this month: the point's own period is the
+      // source, so the value is authoritative rather than a renderer's
+      // difference between two neighbouring points.
+      change: value.minus(historical.netWorthBefore(from)),
+      sourcePeriod: { from, to },
+      tone: toneOf(value),
+    });
+    const net = flow.income.plus(flow.expense);
+    flowPeriods.push({
+      id: `flow-${m}`,
+      month: m,
+      label: monthLabel(m),
+      income: flow.income,
+      spending: magnitude(flow.expense),
+      net,
+      sourcePeriod: { from, to },
+      netTone: toneOf(net),
+    });
+  }
+
+  const budgetRows = budget.monthResults(asOfMonth);
+  const zero = Money.zero(currency);
+  const monthFlow = flowPeriods[flowPeriods.length - 1]!;
+  const budgetPulse: OverviewBudgetPulse = budgetRows.reduce<OverviewBudgetPulse>(
+    (acc, row) => ({
+      assigned: acc.assigned.plus(row.assigned),
+      spent: acc.spent.plus(row.spent),
+      remaining: acc.remaining.plus(row.remaining),
+      overspentCount: acc.overspentCount + (row.isOverspent ? 1 : 0),
+      categoryCount: acc.categoryCount + 1,
+    }),
+    { assigned: zero, spent: zero, remaining: zero, overspentCount: 0, categoryCount: 0 },
+  );
+
+  const goalPulse = availabilityPulse({ accounts, ledger, budgetRows, goals, contributions, month: asOfMonth });
+
+  const orderedAccounts = [...accounts].sort(compareAccounts);
+  const accountRows = orderedAccounts.map((account) => ({
+    account,
+    currentBalance: ledger.accountBalance(account.id),
+    clearedBalance: ledger.clearedBalance(account.id),
+    archived: account.archived ?? false,
+  }));
+
+  const recentTransactions = queryTransactions(transactions, accounts, {
+    ...DEFAULT_QUERY,
+    pageSize: recentLimit,
+  });
+
+  return {
+    month: asOfMonth,
+    asOfDate: monthEndDate(asOfMonth),
+    currency,
+    netWorth: ledger.netWorth(),
+    accounts: accountRows,
+    monthFlow: {
+      income: monthFlow.income,
+      spending: monthFlow.spending,
+      ordinaryNet: monthFlow.net,
+    },
+    budgetPulse,
+    goalPulse,
+    recentTransactions,
+    netWorthHistory: {
+      id: 'net-worth-history',
+      label: 'Net worth',
+      unit: 'money',
+      currency,
+      points: netWorthPoints,
+    },
+    monthlyFlow: {
+      id: 'monthly-flow',
+      label: 'Monthly flow',
+      unit: 'money',
+      currency,
+      periods: flowPeriods,
+    },
+    history: {
+      months: historyMonths,
+      from: sequence[0]!,
+      to: sequence[sequence.length - 1]!,
+      earliestFactDate: historical.earliestDate(),
+      hasAnyTransaction: transactions.length > 0,
+    },
+  };
+}

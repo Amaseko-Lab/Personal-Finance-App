@@ -1,14 +1,164 @@
-# CURRENT_STATE.md — Stage 9 (Savings Goals Application) Complete
+# CURRENT_STATE.md — Stage 10 (Financial Read Models, Visualization, and Overview) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
 > (savings-goals domain + persistence), 4 (design-system foundation + application
 > shell), 5 (transaction application UI), 6 (safe CSV import), 7
 > (account/category lifecycle and categorization), 8 (monthly budget application
-> UI), and **Stage 9 — savings goals application UI and available-funds planning —
-> are complete. See `docs/STAGE9_REPORT.md`.**
+> UI), 9 (savings goals application UI and available-funds planning), and
+> **Stage 10 — authoritative financial read models, renderer-neutral
+> visualization, and the Overview / net-worth journey — are complete. See
+> `docs/STAGE10_REPORT.md`.** **Stage 11 has not begun.**
 
-## What Stage 9 produced
+## What Stage 10 produced
+
+- **Overview replaces the `/` placeholder:** `/` renders the production
+  Store-gated Overview (net-worth headline and history, account balances,
+  current-month income/spending/ordinary net flow, budget pulse,
+  goal/availability pulse, recent transactions). `/plan` remains the reserved
+  post-MVP placeholder, and `/net-worth` is a stable **non-primary** deep link
+  that continues the same read model for the historical journey.
+- **One fact snapshot per load:** `loadOverview` reads the six repositories in a
+  single `Promise.all`, builds one validated `Ledger` and one `Budget`, and
+  composes goals from the same snapshot. Repository call counts are asserted;
+  the Store is never re-read for one Overview render.
+- **Current net worth reproduces `Ledger.netWorth()` exactly:** the cleared
+  signed balances of every account in the validated Ledger — all six types
+  **including archived accounts**. No assets-only filter, no account-type sign
+  inversion, no debt normalisation.
+- **Current and cleared balances are never conflated:** current includes pending
+  and is labelled as such; cleared is authoritative for reporting. Pending can
+  never move net worth, income, spending or any reporting value.
+- **Historical/as-of net worth is deterministic and timezone-free:** one bounded
+  fold (`HistoricalBalances`) over cleared facts sorted by `(date, id)`, with
+  per-account cumulative arrays and income/expense prefix arrays queried by
+  binary search. Inclusive end-of-day `CalendarDate` boundaries; pending
+  excluded; opening balances counted in balances/net worth but never income;
+  split parents moving balance once; cross-date transfer legs respected at each
+  leg's own recorded date; requested periods generated independently of fact
+  presence so empty/sparse months stay honest. `asOf(≥ all facts).netWorth` is
+  asserted equal to `Ledger.netWorth()` and every per-account value equal to
+  `ledger.clearedBalance(id)` — the fold provably cannot drift from the
+  authority.
+- **Monthly flow uses authoritative kind/status semantics:** income is the signed
+  sum of cleared `kind='income'` (mirroring `Ledger.ordinaryIncome()`); spending
+  is net-then-magnitude of the signed expense sum (mirroring
+  `Ledger.ordinarySpending()`, preserving refunds and opposite-signed rows);
+  ordinary net = income + signed expense. Transfers and opening balances are
+  excluded. Sign never determines classification.
+- **Budget pulse** is `Budget.monthResults(selectedMonth)` unchanged with signed
+  `remaining` (overspending stays negative, never clamped) and an overspent
+  count; it links to `/budget` at the selected month.
+- **Stage 9 availability is preserved verbatim**, now single-sourced in
+  `src/app/goals/availability.ts`: `liquidCleared − budgetRemaining −
+  allocatedToGoals`, with **only** `availableCapacity = max(value, 0)` clamped.
+  The signed `availableToBudget` remains authoritative and visible.
+  `GoalsModel`/`loadGoals` stay shape- and behaviour-compatible and every
+  existing goals test passes untouched. Net worth remains a **separately named
+  rule** from Stage 9 available funds; neither redefines the other.
+- **Visualization architecture and the Money precision boundary:** exact
+  `Money`/BigInt is carried through the neutral models; `lineChartGeometry` is
+  the only place a `Money` becomes a finite `number`, and only for SVG
+  coordinates. The viz layer performs **no money arithmetic** — the Change
+  column is an application-supplied `change` value mapped verbatim. Explicit
+  zero baseline, negative values preserved and rendered below it, custom SVG
+  only (no chart library, no canvas).
+- **Accessibility:** every chart has an exact accessible table equivalent whose
+  numeric cells carry both the formatted text and the exact `Money`; the SVG is
+  `role="img"` with `aria-describedby` to that table plus a visually-hidden
+  exact summary; point selection is keyboard-complete
+  (`ArrowLeft`/`ArrowRight`/`Home`/`End` with `aria-activedescendant` /
+  `aria-selected`) and never hover-dependent; sign glyph and marker pattern
+  accompany colour; empty/sparse series state honestly instead of drawing a fake
+  flat line; the one-DOM compact layout has no horizontal overflow at 360/390px.
+- **Drill-through uses one locked URL contract:** all links are built in
+  `src/app/overview/links.ts` over the existing `accountId`/`kinds`/`status`/
+  `from`/`to`/`search`/`page` params; the transactions route initialises from
+  them and never writes them back, so behaviour with no params is unchanged.
+  Income/spending drills carry `kinds` + `status=cleared` + the month's exact
+  dates; budget/goal pulses retain the selected month; a net-worth point opens
+  per-account `opening`/`closing`/`delta` rows (archived included and marked)
+  and per-account filtered transactions.
+- **Telemetry rail shares the one Overview model** through `OverviewProvider`,
+  so the rail and the page can never disagree; it degrades to clearly-labelled
+  placeholders while the Store boots.
+- **Persistence and boundaries:** no derived balance, history or chart value is
+  persisted. No schema or migration change, and no new dependency.
+
+## Stage 10 verification (all green)
+
+- `npm run typecheck` → PASS.
+- `npm test` → **68 files / 617 tests, 0 failures** (Stage 9 baseline 56 / 527).
+- `npm run build` → PASS.
+- `npm run test:e2e` → **35 tests passing** (Chromium, production build against
+  the real OPFS path; Stage 9 baseline 25).
+- `git diff --check` → PASS.
+
+No existing test was weakened, deleted, retimed, relaxed or skipped — the
+tracked-test diff is empty, because every Stage 10 test is new.
+
+Measured performance (observational only, **not** a gate, and **not** the ~200 ms
+product target): 10,059-transaction deterministic corpus, 9 timed runs after a
+warm-up, Node-WASM in-memory SQLite — Store batch insert 276.6 ms median,
+full six-repository fact load **89.7 ms**, `Ledger.from` 2.5 ms,
+`HistoricalBalances.from` 3.6 ms, 24-point series 0.2 ms, **`loadOverview`
+end-to-end 101.7 ms median / 108.4 ms p95**, budget and goal composition 0.1 ms
+each, drill query 1.0 ms. The browser large-corpus smoke reported boot + seed +
+render to headline at 1455–2032 ms. No millisecond threshold was invented or
+committed; the ~200 ms statement remains an unproven hypothesis.
+
+## Independent verification (Stage 10)
+
+Two fresh read-only audits ran against the approved plan — a financial-semantics
+audit (**0 BLOCKER / 3 REQUIRED / 2 FOLLOW-UP**) and a UI/accessibility/E2E
+audit (**0 BLOCKER / 0 REQUIRED / 7 FOLLOW-UP**). All three REQUIRED findings
+were repaired and re-verified `REPAIRED-CORRECT` by a third fresh agent, leaving
+**0 BLOCKER / 0 REQUIRED**:
+
+- **R1 — the viz layer recalculated authoritative money** (`netWorthTable`
+  derived Change with `Money.minus`). Repaired by making `change` a required
+  application-supplied `Money` on every series point, populated from the new
+  exact `HistoricalBalances.netWorthBefore(date)`; `NetWorthPoint.delta` is now
+  `point.change`, so one rule feeds both surfaces. Regression: an
+  object-identity pass-through test that fails on the old implementation.
+- **R2 — the Overview production boot-failure journey was missing** (plan §11
+  item 9). Repaired with a Chromium journey on `/?forceBootFailure=1` asserting
+  the explicit failure surface, a retry action and that nothing financial
+  renders (E2E 34 → 35).
+- **R3 — the transaction set was folded twice per Overview load**
+  (`Ledger.from` plus `HistoricalBalances.from` re-running `Ledger.from`).
+  Repaired with `HistoricalBalances.fromValidated(...)`, used by both
+  application load paths, so one validated ledger is folded once. Validation was
+  not weakened (`Ledger`'s constructor is private and `fromValidated` is only
+  reachable through a `Ledger.from`-built ledger); results were re-verified
+  byte-identical at nine probe dates.
+
+The re-verification's only FOLLOW-UP was a header comment in
+`src/viz/selectors.ts` that the R1 repair had made false; it was corrected as
+part of that repair (comment only).
+
+A further fresh **read-only closeout verification** then checked the complete
+implementation and this documentation independently, re-ran every gate and
+reproduced the counts exactly, and returned:
+
+```text
+VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=1 | PASS — Stage 10 satisfies the approved acceptance boundary.
+```
+
+Its one FOLLOW-UP was a documentation inaccuracy in `docs/STAGE10_REPORT.md`
+(a stale-async test's location described wrongly); the wording was corrected,
+along with a mismatch between the `MonthlyFlowPeriod.income` comment in
+`src/viz/models.ts` ("non-negative magnitude") and the **signed** value the
+application actually supplies (comment only, no behaviour change). Both repairs
+are documentation/comment-only and the full gate chain was re-run afterwards.
+
+Remaining FOLLOW-UP items are recorded in `docs/STAGE10_REPORT.md` and are all
+outside the Stage 10 acceptance boundary — including the two that would require
+an explicit scope decision the stage forbids (`/net-worth` issuing its own
+snapshot rather than an app-wide cache, and the date-scoped-not-unique drill
+that would need a transaction-id URL contract).
+
+## What Stage 9 produced (previous)
 
 - **Production savings-goals page at `/goals`:** goals can be created, edited,
   deleted, and displayed with target, target month, account/category planning
@@ -49,7 +199,7 @@
   journey creates a goal, records a contribution, verifies signed availability,
   navigates without the seed URL, and confirms persisted history.
 
-## Stage 9 verification (all green)
+## Stage 9 verification (previous)
 
 - `npm run typecheck` → PASS.
 - `npm test` → **56 files / 527 tests, 0 failures**.
@@ -63,7 +213,8 @@ The two initial E2E numeric failures were repaired by aligning the assertions
 with signed overspending in the selected month's `remaining` value: the seeded
 month's unassigned `$150` expense makes budget remaining `-$150`, producing
 `+$4,750.00` after a `$250` contribution and `-$1,000.00` after a `$6,000`
-contribution. No Stage 10 work has begun.
+contribution. (At Stage 9 close, no Stage 10 work had begun; Stage 10 is now
+complete — see above.)
 
 ## What Stage 8 produced
 
@@ -244,8 +395,45 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 - No performance threshold is defined for a large ledger, and import streaming,
   delete-confirmation UX, and `npm audit` remain deferred from earlier stages.
 
+## Known / deferred limitations (Stage 10)
+
+- The ~200 ms product performance statement is **unproven**. Stage 10 measured a
+  Node-WASM `loadOverview` end-to-end median of 101.7 ms at 10,059 transactions,
+  and a production-browser large-corpus smoke of 1455–2032 ms to headline. No
+  millisecond threshold was committed.
+- `/net-worth` issues its own fact snapshot rather than sharing one app-wide
+  Overview load. Rule-identical and correct, but a second read (closing it would
+  require an app-wide cache, which is out of scope).
+- The recent-transaction drill filters account + status + a single day, which
+  contains but does not uniquely identify the source row; the account drill has
+  no date scope. A transaction-id URL contract is out of scope.
+- `lineChartGeometry` has no explicit `Number.isFinite` guard; the case is
+  unreachable in practice and no displayed value derives from the geometry
+  numbers.
+- No page-level jsdom test for the Net Worth stale-async guard (covered by the
+  preserved audit test) and no page-level jsdom compact-overflow test (browser
+  E2E covers overflow). No reconciliation test between a date-filtered drill
+  period total and the historical fold.
+- The "accounts exist but zero transactions" Overview state is honest (`$0.00`
+  plus the chart's own empty message and "No transactions yet") but has no
+  dedicated sparse note or test.
+- The browser suite runs Playwright Chromium only; mobile coverage is a compact
+  viewport, not a real-device browser project (pre-existing).
+- The `?seed=1`, `?seed=large` and `?forceBootFailure=1` test URL switches remain
+  in the production bundle for browser verification (pre-existing pattern).
+- Pre-existing and untouched: unconditional `aria-current="page"` on every
+  `NavLink`, the cosmetic `INEFFECTIVE_DYNAMIC_IMPORT` build warning, import
+  streaming, delete-confirmation UX, and `npm audit`.
+- `README.md` still claims "Current stage: 0.5" and `docs/NEXT_STAGES_PLAN.md`
+  retains historical Stage 5 framing; both predate Stage 10 and were deliberately
+  left historical.
+- Full list, with each item re-checked against the implementation at closeout:
+  `docs/STAGE10_REPORT.md`.
+
 ## Next recommended task
 
-No next-stage implementation has begun. **Stage 10 has not been started.** The
-Stage 9 commit is the completed baseline; overview / net-worth, visualization,
-and AI remain separate approved-stage scope in `docs/NEXT_STAGES_PLAN.md`.
+No next-stage implementation has begun. **Stage 11 has not been started.** The
+Stage 10 commit is the completed baseline; AI/advice and any further
+visualization or reporting surfaces remain separate approved-stage scope in
+`docs/NEXT_STAGES_PLAN.md`. A new stage requires a new explicit instruction and
+a fresh baseline verification.

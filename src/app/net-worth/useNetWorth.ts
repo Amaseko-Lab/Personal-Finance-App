@@ -1,0 +1,117 @@
+/**
+ * The Net Worth page data hook.
+ *
+ * Reads the same authoritative read model as the Overview (`loadNetWorth`),
+ * so the page is a thin continuation, never a second calculation. It owns:
+ *
+ *   - the selected month, initialised from `?month=YYYY-MM` (else local month)
+ *     and **written back to the URL** on every change so the range stays
+ *     addressable and deep-linkable;
+ *   - the single load with a request-identity guard, so a slower response for
+ *     a previous month can never render under a newly selected one.
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { month, nextMonth, previousMonth, type Month } from '../../domain/budget/month';
+import type { Store } from '../../store';
+import { currentGoalsMonth } from '../goals/useGoals';
+import { loadNetWorth, type NetWorthModel } from './query';
+
+export interface NetWorthData {
+  readonly model: NetWorthModel | null;
+  readonly loading: boolean;
+  readonly error: Error | null;
+  /** The selected month, reflected in the URL as `?month=`. */
+  readonly selected: Month;
+  readonly gotoPreviousMonth: () => void;
+  readonly gotoNextMonth: () => void;
+  readonly gotoMonth: (value: Month) => void;
+  readonly reload: () => Promise<void>;
+}
+
+function asError(error: unknown): Error {
+  return error instanceof Error ? error : new Error('Unknown net worth error');
+}
+
+function monthFromParams(value: string | null): Month | undefined {
+  if (value === null) return undefined;
+  try {
+    return month(value);
+  } catch {
+    return undefined;
+  }
+}
+
+export function useNetWorth(store: Store): NetWorthData {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [selected, setSelected] = useState<Month>(() => {
+    const fromUrl = monthFromParams(searchParams.get('month'));
+    return fromUrl ?? currentGoalsMonth();
+  });
+  const [model, setModel] = useState<NetWorthModel | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    const current = requestId.current + 1;
+    requestId.current = current;
+    setLoading(true);
+    setError(null);
+    setModel(null);
+    void (async () => {
+      try {
+        const next = await loadNetWorth(store, selected);
+        if (current !== requestId.current) return;
+        setModel(next);
+      } catch (caught) {
+        if (current !== requestId.current) return;
+        setError(asError(caught));
+      } finally {
+        if (current === requestId.current) setLoading(false);
+      }
+    })();
+  }, [store, selected]);
+
+  const reload = useCallback(async (): Promise<void> => {
+    const current = requestId.current + 1;
+    requestId.current = current;
+    setLoading(true);
+    setError(null);
+    setModel(null);
+    try {
+      const next = await loadNetWorth(store, selected);
+      if (current !== requestId.current) return;
+      setModel(next);
+    } catch (caught) {
+      if (current !== requestId.current) return;
+      setError(asError(caught));
+    } finally {
+      if (current === requestId.current) setLoading(false);
+    }
+  }, [store, selected]);
+
+  /** Set the selected month and mirror it into the URL (`?month=`), preserving other params. */
+  const select = useCallback(
+    (nextMonth: Month): void => {
+      setSelected(nextMonth);
+      const sp = new URLSearchParams(searchParams.toString());
+      sp.set('month', String(nextMonth));
+      setSearchParams(sp, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  return {
+    model,
+    loading,
+    error,
+    selected,
+    gotoPreviousMonth: () => select(previousMonth(selected)),
+    gotoNextMonth: () => select(nextMonth(selected)),
+    gotoMonth: (value) => select(value),
+    reload,
+  };
+}

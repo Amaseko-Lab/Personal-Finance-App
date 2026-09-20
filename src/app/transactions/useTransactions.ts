@@ -38,13 +38,13 @@ export interface TransactionsData {
  * write can never leave the list showing an optimistic row that was not
  * persisted.
  */
-export function useTransactions(store: Store): TransactionsData {
+export function useTransactions(store: Store, initialQuery?: TransactionQuery): TransactionsData {
   const [accounts, setAccounts] = useState<readonly Account[]>([]);
   const [transactions, setTransactions] = useState<readonly Transaction[]>([]);
   const [categories, setCategories] = useState<readonly Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [query, setQuery] = useState<TransactionQuery>(DEFAULT_QUERY);
+  const [query, setQuery] = useState<TransactionQuery>(initialQuery ?? DEFAULT_QUERY);
 
   const reload = useCallback(async () => {
     try {

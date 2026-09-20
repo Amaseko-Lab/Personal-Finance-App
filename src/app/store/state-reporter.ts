@@ -91,26 +91,47 @@ export async function readCounts(
 
 const SEED_PARAM = 'seed';
 
-/** True only when the page was loaded with `?seed=1`. */
-export function shouldSeed(): boolean {
+/** The deterministic corpus requested via `?seed=`, or `null` when none. */
+export type SeedKind = '1' | 'history' | 'large';
+
+/**
+ * The active seed kind from the URL, or `null`.
+ *
+ * Three deterministic corpora are supported (all browser tests only, never a
+ * normal load): `1` (the Stage 1 small ledger), `history` (a 16-month corpus
+ * carrying every drill-through fixture) and `large` (a ~10k-row smoke corpus).
+ * Anything else is ignored — an unknown seed value must behave like no seed.
+ */
+export function activeSeedKind(): SeedKind | null {
   try {
-    return new URLSearchParams(window.location.search).get(SEED_PARAM) === '1';
+    const value = new URLSearchParams(window.location.search).get(SEED_PARAM);
+    if (value === '1' || value === 'history' || value === 'large') return value;
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 
+/** True only when the page was loaded with a known `?seed=` value. */
+export function shouldSeed(): boolean {
+  return activeSeedKind() !== null;
+}
+
 /**
- * Reset the database and write a known dataset: two accounts and a small
- * ledger with an income, an expense, a transfer pair and a pending row.
+ * Reset the database and write the requested deterministic corpus.
  * Returns the resulting transaction count, or `null` when seeding was not
  * requested.
  *
- * Every seeded row is memo-prefixed `Seed ` so it is unmistakable in a
- * screenshot, trace or bug report.
+ * Every seeded row is memo-prefixed `Seed ..` (or `Seed history ..` /
+ * `Seed large ..`) so it is unmistakable in a screenshot, trace or bug report.
+ * `?seed=1` keeps its exact original dataset and behaviour.
  */
 export async function seedStoreIfRequested(store: Store): Promise<number | null> {
-  if (!shouldSeed()) return null;
+  const kind = activeSeedKind();
+  if (kind === null) return null;
+
+  if (kind === 'history') return seedHistory(store);
+  if (kind === 'large') return seedLarge(store);
 
   const { createAccount } = await import('../../domain/ledger/account');
   const { createTransaction } = await import('../../domain/ledger/transaction');
@@ -189,4 +210,207 @@ export async function seedStoreIfRequested(store: Store): Promise<number | null>
 
   const transactions = await store.transactions.list();
   return transactions.length;
+}
+
+// ---------------------------------------------------------------------------
+// `?seed=history` — a 16-month corpus that exercises every Overview / Net Worth
+// drill-through fixture with exact, hand-derived totals.
+//
+// Accounts (created before any transaction; `acc-old` is archived during the run):
+//   - acc-checking (checking, active)  — the main ordinary flow account
+//   - acc-savings  (savings, active)   — transfer legs gather here
+//   - acc-cc       (credit)            — a liability that dips negative
+//   - acc-old      (savings, archived) — frozen at its May 2025 opening, then archived
+//
+// The selected month used by the E2E is 2026-08. Cleared balances as of that
+// month's end (2026-08-31) and the derived figures we assert, derived from the
+// rows below (pending rows never count toward cleared/net-worth/reporting):
+//
+//   Checking cleared  = 1000 (open) −300 +25 (Aug-25) + 12×2700 months
+//                     + 2400 −400 (Dec-25) + 2150 (Aug-26) = 33_175
+//                       (each flattened salary+groceries month lands +2700;
+//                        Dec-25 adds −400 for the credit-card transfer)
+//                       → current 33_100 after the −75 pending row ("Seed history pending")
+//   Savings  cleared  = 2000 +300 (tr-1) +500 (tr-3) = 2_800
+//   Credit   cleared  = −80 (Sep) −90 (Nov) +400 (Dec pay) −300 (Aug-26) = −70
+//   Old      cleared  = 500 (never changes; archived, balance retained)
+//
+//   Net worth as of 2026-08-31 = 33_175 + 2_800 − 70 + 500 = 36_405  → "$36,405.00"
+//   (net-worthy arithmetic: each monthly net-worth sample at month close; the
+//    August-2026 month-over-month delta is +2_350, matching ordinary net.)
+//
+//   2026-08 flow: income 3_000, spending 200+150+300 = 650, ordinary net 2_350.
+//   2026-08 budget pulse: assigned 200+250 = 450, spent 650,
+//     groceries 200−200=0, dining 250−300=−50, other 0−150=−150 → remaining −200,
+//     overspentCount 2, categoryCount 3.
+//   2026-08 goal pulse: liquid = checking+savings (cc and archived excluded)
+//     = 33_175+2_800 = 35_975; budgetRemaining −200; one contribution 500 →
+//     availableToBudget = 35_975 − (−200) − 500 = 35_675; capacity 35_675.
+//   Monthly net-worth samples (month close): 2025-05:3500 06:3500 07:3500
+//     08:3525 09:6145 10:8945 11:11655 12:14455 2026-01:17255 02:20055
+//     03:22855 04:25655 05:28455 06:31255 07:34055 08:36405.
+// ---------------------------------------------------------------------------
+async function seedHistory(store: Store): Promise<number> {
+  const { createAccount } = await import('../../domain/ledger/account');
+  const { createTransaction } = await import('../../domain/ledger/transaction');
+  const { Money } = await import('../../domain/money/money');
+  const { createBudgetAssignment } = await import('../../domain/budget/assignment');
+  const { createGoal, createGoalContribution } = await import('../../domain/goals');
+  type Tx = ReturnType<typeof createTransaction>;
+
+  await store.backup.restore({
+    formatVersion: 1,
+    schemaVersion: store.schemaVersion,
+    currency: 'USD',
+    accounts: [],
+    transactions: [],
+    budgetAssignments: [],
+  });
+
+  await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }));
+  await store.accounts.create(createAccount({ id: 'acc-savings', name: 'Savings', type: 'savings' }));
+  await store.accounts.create(createAccount({ id: 'acc-cc', name: 'Credit Card', type: 'credit' }));
+  await store.accounts.create(createAccount({ id: 'acc-old', name: 'Old Savings', type: 'savings' }));
+
+  const usd = (s: string) => Money.fromDecimalString(s, 'USD');
+
+  const rows: Tx[] = [
+    // ---- 2025-05: opening balances ---------------------------------------
+    createTransaction({ id: 'h-2025-05-open-ch', accountId: 'acc-checking', date: '2025-05-01', amount: usd('1000.00'), kind: 'openingBalance', memo: 'Seed history opening' }),
+    createTransaction({ id: 'h-2025-05-open-sav', accountId: 'acc-savings', date: '2025-05-01', amount: usd('2000.00'), kind: 'openingBalance', memo: 'Seed history opening' }),
+    createTransaction({ id: 'h-2025-05-open-old', accountId: 'acc-old', date: '2025-05-01', amount: usd('500.00'), kind: 'openingBalance', memo: 'Seed history opening' }),
+    // ---- 2025-06 / 2025-07: two zero-activity months (honest zero samples) ----
+    // ---- 2025-08: a transfer pair + a refund -----------------------------
+    createTransaction({ id: 'h-2025-08-tfr-out', accountId: 'acc-checking', date: '2025-08-01', amount: usd('-300.00'), kind: 'transfer', transferId: 'tr-h-1', memo: 'Seed history transfer' }),
+    createTransaction({ id: 'h-2025-08-tfr-in', accountId: 'acc-savings', date: '2025-08-01', amount: usd('300.00'), kind: 'transfer', transferId: 'tr-h-1', memo: 'Seed history transfer' }),
+    createTransaction({ id: 'h-2025-08-refund', accountId: 'acc-checking', date: '2025-08-05', amount: usd('25.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history refund' }),
+    // ---- 2025-09: salary + groceries + a split expense + a credit charge ----
+    createTransaction({ id: 'h-2025-09-salary', accountId: 'acc-checking', date: '2025-09-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2025-09-groceries', accountId: 'acc-checking', date: '2025-09-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2025-09-split', accountId: 'acc-checking', date: '2025-09-06', amount: usd('-100.00'), kind: 'expense', splits: [{ categoryId: 'groceries', amount: usd('-60.00') }, { categoryId: 'dining', amount: usd('-40.00') }], memo: 'Seed history split' }),
+    createTransaction({ id: 'h-2025-09-cc', accountId: 'acc-cc', date: '2025-09-07', amount: usd('-80.00'), kind: 'expense', categoryId: 'dining', memo: 'Seed history cc dining' }),
+    // ---- 2025-10: salary + groceries + a pending row ----------------------
+    createTransaction({ id: 'h-2025-10-salary', accountId: 'acc-checking', date: '2025-10-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2025-10-groceries', accountId: 'acc-checking', date: '2025-10-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2025-10-pending', accountId: 'acc-checking', date: '2025-10-20', amount: usd('-50.00'), kind: 'expense', categoryId: 'groceries', status: 'pending', memo: 'Seed history pending' }),
+    // ---- 2025-11: salary + groceries + a credit charge --------------------
+    createTransaction({ id: 'h-2025-11-salary', accountId: 'acc-checking', date: '2025-11-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2025-11-groceries', accountId: 'acc-checking', date: '2025-11-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2025-11-cc', accountId: 'acc-cc', date: '2025-11-07', amount: usd('-90.00'), kind: 'expense', categoryId: 'dining', memo: 'Seed history cc dining' }),
+    // ---- 2025-12: salary + groceries + credit-card payment transfer --------
+    createTransaction({ id: 'h-2025-12-salary', accountId: 'acc-checking', date: '2025-12-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2025-12-groceries', accountId: 'acc-checking', date: '2025-12-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2025-12-ccpay-out', accountId: 'acc-checking', date: '2025-12-10', amount: usd('-400.00'), kind: 'transfer', transferId: 'tr-h-2', memo: 'Seed history cc payment' }),
+    createTransaction({ id: 'h-2025-12-ccpay-in', accountId: 'acc-cc', date: '2025-12-10', amount: usd('400.00'), kind: 'transfer', transferId: 'tr-h-2', memo: 'Seed history cc payment' }),
+    // ---- 2026-01..2026-07: recurring salary + groceries --------------------
+    createTransaction({ id: 'h-2026-01-salary', accountId: 'acc-checking', date: '2026-01-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2026-01-groceries', accountId: 'acc-checking', date: '2026-01-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2026-02-salary', accountId: 'acc-checking', date: '2026-02-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2026-02-groceries', accountId: 'acc-checking', date: '2026-02-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2026-03-salary', accountId: 'acc-checking', date: '2026-03-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2026-03-groceries', accountId: 'acc-checking', date: '2026-03-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2026-04-salary', accountId: 'acc-checking', date: '2026-04-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2026-04-groceries', accountId: 'acc-checking', date: '2026-04-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2026-05-salary', accountId: 'acc-checking', date: '2026-05-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2026-05-groceries', accountId: 'acc-checking', date: '2026-05-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2026-06-salary', accountId: 'acc-checking', date: '2026-06-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2026-06-groceries', accountId: 'acc-checking', date: '2026-06-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2026-07-salary', accountId: 'acc-checking', date: '2026-07-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2026-07-groceries', accountId: 'acc-checking', date: '2026-07-05', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    // ---- 2026-08 (selected month): salary + groceries + dining + transfer + credit + pending ----
+    createTransaction({ id: 'h-2026-08-salary', accountId: 'acc-checking', date: '2026-08-01', amount: usd('3000.00'), kind: 'income', categoryId: 'salary', memo: 'Seed history salary' }),
+    createTransaction({ id: 'h-2026-08-groceries', accountId: 'acc-checking', date: '2026-08-03', amount: usd('-200.00'), kind: 'expense', categoryId: 'groceries', memo: 'Seed history groceries' }),
+    createTransaction({ id: 'h-2026-08-dining', accountId: 'acc-checking', date: '2026-08-05', amount: usd('-150.00'), kind: 'expense', categoryId: 'other', memo: 'Seed history dining' }),
+    createTransaction({ id: 'h-2026-08-tfr-out', accountId: 'acc-checking', date: '2026-08-06', amount: usd('-500.00'), kind: 'transfer', transferId: 'tr-h-3', memo: 'Seed history transfer' }),
+    createTransaction({ id: 'h-2026-08-tfr-in', accountId: 'acc-savings', date: '2026-08-06', amount: usd('500.00'), kind: 'transfer', transferId: 'tr-h-3', memo: 'Seed history transfer' }),
+    createTransaction({ id: 'h-2026-08-cc', accountId: 'acc-cc', date: '2026-08-08', amount: usd('-300.00'), kind: 'expense', categoryId: 'dining', memo: 'Seed history cc dining' }),
+    createTransaction({ id: 'h-2026-08-pending', accountId: 'acc-checking', date: '2026-08-10', amount: usd('-75.00'), kind: 'expense', categoryId: 'groceries', status: 'pending', memo: 'Seed history pending' }),
+  ];
+  await store.transactions.saveMany(rows);
+
+  // Budget assignments so the budget/goal pulse is non-trivial in the selected month.
+  await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'groceries', month: '2026-08', assigned: usd('200.00'), rollover: 'none' }));
+  await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'dining', month: '2026-08', assigned: usd('250.00'), rollover: 'none' }));
+
+  // A goal and one explicit contribution (planning metadata, never ledger history).
+  await store.goals.create(createGoal({ id: 'g-car', name: 'Car fund', target: usd('5000.00') }));
+  await store.goalContributions.create(createGoalContribution({ id: 'gc-car-1', goalId: 'g-car', date: '2026-08-02', amount: usd('500.00') }));
+
+  // Archive the old account mid-run; its retained balance still counts toward net worth.
+  await store.accounts.archive('acc-old');
+
+  return rows.length;
+}
+
+// ---------------------------------------------------------------------------
+// `?seed=large` — a deterministic ~10k-transaction corpus across 36 months for
+// the browser performance smoke. Amounts come from a fixed-seed LCG so the
+// corpus is reproducible (the E2E asserts only loose sanity bounds on time).
+// ---------------------------------------------------------------------------
+async function seedLarge(store: Store): Promise<number> {
+  const { createAccount } = await import('../../domain/ledger/account');
+  const { createTransaction } = await import('../../domain/ledger/transaction');
+  const { Money } = await import('../../domain/money/money');
+  type Tx = ReturnType<typeof createTransaction>;
+
+  await store.backup.restore({
+    formatVersion: 1,
+    schemaVersion: store.schemaVersion,
+    currency: 'USD',
+    accounts: [],
+    transactions: [],
+    budgetAssignments: [],
+  });
+
+  const ACCOUNTS = [
+    { id: 'acc-checking', name: 'Checking', type: 'checking' as const },
+    { id: 'acc-savings', name: 'Savings', type: 'savings' as const },
+    { id: 'acc-credit', name: 'Credit', type: 'credit' as const },
+    { id: 'acc-investment', name: 'Investment', type: 'investment' as const },
+  ] as const;
+  for (const account of ACCOUNTS) {
+    await store.accounts.create(createAccount({ id: account.id, name: account.name, type: account.type }));
+  }
+
+  const KINDS = ['expense', 'income', 'expense', 'expense', 'income', 'expense'] as const;
+  const EXPENSE_CATS = ['groceries', 'dining', 'transport', 'entertainment', 'utilities', 'other'] as const;
+
+  // Fixed-seed LCG (the standard Park–Miller constants) so every run is identical.
+  let state = 0x5eed1e;
+  const next = (): number => {
+    state = (state * 1103515245 + 12345) & 0x7fffffff;
+    return state / 0x7fffffff;
+  };
+
+  const rows: Tx[] = [];
+  for (let mi = 0; mi < 36; mi++) {
+    const year = 2023 + Math.floor(mi / 12);
+    const monthNum = (mi % 12) + 1;
+    const monthKey = `${year}-${pad2(monthNum)}`;
+    const daysInMonth = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
+    for (let i = 0; i < 280; i++) {
+      const account = ACCOUNTS[Math.floor(next() * ACCOUNTS.length)]!;
+      const day = 1 + Math.floor(next() * daysInMonth);
+      const kind = KINDS[Math.floor(next() * KINDS.length)]!;
+      const baseCents = Math.floor(next() * 4_500_000) + 10_000; // $1 .. $45,000
+      const income = kind === 'income';
+      const cents = income || next() < 0.5 ? baseCents : -baseCents;
+      const categoryId = income ? 'salary' : (EXPENSE_CATS[Math.floor(next() * EXPENSE_CATS.length)] ?? 'other');
+      rows.push(createTransaction({
+        id: `t-large-${monthKey}-${i}`,
+        accountId: account.id,
+        date: `${monthKey}-${pad2(day)}`,
+        amount: Money.fromMinorUnits(BigInt(cents), 'USD'),
+        kind,
+        categoryId,
+        memo: `Seed large ${monthKey} #${i}`,
+      }));
+    }
+  }
+  await store.transactions.saveMany(rows);
+  return rows.length;
+}
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : `${n}`;
 }

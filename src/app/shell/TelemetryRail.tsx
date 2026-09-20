@@ -2,10 +2,11 @@
  * The telemetry rail — "The Instrument" signature element (foundation).
  *
  * A slim, always-visible strip at the top of the workspace showing the
- * instrument's headline readings. In this stage it runs on clearly-labeled
- * placeholder readings (real values arrive when the query layer composes the
- * engine). It is deliberately quiet: hairline-framed, tabular numerals,
- * muted labels — no cards, no color noise.
+ * instrument's headline readings. It is fed the **one** Overview model shared
+ * by the whole app (see `OverviewProvider`), so the rail never queries on its
+ * own and always agrees with the Overview page; until that model resolves it
+ * degrades to clearly-labelled placeholders. It is deliberately quiet:
+ * hairline-framed, tabular numerals, muted labels — no cards, no color noise.
  */
 
 import type { ReactElement } from 'react';

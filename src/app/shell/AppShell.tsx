@@ -15,7 +15,8 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { PRIMARY_NAV, SETTINGS_NAV } from './nav';
-import { TelemetryRail, placeholderReadings } from './TelemetryRail';
+import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
+import { useOverviewOptional } from '../overview/OverviewProvider';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -44,6 +45,30 @@ function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElemen
       ))}
     </ul>
   );
+}
+
+/**
+ * The telemetry rail, wired to the ONE Overview model shared by the whole app.
+ *
+ * It never issues a second query: it reads the {@link OverviewProvider} context
+ * via `useOverviewOptional`, so the rail and the Overview page always agree. It
+ * degrades to clearly-labelled placeholders while the Store is still booting.
+ */
+function ShellTelemetry(): ReactElement {
+  const overview = useOverviewOptional();
+
+  if (overview === null || overview.model === null) {
+    const note = overview !== null ? 'loading the live overview…' : 'overview unavailable';
+    return <TelemetryRail readings={placeholderReadings()} note={note} />;
+  }
+
+  const model = overview.model;
+  const readings: TelemetryReading[] = [
+    { id: 'net-worth', label: 'Net worth', value: model.netWorth, tone: model.netWorth.isNegative() ? 'negative' : 'positive' },
+    { id: 'budget-remaining', label: 'Budget remaining', value: model.budgetPulse.remaining, tone: model.budgetPulse.remaining.isNegative() ? 'negative' : 'neutral' },
+    { id: 'month-flow', label: 'Month cash flow', value: model.monthFlow.ordinaryNet, tone: model.monthFlow.ordinaryNet.isNegative() ? 'negative' : model.monthFlow.ordinaryNet.isPositive() ? 'positive' : 'neutral' },
+  ];
+  return <TelemetryRail readings={readings} note={`as of ${model.asOfDate} · ${overview.selected}`} />;
 }
 
 export function AppShell({ children, hideTelemetry = false }: AppShellProps): ReactElement {
@@ -107,9 +132,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
           <span className="meridian-mobile-header__name">Meridian</span>
         </header>
 
-        {!hideTelemetry && (
-          <TelemetryRail readings={placeholderReadings()} note="sample readings — query layer pending" />
-        )}
+        {!hideTelemetry && <ShellTelemetry />}
 
         {/* Future home of a quiet persistence/durability status entry (§37). */}
 

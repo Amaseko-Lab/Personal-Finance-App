@@ -1,0 +1,130 @@
+/* Chart layer — accessible SVG + exact data table. Tokens only (no raw hex). */
+
+.meridian-chart {
+  margin: 0;
+}
+.meridian-chart__plot {
+  position: relative;
+  max-width: 100%;
+}
+.meridian-chart__plot:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.meridian-chart__svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Explicit zero baseline — always drawn, dashed so it reads as a reference, not a series. */
+.meridian-chart__baseline {
+  stroke: var(--c-chart-grid);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.meridian-chart__series {
+  fill: none;
+  stroke: var(--c-chart-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Points: filled markers; negatives get an *open, dashed* marker — a distinct
+   pattern, not colour alone. Selected points get a focus ring. */
+.meridian-chart__point {
+  fill: var(--c-chart-1);
+  stroke: none;
+}
+.meridian-chart__point--positive {
+  fill: var(--c-positive);
+}
+.meridian-chart__point--negative {
+  fill: none;
+  stroke: var(--c-negative);
+  stroke-width: 2;
+  stroke-dasharray: 1.5 1.5;
+}
+.meridian-chart__point--selected {
+  stroke: var(--c-focus);
+  stroke-width: 2;
+}
+
+/* Visually-hidden textual summary of first/last/min/max exact values. */
+.meridian-chart__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The keyboard/AT option list: kept in the accessibility tree (so
+   aria-activedescendant works) but clipped from sight. */
+.meridian-chart__options {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.meridian-chart__empty {
+  margin: 0;
+  color: var(--c-text-muted);
+}
+
+/* ---- Exact data table ---------------------------------------------- */
+
+.meridian-chart__caption {
+  text-align: left;
+  color: var(--c-text-muted);
+  padding: var(--space-2);
+}
+.meridian-chart__caption--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.meridian-chart__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.meridian-chart__table th {
+  text-align: left;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--c-border-strong);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--c-text-faint);
+  white-space: nowrap;
+}
+.meridian-chart__table td {
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+  color: var(--c-text);
+}
+.meridian-chart__cell--numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  white-space: nowrap;
+}
+.meridian-chart__empty-cell {
+  color: var(--c-text-muted);
+  padding: var(--space-3) var(--space-3);
+}

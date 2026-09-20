@@ -1,0 +1,329 @@
+/* Overview — the instrument's headline readout. Flat, hairline-separated
+   regions, tabular numerals, restrained semantic colour. No card grid. */
+
+.overview-page {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6) 0 var(--space-8);
+  /* Contain the chart's a11y-option spans (clipped off-flow) so they can never
+     widen the document below 1024px and break the no-horizontal-overflow rule. */
+  overflow-x: clip;
+}
+
+.overview-page__header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.overview-page__header h1 {
+  margin: 0;
+}
+
+.overview-page__intro {
+  margin: var(--space-2) 0 0;
+  color: var(--c-text-muted);
+}
+
+.overview-page__header-actions {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.overview-month-control {
+  display: grid;
+  grid-template-columns: auto minmax(9rem, auto) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.overview-month-control strong {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.overview-month-control__label {
+  grid-column: 1 / -1;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.overview-month-control input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+/* ---- Section regions: hairline-separated, one-DOM responsive ------------ */
+
+.overview-section {
+  display: grid;
+  /* Bound the single column to the container so a nowrap table scrolls INSIDE
+     its wrap (overflow-x:auto) instead of widening the document. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--c-border);
+}
+
+.overview-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.overview-section__head h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.overview-section__intro {
+  margin: var(--space-1) 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.overview-section__empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--c-text-muted);
+  border-bottom: 1px solid var(--c-border);
+}
+
+/* Fix the table's column widths so it can never exceed the viewport and push
+   a horizontal scrollbar onto the document (the wrap already scrolls). */
+.overview-section .meridian-table {
+  table-layout: fixed;
+}
+
+.overview-section__action {
+  flex-shrink: 0;
+}
+
+.overview-link {
+  color: var(--c-accent-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.overview-link:hover {
+  text-decoration: underline;
+}
+
+.overview-link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row-height);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--c-accent);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.overview-link-button:hover {
+  filter: brightness(1.04);
+}
+
+/* ---- Net worth headline ------------------------------------------------ */
+
+.overview-networth {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.overview-networth__lead {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.overview-networth__lead > span {
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.overview-networth__lead > small {
+  grid-column: 1 / -1;
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+}
+
+.overview-networth__lead strong,
+.overview-networth__lead .num {
+  font-size: var(--font-size-xl);
+}
+
+.overview-networth__chart {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* ---- Notes (signed negative / sparse history) --------------------------- */
+
+.overview-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--c-info);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.overview-note--negative {
+  border-left-color: var(--c-negative);
+}
+
+/* ---- Stats rows (flow / budget / goals) --------------------------------- */
+
+.overview-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1px;
+  background: var(--c-border);
+  border: 1px solid var(--c-border);
+}
+
+.overview-stat {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--c-page);
+}
+
+.overview-stat > span {
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.overview-stat > small {
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.overview-stat strong.num {
+  font-size: var(--font-size-lg);
+}
+
+.overview-stat .num {
+  font-size: var(--font-size-lg);
+}
+
+/* ---- Archived marker ---------------------------------------------------- */
+
+.overview-archived {
+  margin-left: var(--space-2);
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* ---- Recent transactions ------------------------------------------------- */
+
+.overview-recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--c-border);
+}
+
+.overview-recent li {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, auto) 1fr auto auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--row-height);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.overview-recent__day {
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+}
+
+.overview-recent__facts {
+  display: contents;
+}
+
+.overview-recent__date {
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+}
+
+.overview-recent__payee {
+  font-weight: 500;
+}
+
+.overview-recent__account {
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+  text-align: right;
+}
+
+/* ---- Loading ------------------------------------------------------------ */
+
+.overview-loading {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+}
+
+.overview-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .overview-page__header,
+  .overview-page__header-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .overview-month-control {
+    width: 100%;
+  }
+
+  .overview-section__head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .overview-recent li {
+    grid-template-columns: 1fr auto;
+    gap: var(--space-2);
+  }
+
+  .overview-recent__account {
+    text-align: left;
+    grid-column: 1;
+  }
+
+  .overview-recent__payee {
+    grid-column: 1;
+  }
+}
