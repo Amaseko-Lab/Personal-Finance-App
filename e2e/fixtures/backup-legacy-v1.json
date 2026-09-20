@@ -1,0 +1,34 @@
+{
+  "formatVersion": 1,
+  "schemaVersion": 4,
+  "currency": "USD",
+  "accounts": [
+    {
+      "id": "acc-legacy-checking",
+      "name": "Legacy checking",
+      "type": "checking",
+      "currency": "USD"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "t-legacy-opening",
+      "accountId": "acc-legacy-checking",
+      "date": "2026-01-01",
+      "amount": { "minorUnits": "100000", "currency": "USD" },
+      "status": "cleared",
+      "kind": "openingBalance",
+      "memo": "Legacy fixture opening"
+    },
+    {
+      "id": "t-legacy-salary",
+      "accountId": "acc-legacy-checking",
+      "date": "2026-01-05",
+      "amount": { "minorUnits": "25000", "currency": "USD" },
+      "status": "cleared",
+      "kind": "income",
+      "memo": "Legacy fixture salary"
+    }
+  ],
+  "budgetAssignments": []
+}

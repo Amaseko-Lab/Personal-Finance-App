@@ -16,6 +16,7 @@ import { useSearchParams } from 'react-router';
 import { month, nextMonth, previousMonth, type Month } from '../../domain/budget/month';
 import type { Store } from '../../store';
 import { currentGoalsMonth } from '../goals/useGoals';
+import { useDataRevision } from '../store/data-revision';
 import { loadNetWorth, type NetWorthModel } from './query';
 
 export interface NetWorthData {
@@ -55,6 +56,9 @@ export function useNetWorth(store: Store): NetWorthData {
   const [error, setError] = useState<Error | null>(null);
   const requestId = useRef(0);
 
+  // A restore replaces the live database; this hook re-reads when it bumps.
+  const revision = useDataRevision();
+
   useEffect(() => {
     const current = requestId.current + 1;
     requestId.current = current;
@@ -73,7 +77,7 @@ export function useNetWorth(store: Store): NetWorthData {
         if (current === requestId.current) setLoading(false);
       }
     })();
-  }, [store, selected]);
+  }, [store, selected, revision]);
 
   const reload = useCallback(async (): Promise<void> => {
     const current = requestId.current + 1;

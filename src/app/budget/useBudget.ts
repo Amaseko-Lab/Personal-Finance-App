@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { month, previousMonth, nextMonth, type Month } from '../../domain/budget/month';
 import type { Store } from '../../store';
+import { useDataRevision } from '../store/data-revision';
 import { loadBudgetMonth, type BudgetMonthModel } from './query';
 import { saveAssignment, resetAssignment } from './commands';
 import { Money } from '../../domain/money/money';
@@ -54,6 +55,8 @@ export function useBudget(store: Store, initialMonth?: Month): BudgetData {
   const [error, setError] = useState<Error | null>(null);
   const [writeError, setWriteError] = useState<{ categoryId: string; message: string } | null>(null);
   const [drillCategoryId, setDrillCategoryId] = useState<string | null>(null);
+  // A restore replaces the live database; this hook re-reads when it bumps.
+  const revision = useDataRevision();
 
   const reload = useCallback(async () => {
     try {
@@ -87,7 +90,7 @@ export function useBudget(store: Store, initialMonth?: Month): BudgetData {
     return () => {
       cancelled = true;
     };
-  }, [store, selected]);
+  }, [store, selected, revision]);
 
   const setAssignment = useCallback(
     async (categoryId: string, assigned: Money, rollover: RolloverPolicy): Promise<boolean> => {

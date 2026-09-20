@@ -1,14 +1,119 @@
-# CURRENT_STATE.md — Stage 10 (Financial Read Models, Visualization, and Overview) Complete
+# CURRENT_STATE.md — Stage 11 (Local Data Ownership) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
 > (savings-goals domain + persistence), 4 (design-system foundation + application
 > shell), 5 (transaction application UI), 6 (safe CSV import), 7
 > (account/category lifecycle and categorization), 8 (monthly budget application
-> UI), 9 (savings goals application UI and available-funds planning), and
-> **Stage 10 — authoritative financial read models, renderer-neutral
-> visualization, and the Overview / net-worth journey — are complete. See
-> `docs/STAGE10_REPORT.md`.** **Stage 11 has not begun.**
+> UI), 9 (savings goals application UI and available-funds planning), 10
+> (authoritative financial read models, renderer-neutral visualization and the
+> Overview / net-worth journey), and **Stage 11 — local data ownership (complete
+> JSON backup export, validated atomic restore, storage durability UX and a
+> non-destructive integrity check) — are complete. See `docs/STAGE11_REPORT.md`.**
+> **Stage 12 has not begun.** Stage 10 is reported in `docs/STAGE10_REPORT.md`.
+
+## What Stage 11 produced
+
+- **Complete backup export from `/settings`:** one `store.backup.export()` call
+  produces the authoritative format 2 payload, downloaded as
+  `meridian-backup-YYYY-MM-DD.json` (the filename is derived from the same
+  `created` timestamp embedded in the payload). No second serializer, no
+  reformatting, no re-computation, no network — the download boundary is a local
+  `Blob` + object URL.
+- **A `Your data` section inside the existing `/settings` route**, built from the
+  existing design-system primitives. No new primary-navigation destination.
+- **Validated restore with an explicit destructive confirmation:**
+  file → read → `JSON.parse` → **`store.backup.validate` before any write** →
+  a summary of every collection the payload carries → a warning that the
+  **entire dataset** is replaced (not only overlapping records) naming any
+  collection the payload does not carry as becoming **empty** → a recommended
+  but never required **Export current data first** → exact typed confirmation
+  (`REPLACE`) → atomic REPLACE restore → **application-wide invalidation** →
+  success/failure state. A malformed, unsupported or unreadable payload writes
+  nothing; there is no merge restore.
+- **Legacy format 1 semantics are explicit:** a v1 backup restores with the
+  newer collections empty, and the confirmation says so. Legacy payloads are
+  never silently reinterpreted.
+- **Post-restore invalidation (acceptance requirement):** restore replaces the
+  live database behind every mounted surface, and the app deliberately has no
+  app-wide cache, so a single integer revision (`DataRevisionProvider`) is bumped
+  by the restore command and included in the load-effect dependencies of every
+  fact-reading surface: `OverviewProvider` (Overview page **and** the shell
+  telemetry rail), the transactions ledger, the budget page, the goals page and
+  the settings lists. Ordinary writes keep their own single reload-after-write
+  path; the mechanism is the narrowest reliable one, not a new global state
+  architecture.
+- **Storage durability UX:** one `store.status()` read for this screen surfaces
+  the backend, the durability classification, whether persistent storage is
+  granted, quota/usage where the browser reports it, and the best-effort
+  private-mode signal. `unknown`/`null` are presented neutrally — never as
+  durable and never as a failure — and the app never invents a number.
+- **Explicit, user-initiated persistence request:** `Request durable storage`
+  calls `store.requestPersistentStorage()` only on user action (never on load)
+  and reports the real outcome (granted / denied / API unavailable / failed).
+- **Non-destructive integrity check:** `store.integrity()` on demand, with an
+  understandable clean state and, on problems, guidance toward the
+  backup/restore workflow that does not claim restore is guaranteed to repair
+  every storage problem.
+- **Accessibility and responsive behavior:** real labels, `role="alert"` errors,
+  `role="status"` results, `aria-busy` for reading/restoring/checking/loading,
+  focus moved to the failure summary when an error appears, a keyboard-completable
+  export→restore→confirm journey, no colour-only signalling of the destructive
+  action, and a single-DOM compact layout with no horizontal overflow at 390px
+  (proved in production).
+- **Persistence and boundaries:** no schema change, no migration, no
+  backup-format change, no new dependency, and no financial arithmetic in the new
+  modules. Nothing derived is persisted.
+
+## Stage 11 verification (all green)
+
+- `npm run typecheck` → PASS.
+- `npm test` → **72 files / 675 tests, 0 failures** (Stage 10 baseline 68 / 617;
+  +58 tests across 4 new files).
+- `npm run build` → PASS.
+- `npm run test:e2e` → **39 passed** (Chromium, production build against the real
+  OPFS path; Stage 10 baseline 35; +4 Stage 11 journeys).
+- `git diff --check` → PASS.
+
+No existing test was weakened, deleted, retimed, relaxed or skipped. One
+pre-existing E2E spec was **adapted without relaxing it**: `e2e/stage7.spec.ts`
+used an unqualified `getByRole('table')` that the newly-added durability table
+made ambiguous; it is now scoped to the named rule-impact table with the same
+asserted text.
+
+## Independent verification (Stage 11)
+
+A fresh auditor that built none of this stage read the entire diff, traced every
+fact-reading surface, ran all gates itself and ran the production E2E twice
+(39/39 both times, no flakes):
+
+```text
+VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=2 | PASS
+```
+
+Both FOLLOW-UP items were repaired rather than deferred, the full gate chain was
+re-run, and a **second fresh agent re-verified the whole stage diff**:
+
+- **F1 — focus was not moved to the error summary on failure** (§7.9). Repaired
+  with an `ErrorFocus` wrapper around the export-failure, restore-failure/invalid
+  and storage-status-error surfaces, plus two component tests proving focus lands
+  on the summary.
+- **F2 — indentation damage in `src/app/transactions/useTransactions.ts`**
+  introduced while adding the revision dependency (whitespace only, no behaviour
+  change). Repaired by rewriting the file; the introduced change is exactly the
+  intended `[store, revision]` load dependency.
+
+```text
+VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=0 | PASS — Stage 11 satisfies the approved acceptance boundary.
+```
+
+Remaining limitations are recorded in `docs/STAGE11_REPORT.md`; none is an open
+finding against the approved boundary. Two are worth knowing: legacy v1 restore
+empties newer collections **by design**, and `validateBackup` does not require a
+categorization-provenance `transactionId` to exist in the payload (such a payload
+is rejected at write time by the real foreign key, inside the atomic transaction,
+leaving the store unchanged) — a pre-existing validator strictness gap outside
+Stage 11 scope.
 
 ## What Stage 10 produced
 
@@ -432,8 +537,9 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 
 ## Next recommended task
 
-No next-stage implementation has begun. **Stage 11 has not been started.** The
-Stage 10 commit is the completed baseline; AI/advice and any further
-visualization or reporting surfaces remain separate approved-stage scope in
-`docs/NEXT_STAGES_PLAN.md`. A new stage requires a new explicit instruction and
-a fresh baseline verification.
+No next-stage implementation has begun. **Stage 12 has not begun.** The Stage 11
+commit is the completed baseline. The approved post-Stage-10 roadmap reasoning in
+`docs/NEXT_STAGES_PLAN.md` names ledger CSV/spreadsheet export as the natural next
+candidate; it requires a locked row-shape contract that Stage 11 deliberately
+declined. A new stage requires a new explicit instruction and a fresh baseline
+verification.

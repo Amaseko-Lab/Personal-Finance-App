@@ -1,0 +1,6 @@
+{
+  "formatVersion": 2,
+  "schemaVersion": 4,
+  "currency": "USD",
+  "accounts": [
+    { "id": "acc-truncated", "name": "Truncated", "type": "checking", "currency": "USD"

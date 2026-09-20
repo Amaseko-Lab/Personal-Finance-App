@@ -34,6 +34,7 @@ import {
 import { useLocation } from 'react-router';
 import { month, nextMonth, previousMonth, type Month } from '../../domain/budget/month';
 import { useStoreState } from '../store/StoreProvider';
+import { useDataRevision } from '../store/data-revision';
 import { loadOverview, type OverviewModel } from './query';
 import { currentGoalsMonth } from '../goals/useGoals';
 
@@ -83,6 +84,7 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
     const fromUrl = monthFromSearch(location.search);
     return fromUrl ?? overviewDefaultMonth();
   });
+  const revision = useDataRevision();
   const [model, setModel] = useState<OverviewModel | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -113,7 +115,7 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
         if (current === requestId.current) setLoading(false);
       }
     })();
-  }, [storeState, selected]);
+  }, [storeState, selected, revision]);
 
   const reload = useCallback(async (): Promise<void> => {
     if (storeState.status !== 'ready') return;
@@ -132,7 +134,7 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
     } finally {
       if (current === requestId.current) setLoading(false);
     }
-  }, [storeState, selected]);
+  }, [storeState, selected, revision]);
 
   const value = useMemo<OverviewData>(
     () => ({

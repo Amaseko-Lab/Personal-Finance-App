@@ -5,6 +5,10 @@
  * authoritative transaction + account set read from the Store. Mutations go
  * through the command layer and then reload from the Store — the UI never keeps
  * a parallel in-memory ledger, so what is rendered is what is persisted.
+ *
+ * A restore replaces the live database, so the load effect also depends on the
+ * application data revision (see `../store/data-revision`): after a restore this
+ * screen re-reads the Store instead of showing pre-restore rows.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -12,6 +16,7 @@ import type { Account } from '../../domain/ledger/account';
 import type { Transaction } from '../../domain/ledger/transaction';
 import type { Category } from '../../domain/categorization/category';
 import type { Store } from '../../store';
+import { useDataRevision } from '../store/data-revision';
 import {
   DEFAULT_QUERY,
   queryTransactions,
@@ -45,6 +50,8 @@ export function useTransactions(store: Store, initialQuery?: TransactionQuery): 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [query, setQuery] = useState<TransactionQuery>(initialQuery ?? DEFAULT_QUERY);
+  // A restore replaces the live database; this hook re-reads when it bumps.
+  const revision = useDataRevision();
 
   const reload = useCallback(async () => {
     try {
@@ -89,7 +96,7 @@ export function useTransactions(store: Store, initialQuery?: TransactionQuery): 
     return () => {
       cancelled = true;
     };
-  }, [store]);
+  }, [store, revision]);
 
   const patchQuery = useCallback((patch: Partial<TransactionQuery>) => {
     setQuery((current) => {

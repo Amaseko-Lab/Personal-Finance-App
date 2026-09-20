@@ -278,3 +278,45 @@ Likely acceptance themes are deterministic as-of/time-series selectors, current 
 ## Work not assigned to these stages
 
 MVP-adjacent export UI, backup/restore UI, PWA installation, investment holdings, reports beyond the overview, persistent-storage UX, browser expansion, and broad accessibility automation remain candidates for later approved stages. Projection/scenario modeling, Monte Carlo, bank sync, contextual AI, desktop packaging, multi-tab persistence, and encryption remain post-MVP or separate hardening initiatives. Pre-existing documentation contradictions listed above should be corrected only in an explicitly approved documentation/architecture reconciliation task; they are not permission to change production behavior.
+
+
+---
+
+## Approved roadmap status after Stage 11 (appended at the Stage 11 closeout)
+
+This section **adds** current status; it does not rewrite the historical Stage 6–10
+entries above, which remain the record of how those stages were reasoned about.
+
+### Completed since this document was written
+
+| Stage | Objective | Status |
+|---|---|---|
+| 6 | Safe CSV import | Complete |
+| 7 | Account/category lifecycle and categorization | Complete |
+| 8 | Monthly budget application UI | Complete |
+| 9 | Savings goals application UI and available-funds planning | Complete |
+| 10 | Financial read models, visualization and the Overview journey | Complete |
+| 11 | **Local data ownership** — backup export, validated atomic restore, storage durability UX, integrity check | **Complete** — see `docs/STAGE11_REPORT.md` |
+
+Stage 11 was selected from this document's "work not assigned to these stages"
+list (export UI; backup/restore UI; persistent-storage UX) because repository
+evidence ranked it the highest-value, lowest-risk MVP-adjacent boundary: the
+Store-level backup/validate/restore mechanism already existed, complete and
+tested, and only the product surface was missing. It added **no** schema,
+migration, backup-format change, dependency or financial semantics.
+
+### Approved sequence for the next stages (dependency-aware; each still requires its own authorization)
+
+| Order | Stage | Objective | Principal scope | Explicit non-goals | Main risks |
+|---|---|---|---|---|---|
+| 12 | **Ledger CSV/spreadsheet export** | Get the ledger out in a form other tools read | one locked row-shape contract (transactions, split children, transfer legs, signed decimal formatting, date format, column set), export of the current filtered view | re-import round-trip fidelity unless explicitly locked; bank-specific formats | row-shape ambiguity; re-importability expectations |
+| 13 | **PWA install / offline productization** | An installable app that opens with the network yanked | manifest, icons, service worker + cache strategy, offline/update UX, boot honesty | cloud sync, background sync, push | service-worker caching of the OPFS app; E2E interference; update staleness |
+| 14 | **Reports beyond the Overview** | Category mix and spending over time | `CategorySeries` neutral model, a category-breakdown primitive, a report route, all drilling to source transactions | projections, forecasting, Monte Carlo | re-deriving money in the viz layer (the Stage 10 R1 failure mode) |
+| 15 | **Investment holdings and manual valuation** | Holdings, manual prices, current value | holdings + prices tables (a migration), a valuation read model, a backup-format bump, holdings UI | market data feeds, growth simulation, Monte Carlo | new financial semantics; migration/backup compatibility |
+| 16 | **Accessibility and browser hardening** | WCAG automation and real multi-engine coverage | axe automation in E2E, Firefox/WebKit projects, `aria-current` correctness, a focus audit, delete-confirmation UX | redesign, new features | flaky automation; scope creep into redesign |
+
+**Still not approved by this listing (post-MVP or separate initiatives):** the
+long-run projection/scenario engine, Monte Carlo, the contextual AI assistant and
+an `AIProvider` seam, automated bank sync, desktop packaging, multi-tab
+synchronization, cloud sync, encryption architecture, multi-currency, category
+hierarchies, and a dedicated performance stage for the unproven ~200 ms target.

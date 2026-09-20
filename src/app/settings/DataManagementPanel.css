@@ -1,0 +1,247 @@
+/* Stage 11 Data Management panel — backup export/restore, storage durability
+   and integrity. Plain token CSS, single-DOM compact reflow below 1024px and
+   no horizontal overflow at 360px. */
+
+.data-management-panel {
+  margin-top: var(--space-5);
+}
+
+.data-management-panel h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 14px;
+}
+
+.data-management-panel h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.data-management__intro {
+  margin: var(--space-1) 0 var(--space-2);
+  max-width: 60ch;
+  color: var(--c-text-muted);
+  line-height: 1.5;
+}
+
+.data-management__status {
+  margin: var(--space-2) 0 0;
+  color: var(--c-text);
+  line-height: 1.5;
+}
+
+.data-management__status strong {
+  overflow-wrap: anywhere;
+}
+
+/* ---- Export -------------------------------------------------------------- */
+
+.data-management__export {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* ---- Restore ------------------------------------------------------------- */
+
+.data-management__restore {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.data-management__restore-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.data-management__file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-management__file-label input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The destructive-replace warning. Never colour alone: it carries the explicit
+   "entire dataset" wording and a left rule + border, not just a tint. */
+.data-management__warning {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-border-strong);
+  border-left: 3px solid var(--c-negative);
+  background: color-mix(in srgb, var(--c-negative) 8%, var(--c-surface-raised));
+}
+
+.data-management__warning p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.data-management__warning strong {
+  color: var(--c-text);
+}
+
+.data-management__summary {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.data-management__summary-list {
+  display: grid;
+  grid-template-columns: minmax(12rem, auto) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.data-management__summary-list dt {
+  color: var(--c-text-muted);
+}
+
+.data-management__summary-list dd {
+  margin: 0;
+  color: var(--c-text);
+}
+
+.data-management__confirm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.data-management__confirm-hint {
+  margin: 0;
+  color: var(--c-text-muted);
+  line-height: 1.5;
+}
+
+/* ---- Durability ---------------------------------------------------------- */
+
+.data-management__durability {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.data-management__loading[aria-hidden] {
+  pointer-events: none;
+}
+
+.data-management__durability-note,
+.data-management__durability-hint {
+  margin: 0;
+  color: var(--c-text-muted);
+  line-height: 1.5;
+}
+
+.data-management__durability-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* The failure summary receives focus programmatically; the note itself is the
+   visible error, so the container must not add a second focus ring. */
+.data-management__error-focus:focus {
+  outline: none;
+}
+
+/* ---- Integrity ----------------------------------------------------------- */
+
+.data-management__integrity {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.data-management__problems {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-border-strong);
+  border-left: 3px solid var(--c-attention);
+  background: color-mix(in srgb, var(--c-attention) 8%, var(--c-surface-raised));
+}
+
+.data-management__problems p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.data-management__problems-report {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+}
+
+/* ---- Compact reflow: the durability table stacks into one labelled column
+        per row below 1024px (same single-DOM strategy as Budget/Goals). ------- */
+
+@media (max-width: 1023px) {
+  .data-management-panel .meridian-table,
+  .data-management-panel .meridian-table tbody,
+  .data-management-panel .meridian-table thead {
+    display: block;
+  }
+
+  .data-management-panel .meridian-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .data-management-panel .meridian-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'label'
+      'value';
+    align-items: start;
+    row-gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .data-management-panel .meridian-table tr:first-of-type {
+    border-top: 1px solid var(--c-border);
+  }
+
+  .data-management-panel .meridian-table .dm-durability-label {
+    grid-area: label;
+  }
+
+  .data-management-panel .meridian-table .dm-durability-value {
+    grid-area: value;
+  }
+
+  .data-management-panel .meridian-table .meridian-table__td {
+    height: auto;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .data-management-panel .meridian-table .dm-durability-label {
+    color: var(--c-text-muted);
+    font-weight: 600;
+  }
+}
+
+/* ---- Under 720px: summary list goes single-column so nothing overflows. ---- */
+
+@media (max-width: 719px) {
+  .data-management-panel .data-management__summary-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .data-management-panel .data-management__summary-list dt {
+    margin-top: var(--space-1);
+  }
+}

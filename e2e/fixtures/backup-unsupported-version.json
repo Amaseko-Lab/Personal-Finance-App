@@ -1,0 +1,10 @@
+{
+  "formatVersion": 3,
+  "schemaVersion": 9,
+  "currency": "USD",
+  "accounts": [],
+  "transactions": [],
+  "budgetAssignments": [],
+  "importBatches": [],
+  "importRows": []
+}

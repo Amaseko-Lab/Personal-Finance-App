@@ -7,6 +7,8 @@ import { createCategorizationRule, previewRuleImpact, type CategorizationRule } 
 import type { Store } from '../../store';
 import { useStore } from '../store/StoreProvider';
 import { applyCategorizationRules } from '../transactions/categorization-commands';
+import { DataManagementPanel } from '../settings/DataManagementPanel';
+import { useDataRevision } from '../store/data-revision';
 
 const TYPES: readonly { value: AccountType; label: string }[] = [
   { value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' },
@@ -20,6 +22,8 @@ function newId(prefix: string): string {
 
 export function SettingsPage(): ReactElement {
   const store = useStore();
+  // Bumped by a successful restore, so these lists re-read the replaced Store.
+  const revision = useDataRevision();
   const [accounts, setAccounts] = useState<Awaited<ReturnType<Store['accounts']['list']>>>([]);
   const [categories, setCategories] = useState<Awaited<ReturnType<Store['categories']['list']>>>([]);
   const [rules, setRules] = useState<Awaited<ReturnType<Store['categorizationRules']['list']>>>([]);
@@ -41,7 +45,7 @@ export function SettingsPage(): ReactElement {
     ]);
     setAccounts(nextAccounts); setCategories(nextCategories); setRules(nextRules); setTransactions(nextTransactions);
   }
-  useEffect(() => { void reload(); }, [store]);
+  useEffect(() => { void reload(); }, [store, revision]);
 
   async function run(action: () => Promise<void>, success: string): Promise<void> {
     try { setError(null); setMessage(null); await action(); await reload(); setMessage(success); }
@@ -124,5 +128,7 @@ export function SettingsPage(): ReactElement {
         {index < orderedRules.length - 1 && <Button size="sm" onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async () => { for (const [position, current] of next.entries()) await store.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
       </li>)}</ol>
     </section>
+
+    <DataManagementPanel store={store} />
   </>;
 }

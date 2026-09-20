@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { month, nextMonth, previousMonth, type Month } from '../../domain/budget/month';
 import type { CreateGoalContributionInput, CreateGoalInput } from '../../domain/goals';
 import type { Store } from '../../store';
+import { useDataRevision } from '../store/data-revision';
 import { deleteContribution, deleteGoal, saveContribution, saveGoal } from './commands';
 import { loadGoals, type GoalsModel } from './query';
 
@@ -36,6 +37,8 @@ export function useGoals(store: Store, initialMonth?: Month): GoalsData {
   const [error, setError] = useState<Error | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
   const requestId = useRef(0);
+  // A restore replaces the live database; this hook re-reads when it bumps.
+  const revision = useDataRevision();
 
   const load = useCallback(
     async (target: Month): Promise<void> => {
@@ -60,7 +63,7 @@ export function useGoals(store: Store, initialMonth?: Month): GoalsData {
 
   useEffect(() => {
     void load(selected);
-  }, [load, selected]);
+  }, [load, selected, revision]);
 
   const reload = useCallback(async (): Promise<void> => {
     await load(selected);

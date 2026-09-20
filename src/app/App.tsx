@@ -6,6 +6,10 @@
  * persistence lifecycle. Routes that need the Store render only once it is
  * ready (or show the explicit failure), so no component ever opens its own
  * database.
+ *
+ * {@link DataRevisionProvider} sits above every fact-reading surface. A restore
+ * replaces the live database, so it bumps the revision and every mounted
+ * surface re-reads the Store through the narrow invalidation contract.
  */
 
 import type { ReactElement } from 'react';
@@ -14,6 +18,7 @@ import { AppShell } from './shell/AppShell';
 import { DesignSystemPage } from './sections/DesignSystemPage';
 import { SectionPlaceholder } from './sections/SectionPlaceholder';
 import { StoreProvider, StoreReady } from './store/StoreProvider';
+import { DataRevisionProvider } from './store/data-revision';
 import { bootStore } from './store/boot';
 import { TransactionsRoute } from './transactions/TransactionsRoute';
 import { Button, ErrorNote } from '../components/ui';
@@ -55,73 +60,75 @@ function StoreGate({ children }: { readonly children: ReactElement }): ReactElem
 export default function App(): ReactElement {
   return (
     <StoreProvider boot={bootStore}>
-      <BrowserRouter>
-        <OverviewProvider>
-          <AppShell>
-            <Routes>
-              <Route
-                path="/"
-                element={
-                  <StoreGate>
-                    <OverviewRoute />
-                  </StoreGate>
-                }
-              />
-              <Route
-                path="/net-worth"
-                element={
-                  <StoreGate>
-                    <NetWorthRoute />
-                  </StoreGate>
-                }
-              />
-              <Route
-                path="/transactions"
-                element={
-                  <StoreGate>
-                    <TransactionsRoute />
-                  </StoreGate>
-                }
-              />
-              <Route
-                path="/budget"
-                element={
-                  <StoreGate>
-                    <BudgetRoute />
-                  </StoreGate>
-                }
-              />
-              <Route
-                path="/goals"
-                element={
-                  <StoreGate>
-                    <GoalsRoute />
-                  </StoreGate>
-                }
-              />
-              <Route
-                path="/plan"
-                element={
-                  <SectionPlaceholder
-                    title="Plan"
-                    section="Plan / Projections"
-                    planned="long-horizon projections and scenarios (post-MVP)."
-                  />
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <StoreGate><SettingsPage /></StoreGate>
-                }
-              />
-              {/* Developer-only design-system preview (isolated from production IA). */}
-              <Route path="/design-system" element={<DesignSystemPage />} />
-              <Route path="*" element={<Navigate to="/" replace={true} />} />
-            </Routes>
-          </AppShell>
-        </OverviewProvider>
-      </BrowserRouter>
+      <DataRevisionProvider>
+        <BrowserRouter>
+          <OverviewProvider>
+            <AppShell>
+              <Routes>
+                <Route
+                  path="/"
+                  element={
+                    <StoreGate>
+                      <OverviewRoute />
+                    </StoreGate>
+                  }
+                />
+                <Route
+                  path="/net-worth"
+                  element={
+                    <StoreGate>
+                      <NetWorthRoute />
+                    </StoreGate>
+                  }
+                />
+                <Route
+                  path="/transactions"
+                  element={
+                    <StoreGate>
+                      <TransactionsRoute />
+                    </StoreGate>
+                  }
+                />
+                <Route
+                  path="/budget"
+                  element={
+                    <StoreGate>
+                      <BudgetRoute />
+                    </StoreGate>
+                  }
+                />
+                <Route
+                  path="/goals"
+                  element={
+                    <StoreGate>
+                      <GoalsRoute />
+                    </StoreGate>
+                  }
+                />
+                <Route
+                  path="/plan"
+                  element={
+                    <SectionPlaceholder
+                      title="Plan"
+                      section="Plan / Projections"
+                      planned="long-horizon projections and scenarios (post-MVP)."
+                    />
+                  }
+                />
+                <Route
+                  path="/settings"
+                  element={
+                    <StoreGate><SettingsPage /></StoreGate>
+                  }
+                />
+                {/* Developer-only design-system preview (isolated from production IA). */}
+                <Route path="/design-system" element={<DesignSystemPage />} />
+                <Route path="*" element={<Navigate to="/" replace={true} />} />
+              </Routes>
+            </AppShell>
+          </OverviewProvider>
+        </BrowserRouter>
+      </DataRevisionProvider>
     </StoreProvider>
   );
 }

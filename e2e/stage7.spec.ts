@@ -14,7 +14,8 @@ test('Stage 7 production journey manages accounts and applies an inspectable rul
   await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
   await page.getByRole('button', { name: 'Create rule' }).click();
   await expect(page.getByRole('table', { name: 'Inspect affected transactions before applying' })).toContainText('Seed groceries');
-  await expect(page.getByRole('table')).toContainText('Groceries');
+  // Scoped (the Stage 11 storage panel adds a second, unrelated table to /settings).
+  await expect(page.getByRole('table', { name: 'Inspect affected transactions before applying' })).toContainText('Groceries');
   await page.getByRole('button', { name: 'Apply inspected changes' }).click();
   await expect(page.getByText('Rules applied.')).toBeVisible();
   await expect(page.getByText('0 transactions would change if the current rules are applied.')).toBeVisible();
