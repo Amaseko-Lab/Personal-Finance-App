@@ -1,4 +1,4 @@
-# CURRENT_STATE.md — Stage 11 (Local Data Ownership) Complete
+# CURRENT_STATE.md — Stage 12 (Ledger CSV / Spreadsheet Export) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
@@ -7,12 +7,66 @@
 > (account/category lifecycle and categorization), 8 (monthly budget application
 > UI), 9 (savings goals application UI and available-funds planning), 10
 > (authoritative financial read models, renderer-neutral visualization and the
-> Overview / net-worth journey), and **Stage 11 — local data ownership (complete
-> JSON backup export, validated atomic restore, storage durability UX and a
-> non-destructive integrity check) — are complete. See `docs/STAGE11_REPORT.md`.**
-> **Stage 12 has not begun.** Stage 10 is reported in `docs/STAGE10_REPORT.md`.
+> Overview / net-worth journey), Stage 11 local data ownership, and **Stage 12 —
+> ledger CSV / spreadsheet export — are complete. See `docs/STAGE12_REPORT.md`.**
+> **Stage 13 has not begun.**
 
-## What Stage 11 produced
+## What Stage 12 produced
+
+- **Local CSV export from `/transactions`:** the complete current filtered result
+  is downloaded through the existing local Blob/object-URL seam, not sent across
+  a network and not persisted. Pagination is deliberately ignored: all matching
+  rows export in the ledger query's stable `(date DESC, transaction ID ASC)`
+  order, with split children in their stored child-index order.
+- **One locked 18-column allocation-row contract:** unsplit transactions,
+  transfer legs and opening balances each emit one row; split transactions emit
+  child allocation rows only, so spreadsheet sums cannot double-count the parent.
+  The exact column names/order, missing-field rules, transfer counterparties,
+  status/kind representation and child reconciliation rule live in
+  `docs/STAGE12_REPORT.md` and `.hermes/plans/STAGE12_LEDGER_CSV_EXPORT_PLAN.md`.
+- **Exact financial representation:** `Amount` is `Money.toDecimalString()`
+  signed fixed-two-decimal text, never a float or locale display. Stored `Kind`
+  distinguishes income, expense, transfer and opening balance; `Status` preserves
+  pending/cleared without changing reporting semantics.
+- **Safe, deterministic CSV dialect:** UTF-8 without BOM, LF records, RFC4180
+  quoting/doubled quotes, Unicode retention and deterministic UTC-date filenames
+  `meridian-ledger-YYYY-MM-DD.csv`. Formula-looking textual cells are apostrophe
+  escaped at export only and explicitly flagged; numeric negative amounts stay
+  numeric and unescaped.
+- **Interaction and boundaries:** accessible keyboard action, status/error/empty
+  feedback and compact header wrapping. CSV remains a spreadsheet projection, not
+  a Stage 6 re-import promise or a Stage 11 complete JSON backup. No Store write,
+  schema/migration/backup-format/dependency/import change or financial semantic
+  change occurred.
+
+## Stage 12 verification (all green)
+
+- `npm run typecheck` → PASS.
+- `npm test` → **74 files / 685 tests, 0 failures**.
+- `npm run build` → PASS.
+- `npm run test:e2e` → **40 passed** (Chromium production build against real OPFS).
+- `git diff --check` → PASS.
+
+No existing test was weakened, deleted, skipped, relaxed or retimed.
+
+## Independent verification (Stage 12)
+
+A fresh read-only verifier that did not build Stage 12 audited the complete diff
+against `bb391c1`, directly inspected the locked plan/serializer/UI/download
+seam, tested real Chromium downloads, and byte-checked UTF-8/no-BOM/LF output at
+default and 390px viewports:
+
+```text
+PASS — no open BLOCKER/REQUIRED findings.
+```
+
+It found **0 BLOCKER / 0 REQUIRED / 2 FOLLOW-UP**. The follow-ups are outside
+the acceptance boundary: existing compact-viewport coverage already exercises
+the new wrapping action but does not name it in a dedicated assertion, and the
+synchronous serialize/download handler cannot visibly paint its busy label. Full
+detail and evidence are in `docs/STAGE12_REPORT.md`.
+
+## What Stage 11 produced (previous)
 
 - **Complete backup export from `/settings`:** one `store.backup.export()` call
   produces the authoritative format 2 payload, downloaded as
@@ -537,9 +591,6 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 
 ## Next recommended task
 
-No next-stage implementation has begun. **Stage 12 has not begun.** The Stage 11
-commit is the completed baseline. The approved post-Stage-10 roadmap reasoning in
-`docs/NEXT_STAGES_PLAN.md` names ledger CSV/spreadsheet export as the natural next
-candidate; it requires a locked row-shape contract that Stage 11 deliberately
-declined. A new stage requires a new explicit instruction and a fresh baseline
-verification.
+No next-stage implementation has begun. **Stage 13 has not begun.** Stage 12 is
+the completed baseline. Any Stage 13 PWA/install or offline-productization work
+requires separate explicit authorization and a fresh baseline verification.

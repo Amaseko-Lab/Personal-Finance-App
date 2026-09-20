@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { gotoSeededTransactions, waitForAppState, waitForReadyState } from './helpers';
 
 /**
@@ -13,6 +14,28 @@ import { gotoSeededTransactions, waitForAppState, waitForReadyState } from './he
  */
 
 const SUMMARY = '.txn-pagination__summary';
+
+test('exports the current filtered ledger view as a CSV download', async ({ page }) => {
+  await gotoSeededTransactions(page);
+
+  await page.getByLabel('Search').fill('Seed groceries');
+  await expect(page.locator(SUMMARY)).toContainText('1 record');
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^meridian-ledger-\d{4}-\d{2}-\d{2}\.csv$/);
+
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  const csv = await readFile(path!, 'utf8');
+  const rows = csv.trimEnd().split('\n');
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toBe('Date,Account ID,Account,Amount,Currency,Status,Kind,Transaction ID,Row Type,Split Index,Split Count,Category ID,Category,Transfer ID,Counterparty Account ID,Counterparty Account,Memo,Text Safety Escape Applied');
+  expect(rows[1]).toContain('Seed groceries');
+  expect(rows[1]).toContain('-150.00');
+  await expect(page.getByRole('status')).toContainText('1 matching record exported');
+});
 
 /** Collect console errors so a worker/WASM/OPFS failure is visible in the report. */
 function collectConsoleErrors(page: Page): () => string[] {

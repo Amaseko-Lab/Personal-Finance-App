@@ -1,13 +1,13 @@
 # Meridian — Local-First Personal Finance App (working title)
 
-A local-first personal financial operating system, inspired by the product principles of Actual Budget (budget discipline), Monarch Money (dashboard hierarchy & daily usability) and ProjectionLab (long-term projections & scenario exploration). Shipped today: accounts, a transactional ledger with splits and transfers, safe CSV import, categorization with rules, monthly/rollover envelopes, savings goals with signed availability planning, a net-worth/Overview read model with accessible charts, and local data ownership (JSON backup export, validated restore, storage-durability status and an integrity check). Investments/holdings, reports beyond the Overview, CSV ledger export, PWA install, projections/scenarios and AI assistance are **planned, not implemented**.
+A local-first personal financial operating system, inspired by the product principles of Actual Budget (budget discipline), Monarch Money (dashboard hierarchy & daily usability) and ProjectionLab (long-term projections & scenario exploration). Shipped today: accounts, a transactional ledger with splits and transfers, safe CSV import, categorization with rules, monthly/rollover envelopes, savings goals with signed availability planning, a net-worth/Overview read model with accessible charts, local data ownership (JSON backup export, validated restore, storage-durability status and an integrity check), and local ledger CSV/spreadsheet export. Investments/holdings, reports beyond the Overview, PWA install, projections/scenarios and AI assistance are **planned, not implemented**.
 
-> **Current stage: 11 — Local Data Ownership (complete).** The application is production code: `npm run typecheck`, `npm test` (72 files / 675 tests), `npm run build` and `npm run test:e2e` (39 Chromium journeys) all pass. See [`CURRENT_STATE.md`](CURRENT_STATE.md) for the implemented state and [`docs/STAGE11_REPORT.md`](docs/STAGE11_REPORT.md) for the latest stage report.
+> **Current stage: 12 — Ledger CSV / Spreadsheet Export (complete).** The application is production code: `npm run typecheck`, `npm test` (74 files / 685 tests), `npm run build` and `npm run test:e2e` (40 Chromium journeys) all pass. See [`CURRENT_STATE.md`](CURRENT_STATE.md) for the implemented state and [`docs/STAGE12_REPORT.md`](docs/STAGE12_REPORT.md) for the latest stage report.
 
 ## Docs (source of truth)
 
 - [`docs/STAGE05_REPORT.md`](docs/STAGE05_REPORT.md) — Stage 0.5 review: issues, decisions, invariants, risks, plan
-- [`docs/STAGE11_REPORT.md`](docs/STAGE11_REPORT.md) — **latest stage report: local data ownership (export, restore, durability)**
+- [`docs/STAGE12_REPORT.md`](docs/STAGE12_REPORT.md) — **latest stage report: ledger CSV / spreadsheet export**
 - [`PRODUCT.md`](PRODUCT.md) — vision, principles, personas, feature tiers/MVP boundaries
 - [`CONTEXT.md`](CONTEXT.md) — context, constraints, provisional decisions
 - [`CURRENT_STATE.md`](CURRENT_STATE.md) — **start here**: decisions, open questions, next steps

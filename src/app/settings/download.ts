@@ -8,11 +8,15 @@
  */
 
 /** Performs the user-visible download (injectable for tests). */
-export type DownloadAction = (filename: string, text: string) => void;
+export type DownloadAction = (filename: string, text: string, mimeType?: string) => void;
 
 /** Download `text` as a file named `filename` (application/json by default). */
-export function downloadTextFile(filename: string, text: string): void {
-  const blob = new Blob([text], { type: 'application/json' });
+export function downloadTextFile(
+  filename: string,
+  text: string,
+  mimeType = 'application/json',
+): void {
+  const blob = new Blob([text], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

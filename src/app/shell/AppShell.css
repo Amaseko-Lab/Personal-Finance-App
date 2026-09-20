@@ -197,6 +197,17 @@
     padding: var(--space-4) var(--space-4) calc(var(--space-12) + 64px);
   }
 
+  .meridian-page-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .meridian-page-header__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
   .meridian-tabbar {
     display: block;
     position: fixed;

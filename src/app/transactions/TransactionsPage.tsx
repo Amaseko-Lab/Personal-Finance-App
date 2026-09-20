@@ -39,6 +39,8 @@ import { useTransactions } from './useTransactions';
 import { hasActiveFilters, type TransactionQuery } from './query';
 import { TransactionForm, type TransactionFormValues } from './TransactionForm';
 import { ImportCsvPanel } from './ImportCsvPanel';
+import { downloadTextFile, type DownloadAction } from '../settings/download';
+import { ledgerCsvFilename, serializeLedgerCsv } from './export';
 import {
   addTransaction,
   addTransfer,
@@ -87,10 +89,17 @@ function payeeOf(transaction: Transaction): string {
   return transaction.transferId !== undefined ? 'Transfer' : '—';
 }
 
+export interface TransactionsPageOptions {
+  readonly download?: DownloadAction;
+  readonly now?: () => Date;
+}
+
 export function TransactionsPage({
   initialQuery,
+  options,
 }: {
   readonly initialQuery?: TransactionQuery;
+  readonly options?: TransactionsPageOptions;
 }): ReactElement {
   const store = useStore();
   const data = useTransactions(store, initialQuery);
@@ -100,6 +109,11 @@ export function TransactionsPage({
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const download = options?.download ?? downloadTextFile;
+  const now = options?.now ?? (() => new Date());
 
   /** The other leg of a transfer, looked up from the authoritative set. */
   function partnerOf(transaction: Transaction): Transaction | undefined {
@@ -217,6 +231,29 @@ export function TransactionsPage({
       setActionError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusyId(null);
+    }
+  }
+
+  function exportCsv(): void {
+    setExporting(true);
+    setExportStatus(null);
+    setExportError(null);
+    try {
+      const text = serializeLedgerCsv({
+        transactions: data.transactions,
+        accounts: data.accounts,
+        categories: data.categories,
+        query,
+      });
+      const filename = ledgerCsvFilename(now());
+      download(filename, text, 'text/csv;charset=utf-8');
+      setExportStatus(
+        `${result.total} matching ${result.total === 1 ? 'record' : 'records'} exported to ${filename}. CSV is spreadsheet data, not a backup.`,
+      );
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -355,12 +392,18 @@ export function TransactionsPage({
         actions={
           <>
             <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} />
+            <Button disabled={data.loading || data.error !== null || exporting} onClick={exportCsv}>
+              {exporting ? 'Preparing CSV…' : 'Export CSV'}
+            </Button>
             <Button variant="primary" onClick={openAdd}>
               Add transaction
             </Button>
           </>
         }
       />
+
+      {exportStatus !== null && <p role="status">{exportStatus}</p>}
+      {exportError !== null && <ErrorNote title="CSV export failed" detail={exportError} />}
 
       {formOpen && (
         <div className="txn-form-host">

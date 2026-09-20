@@ -282,7 +282,7 @@ MVP-adjacent export UI, backup/restore UI, PWA installation, investment holdings
 
 ---
 
-## Approved roadmap status after Stage 11 (appended at the Stage 11 closeout)
+## Approved roadmap status after Stage 12 (appended at Stage closeout)
 
 This section **adds** current status; it does not rewrite the historical Stage 6–10
 entries above, which remain the record of how those stages were reasoned about.
@@ -297,6 +297,7 @@ entries above, which remain the record of how those stages were reasoned about.
 | 9 | Savings goals application UI and available-funds planning | Complete |
 | 10 | Financial read models, visualization and the Overview journey | Complete |
 | 11 | **Local data ownership** — backup export, validated atomic restore, storage durability UX, integrity check | **Complete** — see `docs/STAGE11_REPORT.md` |
+| 12 | **Ledger CSV / spreadsheet export** — complete filtered ledger view with a locked allocation-row contract | **Complete** — see `docs/STAGE12_REPORT.md` |
 
 Stage 11 was selected from this document's "work not assigned to these stages"
 list (export UI; backup/restore UI; persistent-storage UX) because repository
@@ -304,6 +305,15 @@ evidence ranked it the highest-value, lowest-risk MVP-adjacent boundary: the
 Store-level backup/validate/restore mechanism already existed, complete and
 tested, and only the product surface was missing. It added **no** schema,
 migration, backup-format change, dependency or financial semantics.
+
+Stage 12 fulfilled the approved ledger-export row-shape contract without a
+schema, migration, backup-format, dependency, Store-write, Stage 6 import or
+financial-semantic change. It exports the full active filtered result rather than
+the visible page; splits use child allocation rows only; transfers retain paired
+legs; `Money.toDecimalString()` supplies signed decimal amounts; and the local
+UTF-8/LF CSV dialect records spreadsheet-formula escaping explicitly. It remains
+an export projection, not a re-import contract or a replacement for Stage 11 JSON
+backup/restore.
 
 ### Approved sequence for the next stages (dependency-aware; each still requires its own authorization)
 
