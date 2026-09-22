@@ -1,0 +1,199 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createPwaController,
+  type PwaEnvironment,
+  type PwaRegistration,
+  type PwaServiceWorker,
+  type PwaServiceWorkerContainer,
+  type PwaWindow,
+} from '../../app/pwa/lifecycle';
+
+type WindowEvent = 'online' | 'offline' | 'visibilitychange';
+type RegistrationEvent = 'updatefound';
+type WorkerEvent = 'statechange';
+
+class FakeWindow implements PwaWindow {
+  navigatorOnLine = true;
+  private readonly listeners = new Map<WindowEvent, Set<() => void>>();
+
+  addEventListener(type: WindowEvent, listener: () => void): void {
+    const listeners = this.listeners.get(type) ?? new Set<() => void>();
+    listeners.add(listener);
+    this.listeners.set(type, listeners);
+  }
+
+  removeEventListener(type: WindowEvent, listener: () => void): void {
+    this.listeners.get(type)?.delete(listener);
+  }
+
+  emit(type: WindowEvent): void {
+    for (const listener of this.listeners.get(type) ?? []) listener();
+  }
+}
+
+class FakeWorker implements PwaServiceWorker {
+  state: PwaServiceWorker['state'] = 'installing';
+  readonly postMessage = vi.fn<(message: unknown) => void>();
+  private readonly listeners = new Set<() => void>();
+
+  addEventListener(type: WorkerEvent, listener: () => void): void {
+    if (type === 'statechange') this.listeners.add(listener);
+  }
+
+  removeEventListener(type: WorkerEvent, listener: () => void): void {
+    if (type === 'statechange') this.listeners.delete(listener);
+  }
+
+  setState(state: PwaServiceWorker['state']): void {
+    this.state = state;
+    for (const listener of this.listeners) listener();
+  }
+}
+
+class FakeRegistration implements PwaRegistration {
+  installing: PwaServiceWorker | null = null;
+  waiting: PwaServiceWorker | null = null;
+  active: PwaServiceWorker | null = null;
+  readonly update = vi.fn(async () => undefined);
+  private readonly listeners = new Set<() => void>();
+
+  addEventListener(type: RegistrationEvent, listener: () => void): void {
+    if (type === 'updatefound') this.listeners.add(listener);
+  }
+
+  removeEventListener(type: RegistrationEvent, listener: () => void): void {
+    if (type === 'updatefound') this.listeners.delete(listener);
+  }
+
+  emitUpdateFound(): void {
+    for (const listener of this.listeners) listener();
+  }
+}
+
+class FakeServiceWorkerContainer implements PwaServiceWorkerContainer {
+  controller: PwaServiceWorker | null = null;
+  readonly registration: FakeRegistration;
+  readonly register = vi.fn(async () => this.registration);
+  private readonly listeners = new Set<() => void>();
+
+  constructor(registration: FakeRegistration) {
+    this.registration = registration;
+  }
+
+  addEventListener(type: 'controllerchange', listener: () => void): void {
+    if (type === 'controllerchange') this.listeners.add(listener);
+  }
+
+  removeEventListener(type: 'controllerchange', listener: () => void): void {
+    if (type === 'controllerchange') this.listeners.delete(listener);
+  }
+
+  emitControllerChange(): void {
+    for (const listener of this.listeners) listener();
+  }
+}
+
+function environment(
+  production: boolean,
+  window: FakeWindow,
+  serviceWorker?: PwaServiceWorkerContainer,
+): PwaEnvironment {
+  const base: Omit<PwaEnvironment, 'serviceWorker'> = {
+    production,
+    window,
+    reload: vi.fn(),
+  };
+  return serviceWorker === undefined ? base : { ...base, serviceWorker };
+}
+
+async function settle(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
+describe('PWA lifecycle', () => {
+  it('tracks browser offline and online transitions without requiring a service worker', () => {
+    const window = new FakeWindow();
+    const controller = createPwaController(environment(false, window));
+
+    expect(controller.state).toMatchObject({ network: 'online', support: 'unsupported' });
+    window.navigatorOnLine = false;
+    window.emit('offline');
+    expect(controller.state.network).toBe('offline');
+    window.navigatorOnLine = true;
+    window.emit('online');
+    expect(controller.state.network).toBe('online');
+
+    controller.dispose();
+  });
+
+  it('surfaces registration failure without changing the Store lifecycle', async () => {
+    const window = new FakeWindow();
+    const serviceWorker: PwaServiceWorkerContainer = {
+      controller: null,
+      register: vi.fn(async () => { throw new Error('worker script unavailable'); }),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    const controller = createPwaController(environment(true, window, serviceWorker));
+
+    await settle();
+
+    expect(controller.state.support).toBe('failed');
+    expect(controller.state.error).toContain('worker script unavailable');
+    controller.dispose();
+  });
+
+  it('registers with cache bypass and exposes a waiting update without reloading', async () => {
+    const window = new FakeWindow();
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const active = new FakeWorker();
+    registration.active = active;
+    serviceWorker.controller = active;
+    const waiting = new FakeWorker();
+    registration.waiting = waiting;
+    const env = environment(true, window, serviceWorker);
+    const controller = createPwaController(env);
+
+    await settle();
+
+    expect(serviceWorker.register).toHaveBeenCalledWith('/sw.js', {
+      scope: '/',
+      updateViaCache: 'none',
+    });
+    expect(controller.state).toMatchObject({
+      support: 'ready',
+      controlled: true,
+      updateAvailable: true,
+    });
+    expect(env.reload).not.toHaveBeenCalled();
+
+    controller.dispose();
+  });
+
+  it('activates an update only after the user action and reloads once on controllerchange', async () => {
+    const window = new FakeWindow();
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const active = new FakeWorker();
+    registration.active = active;
+    serviceWorker.controller = active;
+    const waiting = new FakeWorker();
+    registration.waiting = waiting;
+    const env = environment(true, window, serviceWorker);
+    const controller = createPwaController(env);
+
+    await settle();
+    controller.activateUpdate();
+
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    expect(env.reload).not.toHaveBeenCalled();
+    serviceWorker.emitControllerChange();
+    expect(env.reload).toHaveBeenCalledTimes(1);
+    serviceWorker.emitControllerChange();
+    expect(env.reload).toHaveBeenCalledTimes(1);
+
+    controller.dispose();
+  });
+});

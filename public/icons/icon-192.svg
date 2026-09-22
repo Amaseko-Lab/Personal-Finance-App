@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img" aria-labelledby="title desc">
+  <title id="title">Meridian</title>
+  <desc id="desc">The Meridian square mark on a warm paper background.</desc>
+  <rect width="192" height="192" rx="24" fill="#f4f2ed"/>
+  <rect x="32" y="32" width="128" height="128" rx="10" fill="#2f5d50"/>
+  <path d="M64 96h64M96 64v64" stroke="#f4f2ed" stroke-width="10" stroke-linecap="square"/>
+  <circle cx="96" cy="96" r="16" fill="#f4f2ed"/>
+</svg>

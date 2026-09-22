@@ -17,6 +17,7 @@ import { NavLink, useLocation } from 'react-router';
 import { PRIMARY_NAV, SETTINGS_NAV } from './nav';
 import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
 import { useOverviewOptional } from '../overview/OverviewProvider';
+import { PwaStatus } from '../pwa/PwaStatus';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -131,6 +132,8 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
           <span className="meridian-sidebar__mark" aria-hidden="true" />
           <span className="meridian-mobile-header__name">Meridian</span>
         </header>
+
+        <PwaStatus />
 
         {!hideTelemetry && <ShellTelemetry />}
 

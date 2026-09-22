@@ -1,0 +1,38 @@
+.meridian-pwa-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--c-border);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.meridian-pwa-status--offline-ready {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+
+.meridian-pwa-status--offline-unconfirmed,
+.meridian-pwa-status--failure {
+  background: var(--c-attention-soft);
+  color: var(--c-attention);
+}
+
+.meridian-pwa-status--update {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+
+.meridian-pwa-status > span {
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .meridian-pwa-status {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
