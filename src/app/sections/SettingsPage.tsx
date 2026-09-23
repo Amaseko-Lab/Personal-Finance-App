@@ -9,6 +9,7 @@ import { useStore } from '../store/StoreProvider';
 import { applyCategorizationRules } from '../transactions/categorization-commands';
 import { DataManagementPanel } from '../settings/DataManagementPanel';
 import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
+import { AppearancePanel } from '../theme/AppearancePanel';
 import { useDataRevision } from '../store/data-revision';
 import './SettingsPage.css';
 
@@ -134,5 +135,7 @@ export function SettingsPage(): ReactElement {
     <ImportHistoryPanel store={store} />
 
     <DataManagementPanel store={store} />
+
+    <AppearancePanel />
   </>;
 }

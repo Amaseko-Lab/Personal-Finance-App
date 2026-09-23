@@ -118,14 +118,10 @@ export function FinancialLineChart({
 
   return (
     <figure className="meridian-chart" aria-label={title}>
-      <div
-        role="listbox"
-        tabIndex={0}
-        aria-label={`${title} data points — use arrow keys or Home/End to move the selection`}
-        aria-activedescendant={activeId}
-        className="meridian-chart__plot"
-        onKeyDown={onKeyDown}
-      >
+      {/* The SVG and the keyboard listbox are siblings: a listbox may only
+          own options, so the image cannot live inside it. The listbox is a
+          transparent overlay of the plot; the plot draws its focus ring. */}
+      <div className="meridian-chart__plot">
         <svg
           role="img"
           aria-label={title}
@@ -167,6 +163,14 @@ export function FinancialLineChart({
             </>
           )}
         </svg>
+        <div
+          role="listbox"
+          tabIndex={0}
+          aria-label={`${title} data points — use arrow keys or Home/End to move the selection`}
+          aria-activedescendant={activeId}
+          className="meridian-chart__listbox"
+          onKeyDown={onKeyDown}
+        >
         {count > 0 && (
           <div className="meridian-chart__options">
             {geometry.points.map((point) => (
@@ -182,6 +186,7 @@ export function FinancialLineChart({
             ))}
           </div>
         )}
+        </div>
       </div>
 
       {count === 0 ? (

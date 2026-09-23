@@ -74,3 +74,6 @@
   .plan-form__grid, .plan-events__form { grid-template-columns: minmax(0, 1fr); }
   .plan-milestones li { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* WCAG 2.2 target size: 18px controls with 3px margin give a 24px target. */
+.plan-form__radios input[type='radio'], .plan-form__check input[type='checkbox'] { width: 18px; height: 18px; margin: 3px; flex-shrink: 0; }

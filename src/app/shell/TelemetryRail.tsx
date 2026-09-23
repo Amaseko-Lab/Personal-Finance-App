@@ -39,7 +39,8 @@ export function placeholderReadings(currency: CurrencyCode = DEFAULT_CURRENCY): 
 
 export function TelemetryRail({ readings, note }: TelemetryRailProps): ReactElement {
   return (
-    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Live telemetry">
+    // Focusable because it scrolls sideways on narrow screens (keyboard users must be able to scroll it).
+    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Live telemetry" tabIndex={0}>
       {readings.map((r) => (
         <div key={r.id} className="meridian-telemetry__cell">
           <span className="meridian-telemetry__label">{r.label}</span>

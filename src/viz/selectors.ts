@@ -9,8 +9,9 @@
  *     and every financial cell (`value`, `change`, `income`, `spending`, `net`)
  *     is the exact `Money` the application read model supplied. Nothing here
  *     adds, subtracts, rounds or otherwise derives a financial value.
- *   - **Exactness is preserved.** The geometry adapters (`lineChartGeometry`
- *     and `barGeometry`) are the *only* places a `Money` becomes a `number`,
+ *   - **Exactness is preserved.** The geometry adapters (`lineChartGeometry`,
+ *     `barGeometry`, `groupedBarGeometry`, `compositionGeometry` and
+ *     `multiLineGeometry`) are the *only* places a `Money` becomes a `number`,
  *     and they do so purely for coordinates. The exact `Money` rides along in
  *     every point/bar (and as `minValue`/`maxValue`) so a renderer never has
  *     to recover a value from geometry.

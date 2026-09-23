@@ -7,9 +7,16 @@
   position: relative;
   max-width: 100%;
 }
-.meridian-chart__plot:focus-visible {
+.meridian-chart__plot:has(.meridian-chart__listbox:focus-visible) {
   outline: 2px solid var(--c-focus);
   outline-offset: 2px;
+}
+/* Keyboard surface over the plot; pointer events pass through to the points. */
+.meridian-chart__listbox {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: none;
 }
 
 .meridian-chart__svg {
