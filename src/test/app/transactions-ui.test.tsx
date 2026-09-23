@@ -210,17 +210,38 @@ describe('Transactions screen — form behaviour', () => {
     expect(await store.transactions.list()).toHaveLength(0);
   });
 
+  it('moves focus into the form when it opens and back to the opener on cancel', async () => {
+    const user = userEvent.setup();
+    await renderPage(wholeFoods);
+    const edit = screen.getByRole('button', { name: 'Edit' });
+    await user.click(edit);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Edit transaction' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(document.activeElement).toBe(edit));
+  });
+
   it('deletes only after the user confirms', async () => {
     const user = userEvent.setup();
     const store = await renderPage(wholeFoods);
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(confirm).toHaveBeenCalled();
+    const trigger = screen.getByRole('button', { name: 'Delete' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete this transaction?' });
+    // Focus lands on the safe action; Cancel keeps the record and restores focus.
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(await store.transactions.list()).toHaveLength(1);
 
-    confirm.mockReturnValue(true);
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    // Escape also cancels.
+    await user.click(trigger);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await store.transactions.list()).toHaveLength(1);
+
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Delete transaction' }));
     await waitFor(async () => {
       expect(await store.transactions.list()).toHaveLength(0);
     });
@@ -303,10 +324,11 @@ describe('Transactions screen — transfers', () => {
   it('deletes both legs together, never one', async () => {
     const user = userEvent.setup();
     const store = await renderTransfer();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-
     const row = screen.getByText('Savings → Checking').closest('tr')!;
     await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete this transfer?' });
+    expect(within(dialog).getByText(/Both sides of the movement are removed/)).toBeDefined();
+    await user.click(within(dialog).getByRole('button', { name: 'Delete transfer' }));
 
     await waitFor(async () => {
       expect(await store.transactions.list()).toHaveLength(0);

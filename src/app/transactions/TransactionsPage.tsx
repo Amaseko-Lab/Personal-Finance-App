@@ -32,6 +32,8 @@ import {
   THead,
   TR,
   TextField,
+  useConfirm,
+  useEditorFocus,
 } from '../../components/ui';
 import { type Transaction, type TransactionKind } from '../../domain/ledger/transaction';
 import { useStore } from '../store/StoreProvider';
@@ -94,6 +96,16 @@ export interface TransactionsPageOptions {
   readonly now?: () => Date;
 }
 
+/** The form's heading takes focus when the form opens (and hands it back on close). */
+function FormHostTitle({ children }: { readonly children: string }): ReactElement {
+  const ref = useEditorFocus<HTMLHeadingElement>();
+  return (
+    <h2 ref={ref} tabIndex={-1} className="txn-form-host__title">
+      {children}
+    </h2>
+  );
+}
+
 export function TransactionsPage({
   initialQuery,
   options,
@@ -112,6 +124,7 @@ export function TransactionsPage({
   const [exporting, setExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const download = options?.download ?? downloadTextFile;
   const now = options?.now ?? (() => new Date());
 
@@ -213,11 +226,21 @@ export function TransactionsPage({
   }
 
   async function handleDelete(transaction: Transaction): Promise<void> {
-    const label =
-      transaction.transferId !== undefined
-        ? 'Delete this transfer? Both sides of the movement are removed.'
-        : 'Delete this transaction?';
-    if (!window.confirm(label)) return;
+    const isTransfer = transaction.transferId !== undefined;
+    const confirmed = await confirm(
+      isTransfer
+        ? {
+            title: 'Delete this transfer?',
+            description: 'Both sides of the movement are removed. This cannot be undone.',
+            confirmLabel: 'Delete transfer',
+          }
+        : {
+            title: 'Delete this transaction?',
+            description: 'The transaction and any split allocations are removed. This cannot be undone.',
+            confirmLabel: 'Delete transaction',
+          },
+    );
+    if (!confirmed) return;
     setBusyId(transaction.id);
     setActionError(null);
     try {
@@ -386,6 +409,7 @@ export function TransactionsPage({
 
   return (
     <>
+      {confirmDialog}
       <PageHeader
         title="Transactions"
         context={`${result.total} ${result.total === 1 ? 'record' : 'records'}${filtersActive ? ' · filtered' : ''}`}
@@ -407,13 +431,13 @@ export function TransactionsPage({
 
       {formOpen && (
         <div className="txn-form-host">
-          <h2 className="txn-form-host__title">
+          <FormHostTitle key={editing?.id ?? 'new'}>
             {editing === null
               ? 'Add transaction'
               : editing.transferId !== undefined
                 ? 'Edit transfer'
                 : 'Edit transaction'}
-          </h2>
+          </FormHostTitle>
           <TransactionForm
             accounts={data.accounts}
             categories={data.categories}

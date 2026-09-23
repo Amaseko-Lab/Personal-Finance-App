@@ -78,10 +78,31 @@ describe('Goals screen', () => {
     expect(screen.getByText('Account: Checking')).toBeDefined();
     expect(screen.getByText('Category: Food')).toBeDefined();
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Delete Emergency reserve' }));
+    const dialog = screen.getByRole('alertdialog', { name: "Delete 'Emergency reserve'?" });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete goal' }));
     await waitFor(async () => expect(await store.goals.list()).toHaveLength(0));
     expect(screen.getByText('No savings goals yet')).toBeDefined();
+  });
+
+  it('deletes a contribution only after confirming in the dialog', async () => {
+    const user = userEvent.setup();
+    const store = await renderGoals(async (seedStore) => {
+      await seedStore.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+      await seedStore.goalContributions.create(
+        createGoalContribution({ id: 'c1', goalId: 'reserve', amount: usd('40'), date: '2026-08-03' }),
+      );
+    });
+
+    const trigger = await screen.findByRole('button', { name: 'Delete contribution from 2026-08-03' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete this contribution?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(await store.goalContributions.list('reserve')).toHaveLength(1);
+
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Delete contribution' }));
+    await waitFor(async () => expect(await store.goalContributions.list('reserve')).toHaveLength(0));
   });
 
   it('records signed contributions, edits them, and reloads persisted progress', async () => {

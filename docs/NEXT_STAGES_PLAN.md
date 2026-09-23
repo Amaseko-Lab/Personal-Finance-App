@@ -408,3 +408,29 @@ multi-currency or historical portfolio valuation.
 **Next approved candidate:** Stage 16 — accessibility and browser hardening (see
 the sequence table above). It still requires its own authorization and has not
 begun.
+
+
+---
+
+## Roadmap status after Stage 16 (appended at Stage closeout)
+
+| Stage | Objective | Status |
+|---|---|---|
+| 16 | **Accessibility and browser hardening** — axe automation, Firefox/WebKit projects, `aria-current`, focus audit, delete-confirmation UX | **Complete on Chromium; Firefox/WebKit configured (opt-in) but not yet run** — see `docs/STAGE16_REPORT.md` |
+
+Stage 16 added axe-core WCAG 2.x A+AA scans of every route (desktop, 390 px,
+dark scheme) and the interactive form/dialog states to the production E2E, and
+fixed every violation found without redesign (contrast token values, on-accent
+text tokens, the chart listbox ownership, a keyboard-scrollable telemetry rail).
+The `aria-current` item turned out not to be a defect (`NavLink` gates it on
+activity) and is now pinned by tests. `window.confirm` was replaced by an
+accessible `ConfirmDialog`, and a focus audit added focus-in/focus-return for
+every in-place editor. Firefox and WebKit projects exist behind
+`MERIDIAN_E2E_ENGINES` but could not be run in the verification sandbox; that
+run is the one outstanding acceptance item and needs a human.
+
+**The approved sequence is now exhausted.** Every remaining item (projection /
+scenario engine, Monte Carlo, AI assistant and `AIProvider` seam, bank sync,
+desktop packaging, multi-tab sync, cloud sync, encryption, multi-currency,
+category hierarchies, a performance stage) is listed above as **not approved**;
+the next stage requires a human selection and authorization.

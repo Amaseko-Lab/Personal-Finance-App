@@ -1,4 +1,4 @@
-# CURRENT_STATE.md — Stage 15 (Investment Holdings and Manual Valuation) Complete
+# CURRENT_STATE.md — Stage 16 (Accessibility and Browser Hardening) Complete on Chromium
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
@@ -9,9 +9,37 @@
 > (authoritative financial read models, renderer-neutral visualization and the
 > Overview / net-worth journey), Stage 11 local data ownership, Stage 12 ledger
 > CSV / spreadsheet export, Stage 13 PWA install / offline productization,
-> Stage 14 reports beyond the Overview, and **Stage 15 — investment holdings and
-> manual valuation — are complete. See `docs/STAGE15_REPORT.md`.**
-> **Stage 16 has not begun.**
+> Stage 14 reports beyond the Overview and Stage 15 investment holdings are
+> complete. **Stage 16 — accessibility and browser hardening — is complete on
+> Chromium; its Firefox/WebKit projects are configured (opt-in) but have not yet
+> been run. See `docs/STAGE16_REPORT.md`.** No Stage 17 is approved or begun.
+
+## What Stage 16 produced
+
+- **axe-core WCAG 2.0/2.1/2.2 A+AA automation** in the production E2E
+  (`e2e/accessibility.spec.ts`, `@axe-core/playwright` dev dependency): every
+  route at desktop, 390 px and dark scheme, plus the transaction form and the
+  delete dialog; no rule disabled.
+- **Violations fixed:** faint-text and attention contrast tokens; new
+  `--c-on-accent` / `--c-on-negative` tokens (dark-mode primary buttons and
+  CTAs); the chart listbox no longer wraps its `role="img"` SVG; the telemetry
+  rail is keyboard-scrollable.
+- **`aria-current`:** the long-listed "unconditional aria-current" defect was a
+  misreading — react-router's `NavLink` applies it only when active. Redundant
+  props removed; unit + E2E regression tests pin the behaviour.
+- **Delete confirmation:** `window.confirm` replaced by an accessible
+  `ConfirmDialog` / `useConfirm()` (alertdialog, focus on Cancel, Tab trap,
+  Escape/backdrop cancel, focus restoration) for transaction/transfer, goal and
+  contribution deletes.
+- **Focus audit:** `useEditorFocus` moves focus into opened editors and restores
+  it on close (never to `<body>`); Investments' inline delete keeps focus.
+- **Firefox/WebKit:** opt-in Playwright projects via `MERIDIAN_E2E_ENGINES`;
+  **not yet run** (no such browsers in the verification sandbox) — needs a human
+  run.
+
+## Stage 16 verification
+
+__STATE_VERIFICATION__
 
 ## What Stage 15 produced
 
@@ -780,7 +808,9 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
   in the production bundle for browser verification (pre-existing pattern).
 - Pre-existing and untouched: unconditional `aria-current="page"` on every
   `NavLink`, the cosmetic `INEFFECTIVE_DYNAMIC_IMPORT` build warning, import
-  streaming, delete-confirmation UX, and `npm audit`.
+  streaming, delete-confirmation UX, and `npm audit`. *(Stage 16: the
+  `aria-current` item proved not to be a defect — `NavLink` gates it on
+  activity — and delete-confirmation UX was delivered.)*
 - `README.md` still claims "Current stage: 0.5" and `docs/NEXT_STAGES_PLAN.md`
   retains historical Stage 5 framing; both predate Stage 10 and were deliberately
   left historical.
@@ -789,6 +819,12 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 
 ## Next recommended task
 
-No next-stage implementation has begun. **Stage 16 has not begun.** Stage 15 is
-the completed baseline. Stage 16 (accessibility and browser hardening) requires
-separate explicit authorization and a fresh baseline verification.
+No next-stage implementation has begun. Stage 16 closed the last row of the
+approved sequence in `docs/NEXT_STAGES_PLAN.md`. Two human actions are needed:
+
+1. Run the opt-in Firefox/WebKit projects once
+   (`npx playwright install firefox webkit && MERIDIAN_E2E_ENGINES=firefox,webkit npm run test:e2e`)
+   and decide how to handle engine-specific failures.
+2. Choose and approve the next stage from the "not approved" list (projections /
+   scenarios, AI assistant, sync, multi-currency, performance, …). It requires
+   separate explicit authorization and a fresh baseline verification.

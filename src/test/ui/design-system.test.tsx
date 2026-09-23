@@ -43,6 +43,38 @@ describe('AppShell — navigation & landmarks', () => {
     }
   });
 
+  it('marks only the active destination with aria-current="page"', () => {
+    render(
+      <MemoryRouter initialEntries={['/budget']}>
+        <AppShell>
+          <p>content</p>
+        </AppShell>
+      </MemoryRouter>,
+    );
+    const current = Array.from(document.querySelectorAll('a[aria-current]'));
+    // One desktop link and one mobile tab-bar link, both to /budget.
+    expect(current.map((a) => a.getAttribute('href'))).toEqual(['/budget', '/budget']);
+    expect(current.every((a) => a.getAttribute('aria-current') === 'page')).toBe(true);
+
+    for (const label of ['Overview', 'Transactions', 'Goals', 'Reports', 'Settings']) {
+      for (const link of screen.getAllByRole('link', { name: label })) {
+        expect(link.hasAttribute('aria-current')).toBe(false);
+      }
+    }
+  });
+
+  it('marks a secondary destination current without marking Overview', () => {
+    render(
+      <MemoryRouter initialEntries={['/reports']}>
+        <AppShell>
+          <p>content</p>
+        </AppShell>
+      </MemoryRouter>,
+    );
+    const current = Array.from(document.querySelectorAll('a[aria-current="page"]'));
+    expect(current.map((a) => a.getAttribute('href'))).toEqual(['/reports']);
+  });
+
   it('has a skip link and a labeled main content region', () => {
     renderShell(
       <AppShell>

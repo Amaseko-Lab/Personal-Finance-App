@@ -8,8 +8,8 @@
  *   <1024px: compact top header + bottom tab bar (≤5 items, icon + label).
  *
  * Keyboard/a11y: skip link, `<nav>` landmarks with labels, current location
- * marked with aria-current="page" AND a positional indicator (left hairline +
- * tint — never color alone).
+ * marked with aria-current="page" (set by NavLink on the active link only)
+ * AND a positional indicator (left hairline + tint — never color alone).
  */
 
 import { useState, type ReactElement, type ReactNode } from 'react';
@@ -37,7 +37,6 @@ function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElemen
             className={({ isActive }) =>
               `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`
             }
-            aria-current="page"
           >
             <Icon size={15} aria-hidden={true} />
             <span className="meridian-nav__label">{label}</span>
@@ -113,7 +112,6 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
                         isActive ? ' meridian-nav__link--active' : ''
                       }`
                     }
-                    aria-current="page"
                   >
                     <Icon size={15} aria-hidden={true} />
                     <span className="meridian-nav__label">{label}</span>

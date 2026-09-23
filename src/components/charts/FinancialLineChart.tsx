@@ -17,7 +17,7 @@
  *   - Empty/sparse series render an honest empty message — never a fake flat
  *     line at zero.
  */
-import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
 import type { MoneyTimeSeries } from '../../viz/models';
 import { lineChartGeometry, netWorthTable, stepPointIndex } from '../../viz/selectors';
 import { exactSignedCellText } from '../../viz/format';
@@ -49,6 +49,7 @@ export function FinancialLineChart({
   const geometry = useMemo(() => lineChartGeometry(series, { ...(height !== undefined ? { height } : {}) }), [series, height]);
   const table = useMemo(() => netWorthTable(series), [series]);
   const [internalIndex, setInternalIndex] = useState(-1);
+  const listboxRef = useRef<HTMLDivElement>(null);
 
   const count = geometry.points.length;
   const indexOfPoint = (pointId: string): number => {
@@ -105,14 +106,7 @@ export function FinancialLineChart({
 
   return (
     <figure className="meridian-chart" aria-label={title}>
-      <div
-        role="listbox"
-        tabIndex={0}
-        aria-label={`${title} data points — use arrow keys or Home/End to move the selection`}
-        aria-activedescendant={activeId}
-        className="meridian-chart__plot"
-        onKeyDown={onKeyDown}
-      >
+      <div className="meridian-chart__plot">
         <svg
           role="img"
           aria-label={title}
@@ -147,28 +141,46 @@ export function FinancialLineChart({
                     cx={point.x}
                     cy={point.y}
                     r={POINT_RADIUS}
-                    onClick={() => select(point.id)}
+                    onClick={() => {
+                      select(point.id);
+                      // Keep keyboard continuation after a pointer selection.
+                      listboxRef.current?.focus();
+                    }}
                   />
                 );
               })}
             </>
           )}
         </svg>
-        {count > 0 && (
-          <div className="meridian-chart__options">
-            {geometry.points.map((point) => (
-              <span
-                id={`option-${point.id}`}
-                key={point.id}
-                role="option"
-                aria-selected={activeId === `option-${point.id}`}
-                className="meridian-chart__option"
-              >
-                {point.label}: {exactSignedCellText(point.value)}
-              </span>
-            ))}
-          </div>
-        )}
+        {/* The listbox overlays the plot rather than wrapping the image: a
+            listbox may own only options, so the named `role="img"` stays a
+            sibling (axe aria-required-children). Pointer input passes through
+            to the points; keyboard focus and the outline live here. */}
+        <div
+          ref={listboxRef}
+          role="listbox"
+          tabIndex={0}
+          aria-label={`${title} data points — use arrow keys or Home/End to move the selection`}
+          aria-activedescendant={activeId}
+          className="meridian-chart__listbox"
+          onKeyDown={onKeyDown}
+        >
+          {count > 0 && (
+            <div className="meridian-chart__options">
+              {geometry.points.map((point) => (
+                <span
+                  id={`option-${point.id}`}
+                  key={point.id}
+                  role="option"
+                  aria-selected={activeId === `option-${point.id}`}
+                  className="meridian-chart__option"
+                >
+                  {point.label}: {exactSignedCellText(point.value)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {count === 0 ? (

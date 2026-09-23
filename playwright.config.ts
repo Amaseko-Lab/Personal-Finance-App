@@ -10,6 +10,20 @@ import { defineConfig, devices } from '@playwright/test';
  * `npx playwright test`. No COOP/COEP headers are set — the primary OPFS
  * backend for the spike is `opfs-sahpool`, which needs none.
  */
+/**
+ * Firefox and WebKit are opt-in (Stage 16): `MERIDIAN_E2E_ENGINES=firefox,webkit
+ * npm run test:e2e`, after `npx playwright install firefox webkit`. They are
+ * not in the default gate because they have not yet been run green in the
+ * project's verification environment — see docs/STAGE16_REPORT.md. Chromium
+ * remains the required engine.
+ */
+const ENGINE_DEVICES = { firefox: 'Desktop Firefox', webkit: 'Desktop Safari' } as const;
+const extraEngines = (process.env.MERIDIAN_E2E_ENGINES ?? '')
+  .split(',')
+  .map((name) => name.trim())
+  .filter((name): name is keyof typeof ENGINE_DEVICES => name in ENGINE_DEVICES)
+  .map((name) => ({ name, use: { ...devices[ENGINE_DEVICES[name]] } }));
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
@@ -21,6 +35,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    ...extraEngines,
   ],
   webServer: {
     command: 'npx vite preview --port 4173 --strictPort',

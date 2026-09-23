@@ -2,12 +2,13 @@
 
 A local-first personal financial operating system, inspired by the product principles of Actual Budget (budget discipline), Monarch Money (dashboard hierarchy & daily usability) and ProjectionLab (long-term projections & scenario exploration). Shipped today: accounts, a transactional ledger with splits and transfers, safe CSV import, categorization with rules, monthly/rollover envelopes, savings goals with signed availability planning, a net-worth/Overview read model with accessible charts, local data ownership (JSON backup export, validated restore, storage-durability status and an integrity check), local ledger CSV/spreadsheet export, an installable offline-capable PWA, spending reports (category mix and spending over time, drilling to source transactions), and manual investment holdings with dated manual prices and exact current value (kept separate from net worth). Projections/scenarios, market data and AI assistance are **planned, not implemented**.
 
-> **Current stage: 15 — Investment Holdings and Manual Valuation (complete).** The application is production code: `npm run typecheck`, `npm run build` and `npm run test:e2e` (48 Chromium journeys) pass; `npm test` has 88 files / 866 tests (see the load-sensitivity note in [`CURRENT_STATE.md`](CURRENT_STATE.md)). See [`docs/STAGE15_REPORT.md`](docs/STAGE15_REPORT.md) for the latest stage report.
+> **Current stage: 16 — Accessibility and Browser Hardening (complete on Chromium; Firefox/WebKit projects opt-in, not yet run).** The application is production code: `npm run typecheck`, `npm run build` and `npm run test:e2e` (__E2E__ Chromium journeys, including axe WCAG A/AA scans of every screen) pass; `npm test` has __UNIT__ (see the load-sensitivity note in [`CURRENT_STATE.md`](CURRENT_STATE.md)). See [`docs/STAGE16_REPORT.md`](docs/STAGE16_REPORT.md) for the latest stage report.
 
 ## Docs (source of truth)
 
 - [`docs/STAGE05_REPORT.md`](docs/STAGE05_REPORT.md) — Stage 0.5 review: issues, decisions, invariants, risks, plan
-- [`docs/STAGE15_REPORT.md`](docs/STAGE15_REPORT.md) — **latest stage report: investment holdings and manual valuation**
+- [`docs/STAGE16_REPORT.md`](docs/STAGE16_REPORT.md) — **latest stage report: accessibility and browser hardening**
+- [`docs/STAGE15_REPORT.md`](docs/STAGE15_REPORT.md) — investment holdings and manual valuation
 - [`docs/STAGE14_REPORT.md`](docs/STAGE14_REPORT.md) — reports beyond the Overview
 - [`docs/STAGE13_REPORT.md`](docs/STAGE13_REPORT.md) — PWA install / offline productization
 - [`docs/STAGE12_REPORT.md`](docs/STAGE12_REPORT.md) — ledger CSV / spreadsheet export
@@ -33,7 +34,8 @@ npm install
 npm run dev            # local development
 npm run typecheck      # strict TypeScript
 npm test               # unit + component tests (Vitest)
-npm run test:e2e       # production build + Playwright (Chromium, real OPFS)
+npm run test:e2e       # production build + Playwright (Chromium, real OPFS, axe WCAG scans)
+MERIDIAN_E2E_ENGINES=firefox,webkit npm run test:e2e   # opt-in extra engines (npx playwright install firefox webkit first)
 ```
 
 All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device; nothing is sent anywhere. **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md`, `docs/STAGE*_REPORT.md`) prevail.**

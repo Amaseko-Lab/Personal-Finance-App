@@ -10,9 +10,9 @@
  * its holdings value. No chart: the tables are the representation.
  */
 
-import { useId, useState, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, EmptyState, ErrorNote, MoneyText, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, EmptyState, ErrorNote, MoneyText, Skeleton, TextField, useEditorFocus } from '../../components/ui';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
@@ -80,6 +80,8 @@ function HoldingForm({
   const [busy, setBusy] = useState(false);
   const feedback = useFormFeedback();
   const formLabel = editing ? `Edit ${holding.holding.name}` : `Add a holding to ${accountName}`;
+  // Only the edit form opens on demand; the add form is always present.
+  const formRef = useEditorFocus<HTMLFormElement>(editing);
 
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -103,7 +105,7 @@ function HoldingForm({
   };
 
   return (
-    <form className="investments-form" aria-label={formLabel} onSubmit={(e) => void submit(e)} aria-busy={busy || undefined}>
+    <form ref={formRef} tabIndex={editing ? -1 : undefined} className="investments-form" aria-label={formLabel} onSubmit={(e) => void submit(e)} aria-busy={busy || undefined}>
       <div className="investments-form__grid">
         <TextField label="Holding name" value={name} onChange={(e) => setName(e.target.value)} {...fieldProps(feedback.fieldErrors, 'name')} />
         <TextField label="Symbol (optional)" value={symbol} onChange={(e) => setSymbol(e.target.value)} helper="Free text; not required to be unique." />
@@ -145,6 +147,7 @@ function PricePanel({
   const [busy, setBusy] = useState(false);
   const feedback = useFormFeedback();
   const headingId = useId();
+  const headingRef = useEditorFocus<HTMLHeadingElement>();
   const name = row.holding.name;
 
   const submit = async (event: FormEvent): Promise<void> => {
@@ -161,7 +164,7 @@ function PricePanel({
   return (
     <section className="investments-prices" aria-labelledby={headingId}>
       <div className="investments-prices__header">
-        <h3 id={headingId}>Prices for {name}</h3>
+        <h3 id={headingId} ref={headingRef} tabIndex={-1}>Prices for {name}</h3>
         <Button size="sm" onClick={onClose}>Close prices</Button>
       </div>
       <p className="investments-note">
@@ -232,6 +235,16 @@ function HoldingRow({
   readonly onDelete: () => Promise<void>;
 }): ReactElement {
   const [confirming, setConfirming] = useState(false);
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  // The inline confirmation replaces the Delete button, so focus follows it:
+  // into the safe "Keep" action on open, back to Delete when kept.
+  useEffect(() => {
+    if (confirming) keepRef.current?.focus();
+    else if (wasConfirming.current) deleteRef.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
   const name = row.holding.name;
   return (
     <tr>
@@ -262,13 +275,13 @@ function HoldingRow({
         {!readOnly && !confirming && (
           <>
             <Button size="sm" aria-label={`Edit ${name}`} onClick={onEdit}>Edit</Button>
-            <Button size="sm" aria-label={`Delete ${name}`} onClick={() => setConfirming(true)}>Delete</Button>
+            <Button ref={deleteRef} size="sm" aria-label={`Delete ${name}`} onClick={() => setConfirming(true)}>Delete</Button>
           </>
         )}
         {!readOnly && confirming && (
           <>
             <Button size="sm" variant="destructive" onClick={() => void onDelete()}>Confirm delete {name} and its prices</Button>
-            <Button size="sm" onClick={() => setConfirming(false)}>Keep</Button>
+            <Button ref={keepRef} size="sm" onClick={() => setConfirming(false)}>Keep</Button>
           </>
         )}
       </td>

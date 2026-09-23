@@ -28,7 +28,7 @@
 
   --c-text: #1e1c18;             /* strong ink */
   --c-text-muted: #57534b;       /* secondary */
-  --c-text-faint: #87817a;       /* tertiary / metadata (large text & labels) */
+  --c-text-faint: #6b665d;       /* tertiary / metadata (AA ≥4.5:1 on every surface, incl. small text) */
 
   --c-border: #ddd9d0;           /* hairline separator */
   --c-border-strong: #b9b4a9;    /* emphasized edge */
@@ -37,12 +37,14 @@
   --c-accent-text: #24493f;      /* accent-as-text (AA on paper) */
   --c-accent-soft: #dde6e1;      /* accent tint (selected CTA fill etc.) */
   --c-focus: #2f5d50;            /* focus ring (accent-derived) */
+  --c-on-accent: #ffffff;        /* text on an accent fill (AA) */
+  --c-on-negative: #ffffff;      /* text on a negative fill (AA) */
 
   --c-positive: #2e6b3e;         /* money in — desaturated green */
   --c-positive-soft: #dfe8de;
   --c-negative: #9c3a31;         /* money out — desaturated brick */
   --c-negative-soft: #f0e0dc;
-  --c-attention: #8a611c;        /* amber attention (AA on paper) */
+  --c-attention: #805a19;        /* amber attention (AA on paper and on its soft tint) */
   --c-attention-soft: #f0e6d2;
   --c-info: #3d5a80;             /* informational */
   --c-info-soft: #dfe5ec;
@@ -119,7 +121,7 @@
 
     --c-text: #e8e6e1;
     --c-text-muted: #a8a49c;
-    --c-text-faint: #7a766e;
+    --c-text-faint: #a09b92;
 
     --c-border: #323136;
     --c-border-strong: #4a494f;
@@ -128,6 +130,8 @@
     --c-accent-text: #8fbcab;
     --c-accent-soft: #24352f;
     --c-focus: #8fbcab;
+    --c-on-accent: #17161a;
+    --c-on-negative: #17161a;
 
     --c-positive: #7fae8a;
     --c-positive-soft: #223226;

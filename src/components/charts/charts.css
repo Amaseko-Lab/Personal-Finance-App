@@ -7,7 +7,12 @@
   position: relative;
   max-width: 100%;
 }
-.meridian-chart__plot:focus-visible {
+.meridian-chart__listbox {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.meridian-chart__listbox:focus-visible {
   outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }

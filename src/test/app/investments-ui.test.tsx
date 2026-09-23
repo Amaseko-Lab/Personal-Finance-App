@@ -170,7 +170,12 @@ describe('Investments screen', () => {
     await user.click(screen.getByRole('button', { name: 'Delete price for Fund on 2026-09-01' }));
     await waitFor(() => expect(screen.getByTestId('holding-value-h1').textContent).toBe('$300.00'));
 
-    // Two-step holding delete.
+    // Two-step holding delete. Focus follows the inline confirmation: into the
+    // safe "Keep" on open, back to Delete when kept (never dropped on <body>).
+    await user.click(screen.getByRole('button', { name: 'Delete Fund' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep' }));
+    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete Fund' }));
     await user.click(screen.getByRole('button', { name: 'Delete Fund' }));
     expect(await store.holdings.get('h1')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Confirm delete Fund and its prices' }));

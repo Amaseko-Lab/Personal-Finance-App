@@ -4,7 +4,7 @@ import type { CreateGoalContributionInput, CreateGoalInput, Goal } from '../../d
 import type { Account } from '../../domain/ledger/account';
 import type { Category } from '../../domain/categorization/category';
 import { Money } from '../../domain/money/money';
-import { Badge, Button, EmptyState, ErrorNote, MoneyText, PercentageText, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, EmptyState, ErrorNote, MoneyText, PercentageText, SelectField, Skeleton, TextField, useConfirm, useEditorFocus } from '../../components/ui';
 import type { GoalRow, GoalsModel } from './query';
 import type { GoalsData } from './useGoals';
 import './GoalsPage.css';
@@ -109,6 +109,7 @@ function GoalEditor({
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   readonly onCancel: () => void;
 }): ReactElement {
+  const headingRef = useEditorFocus<HTMLHeadingElement>();
   const update = (key: keyof GoalFormState) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>): void => {
     onChange({ ...form, [key]: event.target.value });
   };
@@ -123,7 +124,7 @@ function GoalEditor({
   return (
     <form className="goals-form" aria-label="Goal form" onSubmit={onSubmit}>
       <div className="goals-form__header">
-        <h2>{form.id === null ? 'Create a goal' : 'Edit goal'}</h2>
+        <h2 ref={headingRef} tabIndex={-1}>{form.id === null ? 'Create a goal' : 'Edit goal'}</h2>
         <p>Targets and links are planning metadata. Progress comes only from explicit contributions.</p>
       </div>
       <div className="goals-form__grid">
@@ -178,11 +179,12 @@ function ContributionEditor({
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   readonly onCancel: () => void;
 }): ReactElement {
+  const formRef = useEditorFocus<HTMLFormElement>();
   const update = (key: keyof ContributionFormState) => (event: ChangeEvent<HTMLInputElement>): void => {
     onChange({ ...form, [key]: event.target.value });
   };
   return (
-    <form className="goals-contribution-form" aria-label={`Contribution for ${goalName}`} onSubmit={onSubmit}>
+    <form ref={formRef} tabIndex={-1} className="goals-contribution-form" aria-label={`Contribution for ${goalName}`} onSubmit={onSubmit}>
       <TextField
         id={`contribution-amount-${form.goalId}`}
         label="Contribution amount"
@@ -426,6 +428,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
   const [goalForm, setGoalForm] = useState<GoalFormState | null>(null);
   const [contributionForm, setContributionForm] = useState<ContributionFormState | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [busy, setBusy] = useState(false);
 
   const model = data.model;
@@ -495,7 +498,12 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
   };
 
   const removeGoal = async (row: GoalRow): Promise<void> => {
-    if (!window.confirm(`Delete '${row.goal.name}' and its contribution history?`)) return;
+    const confirmed = await confirm({
+      title: `Delete '${row.goal.name}'?`,
+      description: 'The goal and its contribution history are removed. Ledger transactions are not affected. This cannot be undone.',
+      confirmLabel: 'Delete goal',
+    });
+    if (!confirmed) return;
     setBusy(true);
     const deleted = await data.deleteGoal(row.goal.id);
     setBusy(false);
@@ -506,7 +514,12 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
   };
 
   const removeContribution = async (row: GoalRow, id: string): Promise<void> => {
-    if (!window.confirm(`Delete this contribution from '${row.goal.name}'?`)) return;
+    const confirmed = await confirm({
+      title: 'Delete this contribution?',
+      description: `The contribution is removed from '${row.goal.name}'. Ledger transactions are not affected. This cannot be undone.`,
+      confirmLabel: 'Delete contribution',
+    });
+    if (!confirmed) return;
     setBusy(true);
     const deleted = await data.deleteContribution(id);
     setBusy(false);
@@ -515,6 +528,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
 
   return (
     <div className="goals-page">
+      {confirmDialog}
       <header className="goals-page__header">
         <div>
           <p className="eyebrow">Planning</p>
