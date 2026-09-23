@@ -39,7 +39,9 @@
 
 ## Stage 16 verification
 
-__STATE_VERIFICATION__
+- Typecheck PASS; Vitest **90 files / 878 tests** passed; build PASS; Chromium E2E **82 passed** (48 + 34 new); `git diff --check` PASS.
+- Independent verifier: 0 BLOCKER. It raised **1 REQUIRED**: Firefox/WebKit have not been run, because this environment has no such browsers. **This stays open and needs a human run.** It also raised 6 FOLLOW-UPs; F1–F4 were repaired and F5–F6 deferred. See `docs/STAGE16_REPORT.md`.
+- No existing test was weakened, deleted, skipped, relaxed or retimed. The `window.confirm` stubs were replaced by driving the real dialog.
 
 ## What Stage 15 produced
 

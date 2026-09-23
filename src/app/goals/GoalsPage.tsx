@@ -556,6 +556,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
           <Summary model={model} />
           {goalForm !== null && (
             <GoalEditor
+              key={goalForm.id ?? 'new'}
               form={goalForm}
               model={model}
               busy={busy}

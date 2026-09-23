@@ -28,7 +28,7 @@
 
   --c-text: #1e1c18;             /* strong ink */
   --c-text-muted: #57534b;       /* secondary */
-  --c-text-faint: #6b665d;       /* tertiary / metadata (AA ≥4.5:1 on every surface, incl. small text) */
+  --c-text-faint: #6b665d;       /* tertiary / metadata (AA ≥4.5:1 on page/surface/inset/hover/selected) */
 
   --c-border: #ddd9d0;           /* hairline separator */
   --c-border-strong: #b9b4a9;    /* emphasized edge */

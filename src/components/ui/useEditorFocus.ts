@@ -18,10 +18,19 @@ export function focusFallback(opener: HTMLElement | null): void {
 
 export function useEditorFocus<T extends HTMLElement>(enabled = true): RefObject<T | null> {
   const ref = useRef<T>(null);
+  // Captured once per opening: StrictMode re-runs the effect after the first
+  // run already focused the editor, which must not become the "opener".
+  const openerRef = useRef<HTMLElement | null | undefined>(undefined);
   useEffect(() => {
-    if (!enabled) return undefined;
-    const active = document.activeElement;
-    const opener = active instanceof HTMLElement && active !== document.body ? active : null;
+    if (!enabled) {
+      openerRef.current = undefined;
+      return undefined;
+    }
+    if (openerRef.current === undefined) {
+      const active = document.activeElement;
+      openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    }
+    const opener = openerRef.current;
     ref.current?.focus();
     return () => {
       // Passive cleanup runs after the editor left the DOM. Only step in when

@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState, type ReactElement } from 'react';
+import { StrictMode, useState, type ReactElement } from 'react';
 import { useEditorFocus } from '../../components/ui';
 
 afterEach(cleanup);
@@ -54,5 +54,19 @@ describe('useEditorFocus', () => {
     await user.click(screen.getByRole('button', { name: 'Open editor' }));
     await user.click(screen.getByRole('button', { name: 'Close editor' }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')));
+  });
+
+  it('restores focus to the opener under StrictMode double effects', async () => {
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <Harness />
+      </StrictMode>,
+    );
+    const opener = screen.getByRole('button', { name: 'Open editor' });
+    await user.click(opener);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Editing' }));
+    await user.click(screen.getByRole('button', { name: 'Close editor' }));
+    await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 });

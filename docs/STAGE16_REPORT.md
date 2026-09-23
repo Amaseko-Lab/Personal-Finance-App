@@ -2,7 +2,7 @@
 
 ## Status
 
-**Complete on Chromium. The Firefox/WebKit part is configured but has not been run.** Independent verification: __VERDICT__. Stage 17 has **not** begun; no Stage 17 is approved in `docs/NEXT_STAGES_PLAN.md`.
+**Complete on Chromium. The Firefox/WebKit part is configured but has not been run.** Independent verification: **FAIL on one REQUIRED item (multi-engine run not performed — environment-blocked), 0 BLOCKER; everything else PASS on Chromium**. Stage 17 has **not** begun; no Stage 17 is approved in `docs/NEXT_STAGES_PLAN.md`.
 
 The one approved item that is not done is **multi-engine coverage**. Firefox and WebKit Playwright projects now exist behind an opt-in switch, but they have **never been run green**: the verification sandbox has only a Chromium build, and its rules forbid `playwright install`. A human needs to run them once on a machine that has those browsers (see "Outstanding" below).
 
@@ -28,7 +28,7 @@ The first run found real violations on all 20 route scans:
 
 | Rule | Cause | Fix |
 |---|---|---|
-| `color-contrast` (serious, every screen) | `--c-text-faint` `#87817a` was 3.1–3.9:1, but it is used for small text: telemetry labels, table headers, helper text, dates | Light theme: `#6b665d` (≥ 4.57:1 on every light surface). Dark theme: `#a09b92` (≥ 4.68:1) |
+| `color-contrast` (serious, every screen) | `--c-text-faint` `#87817a` was 3.1–3.9:1, but it is used for small text: telemetry labels, table headers, helper text, dates | Light theme: `#6b665d` (≥ 4.57:1 on page, surface, inset, hover and selected surfaces). Dark theme: `#a09b92` (≥ 4.68:1) |
 | `color-contrast` | The attention badge (`#8a611c` on `#f0e6d2`) was 4.45:1 | `--c-attention` `#805a19` (≥ 4.96:1) |
 | `color-contrast` (dark) | Primary buttons, the skip link and the Overview/Net-worth CTAs used hard-coded `#ffffff` on the light dark-mode accent (2.75:1) | New tokens `--c-on-accent` and `--c-on-negative`: white in light mode, `#17161a` in dark mode (≥ 6.16:1) |
 | `aria-required-children` (critical, Overview and Net worth) | The chart's `role="listbox"` wrapped the `role="img"` SVG, but a listbox may only own options | The listbox is now an absolutely positioned sibling overlay (`pointer-events: none`). The named image, the keyboard contract (arrows, Home, End, `aria-activedescendant`) and click-to-select are unchanged. Clicking a point now also focuses the listbox, so keyboard use can continue from there |
@@ -64,7 +64,7 @@ Investments already used an inline two-step confirmation (Stage 15). It is kept,
 | Transaction add/edit form | Opening it left focus on the trigger. Closing it dropped focus on `<body>` | `useEditorFocus` moves focus to the form heading on open and back to the opener on close (or to `#main-content` if the opener is gone). Switching edit targets refocuses |
 | Goal editor, contribution editor | Same as the transaction form | Same hook, on the editor heading or the form |
 | Holding edit form, price panel | Same as the transaction form | Same hook. The always-present "add holding" form does not steal focus |
-| Investments inline delete | "Delete" replaced itself with "Confirm/Keep", which dropped focus on `<body>` | Focus moves to **Keep** on open and back to **Delete** when kept |
+| Investments inline delete | "Delete" replaced itself with "Confirm/Keep", which dropped focus on `<body>` | Focus moves to **Keep** on open and back to **Delete** when kept. After a confirmed delete, focus goes to `#main-content` (F2) |
 | Confirmed deletes | The deleted row took focus with it | The dialog sends focus to `#main-content` |
 | Route changes | Focus stays on the activated nav link, which persists. The skip link is still the first tab stop | Unchanged, audited only |
 | Settings account edit | Edit fills the always-present account form. Focus stays on the Edit button | Unchanged (follow-up) |
@@ -82,18 +82,38 @@ The default gate stays Chromium-only. The switch was checked only with `--list`,
 
 ## Tests
 
-- **New unit files:** `src/test/ui/confirm-dialog.test.tsx` (5 tests) and `src/test/ui/editor-focus.test.tsx` (2 tests).
+- **New unit files:** `src/test/ui/confirm-dialog.test.tsx` (5 tests) and `src/test/ui/editor-focus.test.tsx` (3 tests, including StrictMode).
 - **New unit tests in existing files:** `design-system.test.tsx` (+2, `aria-current`), `goals-ui.test.tsx` (+1, contribution delete through the dialog), `transactions-ui.test.tsx` (+1, form focus in and out).
 - **Strengthened existing tests:** `transactions-ui` "deletes only after the user confirms" now drives the dialog. It checks initial focus on Cancel, that Cancel keeps the record and restores focus, that Escape keeps the record, and that the explicit action deletes. The transfer-delete test also checks the consequence text. The goal-delete test drives the dialog. The investments delete test also checks focus moving to Keep and back to Delete. The `window.confirm` spies were replaced because the mechanism they stubbed no longer exists. Every original assertion about what is and is not deleted was kept.
 - **E2E:** new `e2e/accessibility.spec.ts` with 34 tests (30 route scans, 2 interaction scans, `aria-current`, focus). `e2e/transactions.spec.ts` now clicks the in-app dialog instead of auto-accepting native dialogs, and the transaction-delete test also checks initial focus.
 
 ## Independent verification
 
-__VERIFICATION__
+A fresh verifier, which did not build this stage, reviewed `git diff 8f509c1..HEAD` against the approved row. It reran every gate, computed the contrast ratios independently, and ran two throwaway probes (both deleted): a Chromium click-then-keyboard check on the chart overlay, which passed, and a StrictMode focus test, which failed and confirmed F1 below.
+
+```text
+VERDICT: BLOCKER=0 REQUIRED=1 FOLLOW-UP=6 | FAIL — REQUIRED remains (environment-blocked)
+```
+
+- **REQUIRED: real multi-engine coverage not demonstrated.** The Firefox/WebKit projects are opt-in and have never been run. **Open. It needs a human run** (see Outstanding). The cause is the environment, not a code defect.
+- **F1:** under React StrictMode (dev only), `useEditorFocus` recorded its own heading as the "opener", so after close, focus went to main instead of the opener. **Repaired:** the opener is now captured once per opening, and a StrictMode regression test was added.
+- **F2:** a confirmed Investments holding delete still dropped focus on `<body>`. **Repaired:** after a successful delete, focus falls back to `#main-content`.
+- **F3:** the goal editor did not refocus when switching edit targets. **Repaired:** the editor is keyed by goal id.
+- **F4:** the report overstated the faint-text contrast claim. The new value is 4.45–4.49:1 on the accent, negative and info soft tints, and faint text is not used on those tints. **Repaired:** the wording now names the surfaces actually checked.
+- **F5 (deferred):** gaps in axe coverage. The goal/contribution dialogs and the holding edit form and price panel are not scanned. The seeded `/investments` page may have no holdings. No committed test covers clicking a chart point (the verifier's probe passed). The telemetry rail's Tab stop also exists on desktop, where the rail does not scroll.
+- **F6 (deferred):** `package-lock.json` lost about 12 `"libc"` fields because the sandbox npm is a different version. No package versions changed.
+
+The verifier checked every replaced `window.confirm` spy or auto-accept and found that each **now drives the real dialog, with every persistence assertion kept**. No test was weakened.
 
 ## Final verification
 
-__FINAL__
+Fresh and sequential, after the repairs:
+
+- `npm run typecheck`: PASS.
+- `npx vitest run`: **90 files / 878 tests, all passed** (baseline 88 / 866, plus 2 files and 12 tests).
+- `npm run build`: PASS (the existing `INEFFECTIVE_DYNAMIC_IMPORT` warning only).
+- Playwright, Chromium production build with real OPFS, using the local executable-path config described under Baseline: **82 passed**, which is the 48 baseline plus 34 new. Firefox/WebKit were **not run**.
+- `git diff --check`: PASS.
 
 ## Outstanding / follow-ups
 
@@ -112,7 +132,7 @@ There was no redesign: the only visual change is contrast token values, and the 
 
 - **Production:** `src/components/ui/{ConfirmDialog.tsx,ConfirmDialog.css,useEditorFocus.ts,index.ts,Button.css,States.css}`, `src/components/charts/{FinancialLineChart.tsx,charts.css}`, `src/design-system/tokens.css`, `src/app/shell/{AppShell.tsx,AppShell.css,TelemetryRail.tsx}`, `src/app/transactions/TransactionsPage.tsx`, `src/app/goals/GoalsPage.tsx`, `src/app/investments/InvestmentsPage.tsx`, `src/app/overview/OverviewPage.css`, `src/app/net-worth/NetWorthPage.css`.
 - **Config and dependencies:** `playwright.config.ts`, `package.json`, `package-lock.json`.
-- **Tests:** the new and changed files listed above.
+- **Tests:** the new and changed files listed above. `editor-focus.test.tsx` gained a StrictMode test (F1).
 - **Docs:** this report, `CURRENT_STATE.md`, `docs/NEXT_STAGES_PLAN.md`, `README.md`.
 
 ## Next boundary

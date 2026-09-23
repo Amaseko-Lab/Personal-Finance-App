@@ -12,7 +12,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, EmptyState, ErrorNote, MoneyText, Skeleton, TextField, useEditorFocus } from '../../components/ui';
+import { Badge, Button, EmptyState, ErrorNote, MoneyText, Skeleton, TextField, focusFallback, useEditorFocus } from '../../components/ui';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
@@ -280,7 +280,12 @@ function HoldingRow({
         )}
         {!readOnly && confirming && (
           <>
-            <Button size="sm" variant="destructive" onClick={() => void onDelete()}>Confirm delete {name} and its prices</Button>
+            <Button size="sm" variant="destructive" onClick={() => {
+              void onDelete().then(() => {
+                // A successful delete unmounts this row and its focused button.
+                if (document.activeElement === null || document.activeElement === document.body) focusFallback(null);
+              });
+            }}>Confirm delete {name} and its prices</Button>
             <Button ref={keepRef} size="sm" onClick={() => setConfirming(false)}>Keep</Button>
           </>
         )}
