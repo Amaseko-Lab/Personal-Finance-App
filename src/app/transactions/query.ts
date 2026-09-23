@@ -38,12 +38,31 @@ export interface TransactionQuery {
   readonly toDate: string;
   /** `''` means both cleared and pending. */
   readonly status: TransactionStatus | '';
+  /**
+   * `''` means every category; {@link UNCATEGORIZED_FILTER} means un-split rows
+   * with no category; any other value matches a row whose own category, or any
+   * split child's category, is that id (roadmap Stage 14 report drill).
+   */
+  readonly categoryId?: string;
   /** 1-based. */
   readonly page: number;
   readonly pageSize: number;
 }
 
 export const PAGE_SIZE = 25;
+
+/** The `categoryId` filter value for un-split rows that carry no category. */
+export const UNCATEGORIZED_FILTER = 'none';
+
+/** True when `transaction` belongs to the category filter value. */
+export function matchesCategory(transaction: Transaction, categoryId: string): boolean {
+  if (categoryId === '') return true;
+  if (categoryId === UNCATEGORIZED_FILTER) {
+    return transaction.splits.length === 0 && transaction.categoryId === undefined;
+  }
+  if (transaction.splits.length > 0) return transaction.splits.some((split) => split.categoryId === categoryId);
+  return transaction.categoryId === categoryId;
+}
 
 export const DEFAULT_QUERY: TransactionQuery = {
   search: '',
@@ -183,6 +202,8 @@ function passesFilters(
 
   if (query.status !== '' && transaction.status !== query.status) return false;
 
+  if (!matchesCategory(transaction, query.categoryId ?? '')) return false;
+
   if (query.search.trim() !== '') {
     const needle = query.search.trim().toLowerCase();
     const hay = haystack(transaction, accountName, counterpartyName);
@@ -266,6 +287,7 @@ export function hasActiveFilters(query: TransactionQuery): boolean {
     query.direction !== 'all' ||
     query.fromDate !== '' ||
     query.toDate !== '' ||
-    query.status !== ''
+    query.status !== '' ||
+    (query.categoryId ?? '') !== ''
   );
 }

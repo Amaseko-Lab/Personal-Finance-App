@@ -413,3 +413,113 @@ export function monthlySpendingTable(series: MonthlySpendingSeries): ChartTableM
     emptyMessage: 'No months in this range.',
   };
 }
+
+// --- Roadmap Stage 14: grouped columns and composition ------------------------
+
+/** One column inside a group. `start`/`end` are plot fractions (0..1), coordinates only. */
+export interface GroupedBarItem {
+  readonly seriesIndex: number;
+  /** Exact authoritative value — never derived from the geometry numbers. */
+  readonly value: Money;
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface GroupedBarGroup {
+  readonly id: string;
+  readonly bars: readonly GroupedBarItem[];
+}
+
+export interface GroupedBarGeometry {
+  readonly groups: readonly GroupedBarGroup[];
+  /** Plot fraction of the exact zero baseline. */
+  readonly zero: number;
+  /** Exact extremes of the shared scale (always spanning zero), for axis ticks. */
+  readonly minValue: Money;
+  readonly maxValue: Money;
+}
+
+/**
+ * Geometry for grouped columns (e.g. income beside spending per month) on ONE
+ * shared scale that always spans zero. Like {@link barGeometry}, a `Money`
+ * becomes a `number` here only for positions; the exact value rides along.
+ */
+export function groupedBarGeometry(
+  groups: readonly { readonly id: string; readonly values: readonly Money[] }[],
+  currency: string,
+): GroupedBarGeometry {
+  let min = 0n;
+  let max = 0n;
+  for (const group of groups) {
+    for (const value of group.values) {
+      if (value.minorUnits < min) min = value.minorUnits;
+      if (value.minorUnits > max) max = value.minorUnits;
+    }
+  }
+  const minValue = Money.fromMinorUnits(min, currency);
+  const maxValue = Money.fromMinorUnits(max, currency);
+  if (min === 0n && max === 0n) {
+    return {
+      groups: groups.map((group) => ({
+        id: group.id,
+        bars: group.values.map((value, seriesIndex) => ({ seriesIndex, value, start: 0, end: 0 })),
+      })),
+      zero: 0,
+      minValue,
+      maxValue,
+    };
+  }
+  const low = Number(min);
+  const span = Number(max) - low;
+  const at = (minorUnits: bigint): number => (Number(minorUnits) - low) / span;
+  const zero = at(0n);
+  return {
+    groups: groups.map((group) => ({
+      id: group.id,
+      bars: group.values.map((value, seriesIndex) => {
+        const position = at(value.minorUnits);
+        return { seriesIndex, value, start: Math.min(zero, position), end: Math.max(zero, position) };
+      }),
+    })),
+    zero,
+    minValue,
+    maxValue,
+  };
+}
+
+/** One segment of a composition bar. `start`/`end` are fractions of the bar (0..1). */
+export interface CompositionSegment {
+  readonly id: string;
+  readonly value: Money;
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface CompositionGeometry {
+  readonly segments: readonly CompositionSegment[];
+  /** Items with a zero or negative value cannot be a share of a whole; they are listed here, never drawn. */
+  readonly excluded: readonly string[];
+}
+
+/**
+ * Geometry for a 100 % composition bar. Only strictly positive values can be a
+ * share of a whole; zero and negative items (a net refund) are excluded from
+ * the drawing and reported so the caller can say so in words. Coordinates only.
+ */
+export function compositionGeometry(
+  items: readonly { readonly id: string; readonly value: Money }[],
+): CompositionGeometry {
+  const positive = items.filter((item) => item.value.isPositive());
+  const excluded = items.filter((item) => !item.value.isPositive()).map((item) => item.id);
+  let total = 0n;
+  for (const item of positive) total += item.value.minorUnits;
+  if (total === 0n) return { segments: [], excluded };
+  const segments: CompositionSegment[] = [];
+  let running = 0n;
+  for (const item of positive) {
+    const start = Number(running) / Number(total);
+    running += item.value.minorUnits;
+    segments.push({ id: item.id, value: item.value, start, end: Number(running) / Number(total) });
+  }
+  return { segments, excluded };
+}

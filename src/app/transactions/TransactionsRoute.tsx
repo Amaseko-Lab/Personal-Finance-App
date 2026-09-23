@@ -25,7 +25,8 @@ function isKind(value: string): value is TransactionKind {
 
 /**
  * Build the initial {@link TransactionQuery} from the locked drill-through URL
- * contract (`accountId`, `kinds`, `status`, `from`/`to`, `search`, `page`).
+ * contract (`accountId`, `kinds`, `status`, `from`/`to`, `search`, `page`, and
+ * the roadmap Stage 14 `category`).
  * Unknown params (e.g. `?seed=1`) are ignored, and invalid values fall back to
  * the neutral default, so a normal load is byte-identical to today. The query
  * is never written back to the URL.
@@ -52,6 +53,7 @@ function initialQueryFromSearch(search: string): TransactionQuery {
     fromDate,
     toDate,
     search: params.get('search') ?? '',
+    categoryId: params.get('category') ?? '',
     page,
   };
 }

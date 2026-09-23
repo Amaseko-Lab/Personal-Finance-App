@@ -280,3 +280,31 @@
     font-size: var(--font-size-xs);
   }
 }
+
+/* ---- Roadmap Stage 14: period, views, KPIs ------------------------------- */
+.reports-page__controls { display: grid; justify-items: end; gap: var(--space-3); }
+.reports-period { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--c-border); border-radius: var(--radius-md); background: var(--c-surface-inset); }
+.reports-period__option { min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--c-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.reports-period__option:hover { color: var(--c-text); background: var(--c-surface-hover); }
+.reports-period__option[aria-pressed='true'] { background: var(--c-surface); color: var(--c-text); font-weight: 600; box-shadow: var(--elev-1); }
+.reports-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--c-border); overflow-x: auto; }
+.reports-tabs__tab { position: relative; min-height: 40px; padding: 0 var(--space-4); border: 0; background: transparent; color: var(--c-text-muted); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.reports-tabs__tab:hover { color: var(--c-text); }
+.reports-tabs__tab[aria-selected='true'] { color: var(--c-text); font-weight: 600; }
+.reports-tabs__tab[aria-selected='true']::after { content: ''; position: absolute; left: var(--space-3); right: var(--space-3); bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--c-accent); }
+.reports-panel { display: grid; gap: var(--space-6); min-width: 0; }
+.reports-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); }
+.reports-kpi { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); border: 1px solid var(--c-border); border-radius: var(--radius-md); background: var(--c-surface); }
+.reports-kpi__label { color: var(--c-text-muted); font-size: 12px; }
+.reports-kpi__value { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.reports-kpi__hint { color: var(--c-text-faint); font-size: 11px; }
+.reports-links, .reports-drill__links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.reports-table-wrap { position: relative; max-width: 100%; overflow-x: auto; }
+.reports-trends caption { text-align: left; color: var(--c-text-muted); font-size: 12px; }
+@media (max-width: 720px) {
+  .reports-page__controls { justify-items: stretch; width: 100%; }
+  .reports-period { width: 100%; }
+  .reports-period__option { flex: 1 1 auto; }
+}
+/* Grid children default to min-width:auto; let wide tables scroll inside their own wrapper. */
+.reports-section > *, .reports-panel > *, .reports-page > * { min-width: 0; }

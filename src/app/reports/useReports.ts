@@ -15,7 +15,13 @@ import { month, nextMonth, previousMonth, type Month } from '../../domain/budget
 import type { Store } from '../../store';
 import { currentGoalsMonth } from '../goals/useGoals';
 import { useDataRevision } from '../store/data-revision';
-import { loadReports, type ReportsModel } from './query';
+import { isReportPeriod, loadReports, type ReportPeriod, type ReportsModel } from './query';
+
+/** The three report views (roadmap Stage 14), reflected in `?view=`. */
+export type ReportView = 'spending' | 'cashflow' | 'networth';
+export function isReportView(value: string | null): value is ReportView {
+  return value === 'spending' || value === 'cashflow' || value === 'networth';
+}
 
 export interface ReportsData {
   readonly model: ReportsModel | null;
@@ -27,6 +33,12 @@ export interface ReportsData {
   readonly gotoNextMonth: () => void;
   readonly gotoMonth: (value: Month) => void;
   readonly retry: () => void;
+  /** The aggregation window, reflected in `?period=` (absent means `month`). */
+  readonly period?: ReportPeriod;
+  readonly setPeriod?: (value: ReportPeriod) => void;
+  /** The visible view, reflected in `?view=` (absent means `spending`). */
+  readonly view?: ReportView;
+  readonly setView?: (value: ReportView) => void;
 }
 
 function asError(error: unknown): Error {
@@ -53,6 +65,10 @@ export function useReports(store: Store): ReportsData {
   const [attempt, setAttempt] = useState(0);
   const requestId = useRef(0);
   const revision = useDataRevision();
+  const periodParam = searchParams.get('period');
+  const period: ReportPeriod = isReportPeriod(periodParam) ? periodParam : 'month';
+  const viewParam = searchParams.get('view');
+  const view: ReportView = isReportView(viewParam) ? viewParam : 'spending';
 
   // Keep the URL and the selection in agreement so a reload reproduces the
   // report on screen: a URL month (e.g. a link to `?month=`) wins; a URL
@@ -77,7 +93,7 @@ export function useReports(store: Store): ReportsData {
     setModel(null);
     void (async () => {
       try {
-        const next = await loadReports(store, selected);
+        const next = await loadReports(store, selected, { period });
         if (current !== requestId.current) return;
         setModel(next);
       } catch (caught) {
@@ -87,7 +103,7 @@ export function useReports(store: Store): ReportsData {
         if (current === requestId.current) setLoading(false);
       }
     })();
-  }, [store, selected, revision, attempt]);
+  }, [store, selected, period, revision, attempt]);
 
   const select = useCallback(
     (value: Month): void => {
@@ -99,6 +115,16 @@ export function useReports(store: Store): ReportsData {
     [searchParams, setSearchParams],
   );
 
+  const setParam = useCallback(
+    (key: 'period' | 'view', value: string, fallback: string): void => {
+      const sp = new URLSearchParams(searchParams.toString());
+      if (value === fallback) sp.delete(key); else sp.set(key, value);
+      sp.set('month', String(selected));
+      setSearchParams(sp, { replace: true });
+    },
+    [searchParams, setSearchParams, selected],
+  );
+
   return {
     model,
     loading,
@@ -108,5 +134,9 @@ export function useReports(store: Store): ReportsData {
     gotoNextMonth: () => select(nextMonth(selected)),
     gotoMonth: select,
     retry: () => setAttempt((n) => n + 1),
+    period,
+    setPeriod: (value) => setParam('period', value, 'month'),
+    view,
+    setView: (value) => setParam('view', value, 'spending'),
   };
 }

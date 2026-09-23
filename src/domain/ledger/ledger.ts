@@ -81,6 +81,16 @@ export class Ledger {
    */
   private readonly _categoryNetSpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
   private readonly _uncategorizedNetSpendingByMonth: ReadonlyMap<string, Money>;
+  /**
+   * Roadmap Stage 14: cleared ordinary income bucketed by calendar month then
+   * category, **signed** as recorded (income is positive; a clawback recorded as
+   * negative income stays negative), plus a per-month bucket for un-split income
+   * with no category. Built in the same fold with the same classification rule
+   * as spending (split children classify, the parent never counts twice), so a
+   * month's buckets sum exactly to its cleared ordinary income.
+   */
+  private readonly _categoryIncomeByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
+  private readonly _uncategorizedIncomeByMonth: ReadonlyMap<string, Money>;
   private readonly _transferInflow: Money;
   private readonly _transferOutflow: Money; // magnitude
   private readonly _transferPairs: readonly TransferPair[];
@@ -95,6 +105,8 @@ export class Ledger {
     categorySpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>,
     categoryNetSpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>,
     uncategorizedNetSpendingByMonth: ReadonlyMap<string, Money>,
+    categoryIncomeByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>,
+    uncategorizedIncomeByMonth: ReadonlyMap<string, Money>,
     transferInflow: Money,
     transferOutflow: Money,
     transferPairs: readonly TransferPair[],
@@ -109,6 +121,8 @@ export class Ledger {
     this._categorySpendingByMonth = categorySpendingByMonth;
     this._categoryNetSpendingByMonth = categoryNetSpendingByMonth;
     this._uncategorizedNetSpendingByMonth = uncategorizedNetSpendingByMonth;
+    this._categoryIncomeByMonth = categoryIncomeByMonth;
+    this._uncategorizedIncomeByMonth = uncategorizedIncomeByMonth;
     this._transferInflow = transferInflow;
     this._transferOutflow = transferOutflow;
     this._transferPairs = transferPairs;
@@ -168,6 +182,8 @@ export class Ledger {
       derived.categorySpendingByMonth,
       derived.categoryNetSpendingByMonth,
       derived.uncategorizedNetSpendingByMonth,
+      derived.categoryIncomeByMonth,
+      derived.uncategorizedIncomeByMonth,
       derived.transferInflow,
       derived.transferOutflow,
       transferPairs,
@@ -274,6 +290,22 @@ export class Ledger {
   }
 
   /**
+   * Signed cleared ordinary income per category for one calendar month
+   * (`YYYY-MM`), classified exactly like spending (split children classify).
+   * Categories with no cleared income that month are absent. Together with
+   * {@link uncategorizedIncomeForMonth} the values sum exactly to the month's
+   * cleared ordinary income.
+   */
+  categoryIncomeForMonth(month: string): ReadonlyMap<string, Money> {
+    return this._categoryIncomeByMonth.get(month) ?? new Map<string, Money>();
+  }
+
+  /** Signed cleared income of un-split income rows with no category, for one month. Zero when none. */
+  uncategorizedIncomeForMonth(month: string): Money {
+    return this._uncategorizedIncomeByMonth.get(month) ?? Money.zero(this.currency);
+  }
+
+  /**
    * The category ids that have any cleared expense in the given calendar month
    * (`YYYY-MM`). Used by the budget engine to know which categories are active
    * in a month even when they have no budget assignment.
@@ -364,6 +396,8 @@ interface FoldResult {
   readonly categorySpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
   readonly categoryNetSpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
   readonly uncategorizedNetSpendingByMonth: ReadonlyMap<string, Money>;
+  readonly categoryIncomeByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
+  readonly uncategorizedIncomeByMonth: ReadonlyMap<string, Money>;
   readonly transferInflow: Money;
   readonly transferOutflow: Money;
 }
@@ -374,6 +408,8 @@ function fold(transactions: readonly Transaction[], currency: string): FoldResul
   const category = new Map<string, bigint>();
   const categoryByMonth = new Map<string, Map<string, bigint>>();
   const uncategorizedByMonth = new Map<string, bigint>();
+  const incomeByMonth = new Map<string, Map<string, bigint>>();
+  const uncategorizedIncomeByMonth = new Map<string, bigint>();
   let income = 0n;
   let expense = 0n;
   let inflow = 0n;
@@ -401,6 +437,28 @@ function fold(transactions: readonly Transaction[], currency: string): FoldResul
         break;
       case 'openingBalance':
         break; // counts toward balances/net worth only, never income/spending
+    }
+
+    // Income classification (roadmap Stage 14) — the same rule as spending:
+    // split children classify, an un-split row maps from its own categoryId,
+    // otherwise the month's uncategorized bucket. Signed as recorded.
+    if (tx.kind === 'income') {
+      const incomeMonth = tx.date.slice(0, 7);
+      const add = (categoryId: string, amount: bigint) => {
+        let monthly = incomeByMonth.get(incomeMonth);
+        if (monthly === undefined) {
+          monthly = new Map<string, bigint>();
+          incomeByMonth.set(incomeMonth, monthly);
+        }
+        monthly.set(categoryId, (monthly.get(categoryId) ?? 0n) + amount);
+      };
+      if (tx.splits.length > 0) {
+        for (const split of tx.splits) add(split.categoryId, split.amount.minorUnits);
+      } else if (tx.categoryId !== undefined) {
+        add(tx.categoryId, tx.amount.minorUnits);
+      } else {
+        uncategorizedIncomeByMonth.set(incomeMonth, (uncategorizedIncomeByMonth.get(incomeMonth) ?? 0n) + tx.amount.minorUnits);
+      }
     }
 
     // Category (reporting) classification — expensed categories only. Transfers
@@ -443,6 +501,10 @@ function fold(transactions: readonly Transaction[], currency: string): FoldResul
       [...categoryByMonth].map(([month, inner]) => [month, toMoneyMapNegated(inner, currency)]),
     ),
     uncategorizedNetSpendingByMonth: toMoneyMapNegated(uncategorizedByMonth, currency),
+    categoryIncomeByMonth: new Map(
+      [...incomeByMonth].map(([month, inner]) => [month, toMoneyMap(inner, currency)]),
+    ),
+    uncategorizedIncomeByMonth: toMoneyMap(uncategorizedIncomeByMonth, currency),
     transferInflow: Money.fromMinorUnits(inflow, currency),
     transferOutflow: Money.fromMinorUnits(outflow, currency),
   };
