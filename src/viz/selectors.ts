@@ -523,3 +523,73 @@ export function compositionGeometry(
   }
   return { segments, excluded };
 }
+
+// --- Roadmap Stage 15: projection lines -----------------------------------------
+
+export interface MultiLineGeometry {
+  readonly width: number;
+  readonly height: number;
+  /** x coordinate of each sample, left to right. */
+  readonly xs: readonly number[];
+  /** One SVG path `d` per series ('' for an empty series). */
+  readonly paths: readonly string[];
+  /** y coordinates per series per sample, for markers and the focus readout. */
+  readonly ys: readonly (readonly number[])[];
+  /** A closed path between two series (the band), or '' when not requested. */
+  readonly band: string;
+  readonly zeroY: number;
+  readonly minValue: Money;
+  readonly maxValue: Money;
+}
+
+/**
+ * Geometry for several exact money series sampled at the same x positions
+ * (e.g. projected net worth, its today's-money value, and a low/high band) on
+ * one shared scale that always includes zero. Coordinates only — the exact
+ * values stay with the caller's model.
+ */
+export function multiLineGeometry(
+  series: readonly (readonly Money[])[],
+  currency: string,
+  options?: LineChartGeometryOptions & { readonly band?: readonly [number, number] },
+): MultiLineGeometry {
+  const width = options?.width ?? DEFAULT_WIDTH;
+  const height = options?.height ?? DEFAULT_HEIGHT;
+  const padding = options?.padding ?? DEFAULT_PADDING;
+  let min = 0n;
+  let max = 0n;
+  for (const values of series) {
+    for (const value of values) {
+      if (value.minorUnits < min) min = value.minorUnits;
+      if (value.minorUnits > max) max = value.minorUnits;
+    }
+  }
+  const count = Math.max(0, ...series.map((s) => s.length));
+  const innerW = width - padding * 2;
+  const innerH = height - padding * 2;
+  const xs = Array.from({ length: count }, (_, i) => snap(padding + (count <= 1 ? innerW / 2 : (innerW * i) / (count - 1))));
+  const span = max === min ? 1 : Number(max) - Number(min);
+  const y = (minor: bigint): number => snap(padding + innerH - ((Number(minor) - Number(min)) / span) * innerH);
+  const ys = series.map((values) => values.map((value) => y(value.minorUnits)));
+  const paths = ys.map((coords) => coords.map((cy, i) => `${i === 0 ? 'M' : 'L'}${xs[i]} ${cy}`).join(' '));
+  let band = '';
+  if (options?.band !== undefined) {
+    const [lowIndex, highIndex] = options.band;
+    const high = ys[highIndex] ?? [];
+    const low = ys[lowIndex] ?? [];
+    if (high.length > 0 && low.length > 0) {
+      band = `${high.map((cy, i) => `${i === 0 ? 'M' : 'L'}${xs[i]} ${cy}`).join(' ')} ${[...low].map((cy, i) => ({ cy, i })).reverse().map(({ cy, i }) => `L${xs[i]} ${cy}`).join(' ')} Z`;
+    }
+  }
+  return {
+    width,
+    height,
+    xs,
+    paths,
+    ys,
+    band,
+    zeroY: y(0n),
+    minValue: Money.fromMinorUnits(min, currency),
+    maxValue: Money.fromMinorUnits(max, currency),
+  };
+}

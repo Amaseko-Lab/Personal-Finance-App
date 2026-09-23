@@ -22,7 +22,7 @@ export const PRIMARY_NAV: readonly NavSection[] = [
   { id: 'transactions', label: 'Transactions', path: '/transactions', Icon: ArrowLeftRight },
   { id: 'budget', label: 'Budget', path: '/budget', Icon: Wallet },
   { id: 'goals', label: 'Goals', path: '/goals', Icon: Target },
-  { id: 'plan', label: 'Plan', path: '/plan', Icon: PieChart, reserved: true },
+  { id: 'plan', label: 'Plan', path: '/plan', Icon: PieChart },
 ];
 
 /**

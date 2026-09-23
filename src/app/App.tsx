@@ -16,7 +16,6 @@ import type { ReactElement } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { AppShell } from './shell/AppShell';
 import { DesignSystemPage } from './sections/DesignSystemPage';
-import { SectionPlaceholder } from './sections/SectionPlaceholder';
 import { StoreProvider, StoreReady } from './store/StoreProvider';
 import { DataRevisionProvider } from './store/data-revision';
 import { bootStore } from './store/boot';
@@ -30,6 +29,7 @@ import { OverviewRoute } from './overview/OverviewRoute';
 import { NetWorthRoute } from './net-worth/NetWorthRoute';
 import { ReportsRoute } from './reports/ReportsRoute';
 import { InvestmentsRoute } from './investments/InvestmentsRoute';
+import { PlanRoute } from './plan/PlanRoute';
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
@@ -126,11 +126,9 @@ export default function App(): ReactElement {
                 <Route
                   path="/plan"
                   element={
-                    <SectionPlaceholder
-                      title="Plan"
-                      section="Plan / Projections"
-                      planned="long-horizon projections and scenarios (post-MVP)."
-                    />
+                    <StoreGate>
+                      <PlanRoute />
+                    </StoreGate>
                   }
                 />
                 <Route
