@@ -38,58 +38,65 @@ async function activateWithKeyboard(page: Page, control: ReturnType<Page['getByR
   await page.keyboard.press('Enter');
 }
 
-test('Stage 6 import is compact and completes by keyboard in the production OPFS app', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/transactions');
-  const fresh = await waitForReadyState(page);
-  expect(fresh.backend).not.toBe('unavailable');
+test.describe('compact viewport', () => {
+  // Context-level viewport (Stage 16): Playwright's Firefox can crash when a
+  // page is resized and then navigated; the size under test is unchanged.
+  test.use({ viewport: { width: 390, height: 844 } });
 
-  const setup = page.getByRole('form', { name: 'Add your first account' });
-  await setup.getByLabel('Account name').fill('Keyboard Checking');
-  await setup.getByRole('button', { name: 'Create account' }).click();
+  test('Stage 6 import is compact and completes by keyboard in the production OPFS app', { tag: '@cross-browser' }, async ({ page }) => {
+    await page.goto('/transactions');
+    const fresh = await waitForReadyState(page);
+    expect(fresh.backend).not.toBe('unavailable');
 
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Import CSV' }));
-  const panel = page.getByRole('region', { name: 'Import transactions from CSV' });
-  await expect(panel).toHaveCount(1);
-  await page.getByLabel('CSV file').setInputFiles(supported);
+    const setup = page.getByRole('form', { name: 'Add your first account' });
+    await setup.getByLabel('Account name').fill('Keyboard Checking');
+    await setup.getByRole('button', { name: 'Create account' }).click();
 
-  await chooseSelectWithKeyboard(page, 'Date column', 'Date');
-  await chooseSelectWithKeyboard(page, 'Memo or payee column', 'Memo');
-  await chooseSelectWithKeyboard(page, 'Amount column', 'Amount');
-  await chooseSelectWithKeyboard(page, 'Status column', 'Status');
-  await chooseSelectWithKeyboard(page, 'External ID column', 'External ID');
-  const orientation = page.getByLabel('Positive values are money out; negative values are money in');
-  await orientation.focus();
-  await expect(orientation).toBeFocused();
-  await page.keyboard.press('Space');
-  await expect(orientation).toBeChecked();
+    await activateWithKeyboard(page, page.getByRole('button', { name: 'Import CSV' }));
+    // Stage 16: the wizard is a modal dialog; keyboard focus starts inside it.
+    const panel = page.getByRole('dialog', { name: 'Import transactions' });
+    await expect(panel).toHaveCount(1);
+    await expect(panel.getByLabel('CSV file')).toBeFocused();
+    await page.getByLabel('CSV file').setInputFiles(supported);
 
-  await expect(page.getByRole('button', { name: 'Validate rows' })).toHaveCount(1);
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Validate rows' }));
-  await expect(page.getByText('Accepted 3')).toBeVisible();
-  await expect(panel.getByRole('table')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Preview import' })).toHaveCount(1);
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Preview import' }));
-  await expect(page.getByText('3 transactions', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('table')).toHaveCount(1);
+    await chooseSelectWithKeyboard(page, 'Date column', 'Date');
+    await chooseSelectWithKeyboard(page, 'Memo or payee column', 'Memo');
+    await chooseSelectWithKeyboard(page, 'Amount column', 'Amount');
+    await chooseSelectWithKeyboard(page, 'Status column', 'Status');
+    await chooseSelectWithKeyboard(page, 'External ID column', 'External ID');
+    const orientation = page.getByLabel('Positive values are money out; negative values are money in');
+    await orientation.focus();
+    await expect(orientation).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(orientation).toBeChecked();
 
-  const overflow = await panel.evaluate((element) => ({
-    page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    panel: element.scrollWidth - element.clientWidth,
-  }));
-  expect(overflow.page).toBeLessThanOrEqual(1);
-  expect(overflow.panel).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('button', { name: 'Validate rows' })).toHaveCount(1);
+    await activateWithKeyboard(page, page.getByRole('button', { name: 'Validate rows' }));
+    await expect(page.getByText('Accepted 3')).toBeVisible();
+    await expect(panel.getByRole('table')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Preview import' })).toHaveCount(1);
+    await activateWithKeyboard(page, page.getByRole('button', { name: 'Preview import' }));
+    await expect(page.getByText('3 transactions', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('table')).toHaveCount(1);
 
-  await expect(page.getByRole('button', { name: 'Import 3 transactions' })).toHaveCount(1);
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Import 3 transactions' }));
-  await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
-  await expect(page.getByText('3 transactions imported')).toBeVisible();
-  await page.reload();
-  const persisted = await waitForReadyState(page);
-  expect(persisted.transactionCount).toBe(3);
+    const overflow = await panel.evaluate((element) => ({
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      panel: element.scrollWidth - element.clientWidth,
+    }));
+    expect(overflow.page).toBeLessThanOrEqual(1);
+    expect(overflow.panel).toBeLessThanOrEqual(1);
+
+    await expect(page.getByRole('button', { name: 'Import 3 transactions' })).toHaveCount(1);
+    await activateWithKeyboard(page, page.getByRole('button', { name: 'Import 3 transactions' }));
+    await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
+    await expect(page.getByText('3 transactions imported')).toBeVisible();
+    await page.reload();
+    const persisted = await waitForReadyState(page);
+    expect(persisted.transactionCount).toBe(3);
+  });
 });
 
-test('Stage 6 CSV import persists, dedupes, recovers result, and undoes only its batch in OPFS', async ({ page }) => {
+test('Stage 6 CSV import persists, dedupes, recovers result, and undoes only its batch in OPFS', { tag: '@cross-browser' }, async ({ page }) => {
   const errors: string[] = []; page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('/transactions');
   const fresh = await waitForReadyState(page); expect(fresh.backend).not.toBe('unavailable'); expect(fresh.transactionCount).toBe(0);
@@ -121,6 +128,10 @@ test('Stage 6 CSV import persists, dedupes, recovers result, and undoes only its
   await expect(page.getByRole('button', { name: 'Import 0 transactions' })).toBeDisabled();
   await page.getByRole('button', { name: 'Cancel import' }).click();
   await page.reload(); await waitForReadyState(page); await page.getByRole('button', { name: 'Undo import' }).click();
+  // Undo deletes the batch's transactions, so it confirms up-front (Stage 16).
+  const undo = page.getByRole('alertdialog', { name: 'Undo this import?' });
+  await expect(undo).toContainText('3 transactions');
+  await undo.getByRole('button', { name: 'Undo import' }).click();
   await expect(page.getByText('Import undone')).toBeVisible(); await expect(page.getByText('Unrelated record')).toBeVisible();
   for (const memo of ['Coffee, beans', 'Salary "January"', '雪']) await expect(page.getByText(memo)).toHaveCount(0);
   await page.reload(); const undone = await waitForReadyState(page); expect(undone.transactionCount).toBe(1);

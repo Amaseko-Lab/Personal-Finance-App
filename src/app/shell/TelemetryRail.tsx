@@ -38,8 +38,17 @@ export function placeholderReadings(currency: CurrencyCode = DEFAULT_CURRENCY): 
 }
 
 export function TelemetryRail({ readings, note }: TelemetryRailProps): ReactElement {
+  // A named region (every page's headline readings live in a landmark) that
+  // takes focus: at compact widths the strip scrolls horizontally, and a
+  // keyboard user must be able to scroll it (WCAG 2.1.1).
   return (
-    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Live telemetry">
+    <div
+      className="meridian-telemetry"
+      data-testid="telemetry-rail"
+      role="region"
+      aria-label="Live telemetry"
+      tabIndex={0}
+    >
       {readings.map((r) => (
         <div key={r.id} className="meridian-telemetry__cell">
           <span className="meridian-telemetry__label">{r.label}</span>

@@ -25,7 +25,7 @@ async function mixRows(page: Page): Promise<string[][]> {
   );
 }
 
-test('seeded report shows the exact signed category mix, drills to source transactions, and reproduces after reload', async ({ page }) => {
+test('seeded report shows the exact signed category mix, drills to source transactions, and reproduces after reload', { tag: '@cross-browser' }, async ({ page }) => {
   await page.goto('/reports?month=2026-08&seed=reports');
   const seeded = await waitForReadyState(page);
   expect(seeded.seeded).toBe(true);
@@ -129,7 +129,7 @@ test('Reports is reachable from the Overview and the sidebar, and agrees with Ov
   await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
 });
 
-test('reports stay within a compact viewport with no horizontal overflow', async ({ page }) => {
+test('reports stay within a compact viewport with no horizontal overflow', { tag: '@cross-browser' }, async ({ page }) => {
   await page.goto('/reports?month=2026-08&seed=reports');
   await waitForReadyState(page);
   for (const width of [360, 390]) {

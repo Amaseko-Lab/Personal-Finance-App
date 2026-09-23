@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { PageHeader } from '../shell/AppShell';
-import { Button, SelectField, TextField, Badge, ErrorNote } from '../../components/ui';
+import { Button, SelectField, TextField, Badge, ErrorNote, useReturnFocus } from '../../components/ui';
 import { createAccount, type Account, type AccountType, restoreAccount } from '../../domain/ledger/account';
 import { createCategory, archiveCategory, type Category } from '../../domain/categorization/category';
 import { createCategorizationRule, previewRuleImpact, type CategorizationRule } from '../../domain/categorization/rule';
@@ -38,6 +38,29 @@ export function SettingsPage(): ReactElement {
   const [editingRule, setEditingRule] = useState<CategorizationRule | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [failures, setFailures] = useState(0);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const accountNameRef = useRef<HTMLInputElement>(null);
+  const categoryNameRef = useRef<HTMLInputElement>(null);
+  const patternRef = useRef<HTMLInputElement>(null);
+  const accountFocus = useReturnFocus();
+  const categoryFocus = useReturnFocus();
+  const ruleFocus = useReturnFocus();
+
+  // A failed action focuses the error summary (UX_RULES §1).
+  useEffect(() => {
+    if (failures > 0) errorRef.current?.focus();
+  }, [failures]);
+  // Edit fills the form at the top of its section: take the user there.
+  useEffect(() => {
+    if (editingAccount !== null) accountNameRef.current?.focus();
+  }, [editingAccount?.id]);
+  useEffect(() => {
+    if (editingCategory !== null) categoryNameRef.current?.focus();
+  }, [editingCategory?.id]);
+  useEffect(() => {
+    if (editingRule !== null) patternRef.current?.focus();
+  }, [editingRule?.id]);
 
   async function reload(): Promise<void> {
     const [nextAccounts, nextCategories, nextRules, nextTransactions] = await Promise.all([
@@ -47,9 +70,9 @@ export function SettingsPage(): ReactElement {
   }
   useEffect(() => { void reload(); }, [store, revision]);
 
-  async function run(action: () => Promise<void>, success: string): Promise<void> {
-    try { setError(null); setMessage(null); await action(); await reload(); setMessage(success); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
+  async function run(action: () => Promise<void>, success: string): Promise<boolean> {
+    try { setError(null); setMessage(null); await action(); await reload(); setMessage(success); return true; }
+    catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); setFailures((count) => count + 1); return false; }
   }
 
   const activeCategories = categories.filter((category) => !category.archived);
@@ -58,31 +81,32 @@ export function SettingsPage(): ReactElement {
   const categoryNameFor = (id: string): string => categories.find((c) => c.id === id)?.name ?? id;
 
   function beginRuleEdit(rule: CategorizationRule): void {
+    ruleFocus.capture();
     setEditingRule(rule); setPattern(rule.payeePattern); setRuleCategory(rule.categoryId); setError(null);
   }
   function cancelRuleEdit(): void { setEditingRule(null); setPattern(''); setRuleCategory(''); }
 
   return <>
     <PageHeader title="Accounts & categories" context="Maintain the facts used by your daily ledger" />
-    {error !== null && <ErrorNote title="That change did not save" detail={error} />}
+    {error !== null && <div ref={errorRef} tabIndex={-1}><ErrorNote title="That change did not save" detail={error} /></div>}
     {message !== null && <p role="status">{message}</p>}
 
     <section className="settings-section" aria-labelledby="accounts-title">
       <h2 id="accounts-title">Accounts</h2>
       <div className="settings-form">
-        <TextField label="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
+        <TextField ref={accountNameRef} label="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
         <SelectField label="Type" value={accountType} onChange={(e) => setAccountType(e.target.value as AccountType)} options={TYPES} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!accountName.trim()) throw new Error('Give the account a name.');
           if (editingAccount === null) await store.accounts.create(createAccount({ id: newId('account'), name: accountName.trim(), type: accountType }));
           else await store.accounts.update(createAccount({ id: editingAccount.id, name: accountName.trim(), type: accountType, currency: editingAccount.currency, ...(editingAccount.archived ? { archived: true } : {}) }));
           setAccountName(''); setEditingAccount(null);
-        }, editingAccount === null ? 'Account created.' : 'Account updated.')}>{editingAccount === null ? 'Create account' : 'Save account'}</Button>
-        {editingAccount !== null && <Button onClick={() => { setEditingAccount(null); setAccountName(''); }}>Cancel</Button>}
+        }, editingAccount === null ? 'Account created.' : 'Account updated.').then((saved) => { if (saved && editingAccount !== null) accountFocus.restore(); })}>{editingAccount === null ? 'Create account' : 'Save account'}</Button>
+        {editingAccount !== null && <Button onClick={() => { setEditingAccount(null); setAccountName(''); accountFocus.restore(); }}>Cancel</Button>}
       </div>
       <ul>{accounts.map((account) => <li key={account.id}>
         {account.name} <Badge>{account.type}</Badge> {account.archived && <Badge>Archived</Badge>}
-        <Button size="sm" onClick={() => { setEditingAccount(account); setAccountName(account.name); setAccountType(account.type); }}>{account.archived ? 'View / edit' : 'Edit'}</Button>
+        <Button size="sm" onClick={() => { accountFocus.capture(); setEditingAccount(account); setAccountName(account.name); setAccountType(account.type); }}>{account.archived ? 'View / edit' : 'Edit'}</Button>
         {account.archived ? <Button size="sm" onClick={() => void run(() => store.accounts.update(restoreAccount(account)), 'Account restored.')}>Restore</Button> : <Button size="sm" onClick={() => void run(() => store.accounts.archive(account.id), 'Account archived.')}>Archive</Button>}
       </li>)}</ul>
     </section>
@@ -90,17 +114,17 @@ export function SettingsPage(): ReactElement {
     <section className="settings-section" aria-labelledby="categories-title">
       <h2 id="categories-title">Categories</h2>
       <div className="settings-form">
-        <TextField label="Category name" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} />
+        <TextField ref={categoryNameRef} label="Category name" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!categoryName.trim()) throw new Error('Give the category a name.');
           if (editingCategory === null) await store.categories.create(createCategory({ id: newId('category'), name: categoryName.trim() }));
           else await store.categories.update(createCategory({ id: editingCategory.id, name: categoryName.trim(), archived: editingCategory.archived }));
           setCategoryName(''); setEditingCategory(null);
-        }, editingCategory === null ? 'Category created.' : 'Category updated.')}>{editingCategory === null ? 'Create category' : 'Save category'}</Button>
-        {editingCategory !== null && <Button onClick={() => { setEditingCategory(null); setCategoryName(''); }}>Cancel</Button>}
+        }, editingCategory === null ? 'Category created.' : 'Category updated.').then((saved) => { if (saved && editingCategory !== null) categoryFocus.restore(); })}>{editingCategory === null ? 'Create category' : 'Save category'}</Button>
+        {editingCategory !== null && <Button onClick={() => { setEditingCategory(null); setCategoryName(''); categoryFocus.restore(); }}>Cancel</Button>}
       </div>
       <ul>{categories.map((category) => <li key={category.id}>{category.name} {category.archived && <Badge>Archived</Badge>}
-        <Button size="sm" onClick={() => { setEditingCategory(category); setCategoryName(category.name); }}>Edit</Button>
+        <Button size="sm" onClick={() => { categoryFocus.capture(); setEditingCategory(category); setCategoryName(category.name); }}>Edit</Button>
         {!category.archived && <Button size="sm" onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')}>Archive</Button>}
       </li>)}</ul>
     </section>
@@ -108,15 +132,15 @@ export function SettingsPage(): ReactElement {
     <section className="settings-section" aria-labelledby="rules-title">
       <h2 id="rules-title">Categorization rules</h2>
       <div className="settings-form">
-        <TextField label="Payee pattern" value={pattern} onChange={(e) => setPattern(e.target.value)} />
+        <TextField ref={patternRef} label="Payee pattern" value={pattern} onChange={(e) => setPattern(e.target.value)} />
         <SelectField label="Category" value={ruleCategory} onChange={(e) => setRuleCategory(e.target.value)} options={[{ value: '', label: 'Choose category' }, ...activeCategories.map((c) => ({ value: c.id, label: c.name }))]} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!pattern.trim() || !ruleCategory) throw new Error('Choose a pattern and category.');
           const rule = createCategorizationRule({ id: editingRule?.id ?? newId('rule'), payeePattern: pattern.trim(), categoryId: ruleCategory, enabled: editingRule?.enabled ?? true, order: editingRule?.order ?? (orderedRules.length === 0 ? 0 : Math.max(...orderedRules.map((r) => r.order)) + 1) });
           if (editingRule === null) await store.categorizationRules.create(rule); else await store.categorizationRules.update(rule);
           cancelRuleEdit();
-        }, editingRule === null ? 'Rule created.' : 'Rule updated.')}>{editingRule === null ? 'Create rule' : 'Save rule'}</Button>
-        {editingRule !== null && <Button onClick={cancelRuleEdit}>Cancel</Button>}
+        }, editingRule === null ? 'Rule created.' : 'Rule updated.').then((saved) => { if (saved && editingRule !== null) ruleFocus.restore(); })}>{editingRule === null ? 'Create rule' : 'Save rule'}</Button>
+        {editingRule !== null && <Button onClick={() => { cancelRuleEdit(); ruleFocus.restore(); }}>Cancel</Button>}
       </div>
       <p>{preview.length} transaction{preview.length === 1 ? '' : 's'} would change if the current rules are applied.</p>
       {preview.length > 0 && <table><caption>Inspect affected transactions before applying</caption><thead><tr><th>Date</th><th>Payee / memo</th><th>Current category</th><th>New category</th><th>Rule</th></tr></thead><tbody>{preview.map((item) => { const txn = transactions.find((t) => t.id === item.transactionId); const rule = rules.find((r) => r.id === item.ruleId); return <tr key={item.transactionId}><td>{txn === undefined ? '—' : String(txn.date)}</td><td>{txn?.memo ?? '—'}</td><td>{item.previousCategoryId === undefined ? 'Uncategorized' : categoryNameFor(item.previousCategoryId)}</td><td>{categoryNameFor(item.categoryId)}</td><td>{rule?.payeePattern ?? item.ruleId}</td></tr>; })}</tbody></table>}

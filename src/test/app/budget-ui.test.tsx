@@ -200,6 +200,22 @@ describe('Budget screen — structure', () => {
     // February spending does not leak into the March drill.
     expect(within(panel).queryByText('2026-02-01')).toBeNull();
   });
+
+  it('moves focus into the drill region when it opens and back to its trigger on Close', async () => {
+    const user = userEvent.setup();
+    await renderBudget(async (store) => {
+      await store.transactions.create(expense('t1', '2026-03-02', '-12.00', 'food'));
+    });
+    const trigger = screen.getByRole('button', { name: /View .* spent on Food/ });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    await user.click(trigger);
+    const panel = screen.getByRole('region', { name: /Transactions behind Food/ });
+    await waitFor(() => expect(document.activeElement).toBe(panel));
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(trigger.getAttribute('aria-controls')).toBe(panel.id);
+    await user.click(within(panel).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
 });
 
 describe('Budget screen — assignment editing', () => {
@@ -228,6 +244,10 @@ describe('Budget screen — assignment editing', () => {
     await user.type(amount, '12,0');
     await user.click(within(foodRow()).getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toBeDefined();
+    // Announced once, on the field, and focus returns to the field to correct it.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(amount.getAttribute('aria-invalid')).toBe('true');
+    await waitFor(() => expect(document.activeElement).toBe(amount));
   });
 
   it('clears an existing assignment back to $0', async () => {

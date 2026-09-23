@@ -10,9 +10,18 @@
  * Keyboard/a11y: skip link, `<nav>` landmarks with labels, current location
  * marked with aria-current="page" AND a positional indicator (left hairline +
  * tint — never color alone).
+ *
+ * `aria-current` contract (Stage 16): `NavLink` applies `aria-current="page"`
+ * only to the link whose route matches the current pathname — never to
+ * inactive links, and query strings never change the match. The class-based
+ * visual state is derived from the same `isActive`, so they always agree.
+ *
+ * Focus contract: when the pathname changes after the first render, focus
+ * moves to `main#main-content` (UX_RULES §1). Query-string-only changes
+ * (filters, `?month=`) and the initial load never move focus.
  */
 
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
@@ -37,7 +46,6 @@ function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElemen
             className={({ isActive }) =>
               `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`
             }
-            aria-current="page"
           >
             <Icon size={15} aria-hidden={true} />
             <span className="meridian-nav__label">{label}</span>
@@ -76,6 +84,40 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   // Local UI state only (navigation density) — no global state store yet.
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const renderedPath = useRef(location.pathname);
+  const headerRef = useRef<HTMLElement>(null);
+  const tabbarRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (renderedPath.current === location.pathname) return;
+    renderedPath.current = location.pathname;
+    document.getElementById('main-content')?.focus();
+  }, [location.pathname]);
+
+  // Focus is never obscured by the compact header / tab bar (WCAG 2.4.11).
+  // `scroll-padding` (AppShell.css) keeps focused controls clear in Chromium
+  // and Firefox, but WebKit's focus-initiated scroll ignores it. After the
+  // engine's own scroll, a control that fits the free area yet is still
+  // covered is re-aligned with scrollIntoView, which every engine honours
+  // with the same padding. A no-op on desktop (no fixed chrome).
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.closest('.meridian-tabbar, .meridian-mobile-header, .meridian-skip-link, dialog') !== null) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement !== target) return;
+        const bar = tabbarRef.current?.getBoundingClientRect();
+        const header = headerRef.current?.getBoundingClientRect();
+        if (bar === undefined || header === undefined || bar.height === 0) return;
+        const rect = target.getBoundingClientRect();
+        if (rect.height > bar.top - header.bottom) return; // e.g. the main region itself
+        if (rect.bottom > bar.top || rect.top < header.bottom) target.scrollIntoView({ block: 'nearest' });
+      });
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, []);
 
   return (
     <div className="meridian-shell" data-collapsed={collapsed || undefined}>
@@ -113,7 +155,6 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
                         isActive ? ' meridian-nav__link--active' : ''
                       }`
                     }
-                    aria-current="page"
                   >
                     <Icon size={15} aria-hidden={true} />
                     <span className="meridian-nav__label">{label}</span>
@@ -128,7 +169,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
       {/* Content column */}
       <div className="meridian-main">
         {/* Mobile compact header */}
-        <header className="meridian-mobile-header">
+        <header ref={headerRef} className="meridian-mobile-header">
           <span className="meridian-sidebar__mark" aria-hidden="true" />
           <span className="meridian-mobile-header__name">Meridian</span>
         </header>
@@ -144,7 +185,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         </main>
 
         {/* Mobile bottom tab bar (≤5 items, icon + label) */}
-        <nav className="meridian-tabbar" aria-label="Primary navigation">
+        <nav ref={tabbarRef} className="meridian-tabbar" aria-label="Primary navigation">
           <NavList mobile={true} />
         </nav>
       </div>

@@ -6,7 +6,7 @@
  * `data-state` / `data-state-json` onto `#root`; these helpers only read it.
  */
 
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The successful snapshot. */
 export type AppStateReady = Extract<AppState, { ok: true }>;
@@ -62,6 +62,25 @@ export async function waitForReadyState(
 export async function gotoSeededTransactions(page: Page): Promise<void> {
   await page.goto('/transactions?seed=1');
   await waitForReadyState(page);
+}
+
+/**
+ * Keyboard-activate a control: focus it, prove it has focus, press Enter.
+ *
+ * For links this is how WebKit is driven: its default keyboard setting (like
+ * Safari's "Press Tab to highlight each item" off) moves Tab between form
+ * controls and buttons only, never links. That is an engine preference, not a
+ * Meridian behaviour; the activation is still the Enter key, not a pointer.
+ */
+export async function activateWithKeyboard(control: Locator): Promise<void> {
+  await control.focus();
+  await expect(control).toBeFocused();
+  await control.page().keyboard.press('Enter');
+}
+
+/** True where Tab reaches links (every engine here except WebKit's default). */
+export function tabReachesLinks(browserName: string): boolean {
+  return browserName !== 'webkit';
 }
 
 /** What the real browser reports once the production service worker controls the page. */

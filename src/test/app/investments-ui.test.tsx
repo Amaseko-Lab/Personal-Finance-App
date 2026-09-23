@@ -167,16 +167,32 @@ describe('Investments screen', () => {
     expect((await store.holdingPrices.list('h1')).length).toBe(2);
 
     // Delete the latest price → the older one becomes current (3 × 100 = $300.00).
+    // The click alone deletes nothing; the dialog names the price and its effect.
     await user.click(screen.getByRole('button', { name: 'Delete price for Fund on 2026-09-01' }));
+    const priceDialog = screen.getByRole('alertdialog', { name: 'Delete price?' });
+    expect(within(priceDialog).getByText('$0.334')).toBeDefined();
+    expect(within(priceDialog).getByText(/It is the current price/)).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect((await store.holdingPrices.list('h1')).length).toBe(2);
+    expect(screen.getByTestId('holding-value-h1').textContent).toBe('$1.00');
+    await user.click(screen.getByRole('button', { name: 'Delete price for Fund on 2026-09-01' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete price' }));
     await waitFor(() => expect(screen.getByTestId('holding-value-h1').textContent).toBe('$300.00'));
+    // Exactly the confirmed price was deleted; the older one is kept.
+    expect((await store.holdingPrices.list('h1')).map((p) => String(p.date))).toEqual(['2026-08-01']);
 
-    // Two-step holding delete.
+    // Holding delete confirms up-front; Cancel keeps it.
     await user.click(screen.getByRole('button', { name: 'Delete Fund' }));
+    const holdingDialog = screen.getByRole('alertdialog', { name: 'Delete holding?' });
+    expect(within(holdingDialog).getByText(/1 recorded price is deleted with it/)).toBeDefined();
+    await user.click(within(holdingDialog).getByRole('button', { name: 'Cancel' }));
     expect(await store.holdings.get('h1')).toBeDefined();
-    await user.click(screen.getByRole('button', { name: 'Confirm delete Fund and its prices' }));
+    await user.click(screen.getByRole('button', { name: 'Delete Fund' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete holding' }));
     await waitFor(async () => expect(await store.holdings.get('h1')).toBeUndefined());
     expect(await store.holdingPrices.list()).toEqual([]);
     await screen.findByText('No holdings in this account yet.');
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Fund deleted.'));
   });
 
   it('shows field-level validation errors and writes nothing', async () => {

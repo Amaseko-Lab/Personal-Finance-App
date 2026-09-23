@@ -7,9 +7,9 @@
  * and nothing else. Full account management is a later stage.
  */
 
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { createAccount, type AccountType } from '../../domain/ledger/account';
-import { Button, EmptyState, SelectField, TextField } from '../../components/ui';
+import { Button, EmptyState, SelectField, TextField, useFocusInvalidOnFailure } from '../../components/ui';
 import type { Store } from '../../store';
 
 const ACCOUNT_TYPES: readonly { readonly value: AccountType; readonly label: string }[] = [
@@ -39,14 +39,20 @@ export function AccountSetup({
   const [type, setType] = useState<AccountType>('checking');
   const [currency, setCurrency] = useState('USD');
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const reportFailure = useFocusInvalidOnFailure(formRef, errorRef);
 
   async function handleSubmit(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     if (name.trim() === '') {
-      setError('Give the account a name.');
+      setNameError('Give the account a name.');
+      reportFailure();
       return;
     }
+    setNameError(null);
     setSaving(true);
     setError(null);
     try {
@@ -60,6 +66,7 @@ export function AccountSetup({
       await onCreated();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      reportFailure();
     } finally {
       setSaving(false);
     }
@@ -71,6 +78,7 @@ export function AccountSetup({
       guidance="Transactions belong to an account. Create one to start recording — you can add more later."
       action={
         <form
+          ref={formRef}
           className="txn-firstrun"
           aria-label="Add your first account"
           onSubmit={(e) => void handleSubmit(e)}
@@ -82,6 +90,7 @@ export function AccountSetup({
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Everyday Checking"
             autoComplete="off"
+            {...(nameError !== null ? { validation: 'invalid' as const, error: nameError } : {})}
           />
           <SelectField
             label="Type"
@@ -96,7 +105,7 @@ export function AccountSetup({
             helper="ISO 4217 code. The MVP ledger is single-currency."
           />
           {error !== null && (
-            <div className="txn-form__error" role="alert">
+            <div ref={errorRef} className="txn-form__error" role="alert" tabIndex={-1}>
               {error}
             </div>
           )}

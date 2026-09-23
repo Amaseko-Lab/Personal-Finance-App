@@ -29,16 +29,22 @@ export interface ErrorNoteProps {
   readonly title: string;
   /** The fix, concretely. */
   readonly detail?: ReactNode;
+  /**
+   * Render the title as a heading when the note is the page's main content
+   * (e.g. the Store could not open), so the page still has a structure.
+   */
+  readonly titleAs?: 'h1' | 'h2';
 }
 
-export function ErrorNote({ title, detail }: ErrorNoteProps): ReactElement {
+export function ErrorNote({ title, detail, titleAs }: ErrorNoteProps): ReactElement {
+  const Title = titleAs ?? 'div';
   return (
     <div className="meridian-error" role="alert">
       <span aria-hidden="true" className="meridian-error__glyph">
         !
       </span>
       <div>
-        <div className="meridian-error__title">{title}</div>
+        <Title className="meridian-error__title">{title}</Title>
         {detail !== undefined && <div className="meridian-error__detail">{detail}</div>}
       </div>
     </div>

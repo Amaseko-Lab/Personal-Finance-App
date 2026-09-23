@@ -4,9 +4,10 @@
  * treatment with clearly-labeled sample content. Not production navigation.
  */
 
-import type { ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { PageHeader } from '../shell/AppShell';
 import {
+  ConfirmDialog,
   Button,
   Badge,
   StatusIndicator,
@@ -41,6 +42,58 @@ function Section({ title, children, meta }: { readonly title: string; readonly m
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * The destructive-confirmation pattern on sample rows (local state only —
+ * nothing is persisted). The same `ConfirmDialog` guards every ordinary
+ * deletion in the app.
+ */
+function ConfirmationSample(): ReactElement {
+  const [rows, setRows] = useState<readonly string[]>(['Sample coffee', 'Sample rent']);
+  const [pending, setPending] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // Set by a confirmed deletion: the opener is gone, so focus the status.
+  const deleted = useRef(false);
+  return (
+    <div className="ds-stack">
+      <ul className="ds-sample-list" aria-label="Sample records">
+        {rows.map((row) => (
+          <li key={row}>
+            <span>{row}</span>{' '}
+            <Button size="sm" variant="destructive" aria-label={`Delete ${row}`} onClick={() => setPending(row)}>
+              Delete
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p ref={statusRef} role="status" tabIndex={-1}>
+        {status}
+      </p>
+      <ConfirmDialog
+        open={pending !== null}
+        title="Delete sample record?"
+        confirmLabel="Delete sample record"
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          deleted.current = true;
+          setRows((current) => current.filter((row) => row !== pending));
+          setStatus(`Deleted “${pending ?? ''}”.`);
+          setPending(null);
+        }}
+        finalFocus={() => {
+          const target = deleted.current ? statusRef.current : null;
+          deleted.current = false;
+          return target;
+        }}
+      >
+        <p>
+          “{pending}” is removed from this sample list. This cannot be undone.
+        </p>
+      </ConfirmDialog>
+    </div>
   );
 }
 
@@ -202,6 +255,10 @@ export function DesignSystemPage(): ReactElement {
               <Skeleton width={180} /> <Skeleton width={90} /> <Skeleton width={140} />
             </div>
           </div>
+        </Section>
+
+        <Section title="Dialogs" meta="native modal · Cancel first · named destructive action">
+          <ConfirmationSample />
         </Section>
 
         <Section title="Surfaces & structure" meta="flat regions + hairlines, not cards">

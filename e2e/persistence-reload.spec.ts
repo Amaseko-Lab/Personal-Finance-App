@@ -19,7 +19,7 @@ async function stateOf(page: Page): Promise<Record<string, unknown>> {
   return page.evaluate(() => JSON.parse(document.getElementById('root')!.textContent!));
 }
 
-test('OPFS database survives a page reload with exact money', async ({ page }) => {
+test('OPFS database survives a page reload with exact money', { tag: '@cross-browser' }, async ({ page }) => {
   // Record console errors so a worker/OPFS failure is visible in the failure report.
   const consoleErrors: string[] = [];
   page.on('console', (msg) => {

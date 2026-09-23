@@ -32,6 +32,16 @@ export async function createMemoryStore(): Promise<Store> {
 }
 
 /**
+ * The user-facing refusal when the engine has no origin-private file system
+ * (cause + fix). The explicit non-durable alternative for developers is
+ * `createMemoryStore()`; it is never chosen automatically.
+ */
+export const OPFS_UNAVAILABLE_MESSAGE =
+  'This browser does not provide the private on-device storage (the origin-private file system) ' +
+  'that Meridian keeps your data in, so it will not open a store that could lose your data. ' +
+  'Open Meridian in a current browser that supports it.';
+
+/**
  * Browser OPFS-backed store in the dedicated DB worker. Fails clearly (throws
  * {@link DatabaseOpenError}) if OPFS persistent storage is unavailable; it does
  * not silently degrade to a non-durable backend.
@@ -40,13 +50,16 @@ export async function createBrowserStore(name = 'meridian.db'): Promise<Store> {
   const conn = openBrowserConnection(name);
   // Surface backend availability up-front so unavailability is a clear,
   // early failure rather than a late mystery mid-write.
-  const backend = await conn.ready();
+  let backend: string;
+  try {
+    backend = await conn.ready();
+  } catch (error) {
+    await conn.close().catch(() => undefined);
+    throw error;
+  }
   if (backend === 'unavailable') {
     await conn.close().catch(() => undefined);
-    throw new DatabaseOpenError(
-      'OPFS persistent storage is unavailable in this browser/context; refusing to open a ' +
-        'non-durable store. Use createMemoryStore() only for an explicit demo/limited mode.',
-    );
+    throw new DatabaseOpenError(OPFS_UNAVAILABLE_MESSAGE);
   }
   return createStore({ connection: conn });
 }

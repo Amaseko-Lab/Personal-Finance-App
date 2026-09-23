@@ -116,7 +116,9 @@ function reqIsInit(msg) {
   return /init|initialize|opfs|O.isSharedArrayBuffer|SharedArrayBuffer|installOpfs/.test(msg);
 }
 function reqIsUnsupported(msg) {
-  return /not available|unavailable|not supported|unsupported/.test(msg);
+  // `Missing required OPFS APIs.` is sqlite-wasm's opfs-sahpool capability
+  // check failing: the engine has no usable origin-private file system.
+  return /not available|unavailable|not supported|unsupported|Missing required OPFS APIs/.test(msg);
 }
 
 // Serial FIFO queue so message order == execution order.

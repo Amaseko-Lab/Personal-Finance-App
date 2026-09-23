@@ -120,7 +120,7 @@
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--c-accent);
-  color: #ffffff;
+  color: var(--c-on-accent);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;

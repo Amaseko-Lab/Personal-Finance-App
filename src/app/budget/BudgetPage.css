@@ -50,12 +50,6 @@
   min-width: 124px;
 }
 
-.meridian-budget__write-error {
-  margin-top: var(--space-1);
-  color: var(--c-danger);
-  font-size: 11px;
-}
-
 /* ---- Drill affordance (a real button for keyboard access) ---- */
 
 .meridian-budget__drill {

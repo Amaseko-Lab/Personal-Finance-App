@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { gotoSeededTransactions, waitForReadyState } from './helpers';
 
-test('Stage 7 production journey manages accounts and applies an inspectable rule', async ({ page }) => {
+test('Stage 7 production journey manages accounts and applies an inspectable rule', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoSeededTransactions(page);
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Accounts & categories' })).toBeVisible();

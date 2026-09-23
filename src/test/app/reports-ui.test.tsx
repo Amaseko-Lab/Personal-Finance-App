@@ -151,6 +151,22 @@ describe('Reports screen — populated', () => {
     expect(screen.queryByTestId('reports-drill')).toBeNull();
   });
 
+  it('moves focus to each opened drill region and returns it to the row button on Close', async () => {
+    renderReports(await createStore());
+    const user = userEvent.setup();
+    const groceries = await screen.findByRole('button', { name: 'View transactions for Groceries' });
+    await user.click(groceries);
+    const panel = screen.getByRole('region', { name: 'Transactions behind Groceries for August 2026' });
+    await waitFor(() => expect(document.activeElement).toBe(panel));
+    // Switching categories announces the new drill too.
+    const dining = screen.getByRole('button', { name: 'View transactions for Dining' });
+    await user.click(dining);
+    const diningPanel = screen.getByRole('region', { name: 'Transactions behind Dining for August 2026' });
+    await waitFor(() => expect(document.activeElement).toBe(diningPanel));
+    await user.click(within(diningPanel).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.activeElement).toBe(dining));
+  });
+
   it('shows 12 months of exact net spending and selects a month for the category mix', async () => {
     renderReports(await createStore());
     const user = userEvent.setup();

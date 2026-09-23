@@ -57,7 +57,7 @@ async function savePrice(page: Page, name: string, date: string, price: string):
   await expect(page.getByText(`Price for ${name} on ${date} saved.`, { exact: true })).toBeVisible();
 }
 
-test('holdings, manual prices and exact valuation persist, revalue, back up and restore without touching net worth', async ({ page }) => {
+test('holdings, manual prices and exact valuation persist, revalue, back up and restore without touching net worth', { tag: '@cross-browser' }, async ({ page }) => {
   test.setTimeout(180_000);
 
   // 1. A known ledger plus an (empty) investment account created in Settings.
@@ -155,27 +155,32 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   await expect(page.getByTestId('net-worth')).toHaveText(SEED_1_NET_WORTH, { timeout: 45_000 });
 });
 
-test('the investments page stacks without horizontal overflow at 390px', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/?seed=1');
-  await expect(page.getByTestId('net-worth')).toHaveText(SEED_1_NET_WORTH, { timeout: 45_000 });
-  await page.goto('/settings');
-  await page.getByLabel('Account name').fill('Brokerage');
-  await page.getByLabel('Type').selectOption('investment');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByText('Account created.', { exact: true })).toBeVisible();
+test.describe('compact viewport', () => {
+  // Context-level viewport (Stage 16): Playwright's Firefox can crash when a
+  // page is resized and then navigated; the size under test is unchanged.
+  test.use({ viewport: { width: 390, height: 844 } });
 
-  // Mobile entry point: the Overview account balances link (secondary nav is desktop-only).
-  await page.goto('/');
-  await page.getByRole('link', { name: /Investment holdings/ }).click();
-  await expect(page.getByTestId('investments-total')).toBeVisible({ timeout: 45_000 });
-  await addHolding(page, 'A holding with a fairly long descriptive name', 'LONGSYM', '12345.12345678');
-  await savePrice(page, 'A holding with a fairly long descriptive name', '2026-09-02', '1234.567891');
-  // 12345.12345678 × 1234.567891 = 15,240,893.0252... → $15,240,893.03
-  await expect(holdingRow(page, 'A holding with a fairly long')).toContainText('$15,240,893.03');
+  test('the investments page stacks without horizontal overflow at 390px', { tag: '@cross-browser' }, async ({ page }) => {
+    await page.goto('/?seed=1');
+    await expect(page.getByTestId('net-worth')).toHaveText(SEED_1_NET_WORTH, { timeout: 45_000 });
+    await page.goto('/settings');
+    await page.getByLabel('Account name').fill('Brokerage');
+    await page.getByLabel('Type').selectOption('investment');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByText('Account created.', { exact: true })).toBeVisible();
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+    // Mobile entry point: the Overview account balances link (secondary nav is desktop-only).
+    await page.goto('/');
+    await page.getByRole('link', { name: /Investment holdings/ }).click();
+    await expect(page.getByTestId('investments-total')).toBeVisible({ timeout: 45_000 });
+    await addHolding(page, 'A holding with a fairly long descriptive name', 'LONGSYM', '12345.12345678');
+    await savePrice(page, 'A holding with a fairly long descriptive name', '2026-09-02', '1234.567891');
+    // 12345.12345678 × 1234.567891 = 15,240,893.0252... → $15,240,893.03
+    await expect(holdingRow(page, 'A holding with a fairly long')).toContainText('$15,240,893.03');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });
 
 /** The Brokerage account id (random, created through the UI), read from its ledger-balance test id. */

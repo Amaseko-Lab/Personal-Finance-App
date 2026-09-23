@@ -1,0 +1,51 @@
+/* Dialog — a transient raised surface (the one place elevation is allowed). */
+
+.meridian-dialog {
+  width: min(480px, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  box-shadow: var(--elev-3);
+}
+
+.meridian-dialog::backdrop {
+  /* Older engines do not inherit custom properties into ::backdrop. */
+  background: var(--c-backdrop, rgb(30 28 24 / 0.32));
+}
+
+.meridian-dialog__title {
+  margin: 0 0 var(--space-3);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.meridian-dialog__body {
+  font-size: 13px;
+  color: var(--c-text);
+}
+
+.meridian-dialog__body p {
+  margin: 0 0 var(--space-2);
+}
+
+.meridian-dialog__error {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--c-negative);
+  background: var(--c-negative-soft);
+  color: var(--c-text);
+  font-size: 13px;
+}
+
+.meridian-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}

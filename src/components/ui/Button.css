@@ -40,7 +40,7 @@
 
 .meridian-btn--primary {
   background: var(--c-accent);
-  color: #ffffff;
+  color: var(--c-on-accent);
 }
 .meridian-btn--primary:hover:not(:disabled) {
   background: var(--c-accent-text);
@@ -84,5 +84,5 @@
 }
 .meridian-btn--destructive:active:not(:disabled) {
   background: var(--c-negative);
-  color: #ffffff;
+  color: var(--c-on-negative);
 }

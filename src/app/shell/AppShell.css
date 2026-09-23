@@ -16,7 +16,7 @@
   z-index: 100;
   padding: var(--space-2) var(--space-4);
   background: var(--c-accent);
-  color: #ffffff;
+  color: var(--c-on-accent);
   border-radius: var(--radius-sm);
   font-size: 13px;
   text-decoration: none;
@@ -169,6 +169,15 @@
 }
 
 @media (max-width: 1023px) {
+  /* Focus is never obscured by the sticky header or the fixed tab bar: when a
+     browser scrolls a focused control into view it keeps it clear of both
+     (WCAG 2.4.11). Values cover the header height and the tab bar's 44px
+     targets plus padding and the safe-area inset. */
+  html {
+    scroll-padding-top: calc(var(--topbar-height) + var(--space-2));
+    scroll-padding-bottom: calc(var(--tap-target) + var(--space-5) + env(safe-area-inset-bottom, 0px));
+  }
+
   .meridian-sidebar {
     display: none;
   }

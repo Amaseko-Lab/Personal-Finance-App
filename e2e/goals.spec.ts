@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { waitForReadyState } from './helpers';
 
 test.describe('savings goals', () => {
-  test('creates a goal, records a signed contribution, and reloads it from the production Store', async ({ page }) => {
+  test('creates a goal, records a signed contribution, and reloads it from the production Store', { tag: '@cross-browser' }, async ({ page }) => {
     await page.goto('/goals?seed=1');
     await waitForReadyState(page);
 

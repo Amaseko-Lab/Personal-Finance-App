@@ -10,10 +10,10 @@
  * negative value is a net refund and is always labelled in words.
  */
 
-import { useMemo, useState, type ChangeEvent, type ReactElement, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { month, type Month } from '../../domain/budget/month';
-import { Button, EmptyState, ErrorNote, MoneyText, Skeleton } from '../../components/ui';
+import { Button, EmptyState, ErrorNote, MoneyText, Skeleton, useFocusOnMount, useReturnFocus } from '../../components/ui';
 import { ChartDataTable, MoneyBar } from '../../components/charts';
 import {
   spendingDirectionOf,
@@ -210,12 +210,18 @@ function DrillPanel({
   const contributions = useMemo(() => reportDrill(model, item), [model, item]);
   const accountsById = useMemo(() => new Map(model.accounts.map((a) => [a.id, a] as const)), [model]);
   const monthName = formatMonthLabel(model.month);
+  // Rendered after the whole table, far from the row that opened it: announce
+  // it by moving focus to it (Close returns focus to that row's button).
+  const ref = useRef<HTMLElement>(null);
+  useFocusOnMount(ref);
   return (
     <section
+      ref={ref}
       id="reports-drill"
       className="reports-drill"
       aria-label={`Transactions behind ${name} for ${monthName}`}
       data-testid="reports-drill"
+      tabIndex={-1}
     >
       <div className="reports-drill__head">
         <div>
@@ -299,6 +305,7 @@ function SpendingOverTime({
 
 export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElement {
   const [drill, setDrill] = useState<{ readonly month: Month; readonly id: string } | null>(null);
+  const drillFocus = useReturnFocus();
 
   if (data.error !== null) {
     return (
@@ -333,8 +340,11 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
   const openItem = drill !== null && drill.month === model.month
     ? mix.items.find((item) => item.id === drill.id) ?? null
     : null;
-  const toggle = (id: string): void =>
-    setDrill((current) => (current !== null && current.month === model.month && current.id === id ? null : { month: model.month, id }));
+  const toggle = (id: string): void => {
+    const closing = openItem !== null && openItem.id === id;
+    if (!closing) drillFocus.capture();
+    setDrill(closing ? null : { month: model.month, id });
+  };
 
   return (
     <div className="reports-page">
@@ -371,7 +381,16 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
                   </p>
                 )}
                 {openItem !== null && (
-                  <DrillPanel model={model} item={openItem} onClose={() => setDrill(null)} />
+                  <DrillPanel
+                    // One mounted panel per category, so each drill announces itself.
+                    key={openItem.id}
+                    model={model}
+                    item={openItem}
+                    onClose={() => {
+                      setDrill(null);
+                      drillFocus.restore();
+                    }}
+                  />
                 )}
               </>
             )}

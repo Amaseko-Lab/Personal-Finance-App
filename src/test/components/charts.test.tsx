@@ -46,14 +46,21 @@ const netWorthSeries = (): MoneyTimeSeries => ({
 });
 
 describe('FinancialLineChart — accessible structure', () => {
-  it('renders an SVG image with an accessible name pointing at its table', () => {
+  it('names the chart figure and points it at its exact table; the SVG is presentation only', () => {
     const { container } = render(<FinancialLineChart series={netWorthSeries()} tableId="nw-table" title="Net worth" />);
-    const img = screen.getByRole('img', { name: /net worth/i });
-    expect(img.getAttribute('aria-describedby')).toBe('nw-table');
+    const figure = screen.getByRole('figure', { name: /net worth/i });
+    expect(figure.getAttribute('aria-describedby')).toBe('nw-table');
     // The exact-equivalent table really exists with the given id.
     expect(container.querySelector('table#nw-table')).not.toBeNull();
     // The chart exposes a keyboard surface.
-    expect(screen.getByRole('listbox')).toBeDefined();
+    const listbox = screen.getByRole('listbox');
+    // Stage 16: a listbox may own only options — the drawn geometry is hidden
+    // from assistive technology (its values are in the options and the table).
+    const svg = listbox.querySelector('svg')!;
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(svg.hasAttribute('role')).toBe(false);
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(within(listbox).getAllByRole('option')).toHaveLength(3);
   });
 
   it('renders the exact equivalent table', () => {

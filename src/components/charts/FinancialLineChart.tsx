@@ -3,9 +3,11 @@
  *
  * Accessibility is the whole point of this component:
  *
- *   - The `<svg>` is `role="img"` with an accessible name and
- *     `aria-describedby` pointing at the exact data table rendered alongside
- *     it — the table is the authoritative, fully-accessible equivalent.
+ *   - The `<figure>` carries the accessible name and `aria-describedby`
+ *     pointing at the exact data table rendered alongside it — the table is
+ *     the authoritative, fully-accessible equivalent. The `<svg>` geometry is
+ *     presentation only (`aria-hidden`): it sits inside the listbox, which may
+ *     own only options, and every value it draws is in the options and table.
  *   - A **single** operatable listbox (`role="listbox"`, one tab stop)
  *     exposes every point to the keyboard: Left/Right/Home/End move the
  *     selection and call `onPointSelect`. The selection is announced via
@@ -104,7 +106,7 @@ export function FinancialLineChart({
       ].join('; ');
 
   return (
-    <figure className="meridian-chart" aria-label={title}>
+    <figure className="meridian-chart" aria-label={title} aria-describedby={tableId}>
       <div
         role="listbox"
         tabIndex={0}
@@ -114,9 +116,8 @@ export function FinancialLineChart({
         onKeyDown={onKeyDown}
       >
         <svg
-          role="img"
-          aria-label={title}
-          aria-describedby={tableId}
+          aria-hidden="true"
+          focusable="false"
           width={geometry.width}
           height={geometry.height}
           viewBox={`0 0 ${geometry.width} ${geometry.height}`}

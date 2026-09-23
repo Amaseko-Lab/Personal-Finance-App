@@ -88,7 +88,7 @@ function MonthControl({ data }: { readonly data: OverviewData }): ReactElement {
     }
   };
   return (
-    <div className="overview-month-control" aria-label="Overview month controls">
+    <div className="overview-month-control" role="group" aria-label="Overview month controls">
       <Button size="sm" aria-label="Previous month" onClick={data.gotoPreviousMonth}>
         ‹
       </Button>

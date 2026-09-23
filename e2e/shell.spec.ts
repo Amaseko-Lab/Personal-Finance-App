@@ -11,7 +11,7 @@ async function gotoShell(page: Page, path = '/'): Promise<void> {
   await expect(page.getByRole('main')).toBeVisible({ timeout: 30_000 });
 }
 
-test('app loads with the shell: primary nav, telemetry rail, and heading', async ({ page }) => {
+test('app loads with the shell: primary nav, telemetry rail, and heading', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoShell(page);
   await expect(page).toHaveTitle('Meridian');
   // Desktop sidebar navigation with the primary sections.
@@ -26,7 +26,7 @@ test('app loads with the shell: primary nav, telemetry rail, and heading', async
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 });
 
-test('primary navigation deep-links to each section', async ({ page }) => {
+test('primary navigation deep-links to each section', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoShell(page);
   const sidebar = page.getByLabel('Primary');
   await sidebar.getByRole('link', { name: 'Transactions' }).click();
@@ -41,7 +41,7 @@ test('primary navigation deep-links to each section', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Next month' })).toBeVisible();
   });
 
-test('keyboard navigation reaches the skip link and main content', async ({ page }) => {
+test('keyboard navigation reaches the skip link and main content', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoShell(page);
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: /skip to content/i })).toBeFocused();
@@ -62,16 +62,21 @@ test('design-system preview page renders the full system', async ({ page }) => {
   await expect(page.getByText(/not production ui/i)).toBeVisible();
 });
 
-test('mobile viewport renders bottom tab bar without horizontal overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await gotoShell(page);
-  const tabbar = page.getByRole('navigation', { name: 'Primary navigation' }).last();
-  await expect(tabbar).toBeVisible();
-  // The desktop sidebar must be hidden on mobile.
-  await expect(page.getByRole('complementary', { name: 'Primary' })).toBeHidden();
-  // No catastrophic horizontal overflow.
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(2);
+test.describe('mobile viewport', () => {
+  // Context-level viewport (Stage 16): Playwright's Firefox can crash when a
+  // page is resized and then navigated; the size under test is unchanged.
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('mobile viewport renders bottom tab bar without horizontal overflow', { tag: '@cross-browser' }, async ({ page }) => {
+    await gotoShell(page);
+    const tabbar = page.getByRole('navigation', { name: 'Primary navigation' }).last();
+    await expect(tabbar).toBeVisible();
+    // The desktop sidebar must be hidden on mobile.
+    await expect(page.getByRole('complementary', { name: 'Primary' })).toBeHidden();
+    // No catastrophic horizontal overflow.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(2);
+  });
 });

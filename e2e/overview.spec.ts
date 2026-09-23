@@ -46,7 +46,7 @@ test('empty new-user overview explains the next action (create/import accounts)'
   await expect(page.getByTestId('telemetry-rail')).toBeVisible();
 });
 
-test('seeded overview shows exact net worth, balances, flow and pulses with the selected month', async ({ page }) => {
+test('seeded overview shows exact net worth, balances, flow and pulses with the selected month', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoSeed(page, '/?seed=history&month=2026-08');
 
   await expect(page.getByText('August 2026', { exact: true })).toBeVisible();
@@ -110,7 +110,7 @@ test('reload persistence: a seeded net worth survives navigating away from the s
   await expect(page.getByTestId('net-worth')).toHaveText('$36,405.00');
 });
 
-test('keyboard-only chart/table journey updates the active point', async ({ page }) => {
+test('keyboard-only chart/table journey updates the active point', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoSeed(page, '/?seed=history&month=2026-08');
 
   const listbox = page.getByRole('listbox');

@@ -78,10 +78,72 @@ describe('Goals screen', () => {
     expect(screen.getByText('Account: Checking')).toBeDefined();
     expect(screen.getByText('Category: Food')).toBeDefined();
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    // Delete confirms up-front in a dialog naming the goal; the click alone deletes nothing.
     await user.click(screen.getByRole('button', { name: 'Delete Emergency reserve' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete goal?' });
+    expect(within(dialog).getByText('“Emergency reserve”')).toBeDefined();
+    expect(within(dialog).getByText(/whole contribution history are deleted/)).toBeDefined();
+    expect(await store.goals.list()).toHaveLength(1);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete goal' }));
     await waitFor(async () => expect(await store.goals.list()).toHaveLength(0));
     expect(screen.getByText('No savings goals yet')).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('Deleted goal “Emergency reserve”.');
+  });
+
+  it('deletes exactly the confirmed contribution; Cancel and Escape keep it', async () => {
+    const user = userEvent.setup();
+    const store = await renderGoals(async (seedStore) => {
+      await seedStore.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+      await seedStore.goalContributions.create(
+        createGoalContribution({ id: 'c-1', goalId: 'reserve', date: '2026-08-01', amount: usd('100') }),
+      );
+      await seedStore.goalContributions.create(
+        createGoalContribution({ id: 'c-2', goalId: 'reserve', date: '2026-08-02', amount: usd('40') }),
+      );
+    });
+
+    const trigger = screen.getByRole('button', { name: 'Delete contribution from 2026-08-02' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete contribution?' });
+    expect(within(dialog).getByText('+$40.00')).toBeDefined();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(trigger);
+    await user.click(trigger);
+    await user.keyboard('{Escape}');
+    expect(await store.goalContributions.list('reserve')).toHaveLength(2);
+
+    await user.click(trigger);
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete contribution' }),
+    );
+    await waitFor(async () => {
+      const remaining = await store.goalContributions.list('reserve');
+      expect(remaining.map((c) => c.id)).toEqual(['c-1']);
+    });
+    const status = screen.getByText('Deleted the 2026-08-02 contribution from “Reserve”.');
+    await waitFor(() => expect(document.activeElement).toBe(status));
+  });
+
+  it('marks and focuses the invalid field after a failed submit and writes nothing', async () => {
+    const user = userEvent.setup();
+    const store = await renderGoals();
+
+    await user.click(screen.getByRole('button', { name: 'New goal' }));
+    // Opening the editor moves focus to its first field.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Goal name')));
+    await user.type(screen.getByLabelText('Goal name'), 'Holiday');
+    await user.type(screen.getByLabelText('Target amount'), 'abc');
+    await user.click(screen.getByRole('button', { name: 'Save goal' }));
+
+    const target = screen.getByLabelText('Target amount');
+    await waitFor(() => expect(document.activeElement).toBe(target));
+    expect(target.getAttribute('aria-invalid')).toBe('true');
+    const described = (target.getAttribute('aria-describedby') ?? '').split(' ');
+    const error = document.getElementById(described.at(-1)!)!;
+    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.textContent).not.toBe('');
+    expect(screen.getByLabelText('Goal name').getAttribute('aria-invalid')).toBeNull();
+    expect(await store.goals.list()).toHaveLength(0);
   });
 
   it('records signed contributions, edits them, and reloads persisted progress', async () => {

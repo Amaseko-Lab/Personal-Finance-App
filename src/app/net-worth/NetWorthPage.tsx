@@ -51,7 +51,7 @@ function MonthControl({ data }: { readonly data: NetWorthData }): ReactElement {
     }
   };
   return (
-    <div className="networth-month-control" aria-label="Net worth month controls">
+    <div className="networth-month-control" role="group" aria-label="Net worth month controls">
       <Button size="sm" aria-label="Previous month" onClick={data.gotoPreviousMonth}>
         ‹
       </Button>

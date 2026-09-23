@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactElement } from 'react';
+import { useState, useMemo, useRef, type ReactElement, type ReactNode } from 'react';
 import { Money } from '../../domain/money/money';
 import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
 import type { BudgetRow } from './query';
@@ -20,6 +20,9 @@ import {
   TH,
   THead,
   TR,
+  useFocusInvalidOnFailure,
+  useFocusOnMount,
+  useReturnFocus,
 } from '../../components/ui';
 import './BudgetPage.css';
 
@@ -46,6 +49,9 @@ function RowEditor({
   const [amount, setAmount] = useState(row.assignment?.assigned.toDecimalString() ?? '');
   const [rollover, setRollover] = useState<RolloverPolicy>(row.rollover);
   const [validation, setValidation] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  // A rejected value (e.g. from the Save button) returns focus to the field.
+  const reportFailure = useFocusInvalidOnFailure(editorRef);
 
   const submit = (): void => {
     const trimmed = amount.trim();
@@ -54,18 +60,20 @@ function RowEditor({
       const parsed = Money.fromDecimalString(trimmed);
       if (parsed.minorUnits < 0n) {
         setValidation('Assignments cannot be negative.');
+        reportFailure();
         return;
       }
       setValidation(null);
       onSave(trimmed, rollover);
     } catch {
       setValidation('Enter an exact amount like 120.00 (no symbols).');
+      reportFailure();
     }
   };
 
   return (
     <TD numeric={false} className="meridian-budget__editor" data-budget-cell="assignment">
-      <div className="meridian-budget__editor-row">
+      <div ref={editorRef} className="meridian-budget__editor-row">
         <TextField
           label={`Assigned for ${row.name}`}
           className="meridian-budget__amount"
@@ -100,11 +108,7 @@ function RowEditor({
           </Button>
         )}
       </div>
-      {error !== undefined && (
-        <div className="meridian-budget__write-error" role="alert">
-          {error}
-        </div>
-      )}
+      {/* A write error is shown (and announced) once, on the amount field above. */}
     </TD>
   );
 }
@@ -127,6 +131,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     () => model?.rows.find((row) => row.categoryId === drillCategoryId) ?? null,
     [model, drillCategoryId],
   );
+  const drillFocus = useReturnFocus();
   const drillContributions = useMemo(
     () =>
       drillRow === null || model === null
@@ -216,7 +221,12 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     type="button"
                     className="meridian-budget__drill"
                     aria-label={`View ${row.spent.toDecimalString()} spent on ${row.name}`}
-                    onClick={() => openDrill(row.categoryId)}
+                    aria-expanded={drillCategoryId === row.categoryId}
+                    aria-controls={drillCategoryId === row.categoryId ? 'budget-drill' : undefined}
+                    onClick={() => {
+                      drillFocus.capture();
+                      openDrill(row.categoryId);
+                    }}
                   >
                     <MoneyText value={row.spent} align="right" mutedZero />
                   </button>
@@ -239,12 +249,23 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
       </Table>
 
       {drillRow !== null && model !== null && (
-        <div className="meridian-budget__drill-panel" aria-label={`Transactions behind ${drillRow.name} for ${formatMonthLabel(selected)}`}>
+        <DrillRegion
+          // One mounted panel per category, so each drill announces itself.
+          key={drillRow.categoryId}
+          label={`Transactions behind ${drillRow.name} for ${formatMonthLabel(selected)}`}
+        >
           <div className="meridian-budget__drill-head">
             <div>
               <strong>{drillRow.name}</strong> · spent in {formatMonthLabel(selected)}
             </div>
-            <Button variant="ghost" size="sm" onClick={closeDrill}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                closeDrill();
+                drillFocus.restore();
+              }}
+            >
               Close
             </Button>
           </div>
@@ -268,9 +289,24 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
               ))}
             </ul>
           )}
-        </div>
+        </DrillRegion>
       )}
     </section>
+  );
+}
+
+/**
+ * The drill-through panel: a named region rendered after the table, far from
+ * the row that opened it, so it takes focus when it opens (and Close returns
+ * focus to that row's drill button).
+ */
+function DrillRegion({ label, children }: { readonly label: string; readonly children: ReactNode }): ReactElement {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusOnMount(ref);
+  return (
+    <div ref={ref} id="budget-drill" className="meridian-budget__drill-panel" role="region" aria-label={label} tabIndex={-1}>
+      {children}
+    </div>
   );
 }
 

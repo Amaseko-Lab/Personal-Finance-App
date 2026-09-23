@@ -12,7 +12,7 @@ import { waitForReadyState } from './helpers';
  * a salary/groceries/split/credit-charge set inside it.
  */
 
-test('historical point selection reveals period deltas and drills into the authoritative transactions', async ({ page }) => {
+test('historical point selection reveals period deltas and drills into the authoritative transactions', { tag: '@cross-browser' }, async ({ page }) => {
   await page.goto('/net-worth?seed=history&month=2026-08');
   await waitForReadyState(page);
 

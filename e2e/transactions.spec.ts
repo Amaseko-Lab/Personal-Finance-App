@@ -15,7 +15,7 @@ import { gotoSeededTransactions, waitForAppState, waitForReadyState } from './he
 
 const SUMMARY = '.txn-pagination__summary';
 
-test('exports the current filtered ledger view as a CSV download', async ({ page }) => {
+test('exports the current filtered ledger view as a CSV download', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoSeededTransactions(page);
 
   await page.getByLabel('Search').fill('Seed groceries');
@@ -46,7 +46,7 @@ function collectConsoleErrors(page: Page): () => string[] {
   return () => errors;
 }
 
-test('create → display → edit → reload keeps the record in OPFS', async ({ page }) => {
+test('create → display → edit → reload keeps the record in OPFS', { tag: '@cross-browser' }, async ({ page }) => {
   const consoleErrors = collectConsoleErrors(page);
 
   await gotoSeededTransactions(page);
@@ -93,12 +93,16 @@ test('create → display → edit → reload keeps the record in OPFS', async ({
   expect(consoleErrors()).toEqual([]);
 });
 
-test('deleting a transaction removes it from disk', async ({ page }) => {
+test('deleting a transaction removes it from disk', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoSeededTransactions(page);
-  page.on('dialog', (dialog) => void dialog.accept());
 
   const row = page.getByRole('row', { name: /Seed groceries/ });
   await row.getByRole('button', { name: 'Delete' }).click();
+  // Stage 16: the in-app confirmation names the row; the click alone deleted nothing.
+  const dialog = page.getByRole('alertdialog', { name: 'Delete this transaction?' });
+  await expect(dialog).toContainText('“Seed groceries”');
+  await expect(page.locator(SUMMARY)).toContainText('5 records');
+  await dialog.getByRole('button', { name: 'Delete transaction' }).click();
 
   await expect(page.locator(SUMMARY)).toContainText('4 records');
   await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(0);
@@ -109,9 +113,8 @@ test('deleting a transaction removes it from disk', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(0);
 });
 
-test('transfers stay a linked pair through edit and delete', async ({ page }) => {
+test('transfers stay a linked pair through edit and delete', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoSeededTransactions(page);
-  page.on('dialog', (dialog) => void dialog.accept());
 
   // Each leg names the other side of the movement.
   await expect(page.getByText('Checking → Savings')).toBeVisible();
@@ -148,9 +151,12 @@ test('transfers stay a linked pair through edit and delete', async ({ page }) =>
   await expect(page.getByText('Checking → Savings')).toBeVisible();
   await expect(page.getByText('Savings → Checking')).toBeVisible();
 
-  // Deleting either leg removes both.
+  // Deleting either leg removes both (confirmed in the in-app dialog).
   const transferRow = page.getByRole('row', { name: /Seed transfer/ }).first();
   await transferRow.getByRole('button', { name: 'Delete' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Delete this transfer?' });
+  await expect(dialog).toContainText('Both sides of the transfer are deleted');
+  await dialog.getByRole('button', { name: 'Delete transfer' }).click();
   await expect(page.locator(SUMMARY)).toContainText('3 records');
 
   await page.goto('/transactions');
@@ -206,7 +212,7 @@ test('search and filters refine the ledger', async ({ page }) => {
   await expect(page.locator(SUMMARY)).toContainText('1 record');
 });
 
-test('first run asks for an account, and the account persists', async ({ page }) => {
+test('first run asks for an account, and the account persists', { tag: '@cross-browser' }, async ({ page }) => {
   // No ?seed=1: a fresh browser context starts with an empty OPFS database.
   await page.goto('/transactions');
   const empty = await waitForReadyState(page);
@@ -261,7 +267,7 @@ test('a failed Store initialization is surfaced, never blank', async ({ page }) 
   expect(consoleErrors()).toEqual([]);
 });
 
-test('the ledger is one DOM at every viewport', async ({ page }) => {
+test('the ledger is one DOM at every viewport', { tag: '@cross-browser' }, async ({ page }) => {
   await gotoSeededTransactions(page);
   await expect(page.locator(SUMMARY)).toContainText('5 records');
 

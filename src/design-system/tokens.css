@@ -28,7 +28,7 @@
 
   --c-text: #1e1c18;             /* strong ink */
   --c-text-muted: #57534b;       /* secondary */
-  --c-text-faint: #87817a;       /* tertiary / metadata (large text & labels) */
+  --c-text-faint: #6b665e;       /* tertiary / metadata — ≥4.5:1 on every light surface (≥4.8:1 on inset) */
 
   --c-border: #ddd9d0;           /* hairline separator */
   --c-border-strong: #b9b4a9;    /* emphasized edge */
@@ -36,13 +36,15 @@
   --c-accent: #2f5d50;           /* the single discretionary accent (deep spruce) */
   --c-accent-text: #24493f;      /* accent-as-text (AA on paper) */
   --c-accent-soft: #dde6e1;      /* accent tint (selected CTA fill etc.) */
+  --c-on-accent: #ffffff;        /* text/glyph on an accent fill (primary CTA, skip link) */
   --c-focus: #2f5d50;            /* focus ring (accent-derived) */
 
   --c-positive: #2e6b3e;         /* money in — desaturated green */
   --c-positive-soft: #dfe8de;
   --c-negative: #9c3a31;         /* money out — desaturated brick */
   --c-negative-soft: #f0e0dc;
-  --c-attention: #8a611c;        /* amber attention (AA on paper) */
+  --c-on-negative: #ffffff;      /* text/glyph on a negative fill */
+  --c-attention: #845d1a;        /* amber attention (AA on paper and on its own soft tint) */
   --c-attention-soft: #f0e6d2;
   --c-info: #3d5a80;             /* informational */
   --c-info-soft: #dfe5ec;
@@ -85,6 +87,7 @@
   --elev-1: 0 1px 2px rgb(30 28 24 / 0.06), 0 1px 6px rgb(30 28 24 / 0.08);
   --elev-2: 0 2px 6px rgb(30 28 24 / 0.10), 0 6px 18px rgb(30 28 24 / 0.10);
   --elev-3: 0 8px 16px rgb(30 28 24 / 0.12), 0 16px 40px rgb(30 28 24 / 0.14);
+  --c-backdrop: rgb(30 28 24 / 0.32); /* behind a modal dialog */
 
   /* ---- Motion (transform/opacity only; exit faster than enter) ----------- */
   --dur-fast: 80ms;
@@ -119,7 +122,7 @@
 
     --c-text: #e8e6e1;
     --c-text-muted: #a8a49c;
-    --c-text-faint: #7a766e;
+    --c-text-faint: #99948c;
 
     --c-border: #323136;
     --c-border-strong: #4a494f;
@@ -127,12 +130,15 @@
     --c-accent: #6fa793;
     --c-accent-text: #8fbcab;
     --c-accent-soft: #24352f;
+    /* The dark accent is light, so text on it is dark (white would be ~2.7:1). */
+    --c-on-accent: #17161a;
     --c-focus: #8fbcab;
 
     --c-positive: #7fae8a;
     --c-positive-soft: #223226;
     --c-negative: #cf837a;
     --c-negative-soft: #372522;
+    --c-on-negative: #17161a;
     --c-attention: #c8a15e;
     --c-attention-soft: #362c1c;
     --c-info: #8aa3c4;
@@ -149,6 +155,7 @@
     --elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 6px rgb(0 0 0 / 0.35);
     --elev-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.4);
     --elev-3: 0 8px 16px rgb(0 0 0 / 0.5), 0 16px 40px rgb(0 0 0 / 0.45);
+    --c-backdrop: rgb(0 0 0 / 0.55);
   }
 }
 

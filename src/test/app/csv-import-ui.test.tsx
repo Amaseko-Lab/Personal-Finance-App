@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { TransactionsPage } from '../../app/transactions/TransactionsPage';
@@ -78,7 +78,16 @@ describe('CSV import journey', () => {
     cleanup();
     render(<StoreProvider boot={() => Promise.resolve(store)}><MemoryRouter><StoreReady loading={null} failed={(e) => e.message}><TransactionsPage /></StoreReady></MemoryRouter></StoreProvider>);
     expect(await screen.findByRole('heading', { name: 'Import complete' })).toBeDefined();
+    // Undo deletes the batch's transactions, so it confirms up-front; Cancel keeps them.
     await user.click(screen.getByRole('button', { name: 'Undo import' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Undo this import?' });
+    expect(within(dialog).getByText('2 transactions')).toBeDefined();
+    expect(within(dialog).getByText(/not part of this import are not affected/)).toBeDefined();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(await store.transactions.list()).toHaveLength(2);
+    expect(await store.importBatches.get(batchId)).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Undo import' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Undo import' }));
     expect(await screen.findByText('Import undone')).toBeDefined();
     expect(await store.importBatches.get(batchId)).toBeUndefined();
     expect(await store.transactions.list()).toHaveLength(0);
@@ -95,6 +104,28 @@ describe('CSV import journey', () => {
     expect(screen.getByRole('button', { name: 'Import 2 transactions' }).hasAttribute('disabled')).toBe(false);
     expect(await store.transactions.list()).toHaveLength(0);
     expect(await store.importBatches.list()).toHaveLength(0);
+  });
+
+  it('is a named modal dialog: focus starts on the file input, Escape cancels, focus returns to Import CSV', async () => {
+    const user = userEvent.setup(); const store = await mount();
+    const trigger = screen.getByRole('button', { name: 'Import CSV' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Import transactions' });
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('CSV file'));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(await store.transactions.list()).toHaveLength(0);
+  });
+
+  it('moves focus to each new step heading as the wizard advances', async () => {
+    const user = userEvent.setup(); await mount(); await reachReview(user);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: '3. Validate and review duplicates' })));
+    await user.click(screen.getByRole('button', { name: 'Preview import' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: '4. Preview' })));
+    await user.click(screen.getByRole('button', { name: 'Import 2 transactions' }));
+    // The wizard closed because the import was written: focus lands on the result.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Import complete' })));
   });
 
   it('close result clears only the bounded affordance', async () => {

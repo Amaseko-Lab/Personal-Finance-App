@@ -39,6 +39,34 @@ describe('SettingsPage Stage 7 journeys', () => {
     expect((await s.accounts.list())[0]!.archived).not.toBe(true);
   });
 
+  it('moves focus to the field being edited, back to Edit on cancel/save, and to the error on failure', async () => {
+    const s = await renderSettings();
+    const user = userEvent.setup();
+    // A failed action focuses the error summary and writes nothing.
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Give the account a name.');
+    await waitFor(() => expect(document.activeElement?.contains(alert)).toBe(true));
+    expect(await s.accounts.list()).toHaveLength(0);
+
+    await user.type(screen.getByLabelText('Account name'), 'Daily');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    const row = (await screen.findByText('Daily')).closest('li')!;
+    const edit = within(row).getByRole('button', { name: 'Edit' });
+    await user.click(edit);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Account name')));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(document.activeElement).toBe(edit));
+    await user.click(edit);
+    await user.clear(screen.getByLabelText('Account name'));
+    await user.type(screen.getByLabelText('Account name'), 'Daily renamed');
+    await user.click(screen.getByRole('button', { name: 'Save account' }));
+    await screen.findByText('Daily renamed');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(screen.getByText('Daily renamed').closest('li')!).getByRole('button', { name: 'Edit' })),
+    );
+  });
+
   it('edits, disables, orders, and previews rules without mutating transactions', async () => {
     store = await createMemoryStore();
     const s = store;

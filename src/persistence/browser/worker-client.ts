@@ -117,6 +117,17 @@ export class WorkerSqliteConnection implements SqliteConnection {
     };
     // Fire the 'open' op immediately so OPFS availability is known lazily.
     this._ready = this.send({ id: ++nextId, op: 'open' }).then((r) => {
+      if (!r.ok) {
+        // A failed open carries no value. An unsupported environment (no OPFS,
+        // e.g. an engine without navigator.storage) is the documented
+        // 'unavailable' backend, so the Store factory refuses non-durable
+        // storage clearly; any other failure is a typed persistence error.
+        if (r.code === WORKER_ERROR_CODES.UNSUPPORTED_ENVIRONMENT) {
+          this.backend = 'unavailable';
+          return 'unavailable';
+        }
+        throw errorFromEnvelope(r.code, r.error ?? "sqlite worker op 'open' failed");
+      }
       const backend = (r.value as { backend: string }).backend;
       this.backend = backend; // populate the field so the Store sees the real backend
       return backend;

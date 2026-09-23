@@ -74,7 +74,7 @@ test('budget shows the seed month: authoritative spent from cleared expenses onl
   await expect(row.getByText('overspent')).toBeVisible();
 });
 
-test('assignment edit persists and reloads from the Store, incl. over a page reload', async ({ page }) => {
+test('assignment edit persists and reloads from the Store, incl. over a page reload', { tag: '@cross-browser' }, async ({ page }) => {
   await goBudget(page);
   await goToSeedMonth(page);
 
@@ -94,7 +94,7 @@ test('assignment edit persists and reloads from the Store, incl. over a page rel
   await expect(groceriesRow(page)).toContainText('+$50.00');
 });
 
-test('drill-through shows the exact transactions behind spent, and only that month', async ({ page }) => {
+test('drill-through shows the exact transactions behind spent, and only that month', { tag: '@cross-browser' }, async ({ page }) => {
   await goBudget(page);
   await goToSeedMonth(page);
   await groceriesRow(page).getByRole('button', { name: /View .* spent on groceries/ }).click();
@@ -105,18 +105,23 @@ test('drill-through shows the exact transactions behind spent, and only that mon
   await expect(panel.getByText('Seed salary')).toHaveCount(0);
 });
 
-test('budget table stays within the viewport at a compact width (no horizontal overflow)', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await goBudget(page);
-  await goToSeedMonth(page);
-  await expect(groceriesRow(page)).toContainText('$150.00');
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth + 1,
-  );
-  expect(overflow).toBe(false);
+test.describe('compact width', () => {
+  // Context-level viewport (Stage 16): Playwright's Firefox can crash when a
+  // page is resized and then navigated; the size under test is unchanged.
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test('budget table stays within the viewport at a compact width (no horizontal overflow)', { tag: '@cross-browser' }, async ({ page }) => {
+    await goBudget(page);
+    await goToSeedMonth(page);
+    await expect(groceriesRow(page)).toContainText('$150.00');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(overflow).toBe(false);
+  });
 });
 
-test('keyboard reaches an assigned field and commits with Enter', async ({ page }) => {
+test('keyboard reaches an assigned field and commits with Enter', { tag: '@cross-browser' }, async ({ page }) => {
   await goBudget(page);
   await goToSeedMonth(page);
   const amount = groceriesRow(page).getByLabel('Assigned for groceries');

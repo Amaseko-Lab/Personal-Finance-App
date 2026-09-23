@@ -210,20 +210,92 @@ describe('Transactions screen — form behaviour', () => {
     expect(await store.transactions.list()).toHaveLength(0);
   });
 
-  it('deletes only after the user confirms', async () => {
+  it('deletes only after the user confirms in a dialog that names the row', async () => {
     const user = userEvent.setup();
     const store = await renderPage(wholeFoods);
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    // The trigger alone deletes nothing; the dialog names the object.
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(confirm).toHaveBeenCalled();
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete this transaction?' });
+    expect(within(dialog).getByText('“Whole Foods”')).toBeDefined();
+    expect(within(dialog).getByText(/This cannot be undone/)).toBeDefined();
+    // Cancel is the default: Enter straight away cancels.
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await store.transactions.list()).toHaveLength(1);
 
-    confirm.mockReturnValue(true);
+    // Escape cancels too, and focus returns to the row's Delete button.
     await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete' }));
+    expect(await store.transactions.list()).toHaveLength(1);
+
+    // The explicit destructive action deletes exactly that row, once.
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete transaction' }),
+    );
     await waitFor(async () => {
       expect(await store.transactions.list()).toHaveLength(0);
     });
+    // The row is gone, so focus lands on the status that names what was deleted.
+    const status = await screen.findByText('Deleted transaction “Whole Foods” (2026-08-02).');
+    await waitFor(() => expect(document.activeElement).toBe(status));
+  });
+
+  it('never reuses a previous row’s field state when another row is opened for edit', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await wholeFoods(s);
+      await s.transactions.create(
+        createTransaction({
+          id: 't-salary',
+          accountId: 'acc-checking',
+          date: '2026-08-01',
+          amount: usd('5000.00'),
+          kind: 'income',
+          memo: 'Salary',
+        }),
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Edit Salary' }));
+    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('5000.00');
+    // Opening another row while the first editor is open shows that row's facts…
+    await user.click(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+    const form = screen.getByRole('form', { name: 'Edit transaction' });
+    expect((within(form).getByLabelText('Amount') as HTMLInputElement).value).toBe('150.00');
+    expect((within(form).getByLabelText('Memo') as HTMLTextAreaElement).value).toBe('Whole Foods');
+    // …so saving it unchanged cannot overwrite it with the first row's values.
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    await waitFor(async () => {
+      const groceries = (await store.transactions.list()).find((t) => t.id === 't-groceries')!;
+      expect(groceries.amount.minorUnits).toBe(-15000n);
+      expect(groceries.memo).toBe('Whole Foods');
+      expect(groceries.kind).toBe('expense');
+    });
+    const salary = (await store.transactions.list()).find((t) => t.id === 't-salary')!;
+    expect(salary.amount.minorUnits).toBe(500000n);
+  });
+
+  it('moves focus into the editor on open, to the first invalid field on a failed submit, and back on cancel', async () => {
+    const user = userEvent.setup();
+    await renderPage(wholeFoods);
+
+    const add = screen.getAllByRole('button', { name: 'Add transaction' })[0]!;
+    await user.click(add);
+    const form = screen.getByRole('form', { name: 'Add transaction' });
+    await waitFor(() => expect(document.activeElement).toBe(within(form).getByLabelText('Account')));
+
+    await user.click(within(form).getByRole('button', { name: 'Add transaction' }));
+    const amount = within(form).getByLabelText('Amount');
+    await waitFor(() => expect(document.activeElement).toBe(amount));
+    expect(amount.getAttribute('aria-invalid')).toBe('true');
+
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(document.activeElement).toBe(add));
   });
 });
 
@@ -303,11 +375,16 @@ describe('Transactions screen — transfers', () => {
   it('deletes both legs together, never one', async () => {
     const user = userEvent.setup();
     const store = await renderTransfer();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     const row = screen.getByText('Savings → Checking').closest('tr')!;
     await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete this transfer?' });
+    // The confirmation names the movement in its real direction and the consequence.
+    expect(within(dialog).getByText(/Checking → Savings/)).toBeDefined();
+    expect(within(dialog).getByText(/Both sides of the transfer are deleted/)).toBeDefined();
+    expect(await store.transactions.list()).toHaveLength(2);
 
+    await user.click(within(dialog).getByRole('button', { name: 'Delete transfer' }));
     await waitFor(async () => {
       expect(await store.transactions.list()).toHaveLength(0);
     });

@@ -43,6 +43,7 @@ function StoreGate({ children }: { readonly children: ReactElement }): ReactElem
       failed={(error, retry) => (
         <div className="meridian-store-state">
           <ErrorNote
+            titleAs="h1"
             title="Your local database could not be opened"
             detail={`${error.message} Nothing has been written or lost — the app refuses to run on non-durable storage rather than pretend to save your data.`}
           />

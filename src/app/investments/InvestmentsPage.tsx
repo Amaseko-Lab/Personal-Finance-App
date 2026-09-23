@@ -10,9 +10,22 @@
  * its holdings value. No chart: the tables are the representation.
  */
 
-import { useId, useState, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement, type RefObject } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, EmptyState, ErrorNote, MoneyText, Skeleton, TextField } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorNote,
+  MoneyText,
+  Skeleton,
+  TextField,
+  focusFirstField,
+  useFocusInvalidOnFailure,
+  useFocusOnMount,
+  useReturnFocus,
+} from '../../components/ui';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
@@ -30,13 +43,23 @@ function plural(count: number, one: string, many: string): string {
 
 type FieldErrors = Partial<Record<InvestmentField, string>>;
 
+/**
+ * Field/form feedback for one form. A failed write marks the field (or shows
+ * the form error) and then moves focus to the first invalid field, else to the
+ * form error (UX_RULES §1).
+ */
 function useFormFeedback(): {
   readonly fieldErrors: FieldErrors;
   readonly formError: string | null;
   readonly apply: (result: WriteResult) => boolean;
+  readonly formRef: RefObject<HTMLFormElement | null>;
+  readonly errorRef: RefObject<HTMLDivElement | null>;
 } {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const reportFailure = useFocusInvalidOnFailure(formRef, errorRef);
   const apply = (result: WriteResult): boolean => {
     if (result.ok) {
       setFieldErrors({});
@@ -50,9 +73,10 @@ function useFormFeedback(): {
       setFieldErrors({});
       setFormError(result.message);
     }
+    reportFailure();
     return false;
   };
-  return { fieldErrors, formError, apply };
+  return { fieldErrors, formError, apply, formRef, errorRef };
 }
 
 function fieldProps(errors: FieldErrors, field: InvestmentField) {
@@ -81,6 +105,13 @@ function HoldingForm({
   const feedback = useFormFeedback();
   const formLabel = editing ? `Edit ${holding.holding.name}` : `Add a holding to ${accountName}`;
 
+  // An edit form is opened by its row's Edit button: move focus into it. The
+  // add form is always on the page and never takes focus on its own.
+  useEffect(() => {
+    if (editing) focusFirstField(feedback.formRef.current);
+    // Mount only: an edit form is keyed by the holding it edits.
+  }, []);
+
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     setBusy(true);
@@ -103,7 +134,7 @@ function HoldingForm({
   };
 
   return (
-    <form className="investments-form" aria-label={formLabel} onSubmit={(e) => void submit(e)} aria-busy={busy || undefined}>
+    <form ref={feedback.formRef} className="investments-form" aria-label={formLabel} onSubmit={(e) => void submit(e)} aria-busy={busy || undefined}>
       <div className="investments-form__grid">
         <TextField label="Holding name" value={name} onChange={(e) => setName(e.target.value)} {...fieldProps(feedback.fieldErrors, 'name')} />
         <TextField label="Symbol (optional)" value={symbol} onChange={(e) => setSymbol(e.target.value)} helper="Free text; not required to be unique." />
@@ -116,7 +147,7 @@ function HoldingForm({
           {...fieldProps(feedback.fieldErrors, 'quantity')}
         />
       </div>
-      {feedback.formError !== null && <div className="investments-form__error" role="alert">{feedback.formError}</div>}
+      {feedback.formError !== null && <div ref={feedback.errorRef} className="investments-form__error" role="alert" tabIndex={-1}>{feedback.formError}</div>}
       <div className="investments-form__actions">
         <Button type="submit" variant="primary" disabled={busy}>{editing ? 'Save holding' : 'Add holding'}</Button>
         {editing && <Button type="button" onClick={() => onDone('')}>Cancel</Button>}
@@ -128,6 +159,7 @@ function HoldingForm({
 function PricePanel({
   row,
   readOnly,
+  statusRef,
   onSavePrice,
   onDeletePrice,
   onClose,
@@ -135,6 +167,8 @@ function PricePanel({
 }: {
   readonly row: InvestmentHoldingRow;
   readonly readOnly: boolean;
+  /** The page status that names a deletion and receives focus after it. */
+  readonly statusRef: RefObject<HTMLParagraphElement | null>;
   readonly onSavePrice: (input: PriceInput) => Promise<WriteResult>;
   readonly onDeletePrice: (holdingId: string, date: string) => Promise<WriteResult>;
   readonly onClose: () => void;
@@ -143,9 +177,34 @@ function PricePanel({
   const [date, setDate] = useState(todayLocal());
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pendingDate, setPendingDate] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deletedRef = useRef(false);
   const feedback = useFormFeedback();
   const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // Opened from the row's "Prices" button: announce the panel by focusing it.
+  useFocusOnMount(headingRef);
   const name = row.holding.name;
+  const pendingPrice = row.prices.find((p) => String(p.date) === pendingDate);
+  const pendingIsCurrent = pendingPrice !== undefined && row.currentPrice?.date === pendingPrice.date;
+
+  /** The confirmed deletion: the existing command, run once. */
+  const confirmDelete = async (): Promise<void> => {
+    if (pendingDate === null) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    const result = await onDeletePrice(row.holding.id, pendingDate);
+    setDeleteBusy(false);
+    if (!result.ok) {
+      setDeleteError(result.message);
+      return;
+    }
+    deletedRef.current = true;
+    onMessage(`Price for ${name} on ${pendingDate} deleted.`);
+    setPendingDate(null);
+  };
 
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -161,7 +220,7 @@ function PricePanel({
   return (
     <section className="investments-prices" aria-labelledby={headingId}>
       <div className="investments-prices__header">
-        <h3 id={headingId}>Prices for {name}</h3>
+        <h3 id={headingId} ref={headingRef} tabIndex={-1}>Prices for {name}</h3>
         <Button size="sm" onClick={onClose}>Close prices</Button>
       </div>
       <p className="investments-note">
@@ -181,11 +240,10 @@ function PricePanel({
                 <Button
                   size="sm"
                   aria-label={`Delete price for ${name} on ${String(p.date)}`}
-                  onClick={() =>
-                    void onDeletePrice(row.holding.id, String(p.date)).then((r) => {
-                      if (feedback.apply(r)) onMessage(`Price for ${name} on ${String(p.date)} deleted.`);
-                    })
-                  }
+                  onClick={() => {
+                    setDeleteError(null);
+                    setPendingDate(String(p.date));
+                  }}
                 >
                   Delete
                 </Button>
@@ -195,7 +253,7 @@ function PricePanel({
         </ul>
       )}
       {!readOnly && (
-        <form className="investments-form" aria-label={`Record a price for ${name}`} onSubmit={(e) => void submit(e)} aria-busy={busy || undefined}>
+        <form ref={feedback.formRef} className="investments-form" aria-label={`Record a price for ${name}`} onSubmit={(e) => void submit(e)} aria-busy={busy || undefined}>
           <div className="investments-form__grid">
             <TextField label="Price date" type="date" value={date} onChange={(e) => setDate(e.target.value)} {...fieldProps(feedback.fieldErrors, 'date')} />
             <TextField
@@ -207,13 +265,36 @@ function PricePanel({
               {...fieldProps(feedback.fieldErrors, 'price')}
             />
           </div>
-          {feedback.formError !== null && <div className="investments-form__error" role="alert">{feedback.formError}</div>}
+          {feedback.formError !== null && <div ref={feedback.errorRef} className="investments-form__error" role="alert" tabIndex={-1}>{feedback.formError}</div>}
           <div className="investments-form__actions">
             <Button type="submit" variant="primary" disabled={busy}>Save price</Button>
           </div>
         </form>
       )}
-      {readOnly && feedback.formError !== null && <div className="investments-form__error" role="alert">{feedback.formError}</div>}
+      <ConfirmDialog
+        open={pendingDate !== null}
+        title="Delete price?"
+        confirmLabel="Delete price"
+        busy={deleteBusy}
+        error={deleteError}
+        onCancel={() => setPendingDate(null)}
+        onConfirm={() => void confirmDelete()}
+        finalFocus={() => {
+          const target = deletedRef.current ? statusRef.current : null;
+          deletedRef.current = false;
+          return target;
+        }}
+      >
+        <p>
+          <strong>{pendingPrice?.priceText ?? ''}</strong> per unit for <strong>“{name}”</strong> on {pendingDate}.
+        </p>
+        <p>
+          {pendingIsCurrent
+            ? `It is the current price: the next most recent price becomes current, and with no price left “${name}” is not valued.`
+            : 'It is an older price; the current price and the holding’s value do not change.'}{' '}
+          This cannot be undone.
+        </p>
+      </ConfirmDialog>
     </section>
   );
 }
@@ -229,9 +310,9 @@ function HoldingRow({
   readonly readOnly: boolean;
   readonly onEdit: () => void;
   readonly onPrices: () => void;
-  readonly onDelete: () => Promise<void>;
+  /** Opens the confirmation; nothing is deleted from this click alone. */
+  readonly onDelete: () => void;
 }): ReactElement {
-  const [confirming, setConfirming] = useState(false);
   const name = row.holding.name;
   return (
     <tr>
@@ -259,16 +340,10 @@ function HoldingRow({
       </td>
       <td className="investments-table__actions" data-label="Actions">
         <Button size="sm" aria-label={`Prices for ${name}`} onClick={onPrices}>Prices</Button>
-        {!readOnly && !confirming && (
+        {!readOnly && (
           <>
             <Button size="sm" aria-label={`Edit ${name}`} onClick={onEdit}>Edit</Button>
-            <Button size="sm" aria-label={`Delete ${name}`} onClick={() => setConfirming(true)}>Delete</Button>
-          </>
-        )}
-        {!readOnly && confirming && (
-          <>
-            <Button size="sm" variant="destructive" onClick={() => void onDelete()}>Confirm delete {name} and its prices</Button>
-            <Button size="sm" onClick={() => setConfirming(false)}>Keep</Button>
+            <Button size="sm" aria-label={`Delete ${name}`} onClick={onDelete}>Delete</Button>
           </>
         )}
       </td>
@@ -279,25 +354,51 @@ function HoldingRow({
 function AccountSection({
   section,
   data,
+  statusRef,
   onMessage,
 }: {
   readonly section: InvestmentAccountSection;
   readonly data: InvestmentsData;
+  readonly statusRef: RefObject<HTMLParagraphElement | null>;
   readonly onMessage: (message: string) => void;
 }): ReactElement {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pricesFor, setPricesFor] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<InvestmentHoldingRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deletedRef = useRef(false);
   const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const panelFocus = useReturnFocus();
   const readOnly = section.archived;
   const { account } = section;
   const editing = section.holdings.find((h) => h.holding.id === editingId);
   const priced = section.holdings.find((h) => h.holding.id === pricesFor);
 
+  /** The confirmed deletion: the existing command, run once. */
+  const confirmDelete = async (): Promise<void> => {
+    const row = pendingDelete;
+    if (row === null) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    const result = await data.deleteHolding(row.holding.id);
+    setDeleteBusy(false);
+    if (!result.ok) {
+      setDeleteError(result.message);
+      return;
+    }
+    if (editingId === row.holding.id) setEditingId(null);
+    if (pricesFor === row.holding.id) setPricesFor(null);
+    deletedRef.current = true;
+    onMessage(`${row.holding.name} deleted.`);
+    setPendingDelete(null);
+  };
+
   return (
     <section className="investments-account" aria-labelledby={headingId}>
       <div className="investments-account__header">
-        <h2 id={headingId}>
+        <h2 id={headingId} ref={headingRef} tabIndex={-1}>
           {account.name} {section.archived && <Badge>Archived</Badge>}
         </h2>
         <dl className="investments-account__figures">
@@ -316,8 +417,6 @@ function AccountSection({
           This account is archived, so its holdings are read-only. Restore the account in Settings to change them.
         </p>
       )}
-      {deleteError !== null && <ErrorNote title="That holding was not deleted" detail={deleteError} />}
-
       {section.holdings.length === 0 ? (
         <p className="investments-note">No holdings in this account yet.</p>
       ) : (
@@ -339,15 +438,9 @@ function AccountSection({
                   key={row.holding.id}
                   row={row}
                   readOnly={readOnly}
-                  onEdit={() => { setEditingId(row.holding.id); setPricesFor(null); }}
-                  onPrices={() => { setPricesFor(row.holding.id); setEditingId(null); }}
-                  onDelete={async () => {
-                    const result = await data.deleteHolding(row.holding.id);
-                    if (result.ok) {
-                      setDeleteError(null);
-                      onMessage(`${row.holding.name} deleted.`);
-                    } else setDeleteError(result.message);
-                  }}
+                  onEdit={() => { panelFocus.capture(); setEditingId(row.holding.id); setPricesFor(null); }}
+                  onPrices={() => { panelFocus.capture(); setPricesFor(row.holding.id); setEditingId(null); }}
+                  onDelete={() => { setDeleteError(null); setPendingDelete(row); }}
                 />
               ))}
             </tbody>
@@ -376,9 +469,10 @@ function AccountSection({
           key={priced.holding.id}
           row={priced}
           readOnly={readOnly}
+          statusRef={statusRef}
           onSavePrice={data.savePrice}
           onDeletePrice={data.deletePrice}
-          onClose={() => setPricesFor(null)}
+          onClose={() => { setPricesFor(null); panelFocus.restore(() => headingRef.current); }}
           onMessage={onMessage}
         />
       )}
@@ -391,12 +485,50 @@ function AccountSection({
             accountName={account.name}
             holding={editing}
             onSave={data.saveHolding}
-            onDone={(message) => { setEditingId(null); if (message !== '') onMessage(message); }}
+            onDone={(message) => {
+              setEditingId(null);
+              if (message !== '') onMessage(message);
+              panelFocus.restore(() => headingRef.current);
+            }}
           />
         ) : (
           <HoldingForm accountId={account.id} accountName={account.name} onSave={data.saveHolding} onDone={onMessage} />
         )
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete holding?"
+        confirmLabel="Delete holding"
+        busy={deleteBusy}
+        error={deleteError}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => void confirmDelete()}
+        finalFocus={() => {
+          const target = deletedRef.current ? statusRef.current : null;
+          deletedRef.current = false;
+          return target;
+        }}
+      >
+        {pendingDelete !== null && (
+          <>
+            <p>
+              <strong>“{pendingDelete.holding.name}”</strong>
+              {pendingDelete.holding.symbol !== undefined && ` (${pendingDelete.holding.symbol})`} ·{' '}
+              {pendingDelete.quantityText} units in {account.name}
+              {pendingDelete.value !== undefined && (
+                <>
+                  {' '}· valued <MoneyText value={pendingDelete.value} />
+                </>
+              )}
+            </p>
+            <p>
+              Its {plural(pendingDelete.prices.length, 'recorded price is', 'recorded prices are')} deleted with it. The
+              account’s ledger balance and net worth are not affected. This cannot be undone.
+            </p>
+          </>
+        )}
+      </ConfirmDialog>
     </section>
   );
 }
@@ -423,6 +555,7 @@ function Summary({ model }: { readonly model: InvestmentsModel }): ReactElement 
 
 export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): ReactElement {
   const [message, setMessage] = useState<string | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const { model } = data;
 
   return (
@@ -435,7 +568,11 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
         </p>
       </header>
 
-      {message !== null && message !== '' && <p role="status" className="investments-status">{message}</p>}
+      {message !== null && message !== '' && (
+        <p ref={statusRef} role="status" tabIndex={-1} className="investments-status">
+          {message}
+        </p>
+      )}
 
       {data.error !== null && model === null && (
         <div>
@@ -462,7 +599,7 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
             />
           ) : (
             model.accounts.map((section) => (
-              <AccountSection key={section.account.id} section={section} data={data} onMessage={setMessage} />
+              <AccountSection key={section.account.id} section={section} data={data} statusRef={statusRef} onMessage={setMessage} />
             ))
           )}
         </>

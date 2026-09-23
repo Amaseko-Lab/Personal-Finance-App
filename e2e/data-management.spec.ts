@@ -31,7 +31,7 @@ function sidebarLink(page: Page, name: string) {
   return page.getByRole('complementary', { name: 'Primary' }).getByRole('link', { name });
 }
 
-test('export a populated dataset, replace the current one, then restore it into every surface', async ({ page }) => {
+test('export a populated dataset, replace the current one, then restore it into every surface', { tag: '@cross-browser' }, async ({ page }) => {
   // 1. Export a populated dataset (?seed=1).
   await gotoOverview(page, '/?seed=1', SEED_1_NET_WORTH);
   await gotoSettings(page);
