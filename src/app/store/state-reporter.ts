@@ -92,20 +92,21 @@ export async function readCounts(
 const SEED_PARAM = 'seed';
 
 /** The deterministic corpus requested via `?seed=`, or `null` when none. */
-export type SeedKind = '1' | 'history' | 'large';
+export type SeedKind = '1' | 'history' | 'large' | 'reports';
 
 /**
  * The active seed kind from the URL, or `null`.
  *
- * Three deterministic corpora are supported (all browser tests only, never a
+ * Four deterministic corpora are supported (all browser tests only, never a
  * normal load): `1` (the Stage 1 small ledger), `history` (a 16-month corpus
- * carrying every drill-through fixture) and `large` (a ~10k-row smoke corpus).
+ * carrying every drill-through fixture), `large` (a ~10k-row smoke corpus) and
+ * `reports` (the Stage 14 spending-report corpus).
  * Anything else is ignored — an unknown seed value must behave like no seed.
  */
 export function activeSeedKind(): SeedKind | null {
   try {
     const value = new URLSearchParams(window.location.search).get(SEED_PARAM);
-    if (value === '1' || value === 'history' || value === 'large') return value;
+    if (value === '1' || value === 'history' || value === 'large' || value === 'reports') return value;
     return null;
   } catch {
     return null;
@@ -132,6 +133,7 @@ export async function seedStoreIfRequested(store: Store): Promise<number | null>
 
   if (kind === 'history') return seedHistory(store);
   if (kind === 'large') return seedLarge(store);
+  if (kind === 'reports') return seedReports(store);
 
   const { createAccount } = await import('../../domain/ledger/account');
   const { createTransaction } = await import('../../domain/ledger/transaction');
@@ -413,4 +415,82 @@ async function seedLarge(store: Store): Promise<number> {
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
+}
+
+// ---------------------------------------------------------------------------
+// `?seed=reports` — the Stage 14 spending-report corpus (selected month 2026-08).
+//
+// Every row is chosen to exercise one report rule; the expected August 2026
+// category mix (signed net spending, ordered) is:
+//   Travel (archived) 275.00 · Groceries 274.00 · Dining 70.00 · Home 60.00 ·
+//   Utilities 60.00 (tie → label order) · Uncategorized 42.10 ·
+//   Electronics −49.99 (net refund)          → total 731.11
+// Excluded from August: the opening balance, salary income, the pending
+// groceries row, both transfer legs, 2026-07-31 dining and 2026-09-01 groceries.
+// Monthly series (Sep 2025–Aug 2026): Mar 2026 10.01, Jul 2026 82.99,
+// Aug 2026 731.11, every other month 0.00.
+// ---------------------------------------------------------------------------
+export async function seedReports(store: Store): Promise<number> {
+  const { createAccount } = await import('../../domain/ledger/account');
+  const { createTransaction } = await import('../../domain/ledger/transaction');
+  const { createCategory } = await import('../../domain/categorization/category');
+  const { Money } = await import('../../domain/money/money');
+  type Tx = ReturnType<typeof createTransaction>;
+
+  await store.backup.restore({
+    formatVersion: 1,
+    schemaVersion: store.schemaVersion,
+    currency: 'USD',
+    accounts: [],
+    transactions: [],
+    budgetAssignments: [],
+  });
+
+  await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }));
+  await store.accounts.create(createAccount({ id: 'acc-savings', name: 'Savings', type: 'savings' }));
+  await store.accounts.create(createAccount({ id: 'acc-cc', name: 'Credit Card', type: 'credit' }));
+
+  for (const [id, name, archived] of [
+    ['groceries', 'Groceries', false],
+    ['dining', 'Dining', false],
+    ['home', 'Home', false],
+    ['utilities', 'Utilities', false],
+    ['travel', 'Travel', true],
+    ['electronics', 'Electronics', false],
+  ] as const) {
+    await store.categories.create(createCategory({ id, name, archived }));
+  }
+
+  const usd = (s: string) => Money.fromDecimalString(s, 'USD');
+  const expense = (id: string, date: string, amount: string, memo: string, extra: Partial<Parameters<typeof createTransaction>[0]> = {}): Tx =>
+    createTransaction({ id, accountId: 'acc-checking', date, amount: usd(amount), kind: 'expense', memo: `Seed reports ${memo}`, ...extra });
+
+  const rows: Tx[] = [
+    expense('r-2026-03-groceries', '2026-03-10', '-10.01', 'march groceries', { categoryId: 'groceries' }),
+    expense('r-2026-07-electronics', '2026-07-20', '-49.99', 'headphones', { categoryId: 'electronics' }),
+    expense('r-2026-07-dining', '2026-07-31', '-33.00', 'july dinner', { categoryId: 'dining' }),
+    createTransaction({ id: 'r-2026-08-open', accountId: 'acc-checking', date: '2026-08-01', amount: usd('5000.00'), kind: 'openingBalance', memo: 'Seed reports opening' }),
+    createTransaction({ id: 'r-2026-08-salary', accountId: 'acc-checking', date: '2026-08-01', amount: usd('4000.00'), kind: 'income', memo: 'Seed reports salary' }),
+    expense('r-2026-08-groceries', '2026-08-02', '-123.45', 'groceries', { categoryId: 'groceries' }),
+    expense('r-2026-08-dining', '2026-08-03', '-80.00', 'dining', { categoryId: 'dining', accountId: 'acc-cc' }),
+    expense('r-2026-08-split', '2026-08-04', '-200.00', 'warehouse split', {
+      splits: [
+        { categoryId: 'groceries', amount: usd('-150.00') },
+        { categoryId: 'home', amount: usd('-60.00') },
+        { categoryId: 'dining', amount: usd('10.00') },
+      ],
+    }),
+    expense('r-2026-08-uncategorized', '2026-08-05', '-42.10', 'uncategorized'),
+    expense('r-2026-08-utilities', '2026-08-06', '-60.00', 'utilities', { categoryId: 'utilities' }),
+    expense('r-2026-08-travel', '2026-08-07', '-300.00', 'flight', { categoryId: 'travel' }),
+    expense('r-2026-08-travel-refund', '2026-08-08', '25.00', 'flight refund', { categoryId: 'travel' }),
+    expense('r-2026-08-pending', '2026-08-09', '-999.00', 'pending groceries', { categoryId: 'groceries', status: 'pending' }),
+    createTransaction({ id: 'r-2026-08-tfr-out', accountId: 'acc-checking', date: '2026-08-10', amount: usd('-1000.00'), kind: 'transfer', transferId: 'tr-r-1', memo: 'Seed reports transfer' }),
+    createTransaction({ id: 'r-2026-08-tfr-in', accountId: 'acc-savings', date: '2026-08-10', amount: usd('1000.00'), kind: 'transfer', transferId: 'tr-r-1', memo: 'Seed reports transfer' }),
+    expense('r-2026-08-electronics-refund', '2026-08-12', '49.99', 'headphones return', { categoryId: 'electronics' }),
+    expense('r-2026-08-groceries-last', '2026-08-31', '-0.55', 'month-end groceries', { categoryId: 'groceries' }),
+    expense('r-2026-09-groceries', '2026-09-01', '-77.00', 'september groceries', { categoryId: 'groceries' }),
+  ];
+  await store.transactions.saveMany(rows);
+  return rows.length;
 }

@@ -128,3 +128,65 @@
   color: var(--c-text-muted);
   padding: var(--space-3) var(--space-3);
 }
+/* ---- Stage 14: exact-value bars (aria-hidden; the adjacent text is authoritative) ---- */
+
+.meridian-bar {
+  position: relative;
+  display: block;
+  background: var(--c-surface-inset);
+  border-radius: var(--radius-sm);
+}
+
+.meridian-bar--horizontal {
+  width: 100%;
+  height: 10px;
+}
+
+.meridian-bar--vertical {
+  width: 100%;
+  height: 96px;
+}
+
+.meridian-bar__fill {
+  position: absolute;
+  background: var(--c-chart-1);
+  border-radius: var(--radius-sm);
+}
+
+.meridian-bar--horizontal .meridian-bar__fill {
+  top: 0;
+  bottom: 0;
+}
+
+.meridian-bar--vertical .meridian-bar__fill {
+  left: 15%;
+  right: 15%;
+}
+
+/* A net refund: opposite side of the baseline, hatched, never colour alone. */
+.meridian-bar[data-direction='net-refund'] .meridian-bar__fill {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--c-chart-2) 0 3px,
+    transparent 3px 6px
+  );
+  outline: 1px solid var(--c-chart-2);
+  outline-offset: -1px;
+}
+
+.meridian-bar__zero {
+  position: absolute;
+  background: var(--c-border-strong);
+}
+
+.meridian-bar--horizontal .meridian-bar__zero {
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+}
+
+.meridian-bar--vertical .meridian-bar__zero {
+  left: 0;
+  right: 0;
+  height: 1px;
+}

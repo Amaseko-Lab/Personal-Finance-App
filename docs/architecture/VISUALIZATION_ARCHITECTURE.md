@@ -90,7 +90,9 @@ These map to what the actual product charts consume (see §5). Adding types late
 - The shipped neutral models live in `src/viz/models.ts` (`MoneyTimeSeries`, `MonthlyFlowSeries`, `ChartTableModel`). Every financial value is an exact `Money` (BigInt minor units) — **not** the `number` sketch shown above.
 - `src/viz/selectors.ts` maps those models to table models and contains **no money arithmetic at all**; the application read models supply every derived value (including each point's `change`).
 - `lineChartGeometry` is the one and only place a `Money` becomes a finite `number`, and only for SVG coordinates. Those numbers never aggregate, compare, round, or replace an accessible value; min/max are compared as integers.
-- The `CategorySeries`, `ProjectionSeries`, `ScenarioSeries` and `RangeSeries` sketches remain unbuilt aspirational shapes — category-mix reports and projections are explicit non-goals of the approved stage, and no renderer consumes them today.
+- The `CategorySeries`, `ProjectionSeries`, `ScenarioSeries` and `RangeSeries` sketches remain unbuilt aspirational shapes — category-mix reports and projections are explicit non-goals of the approved stage, and no renderer consumes them today. *(Stage 10 wording; see the Stage 14 refinement below for `CategorySeries`.)*
+
+**Stage 14 refinement (implemented).** `CategorySeries` is now built (`src/viz/models.ts`) and supersedes the `number`/`share` sketch above: each item carries an exact signed `Money` **net spending** value (charge +, net refund −) with a `SpendingDirection`, the series carries a read-model-supplied exact `total` that the items sum to, and there is deliberately **no** `share` (a float, and meaningless with net refunds). `MonthlySpendingSeries` carries exact monthly net spending. `barGeometry` joins `lineChartGeometry` as the only `Money → number` points (bar positions only); `categorySeriesTable`/`monthlySpendingTable` are pure identity mappings. The `CategoryBreakdown` primitive shipped as an accessible table with `aria-hidden` CSS bars (`MoneyBar`), not a treemap. See `docs/STAGE14_REPORT.md`.
 
 ## 3. Financial chart semantics (charts must mean something)
 

@@ -9,11 +9,11 @@
  *     and every financial cell (`value`, `change`, `income`, `spending`, `net`)
  *     is the exact `Money` the application read model supplied. Nothing here
  *     adds, subtracts, rounds or otherwise derives a financial value.
- *   - **Exactness is preserved.** `lineChartGeometry` is the *only* place a
- *     `Money` becomes a `number`, and it does so purely for SVG coordinates.
- *     The exact `Money` rides along in every point and is returned as
- *     `minValue`/`maxValue`/per-point `value` so a renderer never has to
- *     recover a value from geometry.
+ *   - **Exactness is preserved.** The geometry adapters (`lineChartGeometry`
+ *     and `barGeometry`) are the *only* places a `Money` becomes a `number`,
+ *     and they do so purely for coordinates. The exact `Money` rides along in
+ *     every point/bar (and as `minValue`/`maxValue`) so a renderer never has
+ *     to recover a value from geometry.
  *   - **Honesty.** Empty series yield `rows: []` and a truthful `emptyMessage`
  *     — never a fabricated zero row — and a geometry with no path.
  *   - **Zero baseline always present.** Even all-positive series carry an
@@ -22,12 +22,15 @@
 import { Money } from '../domain/money/money';
 import {
   toneOf,
+  type CategorySeries,
   type ChartTableModel,
   type ChartTableColumn,
   type ChartTableRow,
   type MoneyTimeSeries,
   type MonthlyFlowSeries,
+  type MonthlySpendingSeries,
   type SeriesTone,
+  type SpendingDirection,
 } from './models';
 import { exactSignedCellText } from './format';
 
@@ -74,7 +77,8 @@ function snap(value: number): number {
 }
 
 /**
- * Builds SVG geometry from an exact series. The ONLY place `Money` becomes a
+ * Builds SVG geometry from an exact series. One of the two geometry adapters
+ * (with {@link barGeometry}) — the only places `Money` becomes a
  * `number` — and it does so for coordinates/scales only, never for
  * aggregation, comparison, rounding, or a displayed value.
  *
@@ -279,4 +283,133 @@ export function stepPointIndex(count: number, current: number, delta: number): n
   }
   const next = current + delta;
   return next < 0 ? 0 : next > count - 1 ? count - 1 : next;
+}
+
+// --- Stage 14: spending reports ------------------------------------------------
+
+/** One bar's geometry. `start`/`end` are fractions of the plot (0..1), coordinates only. */
+export interface BarGeometryItem {
+  readonly id: string;
+  /** Exact authoritative value — never derived from the geometry numbers. */
+  readonly value: Money;
+  /** Plot fraction where the bar begins (the lower of the zero line and the value). */
+  readonly start: number;
+  /** Plot fraction where the bar ends (the higher of the zero line and the value). */
+  readonly end: number;
+}
+
+export interface BarGeometry {
+  readonly bars: readonly BarGeometryItem[];
+  /** Plot fraction of the exact zero baseline (always present). */
+  readonly zero: number;
+  readonly hasNegative: boolean;
+}
+
+/**
+ * Bar geometry for exact values. With {@link lineChartGeometry}, one of the
+ * only two places a `Money` becomes a `number` — purely for bar positions,
+ * never for aggregation, comparison or display. The domain always spans zero, so
+ * negative values (net refunds) extend to the opposite side of an explicit
+ * baseline and are never clipped or hidden. Empty or all-zero input yields
+ * zero-length bars on a baseline at 0; never a fabricated magnitude.
+ */
+export function barGeometry(
+  items: readonly { readonly id: string; readonly value: Money }[],
+): BarGeometry {
+  let min = 0n;
+  let max = 0n;
+  for (const item of items) {
+    if (item.value.minorUnits < min) min = item.value.minorUnits;
+    if (item.value.minorUnits > max) max = item.value.minorUnits;
+  }
+  const hasNegative = min < 0n;
+  if (min === 0n && max === 0n) {
+    return {
+      bars: items.map((item) => ({ id: item.id, value: item.value, start: 0, end: 0 })),
+      zero: 0,
+      hasNegative: false,
+    };
+  }
+  const low = Number(min);
+  const span = Number(max) - low;
+  const at = (minorUnits: bigint): number => (Number(minorUnits) - low) / span;
+  const zero = at(0n);
+  return {
+    bars: items.map((item) => {
+      const position = at(item.value.minorUnits);
+      return {
+        id: item.id,
+        value: item.value,
+        start: Math.min(zero, position),
+        end: Math.max(zero, position),
+      };
+    }),
+    zero,
+    hasNegative,
+  };
+}
+
+/** Visible, non-colour word for a net-spending direction. */
+export function spendingDirectionText(direction: SpendingDirection): string {
+  return direction === 'charge' ? 'Charge' : direction === 'net-refund' ? 'Net refund' : 'No net spending';
+}
+
+const toneForDirection = (direction: SpendingDirection): SeriesTone =>
+  direction === 'net-refund' ? 'positive' : 'neutral';
+
+const CATEGORY_COLUMNS: readonly ChartTableColumn[] = [
+  { id: 'category', label: 'Category', numeric: false },
+  { id: 'net-spending', label: 'Net spending', numeric: true },
+  { id: 'direction', label: 'Type', numeric: false },
+];
+
+/**
+ * The exact table equivalent of a month's category mix. Pure mapping: each row
+ * carries the item's own `Money`; no total or share is computed here.
+ */
+export function categorySeriesTable(series: CategorySeries): ChartTableModel {
+  return {
+    caption: `Net spending by category, ${series.period.from} to ${series.period.to} (${series.currency})`,
+    columns: CATEGORY_COLUMNS,
+    rows: series.items.map((item) => ({
+      id: item.id,
+      label: item.label,
+      tone: toneForDirection(item.direction),
+      cells: [
+        { text: item.archived ? `${item.label} (archived)` : item.label },
+        { text: exactSignedCellText(item.value), money: item.value, tone: toneForDirection(item.direction) },
+        { text: spendingDirectionText(item.direction) },
+      ],
+    })),
+    emptyMessage: 'No cleared expenses in this month.',
+  };
+}
+
+const SPENDING_COLUMNS: readonly ChartTableColumn[] = [
+  { id: 'month', label: 'Month', numeric: false },
+  { id: 'net-spending', label: 'Net spending', numeric: true },
+  { id: 'direction', label: 'Type', numeric: false },
+];
+
+/** The exact table equivalent of the monthly net-spending series. Pure mapping. */
+export function monthlySpendingTable(series: MonthlySpendingSeries): ChartTableModel {
+  const first = series.periods[0];
+  const last = series.periods[series.periods.length - 1];
+  return {
+    caption: first === undefined || last === undefined
+      ? `Net spending by month (${series.currency})`
+      : `Net spending by month, ${first.month} to ${last.month} (${series.currency})`,
+    columns: SPENDING_COLUMNS,
+    rows: series.periods.map((period) => ({
+      id: period.id,
+      label: period.label,
+      tone: toneForDirection(period.direction),
+      cells: [
+        { text: period.label },
+        { text: exactSignedCellText(period.netSpending), money: period.netSpending, tone: toneForDirection(period.direction) },
+        { text: spendingDirectionText(period.direction) },
+      ],
+    })),
+    emptyMessage: 'No months in this range.',
+  };
 }

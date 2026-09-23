@@ -1,4 +1,4 @@
-# CURRENT_STATE.md — Stage 13 (PWA Install / Offline Productization) Complete
+# CURRENT_STATE.md — Stage 14 (Reports Beyond the Overview) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
@@ -8,11 +8,78 @@
 > UI), 9 (savings goals application UI and available-funds planning), 10
 > (authoritative financial read models, renderer-neutral visualization and the
 > Overview / net-worth journey), Stage 11 local data ownership, Stage 12 ledger
-> CSV / spreadsheet export, and **Stage 13 — PWA install / offline
-> productization — are complete. See `docs/STAGE13_REPORT.md`.**
-> **Stage 14 has not begun.**
+> CSV / spreadsheet export, Stage 13 PWA install / offline productization, and
+> **Stage 14 — reports beyond the Overview — are complete. See
+> `docs/STAGE14_REPORT.md`.**
+> **Stage 15 has not begun.**
 
-## What Stage 13 produced
+## What Stage 14 produced
+
+- **`/reports`** — a Store-gated, non-primary route (like `/net-worth`) reached
+  from the Overview month-flow section and the desktop sidebar's secondary list;
+  the primary nav stays at five items. The selected month lives in `?month=` and
+  stays in agreement with the URL, so a reload reproduces the report on screen.
+- **Spending by category** for the selected month as an accessible table with an
+  exact total, an `Uncategorized` bucket, archived categories marked, and net
+  refunds shown as `−$x` labelled "Net refund". Every row drills (in page) to the
+  exact source transactions and split allocations, whose contributions to net
+  spending add up exactly to the row; a link opens the month's cleared expenses
+  in `/transactions`.
+- **Spending over time** — 12 selectable months ending at the selected month,
+  with exact accessible names and an exact data table; no forecasts.
+- **Approved semantic (decision A):** reports value categories as **signed net
+  spending** (charge +, net refund −) so they reconcile exactly to the month
+  total, which equals Overview spending for any net-charge month. Budget keeps its
+  per-category magnitude `spent`; the page explains the difference when a net
+  refund is present.
+- **Architecture:** additive signed accessors in the single `Ledger` fold
+  (`categoryNetSpendingForMonth`, `uncategorizedNetSpendingForMonth`), month
+  totals from `HistoricalBalances.flow` (the Overview authority), exact-`Money`
+  `CategorySeries`/`MonthlySpendingSeries` neutral models, identity table
+  mappings, and `barGeometry` as the only new `Money → number` point. No schema,
+  migration, backup-format, persistence, dependency or Budget/Ledger semantic
+  change. An opt-in `?seed=reports` corpus supports the E2E.
+
+## Stage 14 verification
+
+- `npm run typecheck` → PASS.
+- `npm test` → **82 files / 759 tests collected** (Stage 13 baseline 78 / 713;
+  +46 tests). See the gate note below.
+- `npm run build` → PASS.
+- `npm run test:e2e` → **46 passed** (Chromium production build against real OPFS;
+  +3 Stage 14 journeys; all Stage 13 PWA/offline journeys preserved).
+- `git diff --check` → PASS.
+
+**Gate note.** The pre-existing load-sensitive jsdom timeouts (Stage 13 F1) persist
+on this heavily loaded machine: default `npm test` intermittently times out a few
+journey tests at 5000 ms in files that do not render Reports, the Overview or the
+nav; they pass in isolation, the baseline fails the same way, and
+`npx vitest run --maxWorkers=6` passes all 82 files / 759 tests. Timeouts were not
+changed. One builder E2E run during the repair loop showed 1 failed / 45 passed
+without the failing title captured; it never reproduced in 7 later full runs and
+is recorded as unexplained.
+
+No existing test was weakened, deleted, skipped, relaxed or retimed.
+
+## Independent verification (Stage 14)
+
+Cycle 1 (fresh read-only verifier with a 60-seed randomized oracle, a side-by-side
+baseline-Ledger comparison and production browser probes): **FAIL — 0 BLOCKER /
+1 REQUIRED / 4 FOLLOW-UP**. R1 (the drill panel's reconciliation statement was
+false in sign) was repaired; F1 (sidebar link dropped `?month=`), F2 (duplicate
+accessible names on label collision) and F3 (export formatting) were reclassified
+as in-boundary and repaired with regression coverage. Cycle 2:
+
+```text
+PASS WITH FOLLOW-UPS — Stage 14 may close; listed follow-ups remain outside scope.
+```
+
+A new minor F5 (collision disambiguation not visible) was repaired. Deferred:
+the pre-existing jsdom timeouts, the Budget net-refund display, the absence of a
+category filter in the `/transactions` URL contract, and the mobile entry point
+being the Overview link. Details in `docs/STAGE14_REPORT.md`.
+
+## What Stage 13 produced (previous)
 
 - **Installable app.** `public/manifest.webmanifest` (`Meridian`, `id`/`start_url`/
   `scope` `/`, `standalone`, spruce/paper colours), 192 and 512 SVG icons (512 also
@@ -661,6 +728,6 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 
 ## Next recommended task
 
-No next-stage implementation has begun. **Stage 14 has not begun.** Stage 13 is
-the completed baseline. Stage 14 (reports beyond the Overview) requires separate
-explicit authorization and a fresh baseline verification.
+No next-stage implementation has begun. **Stage 15 has not begun.** Stage 14 is
+the completed baseline. Stage 15 (investment holdings and manual valuation)
+requires separate explicit authorization and a fresh baseline verification.

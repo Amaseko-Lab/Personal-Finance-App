@@ -14,7 +14,7 @@
 
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
-import { PRIMARY_NAV, SETTINGS_NAV } from './nav';
+import { PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
 import { useOverviewOptional } from '../overview/OverviewProvider';
 import { PwaStatus } from '../pwa/PwaStatus';
@@ -104,7 +104,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         <div className="meridian-sidebar__footer">
           <nav aria-label="Secondary navigation">
             <ul className="meridian-nav__list">
-              {SETTINGS_NAV.map(({ id, label, path, Icon }) => (
+              {SECONDARY_NAV.map(({ id, label, path, Icon }) => (
                 <li key={id}>
                   <NavLink
                     to={path}

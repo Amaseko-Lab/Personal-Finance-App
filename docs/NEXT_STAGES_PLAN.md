@@ -358,3 +358,29 @@ report; multi-tab synchronization remains a separate non-goal.
 
 **Next approved candidate:** Stage 14 — reports beyond the Overview (see the
 sequence table above). It still requires its own authorization and has not begun.
+
+
+---
+
+## Roadmap status after Stage 14 (appended at Stage closeout)
+
+| Stage | Objective | Status |
+|---|---|---|
+| 14 | **Reports beyond the Overview** — category mix and spending over time, drilling to source transactions | **Complete** — see `docs/STAGE14_REPORT.md` |
+
+Stage 14 delivered the planned row: a `CategorySeries` neutral model on exact
+`Money`, an accessible category-breakdown primitive, a `/reports` route, and
+drill-through from every category and month to its source transactions/split
+allocations. Investigation found that existing authorities disagree when a
+category nets to a refund (Budget `spent` is a per-category magnitude; Overview
+spending is the magnitude of the month net); the human approver chose **signed
+net spending** for reports so categories reconcile exactly, leaving Budget and
+Ledger semantics unchanged. `/reports` is a non-primary route (primary nav stays
+at five). No schema, migration, backup-format, dependency or financial-semantic
+change; the main risk (re-deriving money in the visualization layer) was guarded
+by read-model-supplied totals, identity table mappings and a single geometry
+conversion point.
+
+**Next approved candidate:** Stage 15 — investment holdings and manual valuation
+(see the sequence table above). It still requires its own authorization and has
+not begun.

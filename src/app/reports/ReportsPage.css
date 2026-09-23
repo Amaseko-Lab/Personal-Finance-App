@@ -1,0 +1,282 @@
+/* Reports — spending by category and over time. Flat hairline regions,
+   tabular numerals; one DOM at every width (no horizontal page overflow). */
+
+.reports-page {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6) 0 var(--space-8);
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.reports-page__header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.reports-page__header h1 {
+  margin: 0;
+}
+
+.reports-page__intro,
+.reports-section__intro,
+.reports-note,
+.reports-drill__note {
+  margin: var(--space-2) 0 0;
+  color: var(--c-text-muted);
+}
+
+.reports-month-control {
+  display: grid;
+  grid-template-columns: auto minmax(9rem, auto) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.reports-month-control strong {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.reports-month-control__label {
+  grid-column: 1 / -1;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.reports-month-control input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.reports-section {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--c-border);
+}
+
+.reports-section__head h2 {
+  margin: 0;
+}
+
+/* ---- Category mix table -------------------------------------------------- */
+
+.reports-mix {
+  width: 100%;
+  table-layout: auto;
+}
+
+.reports-mix caption {
+  text-align: left;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.reports-mix__bar-col {
+  width: 30%;
+  min-width: 4rem;
+}
+
+.reports-mix tfoot th,
+.reports-mix tfoot td {
+  border-top: 1px solid var(--c-border-strong);
+  font-weight: 600;
+}
+
+.reports-tag {
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+/* ---- Drill panel --------------------------------------------------------- */
+
+.reports-drill {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
+
+.reports-drill__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.reports-drill__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports-drill__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.reports-drill__memo {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reports-drill__account {
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+}
+
+/* ---- Spending over time -------------------------------------------------- */
+
+.reports-trend {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports-trend__month {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reports-trend__month:hover {
+  background: var(--c-surface-hover);
+}
+
+.reports-trend__month[aria-pressed='true'] {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+.reports-trend__label,
+.reports-trend__value {
+  font-size: var(--font-size-xs);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.reports-trend__value {
+  color: var(--c-text-muted);
+}
+
+.reports-link {
+  color: var(--c-accent-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.reports-link:hover {
+  text-decoration: underline;
+}
+
+.reports-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.reports-loading {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+}
+
+@media (max-width: 720px) {
+  .reports-page__header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .reports-month-control {
+    width: 100%;
+  }
+
+  /* Twelve months wrap to two rows of six instead of overflowing. */
+  .reports-trend {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  /* One DOM: each category row reflows into a two-line grid (the Stage 8
+     budget-table precedent) so the table never exceeds a 360px viewport.
+     Semantic table roles are retained; the bar column is visual only. */
+  .reports-mix,
+  .reports-mix tbody,
+  .reports-mix tfoot {
+    display: block;
+  }
+
+  .reports-mix thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+  }
+
+  .reports-mix tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label value'
+      'type action';
+    column-gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .reports-mix tr > * {
+    border: 0;
+    padding: 0;
+  }
+
+  .reports-mix__label { grid-area: label; min-width: 0; overflow-wrap: anywhere; }
+  .reports-mix__value { grid-area: value; }
+  .reports-mix__type { grid-area: type; color: var(--c-text-muted); font-size: var(--font-size-xs); }
+  .reports-mix__action { grid-area: action; justify-self: end; }
+
+  .reports-mix__bar-col {
+    display: none;
+  }
+
+  .reports-drill__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .reports-drill__item > span:first-child {
+    grid-column: 1 / -1;
+    color: var(--c-text-faint);
+    font-size: var(--font-size-xs);
+  }
+}

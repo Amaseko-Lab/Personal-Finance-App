@@ -252,6 +252,9 @@ function FlowSection({ model }: { readonly model: OverviewModel }): ReactElement
           </div>
         ))}
       </div>
+      <Link className="overview-link" to={`/reports?month=${model.month}`}>
+        Open the spending report for {monthLabel(model.month)}
+      </Link>
     </Section>
   );
 }

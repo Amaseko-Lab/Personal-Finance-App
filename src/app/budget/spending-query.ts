@@ -55,3 +55,26 @@ export function categorySpendingTransactions(
   contributions.sort((a, b) => compareTransactions(a.transaction, b.transaction));
   return contributions;
 }
+
+/**
+ * The uncategorized counterpart of {@link categorySpendingTransactions}: the
+ * cleared, un-split expenses in calendar month `month` (YYYY-MM) that carry no
+ * category — exactly the rows the ledger fold places in its uncategorized
+ * bucket (split children always carry a category, so a split never appears
+ * here). Each contribution is the parent's signed amount, so the negated sum
+ * equals `Ledger.uncategorizedNetSpendingForMonth(month)`.
+ */
+export function uncategorizedSpendingTransactions(
+  transactions: readonly Transaction[],
+  month: string,
+): readonly CategorySpendingContribution[] {
+  const contributions: CategorySpendingContribution[] = [];
+  for (const tx of transactions) {
+    if (tx.status !== 'cleared' || tx.kind !== 'expense') continue;
+    if (tx.date.slice(0, 7) !== month) continue;
+    if (tx.splits.length > 0 || tx.categoryId !== undefined) continue;
+    contributions.push({ transaction: tx, amount: tx.amount, pending: false });
+  }
+  contributions.sort((a, b) => compareTransactions(a.transaction, b.transaction));
+  return contributions;
+}

@@ -3,3 +3,4 @@
  */
 export { FinancialLineChart, type FinancialLineChartProps } from './FinancialLineChart';
 export { ChartDataTable, type ChartDataTableProps } from './ChartDataTable';
+export { MoneyBar, type MoneyBarProps } from './MoneyBars';

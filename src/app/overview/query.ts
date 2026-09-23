@@ -33,14 +33,14 @@ function compareAccounts(left: Account, right: Account): number {
 }
 
 /** Short human label for a month, e.g. `Aug 2026`. */
-function monthLabel(m: Month): string {
+export function monthLabel(m: Month): string {
   const year = m.slice(0, 4);
   const monthIndex = Number(m.slice(5, 7));
   return `${MONTH_LABELS[monthIndex - 1]} ${year}`;
 }
 
 /** The `count` months ascending that end at `selected` (inclusive). */
-function monthSequence(selected: Month, count: number): Month[] {
+export function monthSequence(selected: Month, count: number): Month[] {
   const out: Month[] = [];
   for (let i = count - 1; i >= 0; i--) {
     out.push(shiftMonth(selected, -i));

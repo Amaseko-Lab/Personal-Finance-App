@@ -135,3 +135,74 @@ export function toneOf(value: Money): SeriesTone {
   const sign = value.sign();
   return sign > 0 ? 'positive' : sign < 0 ? 'negative' : 'neutral';
 }
+
+// --- Stage 14: spending reports ------------------------------------------------
+
+/**
+ * The meaning of a signed **net spending** value (the negated signed sum of
+ * cleared expenses): a positive value is a net charge, a negative value a net
+ * refund. Derived from `Money.sign()` (integer comparison). Renderers must pair
+ * it with a sign glyph and a word — never colour alone.
+ */
+export type SpendingDirection = 'charge' | 'net-refund' | 'zero';
+
+/** Direction of a signed net-spending value. Integer comparison only. */
+export function spendingDirectionOf(value: Money): SpendingDirection {
+  const sign = value.sign();
+  return sign > 0 ? 'charge' : sign < 0 ? 'net-refund' : 'zero';
+}
+
+/** One category (or the Uncategorized bucket) in a month's spending mix. */
+export interface CategorySeriesItem {
+  /** `category:<categoryId>` or `uncategorized` — distinct namespaces, never colliding. */
+  readonly id: string;
+  /** The category id, or `null` for un-split expenses with no category. */
+  readonly categoryId: string | null;
+  /** Category name; the raw id when no Category entity exists; `Uncategorized` for the bucket. */
+  readonly label: string;
+  /** True only when the Category entity is archived (historical spending stays visible). */
+  readonly archived: boolean;
+  /** Exact signed net spending supplied by the read model (charge +, net refund −). */
+  readonly value: Money;
+  readonly direction: SpendingDirection;
+}
+
+/**
+ * Spending by category for one calendar month — the roadmap's `CategorySeries`.
+ *
+ * Items are ordered by `value` descending (exact integer comparison), then
+ * `label`, then `id`. `total` is supplied by the application read model from the
+ * month's ordinary flow, and the items sum to it exactly; nothing here is
+ * derived by the visualization layer. No share/percentage is carried (it would
+ * require floating point and is meaningless with net refunds).
+ */
+export interface CategorySeries {
+  readonly id: string;
+  readonly label: string;
+  readonly unit: 'money';
+  readonly currency: string;
+  readonly month: Month;
+  readonly period: SeriesPeriod;
+  readonly items: readonly CategorySeriesItem[];
+  readonly total: Money;
+}
+
+/** One calendar month of exact net spending. */
+export interface MonthlySpendingPeriod {
+  readonly id: string;
+  readonly month: Month;
+  readonly label: string;
+  /** Signed net spending for the month (the negated signed cleared-expense sum). */
+  readonly netSpending: Money;
+  readonly direction: SpendingDirection;
+  readonly sourcePeriod: SeriesPeriod;
+}
+
+/** Exact monthly net-spending series, oldest month first; every month present. */
+export interface MonthlySpendingSeries {
+  readonly id: string;
+  readonly label: string;
+  readonly unit: 'money';
+  readonly currency: string;
+  readonly periods: readonly MonthlySpendingPeriod[];
+}

@@ -1,13 +1,14 @@
 # Meridian — Local-First Personal Finance App (working title)
 
-A local-first personal financial operating system, inspired by the product principles of Actual Budget (budget discipline), Monarch Money (dashboard hierarchy & daily usability) and ProjectionLab (long-term projections & scenario exploration). Shipped today: accounts, a transactional ledger with splits and transfers, safe CSV import, categorization with rules, monthly/rollover envelopes, savings goals with signed availability planning, a net-worth/Overview read model with accessible charts, local data ownership (JSON backup export, validated restore, storage-durability status and an integrity check), local ledger CSV/spreadsheet export, and an installable offline-capable PWA. Investments/holdings, reports beyond the Overview, projections/scenarios and AI assistance are **planned, not implemented**.
+A local-first personal financial operating system, inspired by the product principles of Actual Budget (budget discipline), Monarch Money (dashboard hierarchy & daily usability) and ProjectionLab (long-term projections & scenario exploration). Shipped today: accounts, a transactional ledger with splits and transfers, safe CSV import, categorization with rules, monthly/rollover envelopes, savings goals with signed availability planning, a net-worth/Overview read model with accessible charts, local data ownership (JSON backup export, validated restore, storage-durability status and an integrity check), local ledger CSV/spreadsheet export, an installable offline-capable PWA, and spending reports (category mix and spending over time, drilling to source transactions). Investments/holdings, projections/scenarios and AI assistance are **planned, not implemented**.
 
-> **Current stage: 13 — PWA Install / Offline Productization (complete).** The application is production code: `npm run typecheck`, `npm run build` and `npm run test:e2e` (43 Chromium journeys) pass; `npm test` has 78 files / 713 tests (see the load-sensitivity note in [`CURRENT_STATE.md`](CURRENT_STATE.md)). See [`docs/STAGE13_REPORT.md`](docs/STAGE13_REPORT.md) for the latest stage report.
+> **Current stage: 14 — Reports Beyond the Overview (complete).** The application is production code: `npm run typecheck`, `npm run build` and `npm run test:e2e` (46 Chromium journeys) pass; `npm test` has 82 files / 759 tests (see the load-sensitivity note in [`CURRENT_STATE.md`](CURRENT_STATE.md)). See [`docs/STAGE14_REPORT.md`](docs/STAGE14_REPORT.md) for the latest stage report.
 
 ## Docs (source of truth)
 
 - [`docs/STAGE05_REPORT.md`](docs/STAGE05_REPORT.md) — Stage 0.5 review: issues, decisions, invariants, risks, plan
-- [`docs/STAGE13_REPORT.md`](docs/STAGE13_REPORT.md) — **latest stage report: PWA install / offline productization**
+- [`docs/STAGE14_REPORT.md`](docs/STAGE14_REPORT.md) — **latest stage report: reports beyond the Overview**
+- [`docs/STAGE13_REPORT.md`](docs/STAGE13_REPORT.md) — PWA install / offline productization
 - [`docs/STAGE12_REPORT.md`](docs/STAGE12_REPORT.md) — ledger CSV / spreadsheet export
 - [`PRODUCT.md`](PRODUCT.md) — vision, principles, personas, feature tiers/MVP boundaries
 - [`CONTEXT.md`](CONTEXT.md) — context, constraints, provisional decisions

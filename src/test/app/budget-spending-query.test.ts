@@ -5,6 +5,7 @@ import { Ledger } from '../../domain/ledger/ledger';
 import { Money } from '../../domain/money/money';
 import {
   categorySpendingTransactions,
+  uncategorizedSpendingTransactions,
   type CategorySpendingContribution,
 } from '../../app/budget/spending-query';
 
@@ -133,3 +134,50 @@ function sum(items: readonly CategorySpendingContribution[]): Money {
 function spentFrom(money: Money): Money {
   return money.isNegative() ? money.negated() : money;
 }
+
+describe('uncategorizedSpendingTransactions (Stage 14)', () => {
+  const ledgerOf = (txs: readonly Transaction[]) =>
+    Ledger.from([createAccount({ id: 'checking', name: 'Checking', type: 'checking' })], txs);
+
+  it('lists only cleared un-split expenses with no category in the month, newest first', () => {
+    const txs = [
+      expense('u1', `${MONTH}-05`, '-42.10'),
+      expense('u2', `${MONTH}-20`, '2.00'),
+      expense('c', `${MONTH}-06`, '-5.00', 'food'),
+      expense('s', `${MONTH}-07`, '-10.00', undefined, [{ categoryId: 'food', amount: '-10.00' }]),
+      expense('p', `${MONTH}-08`, '-99.00', undefined, undefined, 'pending'),
+      expense('prev', '2026-02-28', '-1.00'),
+      expense('next', '2026-04-01', '-1.00'),
+    ];
+    const contributions = uncategorizedSpendingTransactions(txs, MONTH);
+    expect(contributions.map((c) => c.transaction.id)).toEqual(['u2', 'u1']);
+    expect(contributions.map((c) => c.amount.minorUnits)).toEqual([200n, -4210n]);
+    // The negated signed sum reconciles to the ledger's uncategorized net spending.
+    expect(sum(contributions).negated().minorUnits).toBe(ledgerOf(txs).uncategorizedNetSpendingForMonth(MONTH).minorUnits);
+    expect(sum(contributions).negated().minorUnits).toBe(4010n);
+  });
+
+  it('ignores income, transfers and opening balances without a category', () => {
+    const txs = [
+      createTransaction({ id: 'inc', accountId: 'checking', date: `${MONTH}-01`, amount: Money.fromDecimalString('100.00', 'USD'), kind: 'income' }),
+      createTransaction({ id: 'ob', accountId: 'checking', date: `${MONTH}-01`, amount: Money.fromDecimalString('100.00', 'USD'), kind: 'openingBalance' }),
+    ];
+    expect(uncategorizedSpendingTransactions(txs, MONTH)).toEqual([]);
+  });
+
+  it('reconciles every category drill to the signed net spending of the ledger', () => {
+    const txs = [
+      expense('s', `${MONTH}-10`, '-15.00', undefined, [
+        { categoryId: 'fun', amount: '+10.00' },
+        { categoryId: 'food', amount: '-25.00' },
+      ]),
+      expense('u', `${MONTH}-11`, '-5.00', 'fun'),
+      expense('r', `${MONTH}-12`, '7.00', 'fun'),
+    ];
+    const ledger = ledgerOf(txs);
+    for (const [categoryId, net] of ledger.categoryNetSpendingForMonth(MONTH)) {
+      expect(sum(categorySpendingTransactions(txs, categoryId, MONTH)).negated().minorUnits).toBe(net.minorUnits);
+    }
+    expect(ledger.categoryNetSpendingForMonth(MONTH).get('fun')!.minorUnits).toBe(-1200n);
+  });
+});
