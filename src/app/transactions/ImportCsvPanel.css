@@ -30,3 +30,10 @@
   .csv-import tr { margin-block: var(--space-3); border: 1px solid var(--c-border); }
   .csv-import td { overflow-wrap: anywhere; }
 }
+.csv-import__check { display: flex; gap: var(--space-2); align-items: center; margin-block: var(--space-2); font-weight: 600; }
+.csv-import__include { display: flex; gap: var(--space-2); align-items: center; margin-top: var(--space-2); font-weight: 600; }
+.csv-import__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; }
+.csv-import__facts div { display: grid; gap: 2px; }
+.csv-import__facts dt { color: var(--c-text-muted); font-size: 12px; }
+.csv-import__facts dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.csv-import__mapping input { width: 100%; min-height: 2.75rem; }

@@ -36,6 +36,8 @@ export interface ImportBatchRepository {
   list(): Promise<ImportBatch[]>;
   listRows(id: string): Promise<ImportProvenance[]>;
   findExistingDedupeKeys(keys: readonly string[]): Promise<Set<string>>;
+  /** For each persisted dedupe key among `keys`, the ledger transaction that owns it. */
+  findTransactionIdsByDedupeKeys(keys: readonly string[]): Promise<Map<string, string>>;
   commit(input: ImportCommitInput): Promise<void>;
   undo(id: string): Promise<void>;
 }
@@ -83,6 +85,17 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
       uniqueKeys,
     );
     return new Set(rows.map((row) => String(row.dedupe_key)));
+  }
+
+  async findTransactionIdsByDedupeKeys(keys: readonly string[]): Promise<Map<string, string>> {
+    if (keys.length === 0) return new Map<string, string>();
+    const uniqueKeys = [...new Set(keys)];
+    const placeholders = uniqueKeys.map(() => '?').join(',');
+    const rows = await this.connection.all(
+      `SELECT dedupe_key, transaction_id FROM import_rows WHERE dedupe_key IN (${placeholders})`,
+      uniqueKeys,
+    );
+    return new Map(rows.map((row) => [String(row.dedupe_key), String(row.transaction_id)] as const));
   }
 
   async commit({ batch, rows }: ImportCommitInput): Promise<void> {
@@ -223,6 +236,17 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
         );
         if (ownedTransactions.length !== transactionIds.length) {
           throw new InvalidInputError(`import batch '${id}' ownership is incomplete`);
+        }
+        // An imported row later linked into a transfer cannot be removed alone:
+        // deleting one leg would orphan its pair. Refuse the whole undo instead.
+        const linked = await this.connection.all(
+          `SELECT id FROM transactions WHERE id IN (${placeholders}) AND transfer_id IS NOT NULL`,
+          transactionIds,
+        );
+        if (linked.length > 0) {
+          throw new InvalidInputError(
+            `import batch '${id}' cannot be undone: ${linked.length} of its transactions are now part of a transfer`,
+          );
         }
         await this.connection.run(
           `DELETE FROM transactions WHERE id IN (${placeholders})`,

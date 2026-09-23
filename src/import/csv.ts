@@ -1,64 +1,79 @@
-import { calendarDate, type CalendarDate, type TransactionKind, type TransactionStatus } from '../domain/ledger';
+import { calendarDate, type CalendarDate, type TransactionStatus } from '../domain/ledger';
 import { Money, type CurrencyCode, DEFAULT_CURRENCY } from '../domain/money';
+import {
+  assemblePreview,
+  errorMessage,
+  freeze,
+  I64_MAX,
+  I64_MIN,
+  makeDedupeKey,
+  normalizeMemo,
+  type AcceptedImportRow,
+  type DuplicateImportRow,
+  type ImportPreview,
+  type ImportPreviewRow,
+  type ImportTransaction,
+  type InvalidImportRow,
+  type SourceIdentity,
+} from './types';
+
+export type {
+  AcceptedImportRow,
+  CommitReadyImport,
+  DuplicateImportRow,
+  ImportTransaction,
+  InvalidImportRow,
+  SourceIdentity,
+} from './types';
 
 export const CSV_ADAPTER_VERSION = 'csv-v1';
-const I64_MIN = -(1n << 63n);
-const I64_MAX = (1n << 63n) - 1n;
 
-export interface SourceIdentity { readonly record: number; readonly line: number }
 export interface ParsedCsvRow { readonly source: SourceIdentity; readonly fields: readonly string[] }
 export interface ParsedCsv { readonly headers: readonly string[]; readonly rows: readonly ParsedCsvRow[] }
+
+/**
+ * Which file columns carry each role. `amount` holds one signed amount column;
+ * alternatively a bank export with separate non-negative `debit` (money out)
+ * and `credit` (money in) columns maps both and leaves `amount` empty.
+ */
 export interface ColumnMapping {
   readonly date: string;
   readonly memo: string;
   readonly amount: string;
   readonly status?: string;
   readonly externalId?: string;
+  readonly debit?: string;
+  readonly credit?: string;
 }
 export type AmountOrientation = 'positive-is-income' | 'positive-is-expense';
+
+/** The field separator. Chosen explicitly by the user — never sniffed. */
+export type CsvDelimiter = ',' | ';' | '\t';
+
+/**
+ * The date shape of the mapped date column. `iso-or-us` is the original Stage 6
+ * policy (ISO `YYYY-MM-DD` or US `MM/DD/YYYY`); the others are explicit
+ * alternatives so a day-first export is never mis-read as month-first.
+ */
+export type CsvDateFormat = 'iso-or-us' | 'YYYY-MM-DD' | 'MM/DD/YYYY' | 'DD/MM/YYYY' | 'DD.MM.YYYY' | 'YYYY/MM/DD';
+
+/**
+ * How amounts are written. `plain` is the original strict grammar
+ * (`[+-]digits[.dd]`). `us-grouped` additionally accepts a leading currency
+ * symbol, well-formed `,` thousands groups and `(12.00)` negatives;
+ * `eu-grouped` the same with `.` thousands groups and a `,` decimal mark.
+ */
+export type CsvAmountFormat = 'plain' | 'us-grouped' | 'eu-grouped';
+
+export const CSV_DATE_FORMATS: readonly CsvDateFormat[] = ['iso-or-us', 'YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY', 'DD.MM.YYYY', 'YYYY/MM/DD'];
+export const CSV_AMOUNT_FORMATS: readonly CsvAmountFormat[] = ['plain', 'us-grouped', 'eu-grouped'];
+
 export type MappingValidation =
-  | { readonly ok: true; readonly indexes: Readonly<{ date: number; memo: number; amount: number; status?: number; externalId?: number }> }
+  | { readonly ok: true; readonly indexes: Readonly<{ date: number; memo: number; amount?: number; status?: number; externalId?: number; debit?: number; credit?: number }> }
   | { readonly ok: false; readonly errors: readonly string[] };
-export interface ImportTransaction {
-  readonly accountId: string;
-  readonly date: CalendarDate;
-  readonly amount: Money;
-  readonly kind: Extract<TransactionKind, 'income' | 'expense'>;
-  readonly status: TransactionStatus;
-  readonly splits: readonly [];
-  readonly memo: string;
-}
-export interface AcceptedImportRow {
-  readonly source: SourceIdentity;
-  readonly transaction: ImportTransaction;
-  readonly dedupeKey: string;
-  readonly externalId?: string;
-}
-export interface InvalidImportRow {
-  readonly source: SourceIdentity;
-  readonly fields: readonly string[];
-  readonly reasons: readonly string[];
-}
-export interface DuplicateImportRow extends AcceptedImportRow {
-  readonly duplicateOf: 'same-file' | 'previous-import';
-}
-export interface CommitReadyImport {
-  readonly adapterVersion: typeof CSV_ADAPTER_VERSION;
-  readonly accountId: string;
-  readonly transactions: readonly ImportTransaction[];
-  readonly provenance: readonly Readonly<{ source: SourceIdentity; dedupeKey: string; externalId?: string }>[];
-}
-export interface CsvImportPreview {
-  readonly groups: Readonly<{
-    accepted: readonly AcceptedImportRow[];
-    invalid: readonly InvalidImportRow[];
-    duplicate: readonly DuplicateImportRow[];
-    excluded: readonly (InvalidImportRow | DuplicateImportRow)[];
-  }>;
-  readonly rows: readonly (AcceptedImportRow | InvalidImportRow | DuplicateImportRow)[];
-  readonly acceptedTotal: Money;
-  readonly commitReady: CommitReadyImport;
-}
+
+export type CsvImportPreview = ImportPreview;
+
 export interface BuildCsvImportPreviewInput {
   readonly csv: string;
   readonly mapping: ColumnMapping;
@@ -66,9 +81,12 @@ export interface BuildCsvImportPreviewInput {
   readonly orientation: AmountOrientation;
   readonly currency?: CurrencyCode;
   readonly previouslyPersistedKeys?: ReadonlySet<string>;
+  readonly delimiter?: CsvDelimiter;
+  readonly dateFormat?: CsvDateFormat;
+  readonly amountFormat?: CsvAmountFormat;
 }
 
-export function parseCsv(csv: string): ParsedCsv {
+export function parseCsv(csv: string, delimiter: CsvDelimiter = ','): ParsedCsv {
   if (csv.startsWith('\uFEFF')) csv = csv.slice(1);
   if (/[\0\uD800-\uDFFF]/u.test(csv)) throw new Error('CSV must be valid UTF-8 text');
   const records: Array<{ source: SourceIdentity; fields: string[] }> = [];
@@ -104,13 +122,13 @@ export function parseCsv(csv: string): ParsedCsv {
       }
       continue;
     }
-    if (afterQuote && char !== ',' && char !== '\r' && char !== '\n') {
+    if (afterQuote && char !== delimiter && char !== '\r' && char !== '\n') {
       throw new Error(`invalid CSV character after closing quote at line ${line}`);
     }
     if (char === '"') {
       if (field.length !== 0) throw new Error(`invalid quote in unquoted field at line ${line}`);
       quoted = true;
-    } else if (char === ',') {
+    } else if (char === delimiter) {
       fields.push(field); field = ''; afterQuote = false;
     } else if (char === '\r' || char === '\n') {
       if (char === '\r' && csv[i + 1] !== '\n') {
@@ -134,13 +152,38 @@ export function parseCsv(csv: string): ParsedCsv {
   return freeze({ headers: freeze([...headers]), rows: freeze(body.map((row) => freeze({ source: freeze(row.source), fields: freeze([...row.fields]) }))) });
 }
 
+/**
+ * A human hint when a file parsed with one delimiter looks like it uses
+ * another (a single header containing `;` or a tab). Advisory only — the user
+ * still chooses the delimiter explicitly.
+ */
+export function suggestDelimiter(headers: readonly string[], current: CsvDelimiter): CsvDelimiter | null {
+  if (headers.length !== 1) return null;
+  const only = headers[0]!;
+  if (current !== ';' && only.includes(';')) return ';';
+  if (current !== '\t' && only.includes('\t')) return '\t';
+  if (current !== ',' && only.includes(',')) return ',';
+  return null;
+}
+
+/** True when the mapping uses separate debit/credit columns instead of one amount column. */
+export function usesDebitCredit(mapping: ColumnMapping): boolean {
+  return mapping.amount === '' && (mapping.debit !== undefined || mapping.credit !== undefined);
+}
+
 export function validateColumnMapping(headers: readonly string[], mapping: ColumnMapping): MappingValidation {
   const errors: string[] = [];
+  const split = usesDebitCredit(mapping);
   const entries = [
-    ['date', mapping.date], ['memo', mapping.memo], ['amount', mapping.amount],
+    ['date', mapping.date], ['memo', mapping.memo],
+    ...(split ? [] : [['amount', mapping.amount]]),
     ...(mapping.status !== undefined ? [['status', mapping.status]] : []),
     ...(mapping.externalId !== undefined ? [['externalId', mapping.externalId]] : []),
+    ...(split ? [['debit', mapping.debit ?? ''], ['credit', mapping.credit ?? '']] : []),
   ] as const;
+  if (!split && (mapping.debit !== undefined || mapping.credit !== undefined)) {
+    errors.push('map either one amount column or both debit and credit columns, not both');
+  }
   for (const [role, header] of entries) {
     if (header.length === 0) errors.push(`${role} mapping is required when supplied`);
     else if (!headers.includes(header)) errors.push(`${role} mapping references missing header '${header}'`);
@@ -150,7 +193,8 @@ export function validateColumnMapping(headers: readonly string[], mapping: Colum
   if (errors.length > 0) return freeze({ ok: false as const, errors: freeze(errors) });
   const index = (name: string): number => headers.indexOf(name);
   const indexes = {
-    date: index(mapping.date), memo: index(mapping.memo), amount: index(mapping.amount),
+    date: index(mapping.date), memo: index(mapping.memo),
+    ...(split ? { debit: index(mapping.debit!), credit: index(mapping.credit!) } : { amount: index(mapping.amount) }),
     ...(mapping.status !== undefined ? { status: index(mapping.status) } : {}),
     ...(mapping.externalId !== undefined ? { externalId: index(mapping.externalId) } : {}),
   };
@@ -159,14 +203,14 @@ export function validateColumnMapping(headers: readonly string[], mapping: Colum
 
 export function buildCsvImportPreview(input: BuildCsvImportPreviewInput): CsvImportPreview {
   if (input.accountId.length === 0) throw new Error('destination account is required');
-  const parsed = parseCsv(input.csv);
+  const parsed = parseCsv(input.csv, input.delimiter ?? ',');
   const validation = validateColumnMapping(parsed.headers, input.mapping);
   if (!validation.ok) throw new Error(`invalid column mapping: ${validation.errors.join('; ')}`);
+  const indexes = validation.indexes;
   const currency = input.currency ?? DEFAULT_CURRENCY;
-  const accepted: AcceptedImportRow[] = [];
-  const invalid: InvalidImportRow[] = [];
-  const duplicate: DuplicateImportRow[] = [];
-  const rows: Array<AcceptedImportRow | InvalidImportRow | DuplicateImportRow> = [];
+  const dateFormat = input.dateFormat ?? 'iso-or-us';
+  const amountFormat = input.amountFormat ?? 'plain';
+  const rows: ImportPreviewRow[] = [];
   const seen = new Set<string>();
 
   for (const row of parsed.rows) {
@@ -175,57 +219,103 @@ export function buildCsvImportPreview(input: BuildCsvImportPreviewInput): CsvImp
     let date: CalendarDate | undefined;
     let amount: Money | undefined;
     let status: TransactionStatus | undefined;
-    const rawDate = row.fields[validation.indexes.date] ?? '';
-    const rawAmount = row.fields[validation.indexes.amount] ?? '';
-    const rawStatus = validation.indexes.status === undefined ? '' : (row.fields[validation.indexes.status] ?? '');
-    const memo = normalizeMemo(row.fields[validation.indexes.memo] ?? '');
-    try { date = normalizeDate(rawDate); } catch (error) { reasons.push(message(error, 'invalid date')); }
+    const rawDate = row.fields[indexes.date] ?? '';
+    const rawStatus = indexes.status === undefined ? '' : (row.fields[indexes.status] ?? '');
+    const memo = normalizeMemo(row.fields[indexes.memo] ?? '');
+    try { date = normalizeDate(rawDate, dateFormat); } catch (error) { reasons.push(errorMessage(error, 'invalid date')); }
     try {
-      const parsedAmount = Money.fromDecimalString(rawAmount, currency);
-      if (parsedAmount.isZero()) throw new Error('amount must be non-zero');
-      amount = input.orientation === 'positive-is-expense' ? parsedAmount.negated() : parsedAmount;
+      if (indexes.amount !== undefined) {
+        const parsedAmount = parseAmount(row.fields[indexes.amount] ?? '', amountFormat, currency);
+        if (parsedAmount.isZero()) throw new Error('amount must be non-zero');
+        amount = input.orientation === 'positive-is-expense' ? parsedAmount.negated() : parsedAmount;
+      } else {
+        amount = debitCreditAmount(row.fields[indexes.debit!] ?? '', row.fields[indexes.credit!] ?? '', amountFormat, currency);
+      }
       if (amount.minorUnits < I64_MIN || amount.minorUnits > I64_MAX) throw new Error('amount exceeds signed 64-bit storage range');
-    } catch (error) { reasons.push(message(error, 'invalid amount')); }
+    } catch (error) { amount = undefined; reasons.push(errorMessage(error, 'invalid amount')); }
     if (rawStatus === '' || rawStatus === 'cleared') status = 'cleared';
     else if (rawStatus === 'pending') status = 'pending';
     else reasons.push(`invalid status '${rawStatus}' (expected cleared, pending, or blank)`);
     if (reasons.length > 0 || date === undefined || amount === undefined || status === undefined) {
-      const bad = freeze({ source: row.source, fields: row.fields, reasons: freeze(reasons) });
-      invalid.push(bad); rows.push(bad); continue;
+      const bad: InvalidImportRow = freeze({ source: row.source, fields: row.fields, reasons: freeze(reasons) });
+      rows.push(bad); continue;
     }
     const kind: ImportTransaction['kind'] = amount.isPositive() ? 'income' : 'expense';
     const transaction = freeze({ accountId: input.accountId, date, amount, kind, status, splits: freeze([] as []), memo });
-    const externalId = validation.indexes.externalId === undefined ? undefined : row.fields[validation.indexes.externalId];
-    const dedupeKey = makeDedupeKey(input.accountId, externalId, transaction);
-    const base = freeze({ source: row.source, transaction, dedupeKey, ...(externalId !== undefined && externalId !== '' ? { externalId } : {}) });
+    const externalId = indexes.externalId === undefined ? undefined : row.fields[indexes.externalId];
+    const dedupeKey = makeDedupeKey(CSV_ADAPTER_VERSION, input.accountId, externalId, transaction);
+    const base: AcceptedImportRow = freeze({ source: row.source, transaction, dedupeKey, ...(externalId !== undefined && externalId !== '' ? { externalId } : {}) });
     const prior = input.previouslyPersistedKeys?.has(dedupeKey) ?? false;
     if (seen.has(dedupeKey) || prior) {
-      const dup = freeze({ ...base, duplicateOf: prior ? 'previous-import' as const : 'same-file' as const });
-      duplicate.push(dup); rows.push(dup);
+      const dup: DuplicateImportRow = freeze({ ...base, duplicateOf: prior ? 'previous-import' as const : 'same-file' as const });
+      rows.push(dup);
     } else {
-      seen.add(dedupeKey); accepted.push(base); rows.push(base);
+      seen.add(dedupeKey); rows.push(base);
     }
   }
-  let total = Money.zero(currency);
-  for (const row of accepted) total = total.plus(row.transaction.amount);
-  const excluded = freeze([...invalid, ...duplicate].sort((a, b) => a.source.record - b.source.record));
-  const transactions = freeze(accepted.map((row) => row.transaction));
-  const provenance = freeze(accepted.map((row) => freeze({ source: row.source, dedupeKey: row.dedupeKey, ...(row.externalId !== undefined ? { externalId: row.externalId } : {}) })));
-  const commitReady: CommitReadyImport = freeze({ adapterVersion: CSV_ADAPTER_VERSION, accountId: input.accountId, transactions, provenance });
-  return freeze({ groups: freeze({ accepted: freeze(accepted), invalid: freeze(invalid), duplicate: freeze(duplicate), excluded }), rows: freeze(rows), acceptedTotal: total, commitReady });
+  return assemblePreview(CSV_ADAPTER_VERSION, input.accountId, Money.zero(currency), rows);
 }
 
-function normalizeDate(raw: string): CalendarDate {
+const DATE_PATTERNS: Readonly<Record<Exclude<CsvDateFormat, 'iso-or-us'>, { re: RegExp; order: readonly ['y' | 'm' | 'd', 'y' | 'm' | 'd', 'y' | 'm' | 'd'] }>> = {
+  'YYYY-MM-DD': { re: /^(\d{4})-(\d{2})-(\d{2})$/, order: ['y', 'm', 'd'] },
+  'MM/DD/YYYY': { re: /^(\d{2})\/(\d{2})\/(\d{4})$/, order: ['m', 'd', 'y'] },
+  'DD/MM/YYYY': { re: /^(\d{2})\/(\d{2})\/(\d{4})$/, order: ['d', 'm', 'y'] },
+  'DD.MM.YYYY': { re: /^(\d{2})\.(\d{2})\.(\d{4})$/, order: ['d', 'm', 'y'] },
+  'YYYY/MM/DD': { re: /^(\d{4})\/(\d{2})\/(\d{2})$/, order: ['y', 'm', 'd'] },
+};
+
+export function normalizeDate(raw: string, format: CsvDateFormat = 'iso-or-us'): CalendarDate {
   if (raw !== raw.trim()) throw new Error('date must not contain whitespace');
-  const us = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw);
-  return calendarDate(us === null ? raw : `${us[3]}-${us[1]}-${us[2]}`);
+  if (format === 'iso-or-us') {
+    const us = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw);
+    return calendarDate(us === null ? raw : `${us[3]}-${us[1]}-${us[2]}`);
+  }
+  const pattern = DATE_PATTERNS[format];
+  const match = pattern.re.exec(raw);
+  if (match === null) throw new Error(`invalid calendar date '${raw}' (expected ${format})`);
+  const parts: Record<'y' | 'm' | 'd', string> = { y: '', m: '', d: '' };
+  pattern.order.forEach((part, index) => { parts[part] = match[index + 1]!; });
+  return calendarDate(`${parts.y}-${parts.m}-${parts.d}`);
 }
-function normalizeMemo(raw: string): string { return raw.trim().replace(/\s+/g, ' '); }
-function makeDedupeKey(accountId: string, externalId: string | undefined, transaction: ImportTransaction): string {
-  const identity = externalId !== undefined && externalId !== ''
-    ? ['external-id', externalId]
-    : ['tuple', transaction.date, transaction.amount.toIntegerMinorUnitsString(), transaction.status, normalizeMemo(transaction.memo)];
-  return JSON.stringify([CSV_ADAPTER_VERSION, accountId, ...identity]);
+
+const US_GROUPED_RE = /^(-)?(\()?([$€£¥])?(\d{1,3}(?:,\d{3})*|\d+)(\.\d{1,2})?(\))?$/;
+const EU_GROUPED_RE = /^(-)?(\()?([$€£¥])?(\d{1,3}(?:\.\d{3})*|\d+)(,\d{1,2})?(\))?$/;
+
+/**
+ * Parse one amount cell into exact `Money` under the chosen format. Anything
+ * the format does not describe is rejected — never rounded or guessed.
+ */
+export function parseAmount(raw: string, format: CsvAmountFormat, currency: CurrencyCode): Money {
+  if (format === 'plain') return Money.fromDecimalString(raw, currency);
+  const re = format === 'us-grouped' ? US_GROUPED_RE : EU_GROUPED_RE;
+  const match = re.exec(raw);
+  if (match === null) {
+    throw new Error(`invalid amount '${raw}' for the ${format === 'us-grouped' ? '1,234.56' : '1.234,56'} format`);
+  }
+  const [, minus, open, , whole, fraction, close] = match;
+  if ((open === undefined) !== (close === undefined)) throw new Error(`invalid amount '${raw}' (unbalanced parentheses)`);
+  if (minus !== undefined && open !== undefined) throw new Error(`invalid amount '${raw}' (both a minus sign and parentheses)`);
+  const digits = whole!.replace(/[.,]/g, '');
+  const decimals = fraction === undefined ? '' : `.${fraction.slice(1)}`;
+  const value = Money.fromDecimalString(`${digits}${decimals}`, currency);
+  return minus !== undefined || open !== undefined ? value.negated() : value;
 }
-function message(error: unknown, fallback: string): string { return error instanceof Error ? error.message : fallback; }
-function freeze<T extends object>(value: T): Readonly<T> { return Object.freeze(value); }
+
+/**
+ * Separate debit (money out) and credit (money in) columns: exactly one must
+ * hold a positive magnitude; the other must be blank or zero. Negative values
+ * are rejected because their meaning would be a guess.
+ */
+function debitCreditAmount(rawDebit: string, rawCredit: string, format: CsvAmountFormat, currency: CurrencyCode): Money {
+  const read = (raw: string, label: string): Money | null => {
+    if (raw === '') return null;
+    const value = parseAmount(raw, format, currency);
+    if (value.isNegative()) throw new Error(`${label} amount '${raw}' must not be negative`);
+    return value.isZero() ? null : value;
+  };
+  const debit = read(rawDebit, 'debit');
+  const credit = read(rawCredit, 'credit');
+  if (debit !== null && credit !== null) throw new Error('both debit and credit hold an amount; exactly one is expected');
+  if (debit === null && credit === null) throw new Error('amount must be non-zero (debit and credit are both empty)');
+  return credit ?? debit!.negated();
+}

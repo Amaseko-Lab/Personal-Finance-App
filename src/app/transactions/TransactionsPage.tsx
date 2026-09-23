@@ -39,6 +39,7 @@ import { useTransactions } from './useTransactions';
 import { hasActiveFilters, type TransactionQuery } from './query';
 import { TransactionForm, type TransactionFormValues } from './TransactionForm';
 import { ImportCsvPanel } from './ImportCsvPanel';
+import { ImportStatementPanel } from './ImportStatementPanel';
 import { downloadTextFile, type DownloadAction } from '../settings/download';
 import { ledgerCsvFilename, serializeLedgerCsv } from './export';
 import {
@@ -392,6 +393,7 @@ export function TransactionsPage({
         actions={
           <>
             <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} />
+            <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} />
             <Button disabled={data.loading || data.error !== null || exporting} onClick={exportCsv}>
               {exporting ? 'Preparing CSV…' : 'Export CSV'}
             </Button>

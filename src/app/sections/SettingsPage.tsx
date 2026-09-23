@@ -8,7 +8,9 @@ import type { Store } from '../../store';
 import { useStore } from '../store/StoreProvider';
 import { applyCategorizationRules } from '../transactions/categorization-commands';
 import { DataManagementPanel } from '../settings/DataManagementPanel';
+import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
 import { useDataRevision } from '../store/data-revision';
+import './SettingsPage.css';
 
 const TYPES: readonly { value: AccountType; label: string }[] = [
   { value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' },
@@ -128,6 +130,8 @@ export function SettingsPage(): ReactElement {
         {index < orderedRules.length - 1 && <Button size="sm" onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async () => { for (const [position, current] of next.entries()) await store.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
       </li>)}</ol>
     </section>
+
+    <ImportHistoryPanel store={store} />
 
     <DataManagementPanel store={store} />
   </>;
