@@ -200,3 +200,57 @@ CREATE INDEX idx_categorization_provenance_category
 export const SCHEMA_V6_ADDITIONS = `
 ALTER TABLE accounts ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0, 1));
 `;
+
+/**
+ * Version 7 — manual investment holdings and dated manual price observations
+ * (Stage 15). Entirely additive; no existing table, column or row changes.
+ *
+ * - `holdings` — authoritative user-entered positions. `quantity_scaled` is the
+ *   exact quantity × 10^8 as a signed-64-bit INTEGER (never REAL), non-negative.
+ *   `symbol` is optional and deliberately NOT unique. A holding belongs to one
+ *   investment account; deleting the account cascades its holdings.
+ * - `holding_prices` — dated manual price observations, one per holding per
+ *   date (`PRIMARY KEY (holding_id, price_date)`). `price_scaled` is the exact
+ *   unit price × 10^6, non-negative. Deleting a holding cascades its prices.
+ * - Triggers keep holdings on investment accounts only and stop an account with
+ *   holdings from changing to another type or currency (backstops for the Store
+ *   checks).
+ *
+ * Valuation is always derived (never stored), and holdings value is not part
+ * of net worth (Stage 15 decision B).
+ */
+export const SCHEMA_V7_ADDITIONS = `
+CREATE TABLE holdings (
+  id              TEXT PRIMARY KEY CHECK(length(id) > 0),
+  account_id      TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  name            TEXT NOT NULL CHECK(length(name) > 0),
+  symbol          TEXT CHECK(symbol IS NULL OR length(symbol) > 0),
+  quantity_scaled INTEGER NOT NULL CHECK(typeof(quantity_scaled) = 'integer' AND quantity_scaled >= 0),
+  currency        TEXT NOT NULL CHECK(length(currency) = 3)
+);
+CREATE INDEX idx_holdings_account ON holdings(account_id, name, id);
+
+CREATE TABLE holding_prices (
+  holding_id   TEXT NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+  price_date   TEXT NOT NULL CHECK(length(price_date) = 10),
+  price_scaled INTEGER NOT NULL CHECK(typeof(price_scaled) = 'integer' AND price_scaled >= 0),
+  currency     TEXT NOT NULL CHECK(length(currency) = 3),
+  PRIMARY KEY (holding_id, price_date)
+);
+
+CREATE TRIGGER trg_holdings_investment_insert BEFORE INSERT ON holdings
+  WHEN (SELECT type FROM accounts WHERE id = NEW.account_id) IS NOT 'investment'
+  BEGIN SELECT RAISE(ABORT, 'holdings require an investment account'); END;
+
+CREATE TRIGGER trg_holdings_investment_update BEFORE UPDATE OF account_id ON holdings
+  WHEN (SELECT type FROM accounts WHERE id = NEW.account_id) IS NOT 'investment'
+  BEGIN SELECT RAISE(ABORT, 'holdings require an investment account'); END;
+
+CREATE TRIGGER trg_accounts_keep_investment BEFORE UPDATE OF type ON accounts
+  WHEN NEW.type <> 'investment' AND EXISTS (SELECT 1 FROM holdings WHERE account_id = NEW.id)
+  BEGIN SELECT RAISE(ABORT, 'account has holdings and must remain an investment account'); END;
+
+CREATE TRIGGER trg_accounts_keep_currency BEFORE UPDATE OF currency ON accounts
+  WHEN NEW.currency <> OLD.currency AND EXISTS (SELECT 1 FROM holdings WHERE account_id = NEW.id)
+  BEGIN SELECT RAISE(ABORT, 'account has holdings; its currency cannot change'); END;
+`;

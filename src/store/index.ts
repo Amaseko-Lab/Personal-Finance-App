@@ -29,6 +29,8 @@ export type {
   CategoryRepository,
   CategorizationRuleRepository,
   CategorizationProvenanceRepository,
+  HoldingRepository,
+  HoldingPriceRepository,
   TransactionFilter,
   PersistedTransactionMeta,
 } from './repositories';
@@ -50,6 +52,9 @@ export {
   type BackupCategory,
   type BackupCategorizationRule,
   type BackupCategorizationProvenance,
+  type BackupHolding,
+  type BackupHoldingPrice,
+  SUPPORTED_BACKUP_FORMAT_VERSIONS,
 } from './backup';
 
 export type {

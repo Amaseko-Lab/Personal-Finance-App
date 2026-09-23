@@ -29,6 +29,7 @@ import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
 import { NetWorthRoute } from './net-worth/NetWorthRoute';
 import { ReportsRoute } from './reports/ReportsRoute';
+import { InvestmentsRoute } from './investments/InvestmentsRoute';
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
@@ -87,6 +88,14 @@ export default function App(): ReactElement {
                   element={
                     <StoreGate>
                       <ReportsRoute />
+                    </StoreGate>
+                  }
+                />
+                <Route
+                  path="/investments"
+                  element={
+                    <StoreGate>
+                      <InvestmentsRoute />
                     </StoreGate>
                   }
                 />

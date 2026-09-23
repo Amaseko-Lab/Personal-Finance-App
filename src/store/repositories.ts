@@ -36,6 +36,7 @@ import type { Category } from '../domain/categorization/category';
 import type { CategorizationRule } from '../domain/categorization/rule';
 import type { CategorizationProvenance } from '../domain/categorization/provenance';
 import type { CategorizationOrigin } from '../domain/categorization/provenance';
+import { assertHoldingValuable, type Holding, type HoldingPrice } from '../domain/investments';
 import { SqliteImportBatchRepository, type ImportBatchRepository } from './import-repository';
 import {
   DuplicateRecordError,
@@ -52,6 +53,8 @@ import {
   goalContributionFromRow,
   goalFromRow,
   groupSplitRows,
+  holdingFromRow,
+  holdingPriceFromRow,
   transactionFromRow,
 } from './row-mapping';
 
@@ -233,6 +236,52 @@ export interface CategorizationProvenanceRepository {
   delete(transactionId: string): Promise<void>;
 }
 
+/**
+ * Repository contract for manually authored investment holdings (Stage 15).
+ *
+ * A holding belongs to one **investment** account in that account's currency
+ * for its lifetime (`accountId` never changes on update). While the account is
+ * archived its holdings are read-only (create/update/delete are rejected with
+ * {@link InvalidStoreStateError}); they stay listed and valued. Deleting a
+ * holding cascades its price observations (FK); deleting its account cascades
+ * both. Every write keeps each (quantity × stored price) within the valuation
+ * range, so persisted holdings are always valuable.
+ */
+export interface HoldingRepository {
+  /** All holdings (or one account's), ordered by name then id. */
+  list(accountId?: string): Promise<Holding[]>;
+  get(id: string): Promise<Holding | undefined>;
+  /**
+   * INSERT. Throws {@link DuplicateRecordError} on a duplicate id,
+   * {@link RecordNotFoundError} for an unknown account, and
+   * {@link InvalidStoreStateError} for a non-investment/archived account or a
+   * currency that differs from the account's.
+   */
+  create(holding: Holding): Promise<void>;
+  /** UPDATE name/symbol/quantity. Throws if absent, archived, moved or out of valuation range. */
+  update(holding: Holding): Promise<void>;
+  /** DELETE (cascades its prices). No error if absent; rejected while the account is archived. */
+  delete(id: string): Promise<void>;
+}
+
+/**
+ * Repository contract for dated manual price observations (Stage 15). One
+ * observation per holding per date: `upsert` replaces the same-date value.
+ */
+export interface HoldingPriceRepository {
+  /** All observations (or one holding's), ordered by holding id then date. */
+  list(holdingId?: string): Promise<HoldingPrice[]>;
+  get(holdingId: string, date: string): Promise<HoldingPrice | undefined>;
+  /**
+   * INSERT-OR-REPLACE on `(holdingId, date)`. Throws {@link RecordNotFoundError}
+   * for an unknown holding and {@link InvalidStoreStateError} for an archived
+   * account or a currency mismatch; rejects a value outside the valuation range.
+   */
+  upsert(price: HoldingPrice): Promise<void>;
+  /** DELETE one observation. No error if absent; rejected while the account is archived. */
+  delete(holdingId: string, date: string): Promise<void>;
+}
+
 /** Optional, persistence-only provenance carried next to a transaction (V2 column). */
 export interface PersistedTransactionMeta {
   readonly importRowId?: string;
@@ -296,6 +345,7 @@ class SqliteAccountRepository implements AccountRepository {
   async update(account: Account): Promise<void> {
     const existing = await this.get(account.id);
     if (existing === undefined) throw new RecordNotFoundError('account', account.id);
+    await assertHoldingsPermitAccountChange(this.conn, existing, account);
     await this.conn.run(
       'UPDATE accounts SET name = ?, type = ?, currency = ?, archived = ? WHERE id = ?',
       [account.name, account.type, account.currency, account.archived ? 1 : 0, account.id],
@@ -303,6 +353,8 @@ class SqliteAccountRepository implements AccountRepository {
   }
 
   async upsert(account: Account): Promise<void> {
+    const existing = await this.get(account.id);
+    if (existing !== undefined) await assertHoldingsPermitAccountChange(this.conn, existing, account);
     await this.conn.run(
       `INSERT INTO accounts (id, name, type, currency, archived) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET name = excluded.name, type = excluded.type, currency = excluded.currency, archived = excluded.archived`,
@@ -318,6 +370,175 @@ class SqliteAccountRepository implements AccountRepository {
     const existing = await this.get(id);
     if (existing === undefined) throw new RecordNotFoundError('account', id);
     await this.conn.run('UPDATE accounts SET archived = 1 WHERE id = ?', [id]);
+  }
+}
+
+/**
+ * Stage 15: an account that owns holdings must stay an investment account in
+ * the same currency (a schema trigger backs up the type rule).
+ */
+async function assertHoldingsPermitAccountChange(
+  conn: SqliteConnection,
+  existing: Account,
+  next: Account,
+): Promise<void> {
+  if (next.type === existing.type && next.currency === existing.currency) return;
+  const held = await conn.get('SELECT 1 AS present FROM holdings WHERE account_id = ? LIMIT 1', [existing.id]);
+  if (held === undefined) return;
+  if (next.type !== 'investment') {
+    throw new InvalidStoreStateError(
+      `account '${existing.id}' has holdings and must remain an investment account; delete its holdings first`,
+    );
+  }
+  throw new InvalidStoreStateError(`account '${existing.id}' has holdings; its currency cannot change`);
+}
+
+/** Load the owning account of a holding write and enforce the Stage 15 account rules. */
+async function writableInvestmentAccount(
+  conn: SqliteConnection,
+  accountId: string,
+  action: string,
+): Promise<Account> {
+  const row = await conn.get('SELECT id, name, type, currency, archived FROM accounts WHERE id = ?', [accountId]);
+  if (row === undefined) throw new RecordNotFoundError('account', accountId);
+  const account = accountFromRow(row);
+  if (account.type !== 'investment') {
+    throw new InvalidStoreStateError(`account '${accountId}' is not an investment account; holdings require one`);
+  }
+  if (account.archived === true) {
+    throw new InvalidStoreStateError(`account '${accountId}' is archived; restore it before ${action}`);
+  }
+  return account;
+}
+
+class SqliteHoldingRepository implements HoldingRepository {
+  constructor(private readonly conn: SqliteConnection) {}
+
+  private static readonly COLS = 'id, account_id, name, symbol, quantity_scaled, currency';
+
+  async list(accountId?: string): Promise<Holding[]> {
+    const rows = accountId === undefined
+      ? await this.conn.all(`SELECT ${SqliteHoldingRepository.COLS} FROM holdings ORDER BY name, id`)
+      : await this.conn.all(
+          `SELECT ${SqliteHoldingRepository.COLS} FROM holdings WHERE account_id = ? ORDER BY name, id`,
+          [accountId],
+        );
+    return rows.map(holdingFromRow);
+  }
+
+  async get(id: string): Promise<Holding | undefined> {
+    const row = await this.conn.get(`SELECT ${SqliteHoldingRepository.COLS} FROM holdings WHERE id = ?`, [id]);
+    return row === undefined ? undefined : holdingFromRow(row);
+  }
+
+  async create(holding: Holding): Promise<void> {
+    await this.conn.transaction(async () => {
+      if ((await this.get(holding.id)) !== undefined) throw new DuplicateRecordError('holding', holding.id);
+      const account = await writableInvestmentAccount(this.conn, holding.accountId, 'adding holdings');
+      assertSameCurrency(holding.currency, account.currency, `holding '${holding.id}'`);
+      await this.conn.run(
+        `INSERT INTO holdings (${SqliteHoldingRepository.COLS}) VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          holding.id,
+          holding.accountId,
+          holding.name,
+          holding.symbol ?? null,
+          assertStorableMinorUnits(holding.quantity.scaled),
+          holding.currency,
+        ],
+      );
+    });
+  }
+
+  async update(holding: Holding): Promise<void> {
+    await this.conn.transaction(async () => {
+      const existing = await this.get(holding.id);
+      if (existing === undefined) throw new RecordNotFoundError('holding', holding.id);
+      if (existing.accountId !== holding.accountId) {
+        throw new InvalidStoreStateError(`holding '${holding.id}' cannot move to another account`);
+      }
+      const account = await writableInvestmentAccount(this.conn, holding.accountId, 'changing holdings');
+      assertSameCurrency(holding.currency, account.currency, `holding '${holding.id}'`);
+      const prices = await listPrices(this.conn, holding.id);
+      assertHoldingValuable(holding.quantity, prices.map((p) => p.price));
+      await this.conn.run(
+        'UPDATE holdings SET name = ?, symbol = ?, quantity_scaled = ?, currency = ? WHERE id = ?',
+        [
+          holding.name,
+          holding.symbol ?? null,
+          assertStorableMinorUnits(holding.quantity.scaled),
+          holding.currency,
+          holding.id,
+        ],
+      );
+    });
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.conn.transaction(async () => {
+      const existing = await this.get(id);
+      if (existing === undefined) return;
+      await writableInvestmentAccount(this.conn, existing.accountId, 'deleting holdings');
+      await this.conn.run('DELETE FROM holdings WHERE id = ?', [id]); // prices cascade (FK)
+    });
+  }
+}
+
+async function listPrices(conn: SqliteConnection, holdingId?: string): Promise<HoldingPrice[]> {
+  const cols = 'holding_id, price_date, price_scaled, currency';
+  const rows = holdingId === undefined
+    ? await conn.all(`SELECT ${cols} FROM holding_prices ORDER BY holding_id, price_date`)
+    : await conn.all(`SELECT ${cols} FROM holding_prices WHERE holding_id = ? ORDER BY price_date`, [holdingId]);
+  return rows.map(holdingPriceFromRow);
+}
+
+class SqliteHoldingPriceRepository implements HoldingPriceRepository {
+  constructor(private readonly conn: SqliteConnection) {}
+
+  list(holdingId?: string): Promise<HoldingPrice[]> {
+    return listPrices(this.conn, holdingId);
+  }
+
+  async get(holdingId: string, date: string): Promise<HoldingPrice | undefined> {
+    const row = await this.conn.get(
+      'SELECT holding_id, price_date, price_scaled, currency FROM holding_prices WHERE holding_id = ? AND price_date = ?',
+      [holdingId, date],
+    );
+    return row === undefined ? undefined : holdingPriceFromRow(row);
+  }
+
+  async upsert(price: HoldingPrice): Promise<void> {
+    await this.conn.transaction(async () => {
+      const holdingRow = await this.conn.get(
+        'SELECT id, account_id, name, symbol, quantity_scaled, currency FROM holdings WHERE id = ?',
+        [price.holdingId],
+      );
+      if (holdingRow === undefined) throw new RecordNotFoundError('holding', price.holdingId);
+      const holding = holdingFromRow(holdingRow);
+      await writableInvestmentAccount(this.conn, holding.accountId, 'changing prices');
+      assertSameCurrency(price.price.currency, holding.currency, `price for holding '${holding.id}'`);
+      assertHoldingValuable(holding.quantity, [price.price]);
+      await this.conn.run(
+        `INSERT INTO holding_prices (holding_id, price_date, price_scaled, currency) VALUES (?, ?, ?, ?)
+         ON CONFLICT(holding_id, price_date) DO UPDATE SET price_scaled = excluded.price_scaled, currency = excluded.currency`,
+        [price.holdingId, String(price.date), assertStorableMinorUnits(price.price.scaled), price.price.currency],
+      );
+    });
+  }
+
+  async delete(holdingId: string, date: string): Promise<void> {
+    await this.conn.transaction(async () => {
+      const holding = await this.conn.get('SELECT account_id FROM holdings WHERE id = ?', [holdingId]);
+      if (holding === undefined) return;
+      await writableInvestmentAccount(this.conn, String(holding.account_id), 'changing prices');
+      await this.conn.run('DELETE FROM holding_prices WHERE holding_id = ? AND price_date = ?', [holdingId, date]);
+    });
+  }
+}
+
+function assertSameCurrency(actual: string, expected: string, what: string): void {
+  if (actual !== expected) {
+    throw new InvalidStoreStateError(`${what} uses currency ${actual}, but its account uses ${expected}`);
   }
 }
 
@@ -946,6 +1167,8 @@ export function createRepositorySet(
   categories: CategoryRepository;
   categorizationRules: CategorizationRuleRepository;
   categorizationProvenance: CategorizationProvenanceRepository;
+  holdings: HoldingRepository;
+  holdingPrices: HoldingPriceRepository;
 } {
   const accounts = new SqliteAccountRepository(conn);
   const transactions = new SqliteTransactionRepository(conn);
@@ -956,6 +1179,8 @@ export function createRepositorySet(
   const categories = new SqliteCategoryRepository(conn);
   const categorizationRules = new SqliteCategorizationRuleRepository(conn);
   const categorizationProvenance = new SqliteCategorizationProvenanceRepository(conn);
+  const holdings = new SqliteHoldingRepository(conn);
+  const holdingPrices = new SqliteHoldingPriceRepository(conn);
   return {
     accounts: guard(accounts, assertOpen) as AccountRepository,
     transactions: guard(transactions, assertOpen) as TransactionRepository,
@@ -969,6 +1194,8 @@ export function createRepositorySet(
       categorizationProvenance,
       assertOpen,
     ) as CategorizationProvenanceRepository,
+    holdings: guard(holdings, assertOpen) as HoldingRepository,
+    holdingPrices: guard(holdingPrices, assertOpen) as HoldingPriceRepository,
   };
 }
 

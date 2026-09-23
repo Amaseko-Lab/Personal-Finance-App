@@ -140,6 +140,31 @@ never coupled (a budget category is never implicitly a goal).
   enforced today. The engine-level `goalState(goalId)` query and the
   `availableToBudget` cap on suggestions land in the application layer.
 
+## Stage 15 investments — manual holdings and current valuation (implemented)
+
+`src/domain/investments` (pure TS, React/db-free). Full contract:
+`.hermes/plans/STAGE15_INVESTMENT_HOLDINGS_PLAN.md` and `docs/STAGE15_REPORT.md`.
+
+- **Facts:** a `Holding` is a manually authored position (`id`, investment
+  `accountId`, `name`, optional non-unique `symbol`, `Quantity`, account
+  currency) — never derived from ledger transactions; no cost basis, lots or
+  gains. A `HoldingPrice` is a dated manual observation, one per holding per
+  date.
+- **Exact primitives:** `Quantity` (BigInt × 10^8, ≤ 8 dp) and `UnitPrice`
+  (BigInt × 10^6, ≤ 6 dp), both non-negative and bounded to signed 64-bit;
+  strict parsers never round extra decimals.
+- **Valuation (the only implementation, `valueHolding`):**
+  `minorUnits = floor((q.scaled × p.scaled + ½·10^12) / 10^12)` — quantity ×
+  the **latest-dated** price, rounded half-up to cents **once per holding**;
+  account and total holdings values are exact sums of the rounded values; a
+  holding without a price is not valued, is excluded from totals and counted.
+  A value above the i64 minor-unit range is rejected on write.
+- **Net-worth boundary (approved decision B):** holdings value is a separate
+  read model. `Ledger.netWorth()` and every Stage 10/14 value are unchanged; an
+  investment account still enters net worth only through its cleared ledger
+  balance. Older prices are never applied to past dates (no historical
+  portfolio valuation).
+
 ### Persistence boundary — BigInt vs SQLite signed 64-bit (resolved by the Stage 1G spike)
 
 `Money` is backed by JavaScript **`bigint`**, which is **unbounded**. SQLite `INTEGER` is **signed 64-bit** (`-9,223,372,036,854,775,808 … 9,223,372,036,854,775,807`). These are not automatically the same range, and a `bigint` outside the SQLite range must **never silently truncate or be mis-stored**. The Stage 1G spike resolved this at the repository boundary using Option A:

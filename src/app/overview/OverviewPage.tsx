@@ -222,6 +222,11 @@ function AccountsSection({ model }: { readonly model: OverviewModel }): ReactEle
           </TBody>
         </Table>
       )}
+      {model.accounts.some((row) => row.account.type === 'investment') && (
+        <Link className="overview-link" to="/investments">
+          Investment holdings (manual values, not in net worth) →
+        </Link>
+      )}
     </Section>
   );
 }

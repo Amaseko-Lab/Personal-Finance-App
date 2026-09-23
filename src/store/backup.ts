@@ -2,12 +2,13 @@
  * Production backup/export/restore.
  *
  * ## Format
- * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 2`) carrying the
+ * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 3`) carrying the
  * app schema version at export, the authoritative fact tables (accounts,
  * transactions — including transfer legs and split children — and budget
- * assignments), CSV import provenance, and exact Money as integer minor-unit
- * strings. Legacy format v1 backups are accepted and restore with empty import
- * provenance. **No derived
+ * assignments), CSV import provenance, Stage 15 investment holdings and dated
+ * manual prices, and exact Money as integer minor-unit strings. Legacy format
+ * v1 backups are accepted and restore with empty import provenance; formats v1
+ * and v2 restore with empty holdings and prices. **No derived
  * values are stored** (balances, net worth, budget remaining are recomputed
  * after restore); IDs, dates, statuses, transfer links and split children are
  * all preserved.
@@ -52,6 +53,14 @@ import type {
   GoalContributionRepository,
 } from './repositories';
 import type { ImportBatchRepository, ImportProvenance } from './import-repository';
+import type { HoldingRepository, HoldingPriceRepository } from './repositories';
+import {
+  Quantity,
+  UnitPrice,
+  assertHoldingValuable,
+  type Holding,
+  type HoldingPrice,
+} from '../domain/investments';
 import { createCategory } from '../domain/categorization/category';
 import { createCategorizationRule } from '../domain/categorization/rule';
 import type { CategorizationProvenance } from '../domain/categorization/provenance';
@@ -66,7 +75,10 @@ export type BackupImportBatch = Omit<
   'acceptedTotalCents'
 > & { readonly acceptedTotalCents: string };
 
-export const BACKUP_FORMAT_VERSION = 2;
+export const BACKUP_FORMAT_VERSION = 3;
+
+/** Formats this build restores: legacy 1, 2 (import provenance) and current 3 (holdings). */
+export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3];
 
 export interface BackupMoney {
   readonly minorUnits: string;
@@ -138,6 +150,30 @@ export interface BackupCategorizationProvenance {
   };
 }
 
+/**
+ * Backup shape of a Stage 15 holding. `quantity` is the canonical fixed
+ * 8-decimal string (e.g. `"1.50000000"`) — exact, never a float.
+ */
+export interface BackupHolding {
+  readonly id: string;
+  readonly accountId: string;
+  readonly name: string;
+  readonly symbol?: string;
+  readonly quantity: string;
+  readonly currency: string;
+}
+
+/**
+ * Backup shape of a Stage 15 dated manual price observation. `price` is the
+ * canonical fixed 6-decimal unit price string (e.g. `"412.300000"`).
+ */
+export interface BackupHoldingPrice {
+  readonly holdingId: string;
+  readonly date: string;
+  readonly price: string;
+  readonly currency: string;
+}
+
 export interface BackupData {
   readonly formatVersion: number;
   readonly schemaVersion: number;
@@ -165,6 +201,12 @@ export interface BackupData {
   readonly categories?: readonly BackupCategory[];
   readonly categorizationRules?: readonly BackupCategorizationRule[];
   readonly categorizationProvenance?: readonly BackupCategorizationProvenance[];
+  /**
+   * Stage 15 investment facts. Required in format 3; absent from formats 1/2,
+   * which restore them as empty (restore is a complete REPLACE).
+   */
+  readonly holdings?: readonly BackupHolding[];
+  readonly holdingPrices?: readonly BackupHoldingPrice[];
 }
 
 // --- Export -----------------------------------------------------------------
@@ -214,8 +256,10 @@ export async function exportBackup(
   categories?: CategoryRepository,
   categorizationRules?: CategorizationRuleRepository,
   categorizationProvenance?: CategorizationProvenanceRepository,
+  holdings?: HoldingRepository,
+  holdingPrices?: HoldingPriceRepository,
 ): Promise<BackupData> {
-  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows] = await Promise.all([
+  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows, holdingRows, priceRows] = await Promise.all([
     accounts.list(),
     transactions.list(),
     budgetAssignments.list(),
@@ -225,6 +269,8 @@ export async function exportBackup(
     categories !== undefined ? categories.list() : Promise.resolve([]),
     categorizationRules !== undefined ? categorizationRules.list() : Promise.resolve([]),
     categorizationProvenance !== undefined ? categorizationProvenance.list() : Promise.resolve([]),
+    holdings !== undefined ? holdings.list() : Promise.resolve([]),
+    holdingPrices !== undefined ? holdingPrices.list() : Promise.resolve([]),
   ]);
   const importRows = importBatches
     ? (await Promise.all(batches.map((batch) => importBatches.listRows(batch.id)))).flat()
@@ -262,6 +308,29 @@ export async function exportBackup(
       order: r.order,
     })),
     categorizationProvenance: provenanceRows.map(serializeProvenance),
+    // Deterministic order: holdings by (name, id); prices by (holdingId, date).
+    holdings: holdingRows.map(serializeHolding),
+    holdingPrices: priceRows.map(serializeHoldingPrice),
+  };
+}
+
+function serializeHolding(h: Holding): BackupHolding {
+  return {
+    id: h.id,
+    accountId: h.accountId,
+    name: h.name,
+    ...(h.symbol !== undefined ? { symbol: h.symbol } : {}),
+    quantity: h.quantity.toDecimalString(),
+    currency: h.currency,
+  };
+}
+
+function serializeHoldingPrice(p: HoldingPrice): BackupHoldingPrice {
+  return {
+    holdingId: p.holdingId,
+    date: String(p.date),
+    price: p.price.toDecimalString(),
+    currency: p.price.currency,
   };
 }
 
@@ -307,8 +376,10 @@ export async function exportBackupJSON(
   categories?: CategoryRepository,
   categorizationRules?: CategorizationRuleRepository,
   categorizationProvenance?: CategorizationProvenanceRepository,
+  holdings?: HoldingRepository,
+  holdingPrices?: HoldingPriceRepository,
 ): Promise<string> {
-  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance);
+  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, holdingPrices);
   return JSON.stringify(backup);
 }
 
@@ -346,7 +417,7 @@ function asString(v: unknown, where: string): string {
  */
 export function validateBackup(data: unknown): BackupData {
   if (!isRecord(data)) throw new BackupError('backup must be a JSON object');
-  if (data.formatVersion !== 1 && data.formatVersion !== BACKUP_FORMAT_VERSION) {
+  if (typeof data.formatVersion !== 'number' || !SUPPORTED_BACKUP_FORMAT_VERSIONS.includes(data.formatVersion)) {
     throw new BackupError(
       `unsupported backup format version ${String(data.formatVersion)}; this build supports ${BACKUP_FORMAT_VERSION}`,
     );
@@ -357,7 +428,9 @@ export function validateBackup(data: unknown): BackupData {
   if (!Array.isArray(data.accounts)) throw new BackupError('backup is missing accounts array');
   if (!Array.isArray(data.transactions)) throw new BackupError('backup is missing transactions array');
   if (!Array.isArray(data.budgetAssignments)) throw new BackupError('backup is missing budgetAssignments array');
-  if (data.formatVersion === 2 && (!Array.isArray(data.importBatches) || !Array.isArray(data.importRows))) throw new BackupError('format 2 backup requires importBatches and importRows arrays');
+  if (data.formatVersion >= 2 && (!Array.isArray(data.importBatches) || !Array.isArray(data.importRows))) throw new BackupError(`format ${data.formatVersion} backup requires importBatches and importRows arrays`);
+  if (data.formatVersion >= 3 && (!Array.isArray(data.holdings) || !Array.isArray(data.holdingPrices))) throw new BackupError('format 3 backup requires holdings and holdingPrices arrays');
+  if (data.formatVersion < 3 && (data.holdings !== undefined || data.holdingPrices !== undefined)) throw new BackupError(`format ${data.formatVersion} backup cannot carry holdings or holdingPrices (introduced in format 3)`);
 
   const accounts = data.accounts as unknown[];
   const transactions = data.transactions as unknown[];
@@ -366,6 +439,7 @@ export function validateBackup(data: unknown): BackupData {
   // Account reference + duplicate-id set (used by transfer/id checks too).
   const accountIds = new Set<string>();
   const accountCurrencies = new Map<string, string>();
+  const accountTypes = new Map<string, string>();
   for (const a of accounts) {
     if (!isRecord(a)) throw new BackupError('each account must be an object');
     const id = asString(a.id, 'account id');
@@ -383,6 +457,7 @@ export function validateBackup(data: unknown): BackupData {
     if (accountIds.has(id)) throw new BackupError(`duplicate account id '${id}'`);
     accountIds.add(id);
     accountCurrencies.set(id, currency);
+    accountTypes.set(id, type);
     void name;
   }
 
@@ -778,7 +853,100 @@ export function validateBackup(data: unknown): BackupData {
       throw new BackupError(`import batch '${id}' count or total mismatch`);
     }
   }
+  validateHoldingSections(
+    data.holdings as unknown[] | undefined,
+    data.holdingPrices as unknown[] | undefined,
+    accountTypes,
+    accountCurrencies,
+  );
   return data as unknown as BackupData;
+}
+
+const CANONICAL_QUANTITY_RE = /^\d+\.\d{8}$/;
+const CANONICAL_PRICE_RE = /^\d+\.\d{6}$/;
+
+/** Parse a backup quantity: canonical fixed 8-decimal string within range. */
+function quantityFromBackup(value: unknown, where: string): Quantity {
+  if (typeof value !== 'string' || !CANONICAL_QUANTITY_RE.test(value)) {
+    throw new BackupError(`${where} quantity must be a canonical 8-decimal string (e.g. "1.50000000")`);
+  }
+  try {
+    return Quantity.fromDecimalString(value);
+  } catch (err) {
+    throw new BackupError(`${where} quantity is invalid: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/** Parse a backup unit price: canonical fixed 6-decimal string within range. */
+function unitPriceFromBackup(value: unknown, currency: string, where: string): UnitPrice {
+  if (typeof value !== 'string' || !CANONICAL_PRICE_RE.test(value)) {
+    throw new BackupError(`${where} price must be a canonical 6-decimal string (e.g. "412.300000")`);
+  }
+  try {
+    return UnitPrice.fromDecimalString(value, currency);
+  } catch (err) {
+    throw new BackupError(`${where} price is invalid: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/**
+ * Stage 15 holdings + prices: every reference, account type, currency, key and
+ * exact value is checked before restore writes anything.
+ */
+function validateHoldingSections(
+  rawHoldings: unknown[] | undefined,
+  rawPrices: unknown[] | undefined,
+  accountTypes: ReadonlyMap<string, string>,
+  accountCurrencies: ReadonlyMap<string, string>,
+): void {
+  const holdings = new Map<string, { currency: string; quantity: Quantity }>();
+  for (const h of rawHoldings ?? []) {
+    if (!isRecord(h)) throw new BackupError('each holding must be an object');
+    const id = asString(h.id, 'holding id');
+    if (holdings.has(id)) throw new BackupError(`duplicate holding id '${id}'`);
+    const accountId = asString(h.accountId, `holding '${id}' accountId`);
+    const type = accountTypes.get(accountId);
+    if (type === undefined) throw new BackupError(`holding '${id}' references unknown account '${accountId}'`);
+    if (type !== 'investment') {
+      throw new BackupError(`holding '${id}' belongs to non-investment account '${accountId}'`);
+    }
+    asString(h.name, `holding '${id}' name`);
+    if (h.symbol !== undefined && (typeof h.symbol !== 'string' || h.symbol.length === 0)) {
+      throw new BackupError(`holding '${id}' symbol must be omitted or a non-empty string`);
+    }
+    const currency = asString(h.currency, `holding '${id}' currency`);
+    if (accountCurrencies.get(accountId) !== currency) {
+      throw new BackupError(`holding '${id}' currency does not match its account`);
+    }
+    holdings.set(id, { currency, quantity: quantityFromBackup(h.quantity, `holding '${id}'`) });
+  }
+
+  const keys = new Set<string>();
+  for (const p of rawPrices ?? []) {
+    if (!isRecord(p)) throw new BackupError('each holding price must be an object');
+    const holdingId = asString(p.holdingId, 'holding price holdingId');
+    const holding = holdings.get(holdingId);
+    if (holding === undefined) throw new BackupError(`holding price references unknown holding '${holdingId}'`);
+    const date = asString(p.date, `holding '${holdingId}' price date`);
+    try {
+      calendarDate(date);
+    } catch {
+      throw new BackupError(`holding '${holdingId}' price has invalid date '${date}'`);
+    }
+    const key = `${holdingId}\u0000${date}`;
+    if (keys.has(key)) throw new BackupError(`duplicate price for holding '${holdingId}' on ${date}`);
+    keys.add(key);
+    const currency = asString(p.currency, `holding '${holdingId}' price currency`);
+    if (currency !== holding.currency) {
+      throw new BackupError(`holding '${holdingId}' price on ${date} currency does not match the holding`);
+    }
+    const price = unitPriceFromBackup(p.price, currency, `holding '${holdingId}' on ${date}`);
+    try {
+      assertHoldingValuable(holding.quantity, [price]);
+    } catch (err) {
+      throw new BackupError(`holding '${holdingId}' on ${date}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
 }
 
 // --- Restore ---------------------------------------------------------------
@@ -887,6 +1055,7 @@ export async function restoreBackup(
   categories?: CategoryRepository,
   categorizationRules?: CategorizationRuleRepository,
   categorizationProvenance?: CategorizationProvenanceRepository,
+  holdings?: HoldingRepository,
 ): Promise<void> {
   void importBatches;
   const backup = validateBackup(data);
@@ -934,7 +1103,30 @@ export async function restoreBackup(
     }
   });
 
+  // Stage 15 holdings/prices were fully validated above; rebuild their exact
+  // scaled values before the destructive transaction starts.
+  const holdingRows = (backup.holdings ?? []).map((h) => ({
+    id: h.id,
+    accountId: h.accountId,
+    name: h.name,
+    symbol: h.symbol ?? null,
+    quantityScaled: Quantity.fromDecimalString(h.quantity).scaled,
+    currency: h.currency,
+  }));
+  const priceRows = (backup.holdingPrices ?? []).map((p) => ({
+    holdingId: p.holdingId,
+    date: p.date,
+    priceScaled: UnitPrice.fromDecimalString(p.price, p.currency).scaled,
+    currency: p.currency,
+  }));
+
   await conn.transaction(async () => {
+    // Stage 15 investment facts are cleared first (children before parents).
+    // Every format restores them: formats 1/2 carry none, so they become empty.
+    if (holdings !== undefined) {
+      await conn.run('DELETE FROM holding_prices');
+      await conn.run('DELETE FROM holdings');
+    }
     // Provenance children must be cleared before ledger parents.
     await conn.run('DELETE FROM import_rows');
     await conn.run('DELETE FROM import_batches');
@@ -1016,6 +1208,23 @@ export async function restoreBackup(
         await categorizationProvenance!.upsert(p);
       }
     }
+    // Stage 15: written directly (like import provenance) because a restore must
+    // also recreate holdings of archived accounts, which the repository
+    // deliberately treats as read-only. FK/CHECK/trigger constraints still apply.
+    if (holdings !== undefined) {
+      for (const h of holdingRows) {
+        await conn.run(
+          'INSERT INTO holdings (id, account_id, name, symbol, quantity_scaled, currency) VALUES (?, ?, ?, ?, ?, ?)',
+          [h.id, h.accountId, h.name, h.symbol, h.quantityScaled, h.currency],
+        );
+      }
+      for (const p of priceRows) {
+        await conn.run(
+          'INSERT INTO holding_prices (holding_id, price_date, price_scaled, currency) VALUES (?, ?, ?, ?)',
+          [p.holdingId, p.date, p.priceScaled, p.currency],
+        );
+      }
+    }
   });
 }
 
@@ -1032,6 +1241,7 @@ export async function restoreBackupJSON(
   categories?: CategoryRepository,
   categorizationRules?: CategorizationRuleRepository,
   categorizationProvenance?: CategorizationProvenanceRepository,
+  holdings?: HoldingRepository,
 ): Promise<void> {
   let parsed: unknown;
   try {
@@ -1039,5 +1249,5 @@ export async function restoreBackupJSON(
   } catch {
     throw new BackupError('backup JSON is not valid JSON');
   }
-  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance);
+  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings);
 }

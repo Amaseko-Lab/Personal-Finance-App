@@ -54,6 +54,14 @@ import {
   createCategorizationProvenance,
   type CategorizationProvenance,
 } from '../domain/categorization/provenance';
+import {
+  Quantity,
+  UnitPrice,
+  createHolding,
+  createHoldingPrice,
+  type Holding,
+  type HoldingPrice,
+} from '../domain/investments';
 
 const ACCOUNT_TYPES: readonly AccountType[] = [
   'checking',
@@ -337,6 +345,38 @@ export function categorizationProvenanceFromRow(row: SqlRow): CategorizationProv
     });
   } catch (err) {
     throw mapDomainFailure('categorization provenance', err);
+  }
+}
+
+// --- Holdings / manual prices (Stage 15) -----------------------------------
+
+/** Map a `holdings` row to a domain {@link Holding}, revalidating quantity + currency. */
+export function holdingFromRow(row: SqlRow): Holding {
+  try {
+    const symbol = nullableTextColumn(row, 'symbol');
+    return createHolding({
+      id: textColumn(row, 'id'),
+      accountId: textColumn(row, 'account_id'),
+      name: textColumn(row, 'name'),
+      ...(symbol !== undefined ? { symbol } : {}),
+      quantity: Quantity.fromScaled(minorUnitsColumn(row, 'quantity_scaled')),
+      currency: textColumn(row, 'currency'),
+    });
+  } catch (err) {
+    throw mapDomainFailure('holding', err);
+  }
+}
+
+/** Map a `holding_prices` row to a domain {@link HoldingPrice}, revalidating date + price. */
+export function holdingPriceFromRow(row: SqlRow): HoldingPrice {
+  try {
+    return createHoldingPrice({
+      holdingId: textColumn(row, 'holding_id'),
+      date: textColumn(row, 'price_date'),
+      price: UnitPrice.fromScaled(minorUnitsColumn(row, 'price_scaled'), textColumn(row, 'currency')),
+    });
+  } catch (err) {
+    throw mapDomainFailure('holding price', err);
   }
 }
 

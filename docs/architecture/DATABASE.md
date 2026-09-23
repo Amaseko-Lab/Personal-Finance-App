@@ -204,7 +204,48 @@ Backups emit **format version 2**, which carries `importBatches` / `importRows`;
 format v1 remains accepted and restores with empty import provenance, so a
 pre-Stage-6 backup still loads. Export rejects nothing on restore by accident: v2
 payloads are validated for account/currency agreement, ownership, exact counts and
-totals, i64 bounds, and key uniqueness before any destructive write.
+totals, i64 bounds, and key uniqueness before any destructive write. (Stage 15
+bumped the current format to **3** — see below; v1 and v2 still restore.)
+
+### Investment holdings and manual prices — shipped (Stage 15, V7, actual)
+
+Stage 15 added **schema version 7** (additive; no existing table, column or row
+changed). Actual DDL lives in `src/persistence/schema.ts` (`SCHEMA_V7_ADDITIONS`):
+
+```sql
+CREATE TABLE holdings (
+  id              TEXT PRIMARY KEY,
+  account_id      TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  name            TEXT NOT NULL,
+  symbol          TEXT,                    -- optional, NOT unique
+  quantity_scaled INTEGER NOT NULL,        -- quantity × 10^8, integer, ≥ 0
+  currency        TEXT NOT NULL            -- = the account currency
+);
+CREATE TABLE holding_prices (
+  holding_id   TEXT NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+  price_date   TEXT NOT NULL,              -- 'YYYY-MM-DD'
+  price_scaled INTEGER NOT NULL,           -- unit price × 10^6, integer, ≥ 0
+  currency     TEXT NOT NULL,
+  PRIMARY KEY (holding_id, price_date)     -- one manual price per holding per date
+);
+```
+
+plus CHECKs (`typeof(...) = 'integer'`, non-negative, non-empty text), the index
+`idx_holdings_account(account_id, name, id)` and triggers that keep holdings on
+investment accounts and stop an account with holdings from changing type or
+currency. Repositories `HoldingRepository` / `HoldingPriceRepository`
+(`store.holdings` / `store.holdingPrices`) additionally treat an archived
+account's holdings as read-only and reject any (quantity, price) pair whose
+value would exceed the signed-64-bit minor-unit range. No valuation is ever
+stored; holdings value is not part of net worth.
+
+Backups now emit **format version 3**, which requires `holdings`
+(`quantity` as a canonical 8-decimal string) and `holdingPrices` (`price` as a
+canonical 6-decimal string). Formats 1 and 2 remain accepted and restore with
+empty holdings/prices (the restore summary names them); a format 1/2 payload that
+carries holdings is rejected rather than silently dropped. Every reference,
+account type, currency, key and value bound is validated before the atomic
+REPLACE restore writes anything.
 
 ## Values & constraints (write strictness)
 
@@ -215,7 +256,8 @@ totals, i64 bounds, and key uniqueness before any destructive write.
 
 ## Post-MVP entity additions (note, not designed fully)
 
-- `investment_holdings`, `prices` (symbol→value at date), `forecast_scenarios` (parameter set), `reports_snapshots` (optional caching), `ai_log` (audit trail: which model, which provider, which rows were touched, consent state). These will be added to this doc in the Stage(s) that introduce them.
+- ~~`investment_holdings`, `prices`~~ — shipped in Stage 15 as `holdings` / `holding_prices` (per-holding dated prices, not symbol-keyed; see above).
+- `forecast_scenarios` (parameter set), `reports_snapshots` (optional caching), `ai_log` (audit trail: which model, which provider, which rows were touched, consent state). These will be added to this doc in the Stage(s) that introduce them.
 
 ## Migration strategy
 
@@ -266,6 +308,8 @@ interface Store {
   goals;                // list / get / create / update / upsert / delete (delete cascades contributions)
   goalContributions;    // list(goalId?) / get / create / update / upsert / delete
   importBatches;        // get / list / listRows / findExistingDedupeKeys / commit / undo (atomic)
+  holdings;             // Stage 15: list(accountId?) / get / create / update / delete (cascades prices)
+  holdingPrices;        // Stage 15: list(holdingId?) / get / upsert (same-date replace) / delete
   transaction(fn);      // atomic batch for imports & multi-writes
   integrity(); status(); requestPersistentStorage();
   close();              // release connection / terminate worker

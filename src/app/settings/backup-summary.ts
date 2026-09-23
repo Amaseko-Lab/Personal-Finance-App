@@ -28,6 +28,8 @@ export interface BackupSummaryCounts {
   readonly categorizationProvenance: number;
   readonly importBatches: number;
   readonly importRows: number;
+  readonly holdings: number;
+  readonly holdingPrices: number;
 }
 
 export interface BackupSummary {
@@ -36,7 +38,7 @@ export interface BackupSummary {
   readonly currency: string;
   /** The payload's own `created` timestamp, or `null` when it carries none. */
   readonly created: string | null;
-  /** True for a legacy format 1 payload (no categories, rules, goals or import history). */
+  /** True for a legacy format 1 payload (no categories, rules, goals, import history or holdings). */
   readonly legacy: boolean;
   readonly counts: BackupSummaryCounts;
   /** Human labels of the optional collections this payload does not carry at all. */
@@ -51,6 +53,8 @@ const OPTIONAL_COLLECTIONS: readonly { readonly key: keyof BackupData; readonly 
   { key: 'categories', label: 'categories' },
   { key: 'categorizationRules', label: 'categorization rules' },
   { key: 'categorizationProvenance', label: 'categorization provenance' },
+  { key: 'holdings', label: 'investment holdings' },
+  { key: 'holdingPrices', label: 'holding prices' },
 ];
 
 /**
@@ -84,6 +88,8 @@ export function describeBackup(backup: BackupData): BackupSummary {
       categorizationProvenance: backup.categorizationProvenance?.length ?? 0,
       importBatches: backup.importBatches?.length ?? 0,
       importRows: backup.importRows?.length ?? 0,
+      holdings: backup.holdings?.length ?? 0,
+      holdingPrices: backup.holdingPrices?.length ?? 0,
     },
     absentCollections: absent,
   };

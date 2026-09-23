@@ -5,7 +5,7 @@
  */
 
 import type { ComponentType } from 'react';
-import { LayoutDashboard, ArrowLeftRight, Wallet, Target, PieChart, Settings, ChartColumn } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, Wallet, Target, PieChart, Settings, ChartColumn, Briefcase } from 'lucide-react';
 
 export interface NavSection {
   readonly id: string;
@@ -26,11 +26,13 @@ export const PRIMARY_NAV: readonly NavSection[] = [
 ];
 
 /**
- * The quiet secondary list in the desktop sidebar footer. Reports (Stage 14) is
- * a non-primary destination (like `/net-worth`): the primary bar stays at five
- * items, and Reports is also reachable from the Overview month-flow section.
+ * The quiet secondary list in the desktop sidebar footer. Reports (Stage 14) and
+ * Investments (Stage 15) are non-primary destinations (like `/net-worth`): the
+ * primary bar stays at five items. Reports is also reachable from the Overview
+ * month-flow section and Investments from the Overview account balances.
  */
 export const SECONDARY_NAV: readonly NavSection[] = [
   { id: 'reports', label: 'Reports', path: '/reports', Icon: ChartColumn },
+  { id: 'investments', label: 'Investments', path: '/investments', Icon: Briefcase },
   { id: 'settings', label: 'Settings', path: '/settings', Icon: Settings },
 ];

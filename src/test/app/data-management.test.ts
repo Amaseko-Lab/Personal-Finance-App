@@ -64,7 +64,7 @@ afterEach(async () => {
   openStores = [];
 });
 
-/** A minimal valid format-v2 payload (validators' happy base for mutation). */
+/** A minimal valid current-format payload (validators' happy base for mutation). */
 function minimalV2(schemaVersion: number, overrides: Record<string, unknown> = {}): object {
   return {
     formatVersion: BACKUP_FORMAT_VERSION,
@@ -81,6 +81,8 @@ function minimalV2(schemaVersion: number, overrides: Record<string, unknown> = {
     categories: [],
     categorizationRules: [],
     categorizationProvenance: [],
+    holdings: [],
+    holdingPrices: [],
     ...overrides,
   };
 }
@@ -192,6 +194,7 @@ describe('exportBackupForDownload', () => {
         'accounts', 'transactions', 'budgetAssignments',
         'goals', 'goalContributions', 'importBatches', 'importRows',
         'categories', 'categorizationRules', 'categorizationProvenance',
+        'holdings', 'holdingPrices',
       ].sort(),
     );
   });
@@ -282,9 +285,9 @@ describe('parseBackupText / readValidatedBackup', () => {
     message: string;
   }[] = [
     {
-      name: 'future format version 3',
-      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 3 })),
-      message: 'unsupported backup format version 3; this build supports 2',
+      name: 'future format version 4',
+      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 4 })),
+      message: 'unsupported backup format version 4; this build supports 3',
     },
     {
       name: 'a transaction referencing a missing account',
@@ -346,7 +349,7 @@ describe('parseBackupText / readValidatedBackup', () => {
     {
       name: 'an empty object {}',
       build: () => '{}',
-      message: 'unsupported backup format version undefined; this build supports 2',
+      message: 'unsupported backup format version undefined; this build supports 3',
     },
     {
       name: 'valid JSON that is not a backup payload',
@@ -403,13 +406,15 @@ describe('describeBackup', () => {
       categorizationProvenance: 0,
       importBatches: 0,
       importRows: 0,
+      holdings: 0,
+      holdingPrices: 0,
     });
     expect(summary.absentCollections).toEqual([]);
   });
 
   it('reports absentCollections for a format-2 payload that omits an optional section', () => {
     const payload: BackupData = {
-      formatVersion: BACKUP_FORMAT_VERSION,
+      formatVersion: 2,
       schemaVersion: 6,
       currency: 'USD',
       created: CREATED,
@@ -427,6 +432,9 @@ describe('describeBackup', () => {
       'categories',
       'categorization rules',
       'categorization provenance',
+      // Format 2 predates Stage 15 holdings: they restore empty too.
+      'investment holdings',
+      'holding prices',
     ]);
   });
 
@@ -456,6 +464,8 @@ describe('describeBackup', () => {
       'categories',
       'categorization rules',
       'categorization provenance',
+      'investment holdings',
+      'holding prices',
     ]);
   });
 });

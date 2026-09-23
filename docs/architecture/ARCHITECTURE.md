@@ -52,7 +52,7 @@ Primary nav (left sidebar, desktop; bottom nav/tab bar mobile, ≤5 with icons+l
 | **Transactions** | Full searchable/filterable ledger, (add/edit/mark) | Core |
 | **Budget** | Monthly envelopes by category, rollover, allocation, spend/buffers | Core |
 | **Goals** | Savings goals, progress, contributions | Core |
-| **Investments** (post-MVP) | Holdings, current value, growth | MVP-adjacent |
+| **Investments** | Holdings, current value, growth — *Stage 15 shipped `/investments` as a non-primary route: manual holdings, dated manual prices and current value (not in net worth); growth remains post-MVP* | MVP-adjacent |
 | **Plan / Projections** (post-MVP) | Long horizon, scenarios, timelines | Non-MVP |
 | **Reports** | Category mix, spending over time | MVP-adjacent |
 | **AI** | Assistant surface; model/provider settings; consent controls | AI core; assistant non-MVP |

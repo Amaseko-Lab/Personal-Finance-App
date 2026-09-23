@@ -34,6 +34,8 @@ import {
   type CategoryRepository,
   type CategorizationRuleRepository,
   type CategorizationProvenanceRepository,
+  type HoldingRepository,
+  type HoldingPriceRepository,
 } from './repositories';
 import {
   exportBackup,
@@ -69,6 +71,9 @@ export interface Store {
   readonly categories: CategoryRepository;
   readonly categorizationRules: CategorizationRuleRepository;
   readonly categorizationProvenance: CategorizationProvenanceRepository;
+  /** Stage 15 manual investment holdings and dated manual prices. */
+  readonly holdings: HoldingRepository;
+  readonly holdingPrices: HoldingPriceRepository;
 
   /** Run `fn` inside a single SQLite transaction (atomic multi-record writes). */
   transaction<T>(fn: () => Promise<T>): Promise<T>;
@@ -113,6 +118,9 @@ class SqliteStore implements Store {
   readonly categories: CategoryRepository;
   readonly categorizationRules: CategorizationRuleRepository;
   readonly categorizationProvenance: CategorizationProvenanceRepository;
+  /** Stage 15 manual investment holdings and dated manual prices. */
+  readonly holdings: HoldingRepository;
+  readonly holdingPrices: HoldingPriceRepository;
 
   private readonly conn: SqliteConnection;
   private closed = false;
@@ -135,6 +143,8 @@ class SqliteStore implements Store {
     this.categories = repos.categories;
     this.categorizationRules = repos.categorizationRules;
     this.categorizationProvenance = repos.categorizationProvenance;
+    this.holdings = repos.holdings;
+    this.holdingPrices = repos.holdingPrices;
   }
 
   private assertOpen(): void {
@@ -167,14 +177,14 @@ class SqliteStore implements Store {
 
   backup = {
     export: (meta?: { readonly created?: string }): Promise<BackupData> =>
-      exportBackup(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance),
+      exportBackup(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.holdingPrices),
     exportJSON: (meta?: { readonly created?: string }): Promise<string> =>
-      exportBackupJSON(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance),
+      exportBackupJSON(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.holdingPrices),
     validate: (data: unknown): BackupData => validateBackup(data),
     restore: (data: unknown): Promise<void> =>
-      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance),
+      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings),
     restoreJSON: (json: string): Promise<void> =>
-      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance),
+      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings),
   };
 
   async close(): Promise<void> {

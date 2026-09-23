@@ -1,0 +1,281 @@
+/* Investments (Stage 15) — dense, calm tables; one DOM that stacks on compact viewports. */
+
+.investments-page {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6) 0 var(--space-8);
+  min-width: 0;
+}
+
+.investments-page__header h1 {
+  margin: 0;
+}
+
+.investments-page__intro {
+  max-width: 64ch;
+  margin: var(--space-2) 0 0;
+  color: var(--c-text-muted);
+}
+
+.investments-status {
+  margin: 0;
+  color: var(--c-accent-text);
+}
+
+.investments-note {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 13px;
+  max-width: 72ch;
+}
+
+.investments-link {
+  color: var(--c-accent-text);
+}
+
+.investments-summary {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
+
+.investments-summary__label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+
+.investments-summary .num {
+  font-size: 24px;
+}
+
+.investments-account {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  min-width: 0;
+}
+
+.investments-account__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.investments-account__header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.investments-account__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.investments-account__figures dt {
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.investments-account__figures dd {
+  margin: 0;
+}
+
+.investments-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.investments-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.investments-table th,
+.investments-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.investments-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+
+.investments-table .investments-table__numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.investments-table tfoot th,
+.investments-table tfoot td {
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.investments-table__name {
+  font-weight: 500;
+}
+
+.investments-table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+.investments-symbol {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+
+.investments-asof {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--c-text-faint);
+}
+
+.investments-missing {
+  color: var(--c-attention);
+  font-style: italic;
+}
+
+.investments-prices {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-inset);
+}
+
+.investments-prices__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.investments-prices__header h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.investments-prices__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.investments-prices__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.investments-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.investments-form__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.investments-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.investments-form__error {
+  color: var(--c-negative);
+  font-size: 13px;
+}
+
+.investments-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Compact: the same table stacks into labelled records (no horizontal page overflow). */
+@media (max-width: 720px) {
+  .investments-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+  }
+
+  .investments-table,
+  .investments-table tbody,
+  .investments-table tfoot,
+  .investments-table tr,
+  .investments-table th,
+  .investments-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .investments-table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .investments-table th,
+  .investments-table td {
+    border-bottom: 0;
+    padding: var(--space-1) 0;
+  }
+
+  .investments-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--c-text-muted);
+  }
+
+  .investments-table .investments-table__numeric {
+    text-align: left;
+  }
+
+  .investments-table__actions {
+    justify-content: flex-start;
+  }
+
+  .investments-table__actions::before {
+    display: none !important;
+  }
+}

@@ -1,4 +1,4 @@
-# CURRENT_STATE.md — Stage 14 (Reports Beyond the Overview) Complete
+# CURRENT_STATE.md — Stage 15 (Investment Holdings and Manual Valuation) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
@@ -8,12 +8,73 @@
 > UI), 9 (savings goals application UI and available-funds planning), 10
 > (authoritative financial read models, renderer-neutral visualization and the
 > Overview / net-worth journey), Stage 11 local data ownership, Stage 12 ledger
-> CSV / spreadsheet export, Stage 13 PWA install / offline productization, and
-> **Stage 14 — reports beyond the Overview — are complete. See
-> `docs/STAGE14_REPORT.md`.**
-> **Stage 15 has not begun.**
+> CSV / spreadsheet export, Stage 13 PWA install / offline productization,
+> Stage 14 reports beyond the Overview, and **Stage 15 — investment holdings and
+> manual valuation — are complete. See `docs/STAGE15_REPORT.md`.**
+> **Stage 16 has not begun.**
 
-## What Stage 14 produced
+## What Stage 15 produced
+
+- **Manual investment holdings** on investment accounts (name, optional
+  non-unique symbol, exact quantity ≤ 8 dp) and **dated manual prices** (≤ 6 dp,
+  one per holding per date; the latest date is current).
+- **Exact current valuation:** quantity × latest price in BigInt, rounded half-up
+  to the cent once per holding; account and total holdings values are sums of the
+  rounded values; unpriced holdings are "Not valued" and excluded (counted).
+- **Approved decision B:** holdings value is a separate read model and is **not
+  in net worth**. `Ledger.netWorth()`, the net-worth history, telemetry,
+  Reports, Budget and Goals availability are unchanged (proved byte-identical
+  with and without holdings in tests and in production E2E).
+- **Schema v7** (`holdings`, `holding_prices`, integer CHECKs, cascades,
+  triggers keeping holdings on investment accounts and locking such an account's
+  type/currency) and **backup format 3** (v1/v2 still restore, with empty
+  holdings the restore summary names).
+- **`/investments`** non-primary route (desktop secondary nav + Overview link;
+  primary nav stays at five): totals, per-account ledger balance beside holdings
+  value, holdings table, price history panel, two-step delete, archived
+  read-only, stacked layout at 390 px.
+
+## Stage 15 verification
+
+Fresh, sequential, after all code and documentation changes:
+
+- `npm run typecheck` → PASS.
+- `npm test` → **88 files / 866 tests: 864 passed, 2 failed** — both
+  `Test timed out in 5000ms` in the pre-existing flake files `csv-import-ui` and
+  `goals-ui` (the baseline shows the same pattern; the verifier reproduced it on
+  an extracted `0060c31`). Both files pass 9/9 in isolation;
+  `npx vitest run --maxWorkers=6` passes **88 / 866** (supplementary only).
+- `npm run build` → PASS.
+- `npm run test:e2e` → **48 passed** (Chromium production build, real OPFS;
+  Stage 14 baseline 46 + 2 Stage 15; all Stage 13 offline and Stage 14 Reports
+  journeys preserved).
+- `git diff --check` → PASS.
+
+During closeout one Stage 15 journey test (create → price → edit) also hit the
+5000 ms limit under load in one run; it was split into two shorter tests with
+every assertion kept (no timeout change), and it did not time out again.
+No existing test was weakened, deleted, skipped, relaxed or retimed.
+
+## Independent verification (Stage 15)
+
+A fresh read-only verifier (full diff, all gates re-run, baseline comparison,
+~44k-pair rounding oracle, 9 adversarial scratch tests):
+
+```text
+VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=4 | PASS
+```
+
+F2 (restore-refresh test), F3 (database currency-lock trigger) and F4
+(entry-point coverage) were repaired in scope; F1 (pre-existing jsdom timeouts)
+is deferred. Details in `docs/STAGE15_REPORT.md`.
+
+A fresh cycle-2 verifier then re-checked the repairs, the split test (every original assertion retained), the documentation and the test counts:
+
+```text
+VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=0 | PASS
+```
+
+## What Stage 14 produced (previous)
 
 - **`/reports`** — a Store-gated, non-primary route (like `/net-worth`) reached
   from the Overview month-flow section and the desktop sidebar's secondary list;
@@ -728,6 +789,6 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 
 ## Next recommended task
 
-No next-stage implementation has begun. **Stage 15 has not begun.** Stage 14 is
-the completed baseline. Stage 15 (investment holdings and manual valuation)
-requires separate explicit authorization and a fresh baseline verification.
+No next-stage implementation has begun. **Stage 16 has not begun.** Stage 15 is
+the completed baseline. Stage 16 (accessibility and browser hardening) requires
+separate explicit authorization and a fresh baseline verification.

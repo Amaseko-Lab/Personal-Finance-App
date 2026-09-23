@@ -384,3 +384,27 @@ conversion point.
 **Next approved candidate:** Stage 15 — investment holdings and manual valuation
 (see the sequence table above). It still requires its own authorization and has
 not begun.
+
+
+---
+
+## Roadmap status after Stage 15 (appended at Stage closeout)
+
+| Stage | Objective | Status |
+|---|---|---|
+| 15 | **Investment holdings and manual valuation** — holdings, dated manual prices, exact current value | **Complete** — see `docs/STAGE15_REPORT.md` |
+
+Stage 15 delivered the planned row: a forward schema migration (v7: `holdings`,
+`holding_prices`), an exact valuation read model (quantity × latest manual
+price, half-up to the cent once per holding), a backup-format bump (format 3;
+formats 1/2 still restore with empty holdings) and the non-primary
+`/investments` UI. The repository did not settle the financial semantics, so the
+human approver chose, before planning: holdings value is **separate from net
+worth** (Stage 10 semantics unchanged), dated manual prices per holding, 8-dp
+quantities / 6-dp prices with half-up rounding, and permissive-zero /
+strict-sign lifecycle rules. No market data, projections, cost basis, gains,
+multi-currency or historical portfolio valuation.
+
+**Next approved candidate:** Stage 16 — accessibility and browser hardening (see
+the sequence table above). It still requires its own authorization and has not
+begun.
