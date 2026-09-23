@@ -21,7 +21,11 @@
 
 import { Budget } from '../../domain/budget/budget';
 import { monthEndDate, monthStartDate, shiftMonth, type Month } from '../../domain/budget/month';
-import type { AccountType } from '../../domain/ledger/account';
+import type { BudgetAssignment } from '../../domain/budget/assignment';
+import type { Account, AccountType } from '../../domain/ledger/account';
+import type { Transaction } from '../../domain/ledger/transaction';
+import type { Goal, GoalContribution } from '../../domain/goals';
+import type { Holding, HoldingPrice } from '../../domain/investments';
 import { HistoricalBalances } from '../../domain/ledger/historical';
 import { Ledger } from '../../domain/ledger/ledger';
 import { Money } from '../../domain/money/money';
@@ -37,7 +41,7 @@ import {
   type ProjectionStart,
 } from '../../domain/planning';
 import type { Store } from '../../store';
-import { marketNetWorth } from '../investments/market-value';
+import { marketNetWorth, type MarketNetWorth } from '../investments/market-value';
 
 export const TRAILING_MONTHS = 12;
 
@@ -98,6 +102,25 @@ export interface PlanModel {
 const CASH_TYPES: ReadonlySet<AccountType> = new Set(['checking', 'savings', 'cash']);
 const DEBT_TYPES: ReadonlySet<AccountType> = new Set(['credit', 'liability']);
 
+/** The facts a baseline is built from (one Store snapshot). */
+export interface PlanFacts {
+  readonly accounts: readonly Account[];
+  readonly transactions: readonly Transaction[];
+  readonly assignments: readonly BudgetAssignment[];
+  readonly goals: readonly Goal[];
+  readonly contributions: readonly GoalContribution[];
+  readonly holdings: readonly Holding[];
+  readonly prices: readonly HoldingPrice[];
+}
+
+/** Folds a caller already holds over exactly these facts, so they are not repeated. */
+export interface PlanFolds {
+  readonly ledger: Ledger;
+  readonly historical: HistoricalBalances;
+  readonly budget: Budget;
+  readonly market: MarketNetWorth;
+}
+
 /** Build the baseline from one fact snapshot. */
 export async function loadBaseline(store: Store, asOfMonth: Month): Promise<{ baseline: PlanBaseline; scenarios: PlanScenario[] }> {
   const [accounts, transactions, assignments, goals, contributions, holdings, prices, scenarios] = await Promise.all([
@@ -110,10 +133,16 @@ export async function loadBaseline(store: Store, asOfMonth: Month): Promise<{ ba
     store.holdingPrices.list(),
     store.planScenarios.list(),
   ]);
-  const ledger = Ledger.from(accounts, transactions);
+  return { baseline: buildBaseline({ accounts, transactions, assignments, goals, contributions, holdings, prices }, asOfMonth), scenarios };
+}
+
+/** The baseline over already-read facts (pure). Pass `folds` to reuse a caller's ledger, history, budget and valuation. */
+export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFolds): PlanBaseline {
+  const { accounts, transactions, assignments, goals, contributions, holdings, prices } = facts;
+  const ledger = folds?.ledger ?? Ledger.from(accounts, transactions);
   const currency = ledger.currency;
   const zero = Money.zero(currency);
-  const market = marketNetWorth(ledger, accounts, transactions, holdings, prices);
+  const market = folds?.market ?? marketNetWorth(ledger, accounts, transactions, holdings, prices);
   const marketByAccount = new Map(market.performance.accounts.map((a) => [a.account.id, a.marketValue] as const));
 
   let cash = zero;
@@ -128,7 +157,7 @@ export async function loadBaseline(store: Store, asOfMonth: Month): Promise<{ ba
 
   // Trailing averages over complete months before the as-of month, never
   // reaching back before the first cleared fact.
-  const historical = HistoricalBalances.fromValidated(ledger, accounts, transactions);
+  const historical = folds?.historical ?? HistoricalBalances.fromValidated(ledger, accounts, transactions);
   const earliest = historical.earliestDate();
   const lastComplete = shiftMonth(asOfMonth, -1);
   let months = 0;
@@ -150,7 +179,7 @@ export async function loadBaseline(store: Store, asOfMonth: Month): Promise<{ ba
   const trailingIncome = months === 0 ? zero : averageOf(incomeTotal, months);
   const trailingSpendingSigned = months === 0 ? zero : averageOf(spendingTotal, months);
 
-  const budget = Budget.from(assignments, ledger);
+  const budget = folds?.budget ?? Budget.from(assignments, ledger);
   const rows = budget.monthResults(asOfMonth);
   const budgetSpending = rows.some((row) => row.assigned.isPositive())
     ? rows.reduce((sum, row) => sum.plus(row.assigned), zero)
@@ -165,25 +194,22 @@ export async function loadBaseline(store: Store, asOfMonth: Month): Promise<{ ba
   }));
 
   return {
-    baseline: {
-      asOfMonth,
-      currency,
-      cash,
-      investments,
-      debt,
-      netWorth: cash.plus(investments).plus(debt),
-      ledgerNetWorth: market.ledgerNetWorth,
-      trailingIncome: trailingIncome.isNegative() ? zero : trailingIncome,
-      trailingSpending: trailingSpendingSigned.abs(),
-      trailingMonths: months,
-      trailingFrom,
-      trailingTo: months === 0 ? null : lastComplete,
-      budgetSpending,
-      goals: goalRows,
-      goalsRemaining: goalRows.reduce((sum, goal) => sum.plus(goal.remaining), zero),
-      hasAnyFacts: transactions.length > 0,
-    },
-    scenarios,
+    asOfMonth,
+    currency,
+    cash,
+    investments,
+    debt,
+    netWorth: cash.plus(investments).plus(debt),
+    ledgerNetWorth: market.ledgerNetWorth,
+    trailingIncome: trailingIncome.isNegative() ? zero : trailingIncome,
+    trailingSpending: trailingSpendingSigned.abs(),
+    trailingMonths: months,
+    trailingFrom,
+    trailingTo: months === 0 ? null : lastComplete,
+    budgetSpending,
+    goals: goalRows,
+    goalsRemaining: goalRows.reduce((sum, goal) => sum.plus(goal.remaining), zero),
+    hasAnyFacts: transactions.length > 0,
   };
 }
 

@@ -16,10 +16,11 @@ import { useId, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { Badge, Button, EmptyState, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
-import { ASSET_CLASSES, type AccountPerformance, type AssetClass, type HoldingPerformance } from '../../domain/investments';
+import { ASSET_CLASSES, type AccountPerformance, type HoldingPerformance } from '../../domain/investments';
 import { basisPointsText } from '../../viz/format';
 import { transactionsDrillLink } from '../overview/links';
 import { shareTexts } from '../reports/shares';
+import { ASSET_CLASS_LABELS } from './labels';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
@@ -30,10 +31,6 @@ function todayLocal(now: Date = new Date()): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
-
-export const ASSET_CLASS_LABELS: Readonly<Record<AssetClass | 'unclassified', string>> = {
-  stocks: 'Stocks', bonds: 'Bonds', cash: 'Cash', 'real-estate': 'Real estate', crypto: 'Crypto', other: 'Other', unclassified: 'Unclassified',
-};
 
 function pct(bp: bigint | null | undefined): string {
   return bp === null || bp === undefined ? '—' : basisPointsText(bp, { showPlus: true });

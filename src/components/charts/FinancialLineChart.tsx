@@ -17,7 +17,7 @@
  *   - Empty/sparse series render an honest empty message — never a fake flat
  *     line at zero.
  */
-import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
 import type { MoneyTimeSeries } from '../../viz/models';
 import { lineChartGeometry, netWorthTable, stepPointIndex } from '../../viz/selectors';
 import { exactSignedCellText } from '../../viz/format';
@@ -34,6 +34,12 @@ export interface FinancialLineChartProps {
   /** Controlled selection (point id); when provided it wins over internal state. */
   readonly selectedPointId?: string;
   readonly height?: number;
+  /**
+   * Cap the exact table's height (px) inside a keyboard-scrollable region, for
+   * dashboards where a long history would otherwise dominate the page. The
+   * table stays rendered and visible; only its box is bounded.
+   */
+  readonly tableMaxHeight?: number;
 }
 
 const POINT_RADIUS = 3.5;
@@ -45,9 +51,16 @@ export function FinancialLineChart({
   onPointSelect,
   selectedPointId,
   height,
+  tableMaxHeight,
 }: FinancialLineChartProps): ReactElement {
   const geometry = useMemo(() => lineChartGeometry(series, { ...(height !== undefined ? { height } : {}) }), [series, height]);
   const table = useMemo(() => netWorthTable(series), [series]);
+  // A bounded table opens on its newest rows (the end of the series).
+  const tableScroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = tableScroll.current;
+    if (box !== null) box.scrollTop = box.scrollHeight;
+  }, [table, tableMaxHeight]);
   const [internalIndex, setInternalIndex] = useState(-1);
 
   const count = geometry.points.length;
@@ -177,7 +190,20 @@ export function FinancialLineChart({
         <p className="meridian-chart__sr-only">{summary}</p>
       )}
 
-      <ChartDataTable table={table} id={tableId} captionHidden />
+      {tableMaxHeight === undefined ? (
+        <ChartDataTable table={table} id={tableId} captionHidden />
+      ) : (
+        <div
+          ref={tableScroll}
+          className="meridian-chart__table-scroll"
+          role="region"
+          aria-label={`${title}, exact values`}
+          tabIndex={0}
+          style={{ maxHeight: tableMaxHeight }}
+        >
+          <ChartDataTable table={table} id={tableId} captionHidden />
+        </div>
+      )}
     </figure>
   );
 }

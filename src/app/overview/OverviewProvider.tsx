@@ -15,6 +15,15 @@
  * request identity — only the request whose identity is still current may write
  * state (the `useGoals` pattern). A stale response therefore cannot surface.
  *
+ * ## Freshness across routes (roadmap Stage 17)
+ *
+ * Other surfaces write through their own commands and re-read only
+ * themselves, so a model loaded before a write would otherwise stay on the
+ * dashboard and the telemetry rail. Every route change therefore refreshes the
+ * model **in the background**: the current model stays on screen (no loading
+ * flash) until the fresh one replaces it, under the same request-identity
+ * guard, so a month change always wins over a refresh.
+ *
  * The selected month starts from `?month=YYYY-MM` when present and valid (this
  * is what deterministic tests and the E2E use), otherwise the caller's local
  * month.
@@ -116,6 +125,28 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
       }
     })();
   }, [storeState, selected, revision]);
+
+  const lastPath = useRef(location.pathname);
+  useEffect(() => {
+    if (lastPath.current === location.pathname) return;
+    lastPath.current = location.pathname;
+    if (storeState.status !== 'ready') return;
+    const current = requestId.current + 1;
+    requestId.current = current;
+    void loadOverview(storeState.store, selected).then(
+      (next) => {
+        if (current !== requestId.current) return;
+        setModel(next);
+        setError(null);
+        setLoading(false);
+      },
+      (caught: unknown) => {
+        if (current !== requestId.current) return;
+        setError(asError(caught));
+        setLoading(false);
+      },
+    );
+  }, [location.pathname, storeState, selected]);
 
   const reload = useCallback(async (): Promise<void> => {
     if (storeState.status !== 'ready') return;

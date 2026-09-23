@@ -78,6 +78,22 @@
   --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
 
+  /* ---- Type scale (UI base is 14px in global.css) ------------------------- */
+  --font-size-xs: 11px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 17px;
+  --font-size-xl: 28px;
+
+  /* ---- Aliases (names some surfaces used before they were defined; they
+     resolve to the canonical tokens above, so both themes follow) --------- */
+  --text-sm: var(--font-size-sm);
+  --shadow-md: var(--elev-2);
+  --c-border-subtle: var(--c-border);
+  --c-danger: var(--c-negative);
+  --c-surface-subtle: var(--c-surface-inset);
+  --c-surface-sunken: var(--c-surface-inset);
+
   /* ---- Spacing (4-point scale, from DESIGN_SYSTEM.md §1) ----------------- */
   --space-1: 4px;
   --space-2: 8px;

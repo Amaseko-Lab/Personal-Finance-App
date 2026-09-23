@@ -12,6 +12,11 @@ import {
   type TransactionQueryResult,
 } from '../transactions/query';
 import { availabilityPulse } from '../goals/availability';
+import { calculateGoals } from '../../domain/goals';
+import { ratioBasisPoints } from '../../domain/money/ratio';
+import type { AllocationSlice } from '../../domain/investments';
+import { marketNetWorth } from '../investments/market-value';
+import { buildBaseline, projectScenario } from '../plan/query';
 import {
   toneOf,
   type MoneyTimeSeries,
@@ -90,6 +95,66 @@ export interface OverviewHistoryRange {
   readonly hasAnyTransaction: boolean;
 }
 
+/** Net worth with investment accounts at market value (roadmap Stage 16 authority). */
+export interface OverviewMarketValue {
+  readonly ledgerNetWorth: Money;
+  readonly marketAdjustment: Money;
+  readonly marketNetWorth: Money;
+  readonly marketAccountCount: number;
+  readonly partialAccountCount: number;
+}
+
+export interface OverviewInvestments {
+  readonly accountCount: number;
+  readonly marketValue: Money;
+  readonly netContributions: Money;
+  readonly gain: Money;
+  readonly gainBp: bigint | null;
+  readonly allocation: readonly AllocationSlice[];
+}
+
+/** One category's signed net spending in the selected month (`none` = uncategorized). */
+export interface OverviewCategorySpend {
+  readonly categoryId: string;
+  readonly label: string;
+  readonly value: Money;
+}
+
+export interface OverviewBudgetRow {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly available: Money;
+  readonly spent: Money;
+  readonly remaining: Money;
+  readonly isOverspent: boolean;
+  /** spent ÷ available in basis points; null when nothing is available. */
+  readonly usedBp: bigint | null;
+}
+
+export interface OverviewGoalRow {
+  readonly id: string;
+  readonly name: string;
+  readonly saved: Money;
+  readonly target: Money;
+  readonly remaining: Money;
+  readonly completionBps: number;
+  readonly isComplete: boolean;
+  readonly isOverdue: boolean;
+  readonly targetMonth?: Month;
+}
+
+/** The first saved plan scenario, projected from this same snapshot. */
+export interface OverviewPlanSnapshot {
+  readonly scenarioId: string;
+  readonly name: string;
+  readonly horizonYears: number;
+  readonly finalMonth: Month;
+  readonly finalNetWorth: Money;
+  readonly finalRealNetWorth: Money;
+  readonly fiMonth: Month | null;
+  readonly scenarioCount: number;
+}
+
 export interface OverviewModel {
   readonly month: Month;
   readonly asOfDate: CalendarDate;
@@ -103,10 +168,26 @@ export interface OverviewModel {
   readonly netWorthHistory: MoneyTimeSeries;
   readonly monthlyFlow: MonthlyFlowSeries;
   readonly history: OverviewHistoryRange;
+  /** Roadmap Stage 17 dashboard additions, all from the same snapshot. */
+  readonly market: OverviewMarketValue;
+  /** Null when there is no investment account. */
+  readonly investments: OverviewInvestments | null;
+  /** The last {@link DASHBOARD_FLOW_MONTHS} months of `monthlyFlow`. */
+  readonly recentFlow: MonthlyFlowSeries;
+  /** Ordinary net ÷ income for the selected month; null without positive income. */
+  readonly savingsRateBp: bigint | null;
+  /** Selected-month spending by category, largest first (non-zero only). */
+  readonly spendingByCategory: readonly OverviewCategorySpend[];
+  /** Budget rows for the selected month: overspent first, then most spent. */
+  readonly budgetRows: readonly OverviewBudgetRow[];
+  readonly goalRows: readonly OverviewGoalRow[];
+  readonly plan: OverviewPlanSnapshot | null;
 }
 
 export const DEFAULT_HISTORY_MONTHS = 24;
 export const DEFAULT_RECENT_LIMIT = 5;
+export const DASHBOARD_FLOW_MONTHS = 6;
+export const UNCATEGORIZED_SPEND_ID = 'none';
 
 export interface OverviewOptions {
   readonly historyMonths?: number;
@@ -133,15 +214,17 @@ export async function loadOverview(
   const historyMonths = Math.max(1, Math.floor(options?.historyMonths ?? DEFAULT_HISTORY_MONTHS));
   const recentLimit = Math.max(1, Math.floor(options?.recentLimit ?? DEFAULT_RECENT_LIMIT));
 
-  const [accounts, transactions, assignments, goals, contributions, categories] = await Promise.all([
+  const [accounts, transactions, assignments, goals, contributions, categories, holdings, prices, scenarios] = await Promise.all([
     store.accounts.list(),
     store.transactions.list(),
     store.budgetAssignments.list(),
     store.goals.list(),
     store.goalContributions.list(),
     store.categories.list(),
+    store.holdings.list(),
+    store.holdingPrices.list(),
+    store.planScenarios.list(),
   ]);
-  void categories; // read once for parity; not rendered on Overview
 
   const ledger = Ledger.from(accounts, transactions);
   const budget = Budget.from(assignments, ledger);
@@ -212,6 +295,88 @@ export async function loadOverview(
     pageSize: recentLimit,
   });
 
+  // ── Roadmap Stage 17 dashboard sections (same facts, same folds) ──────────
+  const market = marketNetWorth(ledger, accounts, transactions, holdings, prices);
+  const performance = market.performance;
+  const investmentAccounts = accounts.filter((a) => a.type === 'investment');
+  const categoryNames = new Map(categories.map((c) => [c.id, c.name] as const));
+
+  const spendingByCategory: OverviewCategorySpend[] = [];
+  for (const [categoryId, value] of ledger.categoryNetSpendingForMonth(asOfMonth)) {
+    if (value.isZero()) continue;
+    spendingByCategory.push({ categoryId, label: categoryNames.get(categoryId) ?? 'Unknown category', value });
+  }
+  const uncategorized = ledger.uncategorizedNetSpendingForMonth(asOfMonth);
+  if (!uncategorized.isZero()) spendingByCategory.push({ categoryId: UNCATEGORIZED_SPEND_ID, label: 'Uncategorized', value: uncategorized });
+  spendingByCategory.sort((a, b) => {
+    const diff = b.value.minorUnits - a.value.minorUnits;
+    if (diff !== 0n) return diff > 0n ? 1 : -1;
+    return a.label < b.label ? -1 : a.label > b.label ? 1 : 0;
+  });
+
+  const budgetRowsOut: OverviewBudgetRow[] = budgetRows
+    .filter((row) => !row.available.isZero() || !row.spent.isZero())
+    .map((row) => ({
+      categoryId: row.categoryId,
+      name: categoryNames.get(row.categoryId) ?? 'Unknown category',
+      available: row.available,
+      spent: row.spent,
+      remaining: row.remaining,
+      isOverspent: row.isOverspent,
+      usedBp: row.available.isPositive() ? ratioBasisPoints(row.spent, row.available) : null,
+    }))
+    .sort((a, b) => {
+      if (a.isOverspent !== b.isOverspent) return a.isOverspent ? -1 : 1;
+      const diff = b.spent.minorUnits - a.spent.minorUnits;
+      if (diff !== 0n) return diff > 0n ? 1 : -1;
+      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+    });
+
+  const goalResults = calculateGoals(goals, contributions, asOfMonth);
+  const goalRows: OverviewGoalRow[] = goals.map((goal, index) => {
+    const { progress, planning } = goalResults[index]!;
+    return {
+      id: goal.id,
+      name: goal.name,
+      saved: progress.saved,
+      target: progress.target,
+      remaining: progress.remaining,
+      completionBps: progress.completionBps,
+      isComplete: progress.isComplete,
+      isOverdue: planning.isOverdue,
+      ...(goal.targetMonth !== undefined ? { targetMonth: goal.targetMonth } : {}),
+    };
+  });
+
+  let plan: OverviewPlanSnapshot | null = null;
+  const firstScenario = scenarios[0];
+  if (firstScenario !== undefined && firstScenario.currency === currency) {
+    const baseline = buildBaseline(
+      { accounts, transactions, assignments, goals, contributions, holdings, prices },
+      asOfMonth,
+      { ledger, historical, budget, market },
+    );
+    const run = projectScenario(baseline, firstScenario).result.base;
+    plan = {
+      scenarioId: firstScenario.id,
+      name: firstScenario.name,
+      horizonYears: firstScenario.horizonYears,
+      finalMonth: run.final.month,
+      finalNetWorth: run.final.netWorth,
+      finalRealNetWorth: run.final.realNetWorth,
+      fiMonth: run.milestones.find((m) => m.kind === 'financial-independence')?.month ?? null,
+      scenarioCount: scenarios.length,
+    };
+  }
+
+  const monthlyFlow: MonthlyFlowSeries = {
+    id: 'monthly-flow',
+    label: 'Monthly flow',
+    unit: 'money',
+    currency,
+    periods: flowPeriods,
+  };
+
   return {
     month: asOfMonth,
     asOfDate: monthEndDate(asOfMonth),
@@ -233,13 +398,7 @@ export async function loadOverview(
       currency,
       points: netWorthPoints,
     },
-    monthlyFlow: {
-      id: 'monthly-flow',
-      label: 'Monthly flow',
-      unit: 'money',
-      currency,
-      periods: flowPeriods,
-    },
+    monthlyFlow,
     history: {
       months: historyMonths,
       from: sequence[0]!,
@@ -247,5 +406,26 @@ export async function loadOverview(
       earliestFactDate: historical.earliestDate(),
       hasAnyTransaction: transactions.length > 0,
     },
+    market: {
+      ledgerNetWorth: market.ledgerNetWorth,
+      marketAdjustment: market.marketAdjustment,
+      marketNetWorth: market.marketNetWorth,
+      marketAccountCount: performance.marketAccountCount,
+      partialAccountCount: performance.partialAccountCount,
+    },
+    investments: investmentAccounts.length === 0 ? null : {
+      accountCount: investmentAccounts.length,
+      marketValue: performance.marketValue,
+      netContributions: performance.netContributions,
+      gain: performance.gain,
+      gainBp: performance.gainBp,
+      allocation: performance.allocation,
+    },
+    recentFlow: { ...monthlyFlow, id: 'recent-flow', periods: flowPeriods.slice(-DASHBOARD_FLOW_MONTHS) },
+    savingsRateBp: monthFlow.income.isPositive() ? ratioBasisPoints(monthFlow.net, monthFlow.income) : null,
+    spendingByCategory,
+    budgetRows: budgetRowsOut,
+    goalRows,
+    plan,
   };
 }
