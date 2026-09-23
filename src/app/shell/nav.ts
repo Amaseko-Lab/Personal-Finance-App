@@ -5,7 +5,7 @@
  */
 
 import type { ComponentType } from 'react';
-import { LayoutDashboard, ArrowLeftRight, Wallet, Target, PieChart, Settings, ChartColumn, Briefcase } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, Wallet, Target, PieChart, Settings, ChartColumn, Briefcase, MessageCircle } from 'lucide-react';
 
 export interface NavSection {
   readonly id: string;
@@ -34,5 +34,7 @@ export const PRIMARY_NAV: readonly NavSection[] = [
 export const SECONDARY_NAV: readonly NavSection[] = [
   { id: 'reports', label: 'Reports', path: '/reports', Icon: ChartColumn },
   { id: 'investments', label: 'Investments', path: '/investments', Icon: Briefcase },
+  // Roadmap Stage 18: the assistant is a secondary destination, never primary (AI stays optional).
+  { id: 'assistant', label: 'Assistant', path: '/assistant', Icon: MessageCircle },
   { id: 'settings', label: 'Settings', path: '/settings', Icon: Settings },
 ];

@@ -303,6 +303,7 @@ describe('Investments — refresh after restore and entry points', () => {
     expect(SECONDARY_NAV.map((item) => [item.label, item.path])).toEqual([
       ['Reports', '/reports'],
       ['Investments', '/investments'],
+      ['Assistant', '/assistant'], // roadmap Stage 18
       ['Settings', '/settings'],
     ]);
   });

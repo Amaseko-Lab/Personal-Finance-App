@@ -141,6 +141,15 @@ export interface OverviewGoalRow {
   readonly isComplete: boolean;
   readonly isOverdue: boolean;
   readonly targetMonth?: Month;
+  /** Exact monthly amount still needed to reach the target by its month, when defined. */
+  readonly requiredMonthly?: Money;
+}
+
+/** Net spending per category for the last few months (ascending), for trends. */
+export interface OverviewCategoryHistory {
+  readonly months: readonly Month[];
+  /** One row per category with any spending in the window; `values` aligns with `months`. */
+  readonly rows: readonly { readonly categoryId: string; readonly label: string; readonly values: readonly Money[] }[];
 }
 
 /** The first saved plan scenario, projected from this same snapshot. */
@@ -182,6 +191,8 @@ export interface OverviewModel {
   readonly budgetRows: readonly OverviewBudgetRow[];
   readonly goalRows: readonly OverviewGoalRow[];
   readonly plan: OverviewPlanSnapshot | null;
+  /** The last {@link DASHBOARD_FLOW_MONTHS} months of spending by category (roadmap Stage 18 assistant). */
+  readonly categoryHistory: OverviewCategoryHistory;
 }
 
 export const DEFAULT_HISTORY_MONTHS = 24;
@@ -345,6 +356,7 @@ export async function loadOverview(
       isComplete: progress.isComplete,
       isOverdue: planning.isOverdue,
       ...(goal.targetMonth !== undefined ? { targetMonth: goal.targetMonth } : {}),
+      ...(planning.requiredMonthlyContribution !== undefined ? { requiredMonthly: planning.requiredMonthlyContribution } : {}),
     };
   });
 
@@ -368,6 +380,32 @@ export async function loadOverview(
       scenarioCount: scenarios.length,
     };
   }
+
+  const historyWindow = sequence.slice(-DASHBOARD_FLOW_MONTHS);
+  const historyRows = new Map<string, Money[]>();
+  historyWindow.forEach((m, index) => {
+    const add = (categoryId: string, value: Money): void => {
+      let row = historyRows.get(categoryId);
+      if (row === undefined) {
+        row = historyWindow.map(() => zero);
+        historyRows.set(categoryId, row);
+      }
+      row[index] = value;
+    };
+    for (const [categoryId, value] of ledger.categoryNetSpendingForMonth(m)) add(categoryId, value);
+    const none = ledger.uncategorizedNetSpendingForMonth(m);
+    if (!none.isZero()) add(UNCATEGORIZED_SPEND_ID, none);
+  });
+  const categoryHistory: OverviewCategoryHistory = {
+    months: historyWindow,
+    rows: [...historyRows.entries()]
+      .map(([categoryId, values]) => ({
+        categoryId,
+        label: categoryId === UNCATEGORIZED_SPEND_ID ? 'Uncategorized' : categoryNames.get(categoryId) ?? 'Unknown category',
+        values,
+      }))
+      .sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0)),
+  };
 
   const monthlyFlow: MonthlyFlowSeries = {
     id: 'monthly-flow',
@@ -427,5 +465,6 @@ export async function loadOverview(
     budgetRows: budgetRowsOut,
     goalRows,
     plan,
+    categoryHistory,
   };
 }
