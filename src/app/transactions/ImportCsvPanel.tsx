@@ -19,6 +19,7 @@ import { commitCsvImport, createCsvImportPreview, undoCsvImport, type CsvImportA
 import { DownloadExcludedButton, PreviewTable, ReviewCounts, ReviewTable } from './ImportReview';
 import { loadSavedMapping, saveMapping, type SavedCsvMapping } from './import-preferences';
 import './ImportCsvPanel.css';
+import { assertFileSize, MAX_IMPORT_FILE_BYTES } from '../../import/limits';
 
 export const LATEST_IMPORT_BATCH_KEY = 'meridian.stage6.latestImportBatchId';
 type Step = 'file' | 'map' | 'review' | 'preview';
@@ -117,6 +118,7 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
     const file = event.target.files?.[0]; if (file === undefined) return;
     setError(null); setPreview(null); setInclude(new Set());
     try {
+      assertFileSize(file, MAX_IMPORT_FILE_BYTES, 'Export a shorter date range and import it in parts.');
       const text = await file.text();
       parseWith(text, delimiter);
       setCsv(text); setFileName(file.name); setStep('map');

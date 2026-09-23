@@ -78,3 +78,14 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--c-border-strong) transparent;
 }
+
+/* Screen-reader-only text (shared utility). */
+.meridian-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

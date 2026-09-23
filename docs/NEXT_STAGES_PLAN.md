@@ -1,5 +1,39 @@
 # Next Stages Plan
 
+## Status after roadmap Stage 20 (release candidate 1.0.0-rc.1)
+
+Repository Stages 5–15 and the owner's roadmap Stages 13–20 are complete (see
+[`CURRENT_STATE.md`](../CURRENT_STATE.md) and [`docs/roadmap/`](roadmap/README.md)).
+The historical plan below is kept for its reasoning; it no longer describes
+what is next.
+
+### Before promoting to 1.0.0 (owner)
+
+1. Run `e2e/pwa-offline.spec.ts` on a normal (non-incognito) Chromium profile.
+2. Deploy to Vercel and confirm the headers live (`curl -I` shows the CSP).
+3. Promote the version from `1.0.0-rc.1` to `1.0.0`.
+
+### Candidate next stages (from the roadmap reports' deferred lists)
+
+| Candidate | Why | Source |
+|---|---|---|
+| Passphrase-encrypted backups | Backups are plain JSON today | Security review §7 |
+| Recurring transactions and upcoming bills | A standard card in Monarch-style dashboards; enables in-month forecasting | Stage 17 deferred |
+| Cross-browser E2E (Firefox, WebKit OPFS) | Only Chromium is exercised | Stage 20 deferred |
+| AI categorization suggestions with an `ai_log` audit trail | First AI output that lands on data; needs the audit log | AI_ARCHITECTURE, Stage 18 |
+| Monte Carlo / sequence-of-returns risk in Plan | Deterministic runs only today | Stage 15 deferred |
+| Lots, realized gains and trade history | Quantity is authoritative today | Stage 16 deferred |
+| Local model server or on-device model for the assistant | Needs an explicit provider decision | Stage 18 decisions |
+| Drop `style-src 'unsafe-inline'` | Tighter CSP | Security review §7 |
+
+Each should follow the same pattern as the roadmap stages: a report under
+`docs/roadmap/` (or a new series), tests first-class, all gates green.
+
+---
+
+# Historical plan (from the Stage 5 baseline)
+
+
 ## Status and planning basis
 
 This plan begins from the verified Stage 5 known-good baseline:

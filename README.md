@@ -1,13 +1,28 @@
-# Meridian — Local-First Personal Finance App (working title)
+# Meridian: Local-First Personal Finance App (working title)
 
-A local-first personal financial operating system, inspired by the product principles of Actual Budget (budget discipline), Monarch Money (dashboard hierarchy & daily usability) and ProjectionLab (long-term projections & scenario exploration). Shipped today: accounts, a transactional ledger with splits and transfers, safe CSV import, categorization with rules, monthly/rollover envelopes, savings goals with signed availability planning, a net-worth/Overview read model with accessible charts, local data ownership (JSON backup export, validated restore, storage-durability status and an integrity check), local ledger CSV/spreadsheet export, an installable offline-capable PWA, spending reports (category mix and spending over time, drilling to source transactions), and manual investment holdings with dated manual prices and exact current value (kept separate from net worth). Projections/scenarios, market data and AI assistance are **planned, not implemented**.
+A local-first personal financial operating system, inspired by the product principles of Actual Budget (budget discipline), Monarch Money (dashboard hierarchy & daily usability) and ProjectionLab (long-term projections & scenario exploration).
 
-> **Current stage: 15 — Investment Holdings and Manual Valuation (complete).** The application is production code: `npm run typecheck`, `npm run build` and `npm run test:e2e` (48 Chromium journeys) pass; `npm test` has 88 files / 866 tests (see the load-sensitivity note in [`CURRENT_STATE.md`](CURRENT_STATE.md)). See [`docs/STAGE15_REPORT.md`](docs/STAGE15_REPORT.md) for the latest stage report.
+What it does today:
+
+- **Ledger:** accounts, transactions with splits and transfers, categories and rules.
+- **Import:** CSV (many bank formats), OFX/QFX and QIF statements, duplicate detection, reconciliation, import history with undo.
+- **Budget and goals:** monthly envelopes with rollover, savings goals with signed availability planning.
+- **Dashboard:** net worth (book and market value), cash flow and savings rate, spending by category, budget and goal progress, portfolio and plan snapshot.
+- **Reports:** spending, income, cash flow, category trends and net worth, each drilling to its transactions.
+- **Investments:** holdings with manual prices, cost basis, asset classes, contributions, gains and allocation.
+- **Plan:** exact long-term projections and comparable scenarios from your real numbers.
+- **Assistant:** questions about your own numbers, answered on the device with linked sources; optionally Claude with your own API key and explicit consent.
+- **Ownership:** JSON backup and validated restore, CSV export, integrity check, an installable offline PWA, light and dark themes.
+
+> **Current: roadmap Stage 20 (production hardening) complete, version `1.0.0-rc.1`.** `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` pass (see [`docs/roadmap/STAGE20_RELEASE_REPORT.md`](docs/roadmap/STAGE20_RELEASE_REPORT.md) for the release checklist and the one sandbox-only PWA exception). Stage reports for the product roadmap are in [`docs/roadmap/`](docs/roadmap/README.md); [`CHANGELOG.md`](CHANGELOG.md) summarises them.
 
 ## Docs (source of truth)
 
+- [`docs/roadmap/README.md`](docs/roadmap/README.md) — **product roadmap Stages 13–20 (latest)**: import, reporting, planning, investments, dashboard, assistant, UX polish, release
+- [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md) — security and privacy review
+- [`CHANGELOG.md`](CHANGELOG.md) — what changed in `1.0.0-rc.1`
 - [`docs/STAGE05_REPORT.md`](docs/STAGE05_REPORT.md) — Stage 0.5 review: issues, decisions, invariants, risks, plan
-- [`docs/STAGE15_REPORT.md`](docs/STAGE15_REPORT.md) — **latest stage report: investment holdings and manual valuation**
+- [`docs/STAGE15_REPORT.md`](docs/STAGE15_REPORT.md) — repository Stage 15: investment holdings and manual valuation
 - [`docs/STAGE14_REPORT.md`](docs/STAGE14_REPORT.md) — reports beyond the Overview
 - [`docs/STAGE13_REPORT.md`](docs/STAGE13_REPORT.md) — PWA install / offline productization
 - [`docs/STAGE12_REPORT.md`](docs/STAGE12_REPORT.md) — ledger CSV / spreadsheet export
@@ -36,7 +51,7 @@ npm test               # unit + component tests (Vitest)
 npm run test:e2e       # production build + Playwright (Chromium, real OPFS)
 ```
 
-All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device; nothing is sent anywhere. **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md`, `docs/STAGE*_REPORT.md`) prevail.**
+All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device. The only exception is one you choose: if you turn on Claude in the Assistant with your own API key and consent, a summary of monthly totals (no account names, payees or individual transactions) is sent to Anthropic with each question. The page previews exactly what is sent. See [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md). **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md`, `docs/STAGE*_REPORT.md`) prevail.**
 
 ## Install and offline use
 

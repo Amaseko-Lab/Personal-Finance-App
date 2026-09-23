@@ -22,13 +22,13 @@ export const SCHEMA_VERSION = 8;
  *   migrations (a future release) must require an explicit backup first.
  */
 
-type Migration = {
+export type Migration = {
   readonly version: number;
   /** Statements to run to bring a DB at `version - 1` up to `version`. */
   readonly up: string;
 };
 
-const MIGRATIONS: readonly Migration[] = [
+export const MIGRATIONS: readonly Migration[] = [
   // V1: initial schema.
   { version: 1, up: SCHEMA_V1 },
   // V2: add optional provenance column to transactions.

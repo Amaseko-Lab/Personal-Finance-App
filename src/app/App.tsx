@@ -12,25 +12,39 @@
  * surface re-reads the Store through the narrow invalidation contract.
  */
 
-import type { ReactElement } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { AppShell } from './shell/AppShell';
-import { DesignSystemPage } from './sections/DesignSystemPage';
 import { StoreProvider, StoreReady } from './store/StoreProvider';
 import { DataRevisionProvider } from './store/data-revision';
 import { bootStore } from './store/boot';
-import { TransactionsRoute } from './transactions/TransactionsRoute';
-import { Button, ErrorNote } from '../components/ui';
-import { SettingsPage } from './sections/SettingsPage';
-import { BudgetRoute } from './budget/BudgetRoute';
-import { GoalsRoute } from './goals/GoalsRoute';
+import { Button, ErrorNote, Skeleton } from '../components/ui';
 import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
-import { NetWorthRoute } from './net-worth/NetWorthRoute';
-import { ReportsRoute } from './reports/ReportsRoute';
-import { InvestmentsRoute } from './investments/InvestmentsRoute';
-import { PlanRoute } from './plan/PlanRoute';
-import { AssistantRoute } from './assistant/AssistantRoute';
+
+// Roadmap Stage 20: every page except the Overview (the landing page, which
+// the shell's telemetry rail needs anyway) loads on demand. The service worker
+// precaches every chunk, so offline use is unaffected.
+const TransactionsRoute = lazy(() => import('./transactions/TransactionsRoute').then((m) => ({ default: m.TransactionsRoute })));
+const BudgetRoute = lazy(() => import('./budget/BudgetRoute').then((m) => ({ default: m.BudgetRoute })));
+const GoalsRoute = lazy(() => import('./goals/GoalsRoute').then((m) => ({ default: m.GoalsRoute })));
+const PlanRoute = lazy(() => import('./plan/PlanRoute').then((m) => ({ default: m.PlanRoute })));
+const NetWorthRoute = lazy(() => import('./net-worth/NetWorthRoute').then((m) => ({ default: m.NetWorthRoute })));
+const ReportsRoute = lazy(() => import('./reports/ReportsRoute').then((m) => ({ default: m.ReportsRoute })));
+const InvestmentsRoute = lazy(() => import('./investments/InvestmentsRoute').then((m) => ({ default: m.InvestmentsRoute })));
+const AssistantRoute = lazy(() => import('./assistant/AssistantRoute').then((m) => ({ default: m.AssistantRoute })));
+const SettingsPage = lazy(() => import('./sections/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const DesignSystemPage = lazy(() => import('./sections/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
+
+function RouteLoading(): ReactElement {
+  return (
+    <div className="meridian-store-state" aria-busy="true" aria-live="polite">
+      <span className="meridian-visually-hidden">Loading…</span>
+      <Skeleton width="40%" height={28} />
+      <Skeleton width="100%" height={200} />
+    </div>
+  );
+}
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
@@ -67,6 +81,7 @@ export default function App(): ReactElement {
         <BrowserRouter>
           <OverviewProvider>
             <AppShell>
+              <Suspense fallback={<RouteLoading />}>
               <Routes>
                 <Route
                   path="/"
@@ -150,6 +165,7 @@ export default function App(): ReactElement {
                 <Route path="/design-system" element={<DesignSystemPage />} />
                 <Route path="*" element={<Navigate to="/" replace={true} />} />
               </Routes>
+              </Suspense>
             </AppShell>
           </OverviewProvider>
         </BrowserRouter>

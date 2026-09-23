@@ -36,6 +36,7 @@ import {
   type ExportResult,
 } from './data-commands';
 import { downloadTextFile, type DownloadAction } from './download';
+import { assertFileSize, MAX_BACKUP_FILE_BYTES } from '../../import/limits';
 
 /** The exact word the user must type to confirm a destructive restore. */
 export const RESTORE_CONFIRMATION_WORD = 'REPLACE';
@@ -201,6 +202,7 @@ export function useDataManagement(
       }
       setRestorePhase('reading');
       try {
+        assertFileSize(file, MAX_BACKUP_FILE_BYTES, 'This does not look like a Meridian backup.');
         const text = await file.text();
         if (!mounted.current || current !== readId.current) return;
         const backup = readValidatedBackup(store, text);

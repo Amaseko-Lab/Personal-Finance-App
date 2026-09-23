@@ -15,6 +15,10 @@ so their reports live here and are always called **roadmap Stage N**.
 | 19 | UX / design-system polish | 4 (design system) | [STAGE19_UX_REPORT.md](STAGE19_UX_REPORT.md) |
 | 20 | Production hardening / release | all | [STAGE20_RELEASE_REPORT.md](STAGE20_RELEASE_REPORT.md) |
 
+**All eight roadmap stages are complete.** The release checklist is in
+[STAGE20_RELEASE_REPORT.md](STAGE20_RELEASE_REPORT.md) and the security and
+privacy review in [../SECURITY_PRIVACY_REVIEW.md](../SECURITY_PRIVACY_REVIEW.md).
+
 Repository reports `docs/STAGE13_REPORT.md`, `docs/STAGE14_REPORT.md` and
 `docs/STAGE15_REPORT.md` keep their original meaning (PWA, spending reports,
 holdings).

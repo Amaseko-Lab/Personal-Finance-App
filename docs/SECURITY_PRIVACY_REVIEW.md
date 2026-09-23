@@ -1,0 +1,115 @@
+# Security & Privacy Review (roadmap Stage 20)
+
+Scope: the production build of Meridian as of roadmap Stage 20 (schema v8,
+backup format 4). Method: code and configuration review, plus the automated
+checks named below, which run in the E2E suite against the production build
+served with the production headers.
+
+## 1. What is protected
+
+| Asset | Where it lives | Leaves the device? |
+|---|---|---|
+| Ledger, budgets, goals, holdings, plans | SQLite-WASM database in the browser's origin-private file system (OPFS) | Never, except in a backup file the person exports, or as the assistant's aggregate data slice when they opt in (§4) |
+| Backup files | Wherever the person saves them (plain JSON) | Only as the person moves them |
+| Anthropic API key (optional) | `sessionStorage` for the browser session | Only to `api.anthropic.com`, as the request credential |
+| Preferences (theme, CSV column mappings, assistant provider/model) | `localStorage` | Never |
+| In-progress import batch ids (recovery) | `sessionStorage` / `localStorage` | Never |
+| Application files | Service worker cache (app shell only) | n/a, no financial data is cached |
+
+There is no server, no account system, no sync, no analytics and no telemetry.
+
+## 2. Network boundary
+
+The Content Security Policy (`src/security/headers.ts`, served by
+`vercel.json` in production and by `vite preview` in every E2E run) allows
+connections only to the app's own origin and `https://api.anthropic.com`:
+
+```
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com;
+worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self';
+form-action 'self'; frame-ancestors 'none'
+```
+
+Also served: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`
+and `X-Frame-Options: DENY`.
+
+Verified by:
+- `e2e/hardening.spec.ts`: the headers are present, and every page loads
+  under the CSP with **no console errors, page errors or CSP violations**
+  (SQLite WASM, both workers and the service worker included);
+- `e2e/assistant.spec.ts`: the built-in assistant makes **no request** to
+  anthropic.com;
+- `src/test/security/headers.test.ts`: `vercel.json` and the module stay
+  identical; the CSP never gains `unsafe-eval` or extra hosts.
+
+## 3. Injection and untrusted input
+
+- **No HTML injection surface.** No `dangerouslySetInnerHTML`, `innerHTML`,
+  `eval` or `new Function` in application code (checked by search). All text,
+  including imported payees and memos and model output, is rendered as React
+  text. Inline scripts are also blocked by the CSP.
+- **Imported files** (CSV, OFX/QFX, QIF) are parsed as data, validated row by
+  row, previewed, and committed only on confirmation in one database
+  transaction; an import can be undone.
+- **Backups** are fully validated (format, schema version, every record,
+  referential integrity) before a single transactional replace; a failed
+  restore leaves the database unchanged.
+- **Size limits** (new in Stage 20): statement and CSV files over 10 MB and
+  backups over 100 MB are refused before being read, with advice, so a wrong
+  file cannot freeze the tab (`src/import/limits.ts`).
+- **SQL** values are always bound parameters. The only string interpolation
+  in queries is constant column lists, fixed `WHERE` fragments and `?`
+  placeholder lists (reviewed in `src/store` and `src/persistence`).
+  Schema-level CHECK constraints, foreign keys and triggers back up the domain
+  validation.
+
+## 4. The assistant
+
+- The default assistant is deterministic and on-device.
+- Claude is used only when the person selects it, enters their own key **and**
+  ticks consent for the session. The page shows exactly what will be sent
+  before anything is sent.
+- The data slice is monthly aggregates only: no account or institution names,
+  payees, memos, dates or amounts of individual transactions
+  (`src/test/app/assistant-claude.test.ts` asserts the exclusions).
+- The key is kept in `sessionStorage` only (never the database, backups or
+  `localStorage`) and can be cleared with "Forget key". Any script running in
+  the origin could read it. The CSP's lack of inline or foreign scripts is the
+  mitigation, and `connect-src` limits where it could be sent.
+- Model output is displayed as labelled prose and never becomes a figure or a
+  write (`docs/roadmap/STAGE18_ASSISTANT_REPORT.md`).
+
+## 5. Data at rest and recovery
+
+- The database is not encrypted by Meridian. Its protection is the browser
+  profile and the operating system account, like other local browser data.
+  **Backups are plain JSON** and should be stored like any financial
+  document.
+- Durability: the app asks for persistent storage only on request, reports the
+  storage status and runs `PRAGMA integrity_check` on demand
+  (Settings → Data).
+- Recovery: validated restore, and a migration chain proved from every schema
+  version 1–7 to 8 with data, integrity, foreign-key checks and a backup round
+  trip (`src/test/persistence/migration-chain.test.ts`). A database newer than
+  the build is refused rather than downgraded.
+
+## 6. Supply chain
+
+- Runtime dependencies: `react`, `react-dom`, `react-router`, `lucide-react`,
+  `@sqlite.org/sqlite-wasm`, and `@anthropic-ai/sdk` (loaded only when Claude
+  is used).
+- `npm audit` reported 0 vulnerabilities when dependencies were last installed
+  (Stage 20).
+- No third-party scripts, fonts, CDNs or trackers are loaded.
+
+## 7. Residual risks and recommendations
+
+| Risk | Current state | Recommendation |
+|---|---|---|
+| Backups are unencrypted | Documented; the person controls the file | Optional passphrase-encrypted backups (WebCrypto AES-GCM) |
+| Database unencrypted at rest | Relies on the OS and browser profile | Revisit if multi-user devices become a target |
+| API key readable by same-origin script | Session-only; CSP blocks injected scripts | Consider a local proxy mode for keys |
+| `style-src 'unsafe-inline'` | Needed for React style attributes and the offline page | Move remaining inline styles to classes, then drop it |
+| Browser storage eviction | Persistent-storage request and backups | Remind people to back up periodically |

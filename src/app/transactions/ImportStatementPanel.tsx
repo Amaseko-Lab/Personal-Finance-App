@@ -42,6 +42,7 @@ import {
 } from './import-commands';
 import { DownloadExcludedButton, PreviewTable, ReviewCounts, ReviewTable } from './ImportReview';
 import './ImportCsvPanel.css';
+import { assertFileSize, MAX_IMPORT_FILE_BYTES } from '../../import/limits';
 
 export const LATEST_STATEMENT_BATCH_KEY = 'meridian.stage13.latestStatementBatchId';
 type Step = 'file' | 'setup' | 'review' | 'preview';
@@ -111,6 +112,7 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
     const file = event.target.files?.[0]; if (file === undefined) return;
     setError(null); setPreview(null); setAccountId(null); setInclude(new Set());
     try {
+      assertFileSize(file, MAX_IMPORT_FILE_BYTES, 'Download a shorter date range from your bank and import it in parts.');
       const text = await file.text();
       let next: Source;
       if (looksLikeOfx(text)) next = { kind: 'ofx', parsed: parseOfx(text) };

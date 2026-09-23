@@ -1,4 +1,53 @@
-# CURRENT_STATE.md — Stage 15 (Investment Holdings and Manual Valuation) Complete
+# CURRENT_STATE.md — Roadmap Stages 13–20 Complete (release candidate 1.0.0-rc.1)
+
+> After repository Stage 15, the owner's product roadmap (Stages 13–20) was
+> delivered in full. Roadmap stage numbers overlap repository stage numbers,
+> so they are always written **roadmap Stage N**; their reports are in
+> [`docs/roadmap/`](docs/roadmap/README.md). The repository-stage history
+> below is unchanged and still accurate for what it describes, except where a
+> roadmap report records a deliberate change (for example, holdings now count
+> in a separately named *net worth at market value*; `Ledger.netWorth()` is
+> unchanged).
+
+## Roadmap stages delivered
+
+| Roadmap stage | What it added | Report |
+|---|---|---|
+| 13 Import | OFX/QFX/QIF, CSV dialects, cross-source duplicates, reconciliation, import history | [STAGE13](docs/roadmap/STAGE13_IMPORT_REPORT.md) |
+| 14 Reporting | Income, cash flow, category trends, net-worth breakdown, drill-down | [STAGE14](docs/roadmap/STAGE14_REPORTING_REPORT.md) |
+| 15 Planning | Exact projection engine, `/plan` scenarios, events, milestones | [STAGE15](docs/roadmap/STAGE15_PLANNING_REPORT.md) |
+| 16 Investments | Cost basis, asset classes, flows, gains, market-value net worth; schema v8, backup format 4 | [STAGE16](docs/roadmap/STAGE16_INVESTMENTS_REPORT.md) |
+| 17 Dashboard | Overview as the unified dashboard; background refresh across routes | [STAGE17](docs/roadmap/STAGE17_DASHBOARD_REPORT.md) |
+| 18 Assistant | On-device assistant with sourced facts; optional consent-gated Claude | [STAGE18](docs/roadmap/STAGE18_ASSISTANT_REPORT.md) |
+| 19 UX polish | axe WCAG 2.2 AA gate (0 serious/critical), AA tokens, More menu, theme setting | [STAGE19](docs/roadmap/STAGE19_UX_REPORT.md) |
+| 20 Release | Code splitting, CSP and headers, size limits, migration chain, security review | [STAGE20](docs/roadmap/STAGE20_RELEASE_REPORT.md) |
+
+## Current verification (roadmap Stage 20)
+
+- `npm run typecheck`: pass.
+- `npm test`: **112 files / 1,035 tests** pass.
+- `npm run build`: pass; main JS 272 kB (80.6 kB gzip), no chunk-size warning.
+- `npm run test:e2e`: **81 of 82** pass under the production CSP. The
+  exception is `pwa-offline.spec.ts:50`, whose installability check reports
+  `in-incognito` because this sandbox's Chromium profile is incognito. It fails
+  identically on the pre-roadmap baseline, after its manifest and precache
+  assertions pass. Verify it on a normal profile before release.
+- `npm audit`: 0 vulnerabilities.
+
+## Where things live now
+
+- Schema **v8**, backup format **4** (1–3 restore), migrations proved from
+  every version (`src/test/persistence/migration-chain.test.ts`).
+- Security headers: `src/security/headers.ts` → `vercel.json` and `vite preview`.
+- Security and privacy review: [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md).
+- Test seeds: `?seed=1|history|large|reports|portfolio` (opt-in URL param).
+- Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section).
+
+---
+
+# Repository-stage history
+
+## Stage 15 (Investment Holdings and Manual Valuation) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
@@ -11,7 +60,7 @@
 > CSV / spreadsheet export, Stage 13 PWA install / offline productization,
 > Stage 14 reports beyond the Overview, and **Stage 15 — investment holdings and
 > manual valuation — are complete. See `docs/STAGE15_REPORT.md`.**
-> **Stage 16 has not begun.**
+> Repository Stage 16 was superseded by the owner's roadmap Stages 13–20 (above).
 
 ## What Stage 15 produced
 
