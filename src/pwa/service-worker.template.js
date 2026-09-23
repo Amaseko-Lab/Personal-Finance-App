@@ -16,8 +16,12 @@ const OFFLINE_MESSAGE =
 self.addEventListener('install', (event) => {
   // Do not call skipWaiting here. A complete new shell waits for the user's
   // explicit update action so an active financial session is not interrupted.
+  // `cache: 'reload'` bypasses the HTTP cache so the unhashed shell files
+  // (index.html, manifest, offline page) always match this build's hashed assets.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)),
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS.map((url) => new Request(url, { cache: 'reload' })))),
   );
 });
 

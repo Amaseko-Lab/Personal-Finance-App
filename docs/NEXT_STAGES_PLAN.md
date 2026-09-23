@@ -330,3 +330,31 @@ long-run projection/scenario engine, Monte Carlo, the contextual AI assistant an
 an `AIProvider` seam, automated bank sync, desktop packaging, multi-tab
 synchronization, cloud sync, encryption architecture, multi-currency, category
 hierarchies, and a dedicated performance stage for the unproven ~200 ms target.
+
+
+---
+
+## Roadmap status after Stage 13 (appended at Stage closeout)
+
+| Stage | Objective | Status |
+|---|---|---|
+| 13 | **PWA install / offline productization** — manifest, icons, build-generated service worker, offline/update UX, boot honesty | **Complete** — see `docs/STAGE13_REPORT.md` |
+
+Stage 13 delivered exactly the row planned above: an installable manifest and
+icons, a dependency-free build-generated service worker that precaches the
+complete versioned application shell (including the SQLite worker chunks and
+`sqlite3.wasm`), cache-first offline navigation for every BrowserRouter route, an
+honest shell-unavailable fallback, user-mediated updates with no automatic reload,
+and an offline/update/registration status surface that never relabels Store/OPFS
+failures. Cache Storage holds only application-shell resources; SQLite-WASM over
+OPFS remains the sole financial store. The central production E2E proves an
+online-visited app relaunches offline, reopens the real OPFS Store and recovers
+the same facts and derived state across `/`, `/transactions`, `/budget` and
+`/goals`. It added **no** schema, migration, backup-format, Store, domain,
+dependency or cloud/sync/push/telemetry change. Deferred follow-ups (multi-tab
+update banner, first-install failure status, raster/maskable icons, cache-version
+fingerprint scope and load-sensitive jsdom test timeouts) are listed in the stage
+report; multi-tab synchronization remains a separate non-goal.
+
+**Next approved candidate:** Stage 14 — reports beyond the Overview (see the
+sequence table above). It still requires its own authorization and has not begun.

@@ -196,4 +196,148 @@ describe('PWA lifecycle', () => {
 
     controller.dispose();
   });
+
+  it('treats the first-ever install as offline readiness, not an update, and never reloads', async () => {
+    const window = new FakeWindow();
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const installing = new FakeWorker();
+    registration.installing = installing;
+    const env = environment(true, window, serviceWorker);
+    const controller = createPwaController(env);
+
+    await settle();
+    expect(controller.state).toMatchObject({ support: 'ready', controlled: false, updateAvailable: false });
+
+    installing.setState('installed');
+    installing.setState('activated');
+    serviceWorker.controller = installing;
+    serviceWorker.emitControllerChange(); // clients.claim() on first activation
+
+    expect(controller.state).toMatchObject({ controlled: true, updateAvailable: false });
+    expect(env.reload).not.toHaveBeenCalled();
+    controller.dispose();
+  });
+
+  it('announces an update discovered mid-session only once the new worker has installed', async () => {
+    const window = new FakeWindow();
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const active = new FakeWorker();
+    registration.active = active;
+    serviceWorker.controller = active;
+    const env = environment(true, window, serviceWorker);
+    const controller = createPwaController(env);
+    await settle();
+
+    const incoming = new FakeWorker();
+    registration.installing = incoming;
+    registration.emitUpdateFound();
+    expect(controller.state.updateAvailable).toBe(false);
+
+    incoming.setState('installed');
+    registration.installing = null;
+    registration.waiting = incoming;
+    expect(controller.state.updateAvailable).toBe(true);
+    expect(incoming.postMessage).not.toHaveBeenCalled();
+    expect(env.reload).not.toHaveBeenCalled();
+    controller.dispose();
+  });
+
+  it('keeps the current version open and reports failure when the waiting worker becomes redundant', async () => {
+    const window = new FakeWindow();
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const active = new FakeWorker();
+    registration.active = active;
+    serviceWorker.controller = active;
+    const env = environment(true, window, serviceWorker);
+    const controller = createPwaController(env);
+    await settle();
+
+    const incoming = new FakeWorker();
+    registration.installing = incoming;
+    registration.emitUpdateFound();
+    incoming.setState('installed');
+    registration.waiting = incoming;
+
+    controller.activateUpdate();
+    expect(controller.state.updateActivating).toBe(true);
+    incoming.setState('redundant');
+
+    expect(controller.state).toMatchObject({ support: 'failed', updateActivating: false });
+    expect(controller.state.error).toContain('current version remains open');
+    serviceWorker.emitControllerChange();
+    expect(env.reload).not.toHaveBeenCalled();
+    controller.dispose();
+  });
+
+  it('does not check for updates while offline and checks again when the network returns', async () => {
+    const window = new FakeWindow();
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const controller = createPwaController(environment(true, window, serviceWorker));
+    await settle();
+    registration.update.mockClear();
+
+    window.navigatorOnLine = false;
+    window.emit('offline');
+    window.emit('visibilitychange');
+    expect(registration.update).not.toHaveBeenCalled();
+
+    window.navigatorOnLine = true;
+    window.emit('online');
+    expect(registration.update).toHaveBeenCalledTimes(1);
+    window.emit('visibilitychange');
+    expect(registration.update).toHaveBeenCalledTimes(2);
+    controller.dispose();
+  });
+
+  it('retries a failed registration on request and recovers', async () => {
+    const window = new FakeWindow();
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    serviceWorker.register.mockRejectedValueOnce(new Error('offline during first visit'));
+    const controller = createPwaController(environment(true, window, serviceWorker));
+    await settle();
+    expect(controller.state.support).toBe('failed');
+
+    controller.retryRegistration();
+    expect(controller.state).toMatchObject({ support: 'registering', error: null });
+    await settle();
+
+    expect(serviceWorker.register).toHaveBeenCalledTimes(2);
+    expect(controller.state).toMatchObject({ support: 'ready', error: null });
+    controller.dispose();
+  });
+
+  it('launches offline from an existing controlling worker without attempting an update check', async () => {
+    const window = new FakeWindow();
+    window.navigatorOnLine = false;
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const active = new FakeWorker();
+    active.state = 'activated';
+    registration.active = active;
+    serviceWorker.controller = active;
+    const controller = createPwaController(environment(true, window, serviceWorker));
+
+    expect(controller.state).toMatchObject({ network: 'offline', controlled: true, support: 'registering' });
+    await settle();
+
+    expect(controller.state).toMatchObject({ network: 'offline', controlled: true, support: 'ready', updateAvailable: false });
+    expect(registration.update).not.toHaveBeenCalled();
+    controller.dispose();
+  });
+
+  it('does not register a service worker outside the production build', async () => {
+    const window = new FakeWindow();
+    const serviceWorker = new FakeServiceWorkerContainer(new FakeRegistration());
+    const controller = createPwaController(environment(false, window, serviceWorker));
+    await settle();
+
+    expect(serviceWorker.register).not.toHaveBeenCalled();
+    expect(controller.state.support).toBe('unsupported');
+    controller.dispose();
+  });
 });

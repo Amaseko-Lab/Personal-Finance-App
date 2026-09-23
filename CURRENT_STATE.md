@@ -1,4 +1,4 @@
-# CURRENT_STATE.md — Stage 12 (Ledger CSV / Spreadsheet Export) Complete
+# CURRENT_STATE.md — Stage 13 (PWA Install / Offline Productization) Complete
 
 > Stages 0/0.5 (product + architecture), 1A (`Money`), 1B (ledger), 1C (budget
 > engine), 1G (SQLite-WASM + OPFS spike), 2 (production Store), 3
@@ -7,11 +7,81 @@
 > (account/category lifecycle and categorization), 8 (monthly budget application
 > UI), 9 (savings goals application UI and available-funds planning), 10
 > (authoritative financial read models, renderer-neutral visualization and the
-> Overview / net-worth journey), Stage 11 local data ownership, and **Stage 12 —
-> ledger CSV / spreadsheet export — are complete. See `docs/STAGE12_REPORT.md`.**
-> **Stage 13 has not begun.**
+> Overview / net-worth journey), Stage 11 local data ownership, Stage 12 ledger
+> CSV / spreadsheet export, and **Stage 13 — PWA install / offline
+> productization — are complete. See `docs/STAGE13_REPORT.md`.**
+> **Stage 14 has not begun.**
 
-## What Stage 12 produced
+## What Stage 13 produced
+
+- **Installable app.** `public/manifest.webmanifest` (`Meridian`, `id`/`start_url`/
+  `scope` `/`, `standalone`, spruce/paper colours), 192 and 512 SVG icons (512 also
+  `maskable`) and `index.html` manifest/theme/icon links. Chromium reports no
+  manifest or installability errors.
+- **Build-generated service worker without a new dependency.** A build-only Vite
+  plugin (`src/pwa/vite-plugin.ts`) emits `dist/sw.js` from
+  `src/pwa/service-worker.template.js` with the exact output list and a
+  content-derived `meridian-shell-<hash>` cache. It precaches every hashed
+  chunk, the SQLite worker chunks and `sqlite3.wasm`, `index.html`, the developer
+  harness HTML, the manifest, `offline.html` and the icons, atomically and
+  bypassing the HTTP cache.
+- **Offline behaviour.** Navigations (`/` and every BrowserRouter deep link) are
+  served cache-first from the versioned shell; the real OPFS Store boots from the
+  cached worker/WASM. A navigation miss offline returns the honest `offline.html`
+  (shell unavailable, reconnect, OPFS data not implied lost). Mutations,
+  cross-origin, unknown paths and `sw.js` are never cached; there is no runtime cache.
+- **User-mediated updates.** `updateViaCache: 'none'`; a new worker waits; the
+  banner “A new Meridian version is ready.” offers “Reload to update”, which
+  activates it and reloads exactly once after `controllerchange`. No automatic
+  mid-session reload; old shell caches are removed only by the activated worker.
+- **Honest status surface** (`src/app/pwa/*`, mounted once in `AppShell`):
+  offline-and-cached, offline-unconfirmed and registration-failure (with retry)
+  states. The StoreGate “Your local database could not be opened” error is
+  unchanged and is never used for network/PWA states.
+- **Boundary.** Cache Storage holds only application-shell resources; SQLite-WASM
+  over OPFS remains the sole financial store. No financial data in Cache Storage,
+  localStorage or the worker. No Store, persistence, domain, schema, migration,
+  backup-format, import or dependency change.
+- **Repair during resumption.** The precache install now uses `cache: 'reload'`
+  so an unhashed shell file cannot be taken from a stale HTTP cache and mixed
+  with a newer build's assets (regression test fails on the original template).
+
+## Stage 13 verification
+
+- `npm run typecheck` → PASS.
+- `npm test` → **78 files / 713 tests collected**. See the gate note below.
+- `npm run build` → PASS (`dist/sw.js` with 21 precached URLs).
+- `npm run test:e2e` → **43 passed** (Chromium production build against real OPFS;
+  Stage 12 baseline 40; +3 Stage 13 specs, including the central offline relaunch).
+- `git diff --check` → PASS.
+
+**`npm test` gate note.** On this heavily loaded Windows machine the default
+parallel run intermittently times out a few jsdom journey tests at Vitest's 5000 ms
+default, in files that do not render the PWA surface. The untouched Stage 12
+baseline fails the same way on the same machine, and the identical suite passes in
+full with `npx vitest run --maxWorkers=6` (78 files / 713 tests). Timeouts were not
+changed (that would retime existing tests outside the stage). Deferred as F1 in
+`docs/STAGE13_REPORT.md`.
+
+No existing test was weakened, deleted, skipped, relaxed or retimed.
+
+## Independent verification (Stage 13)
+
+A fresh read-only verifier that did not build Stage 13 audited the full diff from
+`e1e90d0`, inspected `dist/`, re-ran every gate and probed real Chromium
+(atomic-install failure, offline deep links, registration 404 and retry, a real
+v2 service-worker update with one user-initiated reload):
+
+```text
+PASS WITH FOLLOW-UPS — Stage 13 may close; listed follow-ups remain outside scope.
+```
+
+0 BLOCKER / 0 REQUIRED / 5 FOLLOW-UP: load-sensitive jsdom timeouts (pre-existing),
+a stale update banner in a second tab (multi-tab is a non-goal), silent first-install
+failure while online, cache version excluding template code, and SVG-only icons.
+Details in `docs/STAGE13_REPORT.md`.
+
+## What Stage 12 produced (previous)
 
 - **Local CSV export from `/transactions`:** the complete current filtered result
   is downloaded through the existing local Blob/object-URL seam, not sent across
@@ -591,6 +661,6 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
 
 ## Next recommended task
 
-No next-stage implementation has begun. **Stage 13 has not begun.** Stage 12 is
-the completed baseline. Any Stage 13 PWA/install or offline-productization work
-requires separate explicit authorization and a fresh baseline verification.
+No next-stage implementation has begun. **Stage 14 has not begun.** Stage 13 is
+the completed baseline. Stage 14 (reports beyond the Overview) requires separate
+explicit authorization and a fresh baseline verification.

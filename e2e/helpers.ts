@@ -6,7 +6,7 @@
  * `data-state` / `data-state-json` onto `#root`; these helpers only read it.
  */
 
-import { type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /** The successful snapshot. */
 export type AppStateReady = Extract<AppState, { ok: true }>;
@@ -62,4 +62,99 @@ export async function waitForReadyState(
 export async function gotoSeededTransactions(page: Page): Promise<void> {
   await page.goto('/transactions?seed=1');
   await waitForReadyState(page);
+}
+
+/** What the real browser reports once the production service worker controls the page. */
+export interface ServiceWorkerReadiness {
+  readonly scope: string;
+  readonly scriptURL: string;
+  readonly updateViaCache: string;
+  /** Every Cache Storage cache on the origin (Meridian creates only its shell cache). */
+  readonly cacheNames: readonly string[];
+  /** Pathnames stored in the single Meridian shell cache, sorted. */
+  readonly cachedPaths: readonly string[];
+}
+
+/**
+ * Wait until the production service worker is registered, activated and
+ * controlling this page, then report its registration and shell-cache
+ * contents. This is application-shell readiness only; it is never evidence
+ * that financial data survived (that lives in OPFS and is read via the Store).
+ */
+export async function waitForServiceWorkerControl(
+  page: Page,
+  timeout = 45_000,
+): Promise<ServiceWorkerReadiness> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration('/');
+          return (
+            registration?.active?.state === 'activated' &&
+            navigator.serviceWorker.controller !== null
+          );
+        }),
+      { timeout },
+    )
+    .toBe(true);
+
+  return page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    if (registration?.active == null) throw new Error('No active service worker registration.');
+    const cacheNames = await caches.keys();
+    const shell = cacheNames.filter((name) => name.startsWith('meridian-shell-'));
+    const cachedPaths =
+      shell.length === 1
+        ? (await (await caches.open(shell[0]!)).keys()).map((request) => new URL(request.url).pathname).sort()
+        : [];
+    return {
+      scope: registration.scope,
+      scriptURL: registration.active.scriptURL,
+      updateViaCache: registration.updateViaCache,
+      cacheNames,
+      cachedPaths,
+    };
+  });
+}
+
+const OFFLINE_CONDITIONS = { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+const ONLINE_CONDITIONS = { ...OFFLINE_CONDITIONS, offline: false };
+
+/**
+ * Real browser-context offline mode that survives full document loads.
+ *
+ * `context.setOffline(true)` blocks the network for every later document, but
+ * Chromium resets the *emulated* `navigator.onLine` to `true` in a document
+ * loaded after the switch (a real offline device reports `false` at launch).
+ * `assertOffline()` re-sends the same DevTools network condition Playwright's
+ * `setOffline` uses — it never scripts `navigator.onLine` — and proves the
+ * network is genuinely unreachable with a real request.
+ */
+export async function browserOffline(page: Page): Promise<{
+  readonly assertOffline: () => Promise<void>;
+  readonly goOnline: () => Promise<void>;
+}> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.enable');
+  await page.context().setOffline(true);
+
+  return {
+    async assertOffline() {
+      await cdp.send('Network.emulateNetworkConditions', OFFLINE_CONDITIONS);
+      const probe = await page.evaluate(async () => {
+        try {
+          await fetch(`/sw.js?offline-probe=${Date.now()}`, { cache: 'no-store' });
+          return { onLine: navigator.onLine, reachable: true };
+        } catch {
+          return { onLine: navigator.onLine, reachable: false };
+        }
+      });
+      expect(probe).toEqual({ onLine: false, reachable: false });
+    },
+    async goOnline() {
+      await cdp.send('Network.emulateNetworkConditions', ONLINE_CONDITIONS);
+      await page.context().setOffline(false);
+    },
+  };
 }
