@@ -1,11 +1,11 @@
 import type { SqliteConnection } from './connection';
 import { MigrationError } from './errors';
-import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS, SCHEMA_V5_ADDITIONS, SCHEMA_V6_ADDITIONS, SCHEMA_V7_ADDITIONS } from './schema';
+import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS, SCHEMA_V5_ADDITIONS, SCHEMA_V6_ADDITIONS, SCHEMA_V7_ADDITIONS, SCHEMA_V8_ADDITIONS } from './schema';
 
 /**
  * The latest schema version this build understands.
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /**
  * Migration failure rule (spike brief §12/§13):
@@ -41,6 +41,8 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 6, up: SCHEMA_V6_ADDITIONS },
   // V7: investment holdings + dated manual prices (Stage 15, additive).
   { version: 7, up: SCHEMA_V7_ADDITIONS },
+  // V8: holding cost basis + asset class, planning scenarios/events (roadmap Stages 15/16, additive).
+  { version: 8, up: SCHEMA_V8_ADDITIONS },
 ];
 
 /**

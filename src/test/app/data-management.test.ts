@@ -83,6 +83,7 @@ function minimalV2(schemaVersion: number, overrides: Record<string, unknown> = {
     categorizationProvenance: [],
     holdings: [],
     holdingPrices: [],
+    planScenarios: [],
     ...overrides,
   };
 }
@@ -194,7 +195,7 @@ describe('exportBackupForDownload', () => {
         'accounts', 'transactions', 'budgetAssignments',
         'goals', 'goalContributions', 'importBatches', 'importRows',
         'categories', 'categorizationRules', 'categorizationProvenance',
-        'holdings', 'holdingPrices',
+        'holdings', 'holdingPrices', 'planScenarios',
       ].sort(),
     );
   });
@@ -285,9 +286,9 @@ describe('parseBackupText / readValidatedBackup', () => {
     message: string;
   }[] = [
     {
-      name: 'future format version 4',
-      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 4 })),
-      message: 'unsupported backup format version 4; this build supports 3',
+      name: 'future format version 5',
+      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 5 })),
+      message: 'unsupported backup format version 5; this build supports 4',
     },
     {
       name: 'a transaction referencing a missing account',
@@ -349,7 +350,7 @@ describe('parseBackupText / readValidatedBackup', () => {
     {
       name: 'an empty object {}',
       build: () => '{}',
-      message: 'unsupported backup format version undefined; this build supports 3',
+      message: 'unsupported backup format version undefined; this build supports 4',
     },
     {
       name: 'valid JSON that is not a backup payload',
@@ -408,6 +409,7 @@ describe('describeBackup', () => {
       importRows: 0,
       holdings: 0,
       holdingPrices: 0,
+      planScenarios: 0,
     });
     expect(summary.absentCollections).toEqual([]);
   });
@@ -435,6 +437,8 @@ describe('describeBackup', () => {
       // Format 2 predates Stage 15 holdings: they restore empty too.
       'investment holdings',
       'holding prices',
+      // ...and roadmap Stage 15 planning scenarios (format 4).
+      'planning scenarios',
     ]);
   });
 
@@ -466,6 +470,7 @@ describe('describeBackup', () => {
       'categorization provenance',
       'investment holdings',
       'holding prices',
+      'planning scenarios',
     ]);
   });
 });

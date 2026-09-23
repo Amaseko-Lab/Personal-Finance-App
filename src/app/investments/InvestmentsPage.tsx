@@ -1,18 +1,25 @@
 /**
- * The Investments page (Stage 15): manual holdings, dated manual prices and the
- * current holdings value per investment account.
+ * The Investments page (Stage 15, extended by roadmap Stage 16): manual
+ * holdings, dated manual prices, cost basis and asset class, and portfolio
+ * tracking — contributions and withdrawals from the ledger, market value,
+ * gains, allocation and net worth at market value.
  *
  * Every financial figure is text from the `loadInvestments` read model — exact
- * `Money` via `MoneyText`, exact quantity/price strings — and nothing here adds,
- * multiplies or rounds. The page states plainly that holdings value is manual,
- * current-price only and **not included in net worth**, and shows each
- * account's ledger balance (what net worth counts) beside — never summed with —
- * its holdings value. No chart: the tables are the representation.
+ * `Money` via `MoneyText`, exact quantity/price strings, basis-point
+ * percentages — and nothing here adds, multiplies or rounds. The ledger's net
+ * worth is unchanged (holdings value is **not included in net worth**); the
+ * market-value figure is a separately named view that adds an explicit,
+ * shown adjustment.
  */
 
 import { useId, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, EmptyState, ErrorNote, MoneyText, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, EmptyState, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
+import { CompositionBar } from '../../components/charts';
+import { ASSET_CLASSES, type AccountPerformance, type AssetClass, type HoldingPerformance } from '../../domain/investments';
+import { basisPointsText } from '../../viz/format';
+import { transactionsDrillLink } from '../overview/links';
+import { shareTexts } from '../reports/shares';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
@@ -22,6 +29,14 @@ import './InvestmentsPage.css';
 function todayLocal(now: Date = new Date()): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export const ASSET_CLASS_LABELS: Readonly<Record<AssetClass | 'unclassified', string>> = {
+  stocks: 'Stocks', bonds: 'Bonds', cash: 'Cash', 'real-estate': 'Real estate', crypto: 'Crypto', other: 'Other', unclassified: 'Unclassified',
+};
+
+function pct(bp: bigint | null | undefined): string {
+  return bp === null || bp === undefined ? '—' : basisPointsText(bp, { showPlus: true });
 }
 
 function plural(count: number, one: string, many: string): string {
@@ -77,6 +92,8 @@ function HoldingForm({
   const [name, setName] = useState(holding?.holding.name ?? '');
   const [symbol, setSymbol] = useState(holding?.holding.symbol ?? '');
   const [quantity, setQuantity] = useState(holding?.holding.quantity.toDisplayString() ?? '');
+  const [costBasis, setCostBasis] = useState(holding?.holding.costBasis?.toDecimalString() ?? '');
+  const [assetClass, setAssetClass] = useState<string>(holding?.holding.assetClass ?? '');
   const [busy, setBusy] = useState(false);
   const feedback = useFormFeedback();
   const formLabel = editing ? `Edit ${holding.holding.name}` : `Add a holding to ${accountName}`;
@@ -90,6 +107,8 @@ function HoldingForm({
       name,
       symbol,
       quantity,
+      costBasis,
+      assetClass,
     });
     setBusy(false);
     if (feedback.apply(result)) {
@@ -97,6 +116,8 @@ function HoldingForm({
         setName('');
         setSymbol('');
         setQuantity('');
+        setCostBasis('');
+        setAssetClass('');
       }
       onDone(editing ? 'Holding updated.' : 'Holding added.');
     }
@@ -114,6 +135,21 @@ function HoldingForm({
           onChange={(e) => setQuantity(e.target.value)}
           helper="Units held, 0 or more, up to 8 decimals."
           {...fieldProps(feedback.fieldErrors, 'quantity')}
+        />
+        <TextField
+          label="Cost basis (optional)"
+          value={costBasis}
+          inputMode="decimal"
+          onChange={(e) => setCostBasis(e.target.value)}
+          helper="Total paid for the current position, e.g. 1250.00. Used for unrealized gain."
+          {...fieldProps(feedback.fieldErrors, 'costBasis')}
+        />
+        <SelectField
+          label="Asset class"
+          value={assetClass}
+          onChange={(e) => setAssetClass(e.target.value)}
+          options={[{ value: '', label: 'Unclassified' }, ...ASSET_CLASSES.map((c) => ({ value: c, label: ASSET_CLASS_LABELS[c] }))]}
+          {...fieldProps(feedback.fieldErrors, 'assetClass')}
         />
       </div>
       {feedback.formError !== null && <div className="investments-form__error" role="alert">{feedback.formError}</div>}
@@ -220,12 +256,14 @@ function PricePanel({
 
 function HoldingRow({
   row,
+  perf,
   readOnly,
   onEdit,
   onPrices,
   onDelete,
 }: {
   readonly row: InvestmentHoldingRow;
+  readonly perf: HoldingPerformance | undefined;
   readonly readOnly: boolean;
   readonly onEdit: () => void;
   readonly onPrices: () => void;
@@ -238,6 +276,7 @@ function HoldingRow({
       <th scope="row" className="investments-table__name" data-label="Holding">
         {name}
         {row.holding.symbol !== undefined && <span className="investments-symbol">{row.holding.symbol}</span>}
+        {row.holding.assetClass !== undefined && <span className="investments-class">{ASSET_CLASS_LABELS[row.holding.assetClass]}</span>}
       </th>
       <td className="num investments-table__numeric" data-label="Quantity">{row.quantityText}</td>
       <td className="investments-table__numeric" data-label="Current price">
@@ -255,6 +294,19 @@ function HoldingRow({
           <span className="investments-missing">Not valued</span>
         ) : (
           <MoneyText value={row.value} testId={`holding-value-${row.holding.id}`} />
+        )}
+      </td>
+      <td className="investments-table__numeric" data-label="Cost basis">
+        {row.holding.costBasis === undefined ? <span className="investments-missing">—</span> : <MoneyText value={row.holding.costBasis} />}
+      </td>
+      <td className="investments-table__numeric" data-label="Unrealized gain" data-testid={`holding-gain-${row.holding.id}`}>
+        {perf?.unrealizedGain === undefined ? (
+          <span className="investments-missing">—</span>
+        ) : (
+          <>
+            <MoneyText value={perf.unrealizedGain} sign="signed" tone={perf.unrealizedGain.isNegative() ? 'negative' : perf.unrealizedGain.isPositive() ? 'positive' : 'neutral'} />
+            <small className="investments-asof">{pct(perf.unrealizedGainBp)}</small>
+          </>
         )}
       </td>
       <td className="investments-table__actions" data-label="Actions">
@@ -276,12 +328,40 @@ function HoldingRow({
   );
 }
 
+function AccountFlows({ performance }: { readonly performance: AccountPerformance }): ReactElement {
+  const { flows } = performance;
+  const modeText = performance.mode === 'market'
+    ? 'Valued at market: every holding has a price.'
+    : performance.mode === 'partial'
+      ? 'Some holdings have no price, so this account stays at its ledger balance until they do.'
+      : 'No holdings recorded, so this account is valued at its ledger balance.';
+  return (
+    <details className="investments-flows">
+      <summary>Contributions, withdrawals and gain</summary>
+      <p className="investments-note" data-testid={`account-mode-${performance.account.id}`}>{modeText}</p>
+      <dl className="investments-flows__grid">
+        <div><dt>Contributions (transfers in and opening balance)</dt><dd><MoneyText value={flows.contributions} /></dd></div>
+        <div><dt>Withdrawals (transfers out)</dt><dd><MoneyText value={flows.withdrawals} /></dd></div>
+        <div><dt>Income (dividends, interest)</dt><dd><MoneyText value={flows.income} sign="auto" /></dd></div>
+        <div><dt>Fees and other expenses</dt><dd><MoneyText value={flows.fees} sign="auto" /></dd></div>
+        <div><dt>Net contributions</dt><dd><MoneyText value={performance.netContributions} sign="auto" testId={`net-contributions-${performance.account.id}`} /></dd></div>
+        <div><dt>Gain (value − net contributions)</dt><dd><MoneyText value={performance.gain} sign="signed" tone={performance.gain.isNegative() ? 'negative' : 'neutral'} testId={`account-gain-${performance.account.id}`} /> <small className="investments-asof">{pct(performance.gainBp)}</small></dd></div>
+      </dl>
+      <Link className="investments-link" to={transactionsDrillLink({ accountId: performance.account.id })}>
+        View this account&apos;s transactions →
+      </Link>
+    </details>
+  );
+}
+
 function AccountSection({
   section,
+  performance,
   data,
   onMessage,
 }: {
   readonly section: InvestmentAccountSection;
+  readonly performance: AccountPerformance | undefined;
   readonly data: InvestmentsData;
   readonly onMessage: (message: string) => void;
 }): ReactElement {
@@ -309,8 +389,15 @@ function AccountSection({
             <dt>Holdings value (not in net worth)</dt>
             <dd><MoneyText value={section.holdingsValue} testId={`holdings-value-${account.id}`} /></dd>
           </div>
+          {performance !== undefined && (
+            <div>
+              <dt>Market value{performance.mode === 'market' ? '' : ' (ledger balance)'}</dt>
+              <dd><MoneyText value={performance.marketValue} sign="auto" testId={`market-value-${account.id}`} /></dd>
+            </div>
+          )}
         </dl>
       </div>
+      {performance !== undefined && <AccountFlows performance={performance} />}
       {readOnly && (
         <p className="investments-note" role="note">
           This account is archived, so its holdings are read-only. Restore the account in Settings to change them.
@@ -330,6 +417,8 @@ function AccountSection({
                 <th scope="col" className="investments-table__numeric">Quantity</th>
                 <th scope="col" className="investments-table__numeric">Current price</th>
                 <th scope="col" className="investments-table__numeric">Value</th>
+                <th scope="col" className="investments-table__numeric">Cost basis</th>
+                <th scope="col" className="investments-table__numeric">Unrealized gain</th>
                 <th scope="col"><span className="investments-visually-hidden">Actions</span></th>
               </tr>
             </thead>
@@ -338,6 +427,7 @@ function AccountSection({
                 <HoldingRow
                   key={row.holding.id}
                   row={row}
+                  perf={performance?.holdings.find((h) => h.valuation.holding.id === row.holding.id)}
                   readOnly={readOnly}
                   onEdit={() => { setEditingId(row.holding.id); setPricesFor(null); }}
                   onPrices={() => { setPricesFor(row.holding.id); setEditingId(null); }}
@@ -363,6 +453,12 @@ function AccountSection({
                 </th>
                 <td className="investments-table__numeric" data-label="Holdings value">
                   <MoneyText value={section.holdingsValue} />
+                </td>
+                <td className="investments-table__numeric" data-label="Cost basis">
+                  {performance !== undefined && performance.costBasis.isNonZero() ? <MoneyText value={performance.costBasis} /> : null}
+                </td>
+                <td className="investments-table__numeric" data-label="Unrealized gain">
+                  {performance !== undefined && performance.costBasis.isNonZero() ? <MoneyText value={performance.unrealizedGain} sign="signed" /> : null}
                 </td>
                 <td />
               </tr>
@@ -414,9 +510,60 @@ function Summary({ model }: { readonly model: InvestmentsModel }): ReactElement 
         .
       </p>
       <p className="investments-note" data-testid="investments-net-worth-note">
-        Holdings value is entered by you and is <strong>not included in net worth</strong>. Net worth counts each
-        account&apos;s ledger balance, shown with every account below.
+        Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
+        figure, which counts each account&apos;s ledger balance, shown with every account below). The market-value
+        view beside it swaps in holdings value for accounts whose holdings are all priced, and shows the difference.
       </p>
+    </section>
+  );
+}
+
+function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElement {
+  const p = model.performance;
+  const allocationItems = p.allocation.map((slice) => ({ id: slice.assetClass, value: slice.value }));
+  const shares = shareTexts(allocationItems, model.currency);
+  const accountItems = p.accounts.filter((a) => a.marketValue.isPositive()).map((a) => ({ id: a.account.id, value: a.marketValue }));
+  const accountShares = shareTexts(accountItems, model.currency);
+  return (
+    <section className="investments-portfolio" aria-labelledby="investments-portfolio-heading">
+      <h2 id="investments-portfolio-heading">Portfolio</h2>
+      <div className="investments-kpis">
+        <div className="investments-kpi"><span>Market value</span><strong><MoneyText value={p.marketValue} sign="auto" testId="portfolio-market-value" /></strong><small>holdings value where every holding is priced, else ledger balance</small></div>
+        <div className="investments-kpi"><span>Net contributions</span><strong><MoneyText value={p.netContributions} sign="auto" testId="portfolio-net-contributions" /></strong><small>money in − money out, from the ledger</small></div>
+        <div className="investments-kpi"><span>Total gain</span><strong><MoneyText value={p.gain} sign="signed" tone={p.gain.isNegative() ? 'negative' : p.gain.isPositive() ? 'positive' : 'neutral'} testId="portfolio-gain" /></strong><small data-testid="portfolio-gain-pct">{pct(p.gainBp)} on net contributions</small></div>
+        <div className="investments-kpi"><span>Unrealized gain on cost basis</span><strong><MoneyText value={p.unrealizedGain} sign="signed" testId="portfolio-unrealized" /></strong><small>holdings with a recorded cost basis</small></div>
+        <div className="investments-kpi"><span>Income received</span><strong><MoneyText value={p.income} sign="auto" /></strong><small>dividends and interest recorded as income</small></div>
+      </div>
+      <div className="investments-networth" data-testid="investments-market-net-worth">
+        <div><span>Net worth (ledger)</span><MoneyText value={model.ledgerNetWorth} sign="auto" /></div>
+        <div><span>Market adjustment</span><MoneyText value={p.marketAdjustment} sign="signed" testId="market-adjustment" /></div>
+        <div><span>Net worth at market value</span><strong><MoneyText value={model.marketNetWorth} sign="auto" testId="market-net-worth" /></strong></div>
+      </div>
+      {p.partialAccountCount > 0 && (
+        <p className="investments-note" role="note">
+          {plural(p.partialAccountCount, 'account has', 'accounts have')} holdings without a price and {p.partialAccountCount === 1 ? 'stays' : 'stay'} at the ledger balance in these figures.
+        </p>
+      )}
+      {allocationItems.length > 0 && (
+        <div className="investments-allocation">
+          <h3>Allocation by asset class</h3>
+          <CompositionBar
+            title="Allocation by asset class"
+            testId="allocation-by-class"
+            items={allocationItems.map((item) => ({ id: item.id, label: ASSET_CLASS_LABELS[item.id], value: item.value, shareText: shares.get(item.id) ?? null }))}
+          />
+        </div>
+      )}
+      {accountItems.length > 1 && (
+        <div className="investments-allocation">
+          <h3>By account</h3>
+          <CompositionBar
+            title="Market value by account"
+            testId="allocation-by-account"
+            items={accountItems.map((item) => ({ id: item.id, label: p.accounts.find((a) => a.account.id === item.id)!.account.name, value: item.value, shareText: accountShares.get(item.id) ?? null }))}
+          />
+        </div>
+      )}
     </section>
   );
 }
@@ -430,8 +577,9 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
       <header className="investments-page__header">
         <h1>Investments</h1>
         <p className="investments-page__intro">
-          Record what each investment account holds and a manual price per unit. Current value is quantity × the
-          latest price, rounded to the cent. No market data, projections or gains.
+          Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current
+          value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come
+          from each account&apos;s ledger. No market data feed: prices are yours.
         </p>
       </header>
 
@@ -454,6 +602,7 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
       {model !== null && (
         <>
           <Summary model={model} />
+          {model.accounts.length > 0 && <Portfolio model={model} />}
           {model.accounts.length === 0 ? (
             <EmptyState
               title="No investment accounts yet"
@@ -462,7 +611,13 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
             />
           ) : (
             model.accounts.map((section) => (
-              <AccountSection key={section.account.id} section={section} data={data} onMessage={setMessage} />
+              <AccountSection
+                key={section.account.id}
+                section={section}
+                performance={model.performance.accounts.find((a) => a.account.id === section.account.id)}
+                data={data}
+                onMessage={setMessage}
+              />
             ))
           )}
         </>

@@ -254,3 +254,55 @@ CREATE TRIGGER trg_accounts_keep_currency BEFORE UPDATE OF currency ON accounts
   WHEN NEW.currency <> OLD.currency AND EXISTS (SELECT 1 FROM holdings WHERE account_id = NEW.id)
   BEGIN SELECT RAISE(ABORT, 'account has holdings; its currency cannot change'); END;
 `;
+
+/**
+ * Version 8 — roadmap Stages 15 and 16. Entirely additive.
+ *
+ * - `holdings.cost_basis_cents` — optional, user-entered total cost of the
+ *   current position (non-negative integer minor units, never REAL).
+ * - `holdings.asset_class` — optional broad class for allocation views.
+ * - `plan_scenarios` / `plan_events` — long-term planning assumptions. They are
+ *   assumptions, never ledger facts: nothing in the ledger, budget or goals
+ *   references them. Deleting a scenario cascades its events.
+ */
+export const SCHEMA_V8_ADDITIONS = `
+ALTER TABLE holdings ADD COLUMN cost_basis_cents INTEGER
+  CHECK(cost_basis_cents IS NULL OR (typeof(cost_basis_cents) = 'integer' AND cost_basis_cents >= 0));
+ALTER TABLE holdings ADD COLUMN asset_class TEXT
+  CHECK(asset_class IS NULL OR asset_class IN ('stocks','bonds','cash','real-estate','crypto','other'));
+
+CREATE TABLE plan_scenarios (
+  id                      TEXT PRIMARY KEY CHECK(length(id) > 0),
+  name                    TEXT NOT NULL CHECK(length(name) > 0),
+  currency                TEXT NOT NULL CHECK(length(currency) = 3),
+  horizon_years           INTEGER NOT NULL CHECK(horizon_years BETWEEN 1 AND 60),
+  expected_return_bp      INTEGER NOT NULL CHECK(expected_return_bp BETWEEN -5000 AND 5000),
+  return_band_bp          INTEGER NOT NULL CHECK(return_band_bp BETWEEN 0 AND 2000),
+  cash_return_bp          INTEGER NOT NULL CHECK(cash_return_bp BETWEEN -5000 AND 5000),
+  inflation_bp            INTEGER NOT NULL CHECK(inflation_bp BETWEEN -2000 AND 5000),
+  income_growth_bp        INTEGER NOT NULL CHECK(income_growth_bp BETWEEN -5000 AND 5000),
+  monthly_income_cents    INTEGER CHECK(monthly_income_cents IS NULL OR monthly_income_cents >= 0),
+  spending_basis          TEXT NOT NULL CHECK(spending_basis IN ('trailing','budget','manual')),
+  monthly_spending_cents  INTEGER CHECK(monthly_spending_cents IS NULL OR monthly_spending_cents >= 0),
+  invest_surplus_bp       INTEGER NOT NULL CHECK(invest_surplus_bp BETWEEN 0 AND 10000),
+  fund_goals              INTEGER NOT NULL CHECK(fund_goals IN (0, 1)),
+  pay_debt_first          INTEGER NOT NULL CHECK(pay_debt_first IN (0, 1)),
+  retirement_month        TEXT CHECK(retirement_month IS NULL OR length(retirement_month) = 7),
+  retirement_income_cents INTEGER NOT NULL CHECK(retirement_income_cents >= 0),
+  withdrawal_rate_bp      INTEGER NOT NULL CHECK(withdrawal_rate_bp BETWEEN 100 AND 1000),
+  sort_order              INTEGER NOT NULL,
+  CHECK ((spending_basis = 'manual') = (monthly_spending_cents IS NOT NULL))
+);
+
+CREATE TABLE plan_events (
+  id           TEXT PRIMARY KEY CHECK(length(id) > 0),
+  scenario_id  TEXT NOT NULL REFERENCES plan_scenarios(id) ON DELETE CASCADE,
+  label        TEXT NOT NULL CHECK(length(label) > 0),
+  month        TEXT NOT NULL CHECK(length(month) = 7),
+  amount_cents INTEGER NOT NULL CHECK(amount_cents <> 0),
+  currency     TEXT NOT NULL CHECK(length(currency) = 3),
+  recurrence   TEXT NOT NULL CHECK(recurrence IN ('once','monthly','yearly')),
+  end_month    TEXT CHECK(end_month IS NULL OR length(end_month) = 7)
+);
+CREATE INDEX idx_plan_events_scenario ON plan_events(scenario_id, month, id);
+`;

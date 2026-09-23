@@ -35,6 +35,7 @@ export type {
   PersistedTransactionMeta,
 } from './repositories';
 export type { ImportBatch, ImportProvenance, ImportCommitInput, ImportBatchRepository } from './import-repository';
+export type { PlanScenarioRepository } from './plan-repository';
 
 export {
   BACKUP_FORMAT_VERSION,
@@ -54,6 +55,8 @@ export {
   type BackupCategorizationProvenance,
   type BackupHolding,
   type BackupHoldingPrice,
+  type BackupPlanScenario,
+  type BackupPlanEvent,
   SUPPORTED_BACKUP_FORMAT_VERSIONS,
 } from './backup';
 

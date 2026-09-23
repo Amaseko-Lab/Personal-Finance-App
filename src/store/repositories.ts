@@ -38,6 +38,7 @@ import type { CategorizationProvenance } from '../domain/categorization/provenan
 import type { CategorizationOrigin } from '../domain/categorization/provenance';
 import { assertHoldingValuable, type Holding, type HoldingPrice } from '../domain/investments';
 import { SqliteImportBatchRepository, type ImportBatchRepository } from './import-repository';
+import { SqlitePlanScenarioRepository, type PlanScenarioRepository } from './plan-repository';
 import {
   DuplicateRecordError,
   RecordNotFoundError,
@@ -414,7 +415,7 @@ async function writableInvestmentAccount(
 class SqliteHoldingRepository implements HoldingRepository {
   constructor(private readonly conn: SqliteConnection) {}
 
-  private static readonly COLS = 'id, account_id, name, symbol, quantity_scaled, currency';
+  private static readonly COLS = 'id, account_id, name, symbol, quantity_scaled, currency, cost_basis_cents, asset_class';
 
   async list(accountId?: string): Promise<Holding[]> {
     const rows = accountId === undefined
@@ -437,7 +438,7 @@ class SqliteHoldingRepository implements HoldingRepository {
       const account = await writableInvestmentAccount(this.conn, holding.accountId, 'adding holdings');
       assertSameCurrency(holding.currency, account.currency, `holding '${holding.id}'`);
       await this.conn.run(
-        `INSERT INTO holdings (${SqliteHoldingRepository.COLS}) VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO holdings (${SqliteHoldingRepository.COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           holding.id,
           holding.accountId,
@@ -445,6 +446,8 @@ class SqliteHoldingRepository implements HoldingRepository {
           holding.symbol ?? null,
           assertStorableMinorUnits(holding.quantity.scaled),
           holding.currency,
+          holding.costBasis === undefined ? null : assertStorableMinorUnits(holding.costBasis.minorUnits),
+          holding.assetClass ?? null,
         ],
       );
     });
@@ -462,12 +465,14 @@ class SqliteHoldingRepository implements HoldingRepository {
       const prices = await listPrices(this.conn, holding.id);
       assertHoldingValuable(holding.quantity, prices.map((p) => p.price));
       await this.conn.run(
-        'UPDATE holdings SET name = ?, symbol = ?, quantity_scaled = ?, currency = ? WHERE id = ?',
+        'UPDATE holdings SET name = ?, symbol = ?, quantity_scaled = ?, currency = ?, cost_basis_cents = ?, asset_class = ? WHERE id = ?',
         [
           holding.name,
           holding.symbol ?? null,
           assertStorableMinorUnits(holding.quantity.scaled),
           holding.currency,
+          holding.costBasis === undefined ? null : assertStorableMinorUnits(holding.costBasis.minorUnits),
+          holding.assetClass ?? null,
           holding.id,
         ],
       );
@@ -1169,6 +1174,7 @@ export function createRepositorySet(
   categorizationProvenance: CategorizationProvenanceRepository;
   holdings: HoldingRepository;
   holdingPrices: HoldingPriceRepository;
+  planScenarios: PlanScenarioRepository;
 } {
   const accounts = new SqliteAccountRepository(conn);
   const transactions = new SqliteTransactionRepository(conn);
@@ -1181,6 +1187,7 @@ export function createRepositorySet(
   const categorizationProvenance = new SqliteCategorizationProvenanceRepository(conn);
   const holdings = new SqliteHoldingRepository(conn);
   const holdingPrices = new SqliteHoldingPriceRepository(conn);
+  const planScenarios = new SqlitePlanScenarioRepository(conn);
   return {
     accounts: guard(accounts, assertOpen) as AccountRepository,
     transactions: guard(transactions, assertOpen) as TransactionRepository,
@@ -1196,6 +1203,7 @@ export function createRepositorySet(
     ) as CategorizationProvenanceRepository,
     holdings: guard(holdings, assertOpen) as HoldingRepository,
     holdingPrices: guard(holdingPrices, assertOpen) as HoldingPriceRepository,
+    planScenarios: guard(planScenarios, assertOpen) as PlanScenarioRepository,
   };
 }
 

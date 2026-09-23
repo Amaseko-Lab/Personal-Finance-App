@@ -2,13 +2,15 @@
  * Production backup/export/restore.
  *
  * ## Format
- * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 3`) carrying the
+ * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 4`) carrying the
  * app schema version at export, the authoritative fact tables (accounts,
  * transactions — including transfer legs and split children — and budget
  * assignments), CSV import provenance, Stage 15 investment holdings and dated
- * manual prices, and exact Money as integer minor-unit strings. Legacy format
- * v1 backups are accepted and restore with empty import provenance; formats v1
- * and v2 restore with empty holdings and prices. **No derived
+ * manual prices, roadmap Stage 16 holding cost basis / asset class, roadmap
+ * Stage 15 planning scenarios, and exact Money as integer minor-unit strings.
+ * Legacy format v1 backups are accepted and restore with empty import
+ * provenance; formats v1 and v2 restore with empty holdings and prices;
+ * formats v1–v3 restore with no planning scenarios. **No derived
  * values are stored** (balances, net worth, budget remaining are recomputed
  * after restore); IDs, dates, statuses, transfer links and split children are
  * all preserved.
@@ -54,6 +56,9 @@ import type {
 } from './repositories';
 import type { ImportBatchRepository, ImportProvenance } from './import-repository';
 import type { HoldingRepository, HoldingPriceRepository } from './repositories';
+import type { PlanScenarioRepository } from './plan-repository';
+import { createPlanScenario, type PlanScenario } from '../domain/planning/scenario';
+import { isAssetClass } from '../domain/investments';
 import {
   Quantity,
   UnitPrice,
@@ -75,10 +80,10 @@ export type BackupImportBatch = Omit<
   'acceptedTotalCents'
 > & { readonly acceptedTotalCents: string };
 
-export const BACKUP_FORMAT_VERSION = 3;
+export const BACKUP_FORMAT_VERSION = 4;
 
 /** Formats this build restores: legacy 1, 2 (import provenance) and current 3 (holdings). */
-export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3];
+export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3, 4];
 
 export interface BackupMoney {
   readonly minorUnits: string;
@@ -161,6 +166,43 @@ export interface BackupHolding {
   readonly symbol?: string;
   readonly quantity: string;
   readonly currency: string;
+  /** Format 4 (roadmap Stage 16): optional total cost of the position. */
+  readonly costBasis?: BackupMoney;
+  /** Format 4 (roadmap Stage 16): optional asset class. */
+  readonly assetClass?: string;
+}
+
+/** Backup shape of a roadmap Stage 15 planned event (format 4). */
+export interface BackupPlanEvent {
+  readonly id: string;
+  readonly label: string;
+  readonly month: string;
+  readonly amount: BackupMoney;
+  readonly recurrence: string;
+  readonly endMonth?: string;
+}
+
+/** Backup shape of a roadmap Stage 15 planning scenario (format 4). Assumptions only. */
+export interface BackupPlanScenario {
+  readonly id: string;
+  readonly name: string;
+  readonly currency: string;
+  readonly horizonYears: number;
+  readonly expectedReturnBp: number;
+  readonly returnBandBp: number;
+  readonly cashReturnBp: number;
+  readonly inflationBp: number;
+  readonly incomeGrowthBp: number;
+  readonly monthlyIncome?: BackupMoney;
+  readonly spendingBasis: string;
+  readonly monthlySpending?: BackupMoney;
+  readonly investSurplusBp: number;
+  readonly fundGoals: boolean;
+  readonly payDebtFirst: boolean;
+  readonly retirementMonth?: string;
+  readonly retirementIncome: BackupMoney;
+  readonly withdrawalRateBp: number;
+  readonly events: readonly BackupPlanEvent[];
 }
 
 /**
@@ -207,6 +249,8 @@ export interface BackupData {
    */
   readonly holdings?: readonly BackupHolding[];
   readonly holdingPrices?: readonly BackupHoldingPrice[];
+  /** Roadmap Stage 15 planning scenarios. Required in format 4; absent before. */
+  readonly planScenarios?: readonly BackupPlanScenario[];
 }
 
 // --- Export -----------------------------------------------------------------
@@ -258,8 +302,9 @@ export async function exportBackup(
   categorizationProvenance?: CategorizationProvenanceRepository,
   holdings?: HoldingRepository,
   holdingPrices?: HoldingPriceRepository,
+  planScenarios?: PlanScenarioRepository,
 ): Promise<BackupData> {
-  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows, holdingRows, priceRows] = await Promise.all([
+  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows, holdingRows, priceRows, scenarioRows] = await Promise.all([
     accounts.list(),
     transactions.list(),
     budgetAssignments.list(),
@@ -271,6 +316,7 @@ export async function exportBackup(
     categorizationProvenance !== undefined ? categorizationProvenance.list() : Promise.resolve([]),
     holdings !== undefined ? holdings.list() : Promise.resolve([]),
     holdingPrices !== undefined ? holdingPrices.list() : Promise.resolve([]),
+    planScenarios !== undefined ? planScenarios.list() : Promise.resolve([]),
   ]);
   const importRows = importBatches
     ? (await Promise.all(batches.map((batch) => importBatches.listRows(batch.id)))).flat()
@@ -311,7 +357,114 @@ export async function exportBackup(
     // Deterministic order: holdings by (name, id); prices by (holdingId, date).
     holdings: holdingRows.map(serializeHolding),
     holdingPrices: priceRows.map(serializeHoldingPrice),
+    planScenarios: scenarioRows.map(serializePlanScenario),
   };
+}
+
+function serializePlanScenario(p: PlanScenario): BackupPlanScenario {
+  return {
+    id: p.id,
+    name: p.name,
+    currency: p.currency,
+    horizonYears: p.horizonYears,
+    expectedReturnBp: p.expectedReturnBp,
+    returnBandBp: p.returnBandBp,
+    cashReturnBp: p.cashReturnBp,
+    inflationBp: p.inflationBp,
+    incomeGrowthBp: p.incomeGrowthBp,
+    ...(p.monthlyIncome !== undefined ? { monthlyIncome: serializeMoney(p.monthlyIncome) } : {}),
+    spendingBasis: p.spendingBasis,
+    ...(p.monthlySpending !== undefined ? { monthlySpending: serializeMoney(p.monthlySpending) } : {}),
+    investSurplusBp: p.investSurplusBp,
+    fundGoals: p.fundGoals,
+    payDebtFirst: p.payDebtFirst,
+    ...(p.retirementMonth !== undefined ? { retirementMonth: String(p.retirementMonth) } : {}),
+    retirementIncome: serializeMoney(p.retirementIncome),
+    withdrawalRateBp: p.withdrawalRateBp,
+    events: p.events.map((e) => ({
+      id: e.id,
+      label: e.label,
+      month: String(e.month),
+      amount: serializeMoney(e.amount),
+      recurrence: e.recurrence,
+      ...(e.endMonth !== undefined ? { endMonth: String(e.endMonth) } : {}),
+    })),
+  };
+}
+
+/** Rebuild a validated domain scenario from its backup shape (throws on anything invalid). */
+function planScenarioFromBackup(raw: unknown): PlanScenario {
+  if (!isRecord(raw)) throw new BackupError('each plan scenario must be an object');
+  const id = asString(raw.id, 'plan scenario id');
+  try {
+    const currency = asString(raw.currency, `plan scenario '${id}' currency`);
+    const optionalMoney = (value: unknown, what: string): Money | undefined =>
+      value === undefined ? undefined : moneyFromBackup(value, `plan scenario '${id}' ${what}`);
+    const events = raw.events;
+    if (!Array.isArray(events)) throw new BackupError(`plan scenario '${id}' requires an events array`);
+    const bool = (value: unknown, what: string): boolean => {
+      if (typeof value !== 'boolean') throw new BackupError(`plan scenario '${id}' ${what} must be true or false`);
+      return value;
+    };
+    const num = (value: unknown, what: string): number => {
+      if (typeof value !== 'number') throw new BackupError(`plan scenario '${id}' ${what} must be a number`);
+      return value;
+    };
+    return createPlanScenario({
+      id,
+      name: asString(raw.name, `plan scenario '${id}' name`),
+      currency,
+      horizonYears: num(raw.horizonYears, 'horizonYears'),
+      expectedReturnBp: num(raw.expectedReturnBp, 'expectedReturnBp'),
+      returnBandBp: num(raw.returnBandBp, 'returnBandBp'),
+      cashReturnBp: num(raw.cashReturnBp, 'cashReturnBp'),
+      inflationBp: num(raw.inflationBp, 'inflationBp'),
+      incomeGrowthBp: num(raw.incomeGrowthBp, 'incomeGrowthBp'),
+      monthlyIncome: optionalMoney(raw.monthlyIncome, 'monthlyIncome'),
+      spendingBasis: asString(raw.spendingBasis, `plan scenario '${id}' spendingBasis`) as PlanScenario['spendingBasis'],
+      monthlySpending: optionalMoney(raw.monthlySpending, 'monthlySpending'),
+      investSurplusBp: num(raw.investSurplusBp, 'investSurplusBp'),
+      fundGoals: bool(raw.fundGoals, 'fundGoals'),
+      payDebtFirst: bool(raw.payDebtFirst, 'payDebtFirst'),
+      retirementMonth: raw.retirementMonth === undefined ? undefined : asString(raw.retirementMonth, `plan scenario '${id}' retirementMonth`),
+      retirementIncome: moneyFromBackup(raw.retirementIncome, `plan scenario '${id}' retirementIncome`),
+      withdrawalRateBp: num(raw.withdrawalRateBp, 'withdrawalRateBp'),
+      events: events.map((event) => {
+        if (!isRecord(event)) throw new BackupError(`plan scenario '${id}' events must be objects`);
+        const eventId = asString(event.id, `plan scenario '${id}' event id`);
+        return {
+          id: eventId,
+          label: asString(event.label, `plan event '${eventId}' label`),
+          month: asString(event.month, `plan event '${eventId}' month`),
+          amount: moneyFromBackup(event.amount, `plan event '${eventId}' amount`),
+          recurrence: asString(event.recurrence, `plan event '${eventId}' recurrence`) as PlanScenario['events'][number]['recurrence'],
+          ...(event.endMonth !== undefined ? { endMonth: asString(event.endMonth, `plan event '${eventId}' endMonth`) } : {}),
+        };
+      }),
+    });
+  } catch (err) {
+    if (err instanceof BackupError) throw err;
+    throw new BackupError(`plan scenario '${id}' is invalid: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/** Every scenario is valid, ids (scenario and event) are unique, and currencies match the backup. */
+function validatePlanScenarios(raw: unknown[] | undefined, currency: unknown): PlanScenario[] {
+  const scenarios = (raw ?? []).map(planScenarioFromBackup);
+  const ids = new Set<string>();
+  const eventIds = new Set<string>();
+  for (const scenario of scenarios) {
+    if (ids.has(scenario.id)) throw new BackupError(`duplicate plan scenario id '${scenario.id}'`);
+    ids.add(scenario.id);
+    if (typeof currency === 'string' && scenario.currency !== currency) {
+      throw new BackupError(`plan scenario '${scenario.id}' currency ${scenario.currency} differs from the backup currency ${currency}`);
+    }
+    for (const event of scenario.events) {
+      if (eventIds.has(event.id)) throw new BackupError(`duplicate plan event id '${event.id}'`);
+      eventIds.add(event.id);
+    }
+  }
+  return scenarios;
 }
 
 function serializeHolding(h: Holding): BackupHolding {
@@ -322,6 +475,8 @@ function serializeHolding(h: Holding): BackupHolding {
     ...(h.symbol !== undefined ? { symbol: h.symbol } : {}),
     quantity: h.quantity.toDecimalString(),
     currency: h.currency,
+    ...(h.costBasis !== undefined ? { costBasis: serializeMoney(h.costBasis) } : {}),
+    ...(h.assetClass !== undefined ? { assetClass: h.assetClass } : {}),
   };
 }
 
@@ -378,8 +533,9 @@ export async function exportBackupJSON(
   categorizationProvenance?: CategorizationProvenanceRepository,
   holdings?: HoldingRepository,
   holdingPrices?: HoldingPriceRepository,
+  planScenarios?: PlanScenarioRepository,
 ): Promise<string> {
-  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, holdingPrices);
+  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, holdingPrices, planScenarios);
   return JSON.stringify(backup);
 }
 
@@ -431,6 +587,8 @@ export function validateBackup(data: unknown): BackupData {
   if (data.formatVersion >= 2 && (!Array.isArray(data.importBatches) || !Array.isArray(data.importRows))) throw new BackupError(`format ${data.formatVersion} backup requires importBatches and importRows arrays`);
   if (data.formatVersion >= 3 && (!Array.isArray(data.holdings) || !Array.isArray(data.holdingPrices))) throw new BackupError('format 3 backup requires holdings and holdingPrices arrays');
   if (data.formatVersion < 3 && (data.holdings !== undefined || data.holdingPrices !== undefined)) throw new BackupError(`format ${data.formatVersion} backup cannot carry holdings or holdingPrices (introduced in format 3)`);
+  if (data.formatVersion >= 4 && !Array.isArray(data.planScenarios)) throw new BackupError('format 4 backup requires a planScenarios array');
+  if (data.formatVersion < 4 && data.planScenarios !== undefined) throw new BackupError(`format ${data.formatVersion} backup cannot carry planScenarios (introduced in format 4)`);
 
   const accounts = data.accounts as unknown[];
   const transactions = data.transactions as unknown[];
@@ -858,7 +1016,9 @@ export function validateBackup(data: unknown): BackupData {
     data.holdingPrices as unknown[] | undefined,
     accountTypes,
     accountCurrencies,
+    data.formatVersion,
   );
+  validatePlanScenarios(data.planScenarios as unknown[] | undefined, data.currency);
   return data as unknown as BackupData;
 }
 
@@ -898,6 +1058,7 @@ function validateHoldingSections(
   rawPrices: unknown[] | undefined,
   accountTypes: ReadonlyMap<string, string>,
   accountCurrencies: ReadonlyMap<string, string>,
+  formatVersion: number,
 ): void {
   const holdings = new Map<string, { currency: string; quantity: Quantity }>();
   for (const h of rawHoldings ?? []) {
@@ -917,6 +1078,17 @@ function validateHoldingSections(
     const currency = asString(h.currency, `holding '${id}' currency`);
     if (accountCurrencies.get(accountId) !== currency) {
       throw new BackupError(`holding '${id}' currency does not match its account`);
+    }
+    if (formatVersion < 4 && (h.costBasis !== undefined || h.assetClass !== undefined)) {
+      throw new BackupError(`holding '${id}' cannot carry costBasis or assetClass in format ${formatVersion} (introduced in format 4)`);
+    }
+    if (h.costBasis !== undefined) {
+      const cost = moneyFromBackup(h.costBasis, `holding '${id}' costBasis`);
+      if (cost.currency !== currency) throw new BackupError(`holding '${id}' costBasis currency does not match the holding`);
+      if (cost.isNegative()) throw new BackupError(`holding '${id}' costBasis must not be negative`);
+    }
+    if (h.assetClass !== undefined && !isAssetClass(h.assetClass)) {
+      throw new BackupError(`holding '${id}' has an unknown assetClass '${String(h.assetClass)}'`);
     }
     holdings.set(id, { currency, quantity: quantityFromBackup(h.quantity, `holding '${id}'`) });
   }
@@ -1056,9 +1228,11 @@ export async function restoreBackup(
   categorizationRules?: CategorizationRuleRepository,
   categorizationProvenance?: CategorizationProvenanceRepository,
   holdings?: HoldingRepository,
+  planScenarios?: PlanScenarioRepository,
 ): Promise<void> {
   void importBatches;
   const backup = validateBackup(data);
+  const scenarioDomains = validatePlanScenarios(backup.planScenarios as unknown[] | undefined, backup.currency);
   const txnDomains = deserializeTransactions(backup);
   const assignmentDomains = deserializeAssignments(backup);
   const goalDomains = deserializeGoals(backup);
@@ -1112,6 +1286,8 @@ export async function restoreBackup(
     symbol: h.symbol ?? null,
     quantityScaled: Quantity.fromDecimalString(h.quantity).scaled,
     currency: h.currency,
+    costBasisCents: h.costBasis === undefined ? null : BigInt(h.costBasis.minorUnits),
+    assetClass: h.assetClass ?? null,
   }));
   const priceRows = (backup.holdingPrices ?? []).map((p) => ({
     holdingId: p.holdingId,
@@ -1121,6 +1297,12 @@ export async function restoreBackup(
   }));
 
   await conn.transaction(async () => {
+    // Roadmap Stage 15 planning assumptions reference nothing else; clear them
+    // (events cascade). Formats 1–3 carry none, so they become empty.
+    if (planScenarios !== undefined) {
+      await conn.run('DELETE FROM plan_events');
+      await conn.run('DELETE FROM plan_scenarios');
+    }
     // Stage 15 investment facts are cleared first (children before parents).
     // Every format restores them: formats 1/2 carry none, so they become empty.
     if (holdings !== undefined) {
@@ -1214,8 +1396,8 @@ export async function restoreBackup(
     if (holdings !== undefined) {
       for (const h of holdingRows) {
         await conn.run(
-          'INSERT INTO holdings (id, account_id, name, symbol, quantity_scaled, currency) VALUES (?, ?, ?, ?, ?, ?)',
-          [h.id, h.accountId, h.name, h.symbol, h.quantityScaled, h.currency],
+          'INSERT INTO holdings (id, account_id, name, symbol, quantity_scaled, currency, cost_basis_cents, asset_class) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [h.id, h.accountId, h.name, h.symbol, h.quantityScaled, h.currency, h.costBasisCents, h.assetClass],
         );
       }
       for (const p of priceRows) {
@@ -1224,6 +1406,9 @@ export async function restoreBackup(
           [p.holdingId, p.date, p.priceScaled, p.currency],
         );
       }
+    }
+    if (planScenarios !== undefined) {
+      for (const scenario of scenarioDomains) await planScenarios.save(scenario);
     }
   });
 }
@@ -1242,6 +1427,7 @@ export async function restoreBackupJSON(
   categorizationRules?: CategorizationRuleRepository,
   categorizationProvenance?: CategorizationProvenanceRepository,
   holdings?: HoldingRepository,
+  planScenarios?: PlanScenarioRepository,
 ): Promise<void> {
   let parsed: unknown;
   try {
@@ -1249,5 +1435,5 @@ export async function restoreBackupJSON(
   } catch {
     throw new BackupError('backup JSON is not valid JSON');
   }
-  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings);
+  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, planScenarios);
 }

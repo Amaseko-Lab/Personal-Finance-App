@@ -1,4 +1,5 @@
 import { assertValidCurrency, type CurrencyCode } from '../money/currency';
+import { Money } from '../money/money';
 import { calendarDate, type CalendarDate } from '../ledger/calendar-date';
 import { InvalidHoldingError, InvalidHoldingPriceError } from './errors';
 import { Quantity } from './quantity';
@@ -19,6 +20,17 @@ import { UnitPrice } from './unit-price';
  * - The holding belongs to one account for its lifetime.
  * - Derived values (current price, value) are never stored here.
  */
+/**
+ * Broad asset classes for allocation views (roadmap Stage 16). Optional and
+ * user-chosen; an unclassified holding is shown as "Unclassified".
+ */
+export type AssetClass = 'stocks' | 'bonds' | 'cash' | 'real-estate' | 'crypto' | 'other';
+export const ASSET_CLASSES: readonly AssetClass[] = ['stocks', 'bonds', 'cash', 'real-estate', 'crypto', 'other'];
+
+export function isAssetClass(value: unknown): value is AssetClass {
+  return typeof value === 'string' && (ASSET_CLASSES as readonly string[]).includes(value);
+}
+
 export interface Holding {
   readonly id: string;
   readonly accountId: string;
@@ -26,6 +38,14 @@ export interface Holding {
   readonly symbol?: string;
   readonly quantity: Quantity;
   readonly currency: CurrencyCode;
+  /**
+   * Roadmap Stage 16: the total amount paid for the current position, as the
+   * user records it (non-negative, same currency). Optional — without it no
+   * unrealized gain is shown for the holding. Never derived, never adjusted.
+   */
+  readonly costBasis?: Money;
+  /** Roadmap Stage 16: optional broad asset class for allocation views. */
+  readonly assetClass?: AssetClass;
 }
 
 export interface CreateHoldingInput {
@@ -35,6 +55,8 @@ export interface CreateHoldingInput {
   readonly symbol?: string | undefined;
   readonly quantity: Quantity;
   readonly currency: CurrencyCode;
+  readonly costBasis?: Money | undefined;
+  readonly assetClass?: AssetClass | undefined;
 }
 
 /** Validates and constructs a {@link Holding}; throws {@link InvalidHoldingError}. */
@@ -55,6 +77,20 @@ export function createHolding(input: CreateHoldingInput): Holding {
     throw new InvalidHoldingError(`holding '${input.id}' quantity must be an exact Quantity`);
   }
   const currency = assertValidCurrency(input.currency);
+  if (input.costBasis !== undefined) {
+    if (!(input.costBasis instanceof Money)) {
+      throw new InvalidHoldingError(`holding '${input.id}' cost basis must be exact Money`);
+    }
+    if (input.costBasis.currency !== currency) {
+      throw new InvalidHoldingError(`holding '${input.id}' cost basis currency ${input.costBasis.currency} differs from ${currency}`);
+    }
+    if (input.costBasis.isNegative()) {
+      throw new InvalidHoldingError(`holding '${input.id}' cost basis must not be negative`);
+    }
+  }
+  if (input.assetClass !== undefined && !isAssetClass(input.assetClass)) {
+    throw new InvalidHoldingError(`holding '${input.id}' has an unknown asset class '${String(input.assetClass)}'`);
+  }
   return {
     id: input.id,
     accountId: input.accountId,
@@ -62,6 +98,8 @@ export function createHolding(input: CreateHoldingInput): Holding {
     ...(input.symbol !== undefined ? { symbol: input.symbol } : {}),
     quantity: input.quantity,
     currency,
+    ...(input.costBasis !== undefined ? { costBasis: input.costBasis } : {}),
+    ...(input.assetClass !== undefined ? { assetClass: input.assetClass } : {}),
   };
 }
 
