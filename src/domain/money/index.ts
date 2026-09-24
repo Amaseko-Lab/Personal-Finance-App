@@ -19,4 +19,4 @@ export {
   InvalidMoneyError,
   CurrencyMismatchError,
   AllocationError,
-} from './errors';
+} from './errors';export { divideRoundHalfAway, ratioBasisPoints, averageOf, applyBasisPoints, shareOf } from './ratio';

@@ -354,13 +354,20 @@ export function categorizationProvenanceFromRow(row: SqlRow): CategorizationProv
 export function holdingFromRow(row: SqlRow): Holding {
   try {
     const symbol = nullableTextColumn(row, 'symbol');
+    const currency = textColumn(row, 'currency');
+    const costBasis = row.cost_basis_cents === null || row.cost_basis_cents === undefined
+      ? undefined
+      : Money.fromMinorUnits(minorUnitsColumn(row, 'cost_basis_cents'), currency);
+    const assetClass = nullableTextColumn(row, 'asset_class');
     return createHolding({
       id: textColumn(row, 'id'),
       accountId: textColumn(row, 'account_id'),
       name: textColumn(row, 'name'),
       ...(symbol !== undefined ? { symbol } : {}),
       quantity: Quantity.fromScaled(minorUnitsColumn(row, 'quantity_scaled')),
-      currency: textColumn(row, 'currency'),
+      currency,
+      ...(costBasis !== undefined ? { costBasis } : {}),
+      ...(assetClass !== undefined ? { assetClass: assetClass as NonNullable<Holding['assetClass']> } : {}),
     });
   } catch (err) {
     throw mapDomainFailure('holding', err);

@@ -166,7 +166,7 @@ describe('import batch persistence', () => {
     await s.accounts.create(createAccount({ id: 'a', name: 'A', type: 'checking', currency: 'USD' }));
     await s.importBatches.commit(input());
     const json = await s.backup.exportJSON();
-    expect(JSON.parse(json).formatVersion).toBe(3);
+    expect(JSON.parse(json).formatVersion).toBe(4);
 
     const r = await createMemoryStore();
     await r.backup.restoreJSON(json);

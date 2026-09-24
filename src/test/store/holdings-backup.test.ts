@@ -70,9 +70,10 @@ describe('backup format 3 — export', () => {
   it('exports holdings and prices as exact canonical strings in deterministic order', async () => {
     const s = await populated();
     const b = await s.backup.export();
-    expect(BACKUP_FORMAT_VERSION).toBe(3);
-    expect(b.formatVersion).toBe(3);
-    expect(b.schemaVersion).toBe(7);
+    // Roadmap Stage 15/16 bumped the current format to 4 (additive).
+    expect(BACKUP_FORMAT_VERSION).toBe(4);
+    expect(b.formatVersion).toBe(4);
+    expect(b.schemaVersion).toBe(8);
     expect(b.holdings).toEqual([
       { id: 'h-bnd', accountId: 'inv', name: 'Bonds', quantity: '0.00000000', currency: 'USD' },
       { id: 'h-old', accountId: 'ira', name: 'Legacy fund', symbol: 'VTI', quantity: '12.12345678', currency: 'USD' },
@@ -137,6 +138,7 @@ describe('backup format 3 — legacy formats', () => {
     const v2 = { ...(await s.backup.export()) } as Record<string, unknown>;
     delete v2.holdings;
     delete v2.holdingPrices;
+    delete v2.planScenarios; // format 4 section; a Stage 14 export never had it
     v2.formatVersion = 2;
     v2.schemaVersion = 6;
     expect(() => validateBackup(v2)).not.toThrow();
@@ -154,12 +156,12 @@ describe('backup format 3 — legacy formats', () => {
     expect(() => validateBackup({ ...base, formatVersion: 1, holdings: undefined, holdingPrices: [] })).toThrow(/cannot carry holdings/);
   });
 
-  it('a format 3 payload must carry both arrays; format 4 is unsupported', async () => {
+  it('a format 3+ payload must carry both arrays; format 5 is unsupported', async () => {
     const s = await populated();
     const base = await s.backup.export();
     expect(() => validateBackup({ ...base, holdings: undefined })).toThrow(/requires holdings and holdingPrices/);
     expect(() => validateBackup({ ...base, holdingPrices: 'x' })).toThrow(/requires holdings and holdingPrices/);
-    expect(() => validateBackup({ ...base, formatVersion: 4 })).toThrow(/unsupported backup format version 4; this build supports 3/);
+    expect(() => validateBackup({ ...base, formatVersion: 5 })).toThrow(/unsupported backup format version 5; this build supports 4/);
   });
 });
 

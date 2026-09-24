@@ -19,6 +19,8 @@ export interface DrillParams {
   readonly to?: CalendarDate | string;
   readonly search?: string;
   readonly page?: number;
+  /** Roadmap Stage 14: a category id, or `none` for uncategorized rows. */
+  readonly categoryId?: string;
 }
 
 /** Absolute `href` for a transactions drill, omitting every default param. */
@@ -34,6 +36,7 @@ export function transactionsDrillLink(params: DrillParams): string {
   if (params.search !== undefined && params.search !== '') {
     search.set('search', params.search);
   }
+  if (params.categoryId !== undefined && params.categoryId !== '') search.set('category', params.categoryId);
   if (params.page !== undefined && params.page > 1) search.set('page', String(params.page));
   const query = search.toString();
   return query === '' ? '/transactions' : `/transactions?${query}`;

@@ -33,3 +33,4 @@ export {
 } from './Badge';
 export { Table, THead, TBody, TR, TH, TD, type TableProps, type THProps, type TDProps } from './Table';
 export { EmptyState, ErrorNote, Skeleton, type EmptyStateProps, type ErrorNoteProps } from './States';
+export { Meter, type MeterProps, type MeterTone } from './Meter';

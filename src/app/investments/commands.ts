@@ -8,9 +8,11 @@
  * {@link InvestmentInputError} naming the offending field.
  */
 
+import { Money } from '../../domain/money/money';
 import {
   Quantity,
   UnitPrice,
+  isAssetClass,
   createHolding,
   createHoldingPrice,
   InvestmentError,
@@ -20,7 +22,7 @@ import {
 import { calendarDate } from '../../domain/ledger/calendar-date';
 import type { Store } from '../../store';
 
-export type InvestmentField = 'name' | 'symbol' | 'quantity' | 'date' | 'price';
+export type InvestmentField = 'name' | 'symbol' | 'quantity' | 'date' | 'price' | 'costBasis' | 'assetClass';
 
 /** A user-correctable input problem tied to one form field. */
 export class InvestmentInputError extends Error {
@@ -40,6 +42,10 @@ export interface HoldingInput {
   readonly name: string;
   readonly symbol: string;
   readonly quantity: string;
+  /** Roadmap Stage 16: total cost of the position (blank = not recorded). */
+  readonly costBasis?: string;
+  /** Roadmap Stage 16: asset class id (blank = unclassified). */
+  readonly assetClass?: string;
 }
 
 export interface PriceInput {
@@ -75,6 +81,19 @@ function parsePrice(text: string, currency: string): UnitPrice {
   }
 }
 
+function parseCostBasis(text: string | undefined, currency: string): Money | undefined {
+  const value = (text ?? '').trim();
+  if (value === '') return undefined;
+  let money: Money;
+  try {
+    money = Money.fromDecimalString(value, currency);
+  } catch {
+    throw new InvestmentInputError('costBasis', 'Enter the total cost as a plain amount, e.g. 1250.00 (up to 2 decimals).');
+  }
+  if (money.isNegative()) throw new InvestmentInputError('costBasis', 'The cost basis cannot be negative.');
+  return money;
+}
+
 /** Create (no `id`) or update a holding. */
 export async function saveHolding(store: Store, input: HoldingInput): Promise<Holding> {
   const name = input.name.trim();
@@ -83,6 +102,11 @@ export async function saveHolding(store: Store, input: HoldingInput): Promise<Ho
   const quantity = parseQuantity(input.quantity);
   const account = await store.accounts.get(input.accountId);
   if (account === undefined) throw new Error(`account '${input.accountId}' does not exist`);
+  const costBasis = parseCostBasis(input.costBasis, account.currency);
+  const assetClassText = (input.assetClass ?? '').trim();
+  if (assetClassText !== '' && !isAssetClass(assetClassText)) {
+    throw new InvestmentInputError('assetClass', 'Choose an asset class from the list.');
+  }
 
   let holding: Holding;
   try {
@@ -93,6 +117,8 @@ export async function saveHolding(store: Store, input: HoldingInput): Promise<Ho
       ...(symbol !== '' ? { symbol } : {}),
       quantity,
       currency: account.currency,
+      ...(costBasis !== undefined ? { costBasis } : {}),
+      ...(assetClassText !== '' && isAssetClass(assetClassText) ? { assetClass: assetClassText } : {}),
     });
   } catch (err) {
     if (err instanceof InvestmentError) throw new InvestmentInputError('name', err.message);

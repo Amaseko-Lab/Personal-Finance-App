@@ -66,3 +66,25 @@ Providers:
 ## Not now (post-MVP)
 
 Conversational assistant, projection-narrative/AI "explain my future" text, schema-driven tool use, cloud-only modes, model fine-tuning/training.
+## Roadmap Stage 18 — the assistant (as built)
+
+The conversational assistant shipped on the principles above, with this shape:
+
+- **Deterministic floor first.** `src/app/assistant/engine.ts` answers from the
+  Overview read model on the device: intent from the question's words, figures
+  only from the model (or exact `Money` arithmetic on them), honest "nothing to
+  go on" answers, and no advice. It is the default and needs no model.
+- **Two layers per reply.** Prose (from the engine, or from Claude marked
+  "AI-generated") and **fact cards** that are always computed by the engine,
+  each with its source and a link. Model output never becomes a figure.
+- **Optional cloud provider.** Claude through the official `@anthropic-ai/sdk`,
+  loaded lazily, with the person's own key (`sessionStorage` only, never the
+  database or backups), explicit per-session consent, and a preview of exactly
+  what is sent. Refusals, failures and cut-off answers are handled, and the
+  built-in answer is shown when Claude cannot answer.
+- **Minimal slice.** `data-slice.ts` sends monthly aggregates only: no account
+  or institution names, payees, memos or individual transactions.
+- **Nothing is written.** The assistant never writes to the ledger and does not
+  store conversations, so no `ai_log` is needed yet. It is required once AI
+  output can land on data (for example categorization suggestions).
+- **Deferred:** an on-device model (WebGPU) and a local model server adapter.

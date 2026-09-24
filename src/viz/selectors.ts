@@ -9,8 +9,9 @@
  *     and every financial cell (`value`, `change`, `income`, `spending`, `net`)
  *     is the exact `Money` the application read model supplied. Nothing here
  *     adds, subtracts, rounds or otherwise derives a financial value.
- *   - **Exactness is preserved.** The geometry adapters (`lineChartGeometry`
- *     and `barGeometry`) are the *only* places a `Money` becomes a `number`,
+ *   - **Exactness is preserved.** The geometry adapters (`lineChartGeometry`,
+ *     `barGeometry`, `groupedBarGeometry`, `compositionGeometry` and
+ *     `multiLineGeometry`) are the *only* places a `Money` becomes a `number`,
  *     and they do so purely for coordinates. The exact `Money` rides along in
  *     every point/bar (and as `minValue`/`maxValue`) so a renderer never has
  *     to recover a value from geometry.
@@ -411,5 +412,185 @@ export function monthlySpendingTable(series: MonthlySpendingSeries): ChartTableM
       ],
     })),
     emptyMessage: 'No months in this range.',
+  };
+}
+
+// --- Roadmap Stage 14: grouped columns and composition ------------------------
+
+/** One column inside a group. `start`/`end` are plot fractions (0..1), coordinates only. */
+export interface GroupedBarItem {
+  readonly seriesIndex: number;
+  /** Exact authoritative value — never derived from the geometry numbers. */
+  readonly value: Money;
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface GroupedBarGroup {
+  readonly id: string;
+  readonly bars: readonly GroupedBarItem[];
+}
+
+export interface GroupedBarGeometry {
+  readonly groups: readonly GroupedBarGroup[];
+  /** Plot fraction of the exact zero baseline. */
+  readonly zero: number;
+  /** Exact extremes of the shared scale (always spanning zero), for axis ticks. */
+  readonly minValue: Money;
+  readonly maxValue: Money;
+}
+
+/**
+ * Geometry for grouped columns (e.g. income beside spending per month) on ONE
+ * shared scale that always spans zero. Like {@link barGeometry}, a `Money`
+ * becomes a `number` here only for positions; the exact value rides along.
+ */
+export function groupedBarGeometry(
+  groups: readonly { readonly id: string; readonly values: readonly Money[] }[],
+  currency: string,
+): GroupedBarGeometry {
+  let min = 0n;
+  let max = 0n;
+  for (const group of groups) {
+    for (const value of group.values) {
+      if (value.minorUnits < min) min = value.minorUnits;
+      if (value.minorUnits > max) max = value.minorUnits;
+    }
+  }
+  const minValue = Money.fromMinorUnits(min, currency);
+  const maxValue = Money.fromMinorUnits(max, currency);
+  if (min === 0n && max === 0n) {
+    return {
+      groups: groups.map((group) => ({
+        id: group.id,
+        bars: group.values.map((value, seriesIndex) => ({ seriesIndex, value, start: 0, end: 0 })),
+      })),
+      zero: 0,
+      minValue,
+      maxValue,
+    };
+  }
+  const low = Number(min);
+  const span = Number(max) - low;
+  const at = (minorUnits: bigint): number => (Number(minorUnits) - low) / span;
+  const zero = at(0n);
+  return {
+    groups: groups.map((group) => ({
+      id: group.id,
+      bars: group.values.map((value, seriesIndex) => {
+        const position = at(value.minorUnits);
+        return { seriesIndex, value, start: Math.min(zero, position), end: Math.max(zero, position) };
+      }),
+    })),
+    zero,
+    minValue,
+    maxValue,
+  };
+}
+
+/** One segment of a composition bar. `start`/`end` are fractions of the bar (0..1). */
+export interface CompositionSegment {
+  readonly id: string;
+  readonly value: Money;
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface CompositionGeometry {
+  readonly segments: readonly CompositionSegment[];
+  /** Items with a zero or negative value cannot be a share of a whole; they are listed here, never drawn. */
+  readonly excluded: readonly string[];
+}
+
+/**
+ * Geometry for a 100 % composition bar. Only strictly positive values can be a
+ * share of a whole; zero and negative items (a net refund) are excluded from
+ * the drawing and reported so the caller can say so in words. Coordinates only.
+ */
+export function compositionGeometry(
+  items: readonly { readonly id: string; readonly value: Money }[],
+): CompositionGeometry {
+  const positive = items.filter((item) => item.value.isPositive());
+  const excluded = items.filter((item) => !item.value.isPositive()).map((item) => item.id);
+  let total = 0n;
+  for (const item of positive) total += item.value.minorUnits;
+  if (total === 0n) return { segments: [], excluded };
+  const segments: CompositionSegment[] = [];
+  let running = 0n;
+  for (const item of positive) {
+    const start = Number(running) / Number(total);
+    running += item.value.minorUnits;
+    segments.push({ id: item.id, value: item.value, start, end: Number(running) / Number(total) });
+  }
+  return { segments, excluded };
+}
+
+// --- Roadmap Stage 15: projection lines -----------------------------------------
+
+export interface MultiLineGeometry {
+  readonly width: number;
+  readonly height: number;
+  /** x coordinate of each sample, left to right. */
+  readonly xs: readonly number[];
+  /** One SVG path `d` per series ('' for an empty series). */
+  readonly paths: readonly string[];
+  /** y coordinates per series per sample, for markers and the focus readout. */
+  readonly ys: readonly (readonly number[])[];
+  /** A closed path between two series (the band), or '' when not requested. */
+  readonly band: string;
+  readonly zeroY: number;
+  readonly minValue: Money;
+  readonly maxValue: Money;
+}
+
+/**
+ * Geometry for several exact money series sampled at the same x positions
+ * (e.g. projected net worth, its today's-money value, and a low/high band) on
+ * one shared scale that always includes zero. Coordinates only — the exact
+ * values stay with the caller's model.
+ */
+export function multiLineGeometry(
+  series: readonly (readonly Money[])[],
+  currency: string,
+  options?: LineChartGeometryOptions & { readonly band?: readonly [number, number] },
+): MultiLineGeometry {
+  const width = options?.width ?? DEFAULT_WIDTH;
+  const height = options?.height ?? DEFAULT_HEIGHT;
+  const padding = options?.padding ?? DEFAULT_PADDING;
+  let min = 0n;
+  let max = 0n;
+  for (const values of series) {
+    for (const value of values) {
+      if (value.minorUnits < min) min = value.minorUnits;
+      if (value.minorUnits > max) max = value.minorUnits;
+    }
+  }
+  const count = Math.max(0, ...series.map((s) => s.length));
+  const innerW = width - padding * 2;
+  const innerH = height - padding * 2;
+  const xs = Array.from({ length: count }, (_, i) => snap(padding + (count <= 1 ? innerW / 2 : (innerW * i) / (count - 1))));
+  const span = max === min ? 1 : Number(max) - Number(min);
+  const y = (minor: bigint): number => snap(padding + innerH - ((Number(minor) - Number(min)) / span) * innerH);
+  const ys = series.map((values) => values.map((value) => y(value.minorUnits)));
+  const paths = ys.map((coords) => coords.map((cy, i) => `${i === 0 ? 'M' : 'L'}${xs[i]} ${cy}`).join(' '));
+  let band = '';
+  if (options?.band !== undefined) {
+    const [lowIndex, highIndex] = options.band;
+    const high = ys[highIndex] ?? [];
+    const low = ys[lowIndex] ?? [];
+    if (high.length > 0 && low.length > 0) {
+      band = `${high.map((cy, i) => `${i === 0 ? 'M' : 'L'}${xs[i]} ${cy}`).join(' ')} ${[...low].map((cy, i) => ({ cy, i })).reverse().map(({ cy, i }) => `L${xs[i]} ${cy}`).join(' ')} Z`;
+    }
+  }
+  return {
+    width,
+    height,
+    xs,
+    paths,
+    ys,
+    band,
+    zeroY: y(0n),
+    minValue: Money.fromMinorUnits(min, currency),
+    maxValue: Money.fromMinorUnits(max, currency),
   };
 }

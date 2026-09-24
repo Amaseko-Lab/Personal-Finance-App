@@ -338,6 +338,7 @@ describe('Stage 11: a restore that fails MID-WRITE is atomic', () => {
         categorizationProvenance: [{ transactionId: 'exp-cleared', categoryId: 'cat-groceries', origin: 'manual' }],
         holdings: [],
         holdingPrices: [],
+        planScenarios: [],
       };
 
       // Validation passes (this is a *write*-time failure, not a validation one).

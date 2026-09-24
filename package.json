@@ -1,7 +1,7 @@
 {
   "name": "meridian",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "type": "module",
   "description": "Local-first personal finance application (working title Meridian).",
   "scripts": {
@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.e2e.json"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.128.0",
     "@sqlite.org/sqlite-wasm": "^3.53.0-build1",
     "lucide-react": "^1.38.0",
     "react": "^19.2.8",
@@ -21,6 +22,7 @@
     "react-router": "^8.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.62.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.6",

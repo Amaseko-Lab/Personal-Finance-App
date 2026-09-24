@@ -11,8 +11,8 @@
 export { Quantity, QUANTITY_SCALE } from './quantity';
 export { UnitPrice, PRICE_SCALE } from './unit-price';
 export { MAX_SCALED } from './scaled-decimal';
-export type { Holding, CreateHoldingInput, HoldingPrice, CreateHoldingPriceInput } from './holding';
-export { createHolding, createHoldingPrice } from './holding';
+export type { Holding, CreateHoldingInput, HoldingPrice, CreateHoldingPriceInput, AssetClass } from './holding';
+export { createHolding, createHoldingPrice, ASSET_CLASSES, isAssetClass } from './holding';
 export type { HoldingValuation, AccountHoldingsValuation, InvestmentsValuation } from './valuation';
 export {
   valueHolding,
@@ -30,3 +30,13 @@ export {
   HoldingValueOutOfRangeError,
   InvestmentCurrencyMismatchError,
 } from './errors';
+export {
+  investmentFlows,
+  investmentPerformance,
+  type InvestmentFlows,
+  type HoldingPerformance,
+  type AccountPerformance,
+  type AccountValueMode,
+  type AllocationSlice,
+  type PortfolioPerformance,
+} from './performance';

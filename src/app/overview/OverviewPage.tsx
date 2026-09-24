@@ -13,6 +13,11 @@
  *   5. goal & availability pulse → `/goals` at the selected month;
  *   6. recent transactions — each row a drill that genuinely contains it.
  *
+ * Roadmap Stage 17 makes it the finance dashboard: net worth at market value
+ * beside the book figure, a six-month income/spending chart and savings rate,
+ * spending by category, per-category budget and per-goal progress, the
+ * portfolio, and the saved plan's long-run snapshot — all from the same model.
+ *
  * Every number is the model's own `Money`; a section never does financial
  * arithmetic. The chart renders its exact table/text equivalent alongside it
  * (`FinancialLineChart`), so the SVG is never the sole representation.
@@ -23,7 +28,15 @@ import { Link } from 'react-router';
 import { month, monthEndDate, monthStartDate, type Month } from '../../domain/budget/month';
 import type { CalendarDate } from '../../domain/ledger/calendar-date';
 import { Button, EmptyState, ErrorNote, MoneyText, Skeleton, Table, TBody, TD, TH, THead, TR } from '../../components/ui';
-import { FinancialLineChart } from '../../components/charts';
+import { CashFlowChart, FinancialLineChart } from '../../components/charts';
+import { basisPointsText } from '../../viz/format';
+import {
+  BudgetMeters,
+  GoalMeters,
+  InvestmentsSection,
+  PlanSnapshotSection,
+  SpendingSection,
+} from './DashboardSections';
 import type { OverviewModel } from './query';
 import type { OverviewData } from './OverviewProvider';
 import { transactionsDrillLink } from './links';
@@ -122,8 +135,24 @@ function NetWorthHeadline({ model }: { readonly model: OverviewModel }): ReactEl
           tone={negative ? 'negative' : 'positive'}
           testId="net-worth"
         />
-        <small>As of {dateLabel(model.asOfDate)} · {model.currency}</small>
+        <small>As of {dateLabel(model.asOfDate)} · {model.currency} · cleared balances at book value</small>
       </div>
+      {model.investments !== null && model.market.marketAccountCount > 0 && (
+        <div className="overview-networth__market">
+          <span>At market value</span>
+          <MoneyText
+            value={model.market.marketNetWorth}
+            sign="auto"
+            tone={model.market.marketNetWorth.isNegative() ? 'negative' : 'neutral'}
+            testId="net-worth-market"
+          />
+          <small>
+            Book value plus <MoneyText value={model.market.marketAdjustment} sign="signed" testId="net-worth-market-adjustment" /> from
+            investments priced at market
+            {model.market.partialAccountCount > 0 && ' (accounts missing a price stay at book value)'}.
+          </small>
+        </div>
+      )}
       {negative && (
         <p className="overview-note overview-note--negative" role="status">
           Your net worth is negative: the cleared liabilities exceed your cleared assets. The
@@ -153,6 +182,7 @@ function NetWorthSection({ model }: { readonly model: OverviewModel }): ReactEle
           series={model.netWorthHistory}
           tableId="net-worth-history-table"
           title="Net worth over time"
+          tableMaxHeight={264}
         />
         {sparse && (
           <p className="overview-note">
@@ -224,14 +254,14 @@ function AccountsSection({ model }: { readonly model: OverviewModel }): ReactEle
       )}
       {model.accounts.some((row) => row.account.type === 'investment') && (
         <Link className="overview-link" to="/investments">
-          Investment holdings (manual values, not in net worth) →
+          Investment holdings and market value →
         </Link>
       )}
     </Section>
   );
 }
 
-function FlowSection({ model }: { readonly model: OverviewModel }): ReactElement {
+function FlowSection({ model, onSelectMonth }: { readonly model: OverviewModel; readonly onSelectMonth: (value: Month) => void }): ReactElement {
   const from = monthStartDate(model.month);
   const to = monthEndDate(model.month);
   const rows = [
@@ -241,6 +271,15 @@ function FlowSection({ model }: { readonly model: OverviewModel }): ReactElement
   ];
   return (
     <Section id="month-flow" title="Current-month flow" intro={`Cleared ordinary income, spending and signed net for ${monthLabel(model.month)}.`}>
+      <CashFlowChart
+        series={model.recentFlow}
+        title={`Income and spending, last ${model.recentFlow.periods.length} months`}
+        tableId="recent-flow-table"
+        selected={model.month}
+        onSelect={onSelectMonth}
+        height={140}
+        tableHidden={true}
+      />
       <div className="overview-stats">
         {rows.map((row) => (
           <div key={row.label} className="overview-stat">
@@ -256,6 +295,13 @@ function FlowSection({ model }: { readonly model: OverviewModel }): ReactElement
             </Link>
           </div>
         ))}
+        <div className="overview-stat">
+          <span>Savings rate</span>
+          <strong className="num" data-testid="flow-savings-rate">
+            {model.savingsRateBp === null ? '—' : basisPointsText(model.savingsRateBp)}
+          </strong>
+          <small>{model.savingsRateBp === null ? 'No cleared income this month' : 'Ordinary net ÷ income'}</small>
+        </div>
       </div>
       <Link className="overview-link" to={`/reports?month=${model.month}`}>
         Open the spending report for {monthLabel(model.month)}
@@ -290,6 +336,7 @@ function BudgetSection({ model, selected }: { readonly model: OverviewModel; rea
           <strong className="num">{model.budgetPulse.overspentCount}</strong>
         </div>
       </div>
+      <BudgetMeters model={model} />
       <Link className="overview-link" to={`/budget?month=${selected}`}>
         Open the budget for {monthLabel(selected)}
       </Link>
@@ -323,6 +370,7 @@ function GoalSection({ model, selected }: { readonly model: OverviewModel; reado
           capacity is zero for guidance.
         </p>
       )}
+      <GoalMeters model={model} />
       <Link className="overview-link" to={`/goals?month=${selected}`}>
         Open goals for {monthLabel(selected)}
       </Link>
@@ -445,10 +493,15 @@ export function OverviewPage({ data }: { readonly data: OverviewData }): ReactEl
       ) : (
         <>
           <NetWorthSection model={model} />
+          <div className="overview-grid">
+            <FlowSection model={model} onSelectMonth={data.gotoMonth} />
+            <SpendingSection model={model} />
+            <BudgetSection model={model} selected={data.selected} />
+            <GoalSection model={model} selected={data.selected} />
+            <InvestmentsSection model={model} />
+            <PlanSnapshotSection model={model} />
+          </div>
           <AccountsSection model={model} />
-          <FlowSection model={model} />
-          <BudgetSection model={model} selected={data.selected} />
-          <GoalSection model={model} selected={data.selected} />
           <RecentSection model={model} />
         </>
       )}

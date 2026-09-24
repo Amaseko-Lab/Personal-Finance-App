@@ -233,6 +233,7 @@ export function DataManagementPanel({
                 <dt>Import rows</dt><dd>{data.summary.counts.importRows}</dd>
                 <dt>Investment holdings</dt><dd>{data.summary.counts.holdings}</dd>
                 <dt>Holding prices</dt><dd>{data.summary.counts.holdingPrices}</dd>
+                <dt>Planning scenarios</dt><dd>{data.summary.counts.planScenarios}</dd>
                 <dt>Format version</dt><dd>{data.summary.formatVersion}</dd>
                 <dt>Source schema version</dt><dd>{data.summary.schemaVersion}</dd>
                 <dt>Currency</dt><dd>{data.summary.currency}</dd>

@@ -1,0 +1,127 @@
+/**
+ * Review/preview building blocks shared by every import panel (CSV, OFX/QFX,
+ * QIF). They render an {@link ImportApplicationPreview} exactly — no money is
+ * computed here — and expose the one user decision a review allows: including
+ * a possible duplicate that matched an existing ledger transaction.
+ */
+
+import type { ReactElement } from 'react';
+import { Button, MoneyText } from '../../components/ui';
+import { excludedRowsReport, isDuplicateRow, isInvalidRow, isPossibleDuplicateRow, type ImportPreviewRow } from '../../import';
+import type { ImportApplicationPreview } from './import-commands';
+import { downloadTextFile } from '../settings/download';
+
+export function ReviewCounts({ preview }: { readonly preview: ImportApplicationPreview }): ReactElement {
+  return (
+    <div className="csv-import__counts">
+      <span>Accepted {preview.acceptedCount}</span>
+      <span>Invalid {preview.invalidCount}</span>
+      <span>Duplicate {preview.duplicateCount}</span>
+      {preview.possibleDuplicateCount > 0 && <span>Possible duplicate {preview.possibleDuplicateCount}</span>}
+      <span>Excluded {preview.excludedCount}</span>
+    </div>
+  );
+}
+
+function rowStatus(row: ImportPreviewRow): { status: string; reason: string } {
+  if (isInvalidRow(row)) return { status: 'Invalid — excluded', reason: row.reasons.join('; ') };
+  if (isDuplicateRow(row)) {
+    return { status: 'Duplicate — excluded', reason: row.duplicateOf === 'same-file' ? 'Duplicate in same file' : 'Already imported' };
+  }
+  if (isPossibleDuplicateRow(row)) {
+    return row.included
+      ? { status: 'Possible duplicate — included', reason: 'Matches an existing transaction (same account, date and amount); you chose to import it anyway' }
+      : { status: 'Possible duplicate — excluded', reason: 'Matches an existing transaction on the same account, date and amount' };
+  }
+  return { status: 'Accepted', reason: row.notes !== undefined && row.notes.length > 0 ? row.notes.join(' ') : 'Will be imported' };
+}
+
+export function ReviewTable({
+  preview,
+  onToggleInclude,
+  busy = false,
+}: {
+  readonly preview: ImportApplicationPreview;
+  readonly onToggleInclude?: (record: number, include: boolean) => void;
+  readonly busy?: boolean;
+}): ReactElement {
+  return (
+    <div className="csv-import__table-wrap">
+      <table>
+        <thead>
+          <tr><th>Source</th><th>Memo / record</th><th>Status</th><th>Reason</th></tr>
+        </thead>
+        <tbody>
+          {preview.rows.map((row) => {
+            const { status, reason } = rowStatus(row);
+            return (
+              <tr key={row.source.record} data-testid={`review-row-${row.source.record}`}>
+                <td>Record {row.source.record} · line {row.source.line}</td>
+                <td>{isInvalidRow(row) ? row.fields.join(' | ') : row.transaction.memo}</td>
+                <td>{status}</td>
+                <td>
+                  {reason}
+                  {isPossibleDuplicateRow(row) && onToggleInclude !== undefined && (
+                    <label className="csv-import__include">
+                      <input
+                        type="checkbox"
+                        checked={row.included}
+                        disabled={busy}
+                        onChange={(event) => onToggleInclude(row.source.record, event.target.checked)}
+                      />
+                      Import record {row.source.record} anyway
+                    </label>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function PreviewTable({ preview }: { readonly preview: ImportApplicationPreview }): ReactElement {
+  return (
+    <div className="csv-import__table-wrap">
+      <table>
+        <thead>
+          <tr><th>Source</th><th>Date</th><th>Memo / payee</th><th>Status</th><th>Amount</th></tr>
+        </thead>
+        <tbody>
+          {preview.groups.accepted.map((row) => (
+            <tr key={row.source.record}>
+              <td>Record {row.source.record} · line {row.source.line}</td>
+              <td>{String(row.transaction.date)}</td>
+              <td>{row.transaction.memo}</td>
+              <td>{row.transaction.status === 'pending' ? 'Pending' : 'Cleared'}</td>
+              <td><MoneyText value={row.transaction.amount} sign="auto" /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Local download of the rows that will not be written, for fixing and re-importing. */
+export function DownloadExcludedButton({
+  preview,
+  fileName,
+}: {
+  readonly preview: ImportApplicationPreview;
+  readonly fileName: string;
+}): ReactElement | null {
+  if (preview.excludedCount === 0) return null;
+  const base = fileName.replace(/\.[^.]+$/, '') || 'import';
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => downloadTextFile(`${base}-excluded-rows.csv`, excludedRowsReport(preview), 'text/csv;charset=utf-8')}
+    >
+      Download excluded rows (CSV)
+    </Button>
+  );
+}

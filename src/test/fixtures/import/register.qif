@@ -1,0 +1,28 @@
+!Type:Bank
+D08/01/2026
+T1,250.00
+PEmployer Inc
+MPaycheck
+^
+D8/ 3'26
+T-42.10
+PCorner Cafe
+CX
+^
+D08/05/2026
+T-100.00
+PUtility Co
+SUtilities:Power
+$-60.00
+SUtilities:Water
+$-40.00
+^
+D13/13/2026
+T-5.00
+PBad date
+^
+D08/09/2026
+T-7.50
+U-7.25
+PMismatch
+^

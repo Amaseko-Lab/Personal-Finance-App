@@ -92,7 +92,7 @@ export async function readCounts(
 const SEED_PARAM = 'seed';
 
 /** The deterministic corpus requested via `?seed=`, or `null` when none. */
-export type SeedKind = '1' | 'history' | 'large' | 'reports';
+export type SeedKind = '1' | 'history' | 'large' | 'reports' | 'portfolio';
 
 /**
  * The active seed kind from the URL, or `null`.
@@ -100,13 +100,14 @@ export type SeedKind = '1' | 'history' | 'large' | 'reports';
  * Four deterministic corpora are supported (all browser tests only, never a
  * normal load): `1` (the Stage 1 small ledger), `history` (a 16-month corpus
  * carrying every drill-through fixture), `large` (a ~10k-row smoke corpus) and
- * `reports` (the Stage 14 spending-report corpus).
+ * `reports` (the Stage 14 spending-report corpus), and `portfolio` (the roadmap
+ * Stage 15–18 household corpus in `seed-portfolio.ts`).
  * Anything else is ignored — an unknown seed value must behave like no seed.
  */
 export function activeSeedKind(): SeedKind | null {
   try {
     const value = new URLSearchParams(window.location.search).get(SEED_PARAM);
-    if (value === '1' || value === 'history' || value === 'large' || value === 'reports') return value;
+    if (value === '1' || value === 'history' || value === 'large' || value === 'reports' || value === 'portfolio') return value;
     return null;
   } catch {
     return null;
@@ -134,6 +135,10 @@ export async function seedStoreIfRequested(store: Store): Promise<number | null>
   if (kind === 'history') return seedHistory(store);
   if (kind === 'large') return seedLarge(store);
   if (kind === 'reports') return seedReports(store);
+  if (kind === 'portfolio') {
+    const { seedPortfolio } = await import('./seed-portfolio');
+    return seedPortfolio(store);
+  }
 
   const { createAccount } = await import('../../domain/ledger/account');
   const { createTransaction } = await import('../../domain/ledger/transaction');

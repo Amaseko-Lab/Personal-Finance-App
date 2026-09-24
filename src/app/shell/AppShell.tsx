@@ -8,11 +8,12 @@
  *   <1024px: compact top header + bottom tab bar (≤5 items, icon + label).
  *
  * Keyboard/a11y: skip link, `<nav>` landmarks with labels, current location
- * marked with aria-current="page" AND a positional indicator (left hairline +
- * tint — never color alone).
+ * marked with aria-current="page" (set by NavLink on the active link only)
+ * AND a positional indicator (left hairline + tint — never color alone).
  */
 
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Menu } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import { PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
@@ -37,7 +38,6 @@ function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElemen
             className={({ isActive }) =>
               `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`
             }
-            aria-current="page"
           >
             <Icon size={15} aria-hidden={true} />
             <span className="meridian-nav__label">{label}</span>
@@ -45,6 +45,60 @@ function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElemen
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Mobile "More" menu (roadmap Stage 19): the bottom bar holds the five
+ * primary sections, so the secondary destinations (Reports, Investments,
+ * Assistant, Settings) live behind a disclosure in the compact header. It
+ * closes on navigation and on Escape, returning focus to the button.
+ */
+function MobileMore(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+  const secondaryActive = SECONDARY_NAV.some((item) => location.pathname.startsWith(item.path));
+  return (
+    <div
+      className="meridian-more"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) {
+          setOpen(false);
+          button.current?.focus();
+        }
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className={`meridian-more__button${secondaryActive ? ' meridian-more__button--active' : ''}`}
+        aria-expanded={open}
+        aria-controls="meridian-more-menu"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <Menu size={16} aria-hidden={true} />
+        More
+      </button>
+      {open && (
+        <nav id="meridian-more-menu" className="meridian-more__menu" aria-label="More destinations">
+          <ul className="meridian-nav__list">
+            {SECONDARY_NAV.map(({ id, label, path, Icon }) => (
+              <li key={id}>
+                <NavLink
+                  to={path}
+                  className={({ isActive }) => `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`}
+                >
+                  <Icon size={15} aria-hidden={true} />
+                  <span className="meridian-nav__label">{label}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </div>
   );
 }
 
@@ -113,7 +167,6 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
                         isActive ? ' meridian-nav__link--active' : ''
                       }`
                     }
-                    aria-current="page"
                   >
                     <Icon size={15} aria-hidden={true} />
                     <span className="meridian-nav__label">{label}</span>
@@ -131,6 +184,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         <header className="meridian-mobile-header">
           <span className="meridian-sidebar__mark" aria-hidden="true" />
           <span className="meridian-mobile-header__name">Meridian</span>
+          <MobileMore />
         </header>
 
         <PwaStatus />

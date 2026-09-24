@@ -1,0 +1,24 @@
+.meridian-meter {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--c-surface-inset);
+}
+
+.meridian-meter__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c-accent);
+  transform-origin: left center;
+  transition: transform var(--dur-enter) var(--ease-out);
+}
+
+.meridian-meter--positive .meridian-meter__fill { background: var(--c-positive); }
+.meridian-meter--attention .meridian-meter__fill { background: var(--c-attention); }
+.meridian-meter--negative .meridian-meter__fill { background: var(--c-negative); }
+
+@media (prefers-reduced-motion: reduce) {
+  .meridian-meter__fill { transition: none; }
+}

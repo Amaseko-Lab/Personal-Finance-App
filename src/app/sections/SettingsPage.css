@@ -1,0 +1,25 @@
+/* Settings page layout (roadmap Stage 13/19). Tokens only. */
+.settings-section { padding-block: var(--space-6); border-top: 1px solid var(--c-border); }
+.settings-section:first-of-type { border-top: 0; }
+.settings-section > h2 { margin: 0 0 var(--space-3); font-size: 16px; }
+.settings-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-block: var(--space-3); }
+.settings-table-wrap { max-width: 100%; overflow-x: auto; }
+.settings-table { width: 100%; border-collapse: collapse; }
+.settings-table th, .settings-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--c-border); text-align: left; vertical-align: middle; }
+.settings-table thead th { color: var(--c-text-muted); font-size: 12px; font-weight: 600; }
+.settings-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.settings-confirm { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
+.settings-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) {
+  .settings-table, .settings-table thead, .settings-table tbody, .settings-table tr, .settings-table th, .settings-table td { display: block; }
+  .settings-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .settings-table tr { padding-block: var(--space-2); border-bottom: 1px solid var(--c-border); }
+  .settings-table th, .settings-table td { border: 0; padding: 2px 0; }
+  .settings-table .num { text-align: left; }
+}
+
+/* Appearance (roadmap Stage 19). */
+.settings-theme { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0; border: 0; }
+.settings-theme legend { margin-bottom: var(--space-2); padding: 0; color: var(--c-text-muted); font-size: var(--font-size-sm); }
+.settings-theme__option { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-target); cursor: pointer; }
+.settings-help { margin: var(--space-2) 0 0; color: var(--c-text-muted); font-size: var(--font-size-xs); }

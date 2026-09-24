@@ -36,9 +36,10 @@ import {
 import { type Transaction, type TransactionKind } from '../../domain/ledger/transaction';
 import { useStore } from '../store/StoreProvider';
 import { useTransactions } from './useTransactions';
-import { hasActiveFilters, type TransactionQuery } from './query';
+import { hasActiveFilters, UNCATEGORIZED_FILTER, type TransactionQuery } from './query';
 import { TransactionForm, type TransactionFormValues } from './TransactionForm';
 import { ImportCsvPanel } from './ImportCsvPanel';
+import { ImportStatementPanel } from './ImportStatementPanel';
 import { downloadTextFile, type DownloadAction } from '../settings/download';
 import { ledgerCsvFilename, serializeLedgerCsv } from './export';
 import {
@@ -68,6 +69,7 @@ const CLEARED_FILTERS = {
   fromDate: '',
   toDate: '',
   status: '',
+  categoryId: '',
 } as const;
 
 function KindBadge({ transaction }: { readonly transaction: Transaction }): ReactElement {
@@ -136,6 +138,18 @@ export function TransactionsPage({
     ],
     [data.accounts],
   );
+
+  const categoryOptions = useMemo(() => {
+    const known = new Set(data.categories.map((c) => c.id));
+    const current = query.categoryId ?? '';
+    return [
+      { value: '', label: 'All categories' },
+      { value: UNCATEGORIZED_FILTER, label: 'No category' },
+      ...data.categories.map((c) => ({ value: c.id, label: c.archived ? `${c.name} (Archived)` : c.name })),
+      // A drill link may name a category id with no Category entity; keep it selectable.
+      ...(current !== '' && current !== UNCATEGORIZED_FILTER && !known.has(current) ? [{ value: current, label: current }] : []),
+    ];
+  }, [data.categories, query.categoryId]);
 
   function openAdd(): void {
     setEditing(null);
@@ -392,6 +406,7 @@ export function TransactionsPage({
         actions={
           <>
             <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} />
+            <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} />
             <Button disabled={data.loading || data.error !== null || exporting} onClick={exportCsv}>
               {exporting ? 'Preparing CSV…' : 'Export CSV'}
             </Button>
@@ -475,6 +490,12 @@ export function TransactionsPage({
             { value: 'cleared', label: 'Cleared' },
             { value: 'pending', label: 'Pending' },
           ]}
+        />
+        <SelectField
+          label="Category"
+          value={query.categoryId ?? ''}
+          onChange={(e) => patchQuery({ categoryId: e.target.value })}
+          options={categoryOptions}
         />
         <TextField
           label="From"

@@ -30,6 +30,7 @@ export interface BackupSummaryCounts {
   readonly importRows: number;
   readonly holdings: number;
   readonly holdingPrices: number;
+  readonly planScenarios: number;
 }
 
 export interface BackupSummary {
@@ -55,6 +56,7 @@ const OPTIONAL_COLLECTIONS: readonly { readonly key: keyof BackupData; readonly 
   { key: 'categorizationProvenance', label: 'categorization provenance' },
   { key: 'holdings', label: 'investment holdings' },
   { key: 'holdingPrices', label: 'holding prices' },
+  { key: 'planScenarios', label: 'planning scenarios' },
 ];
 
 /**
@@ -90,6 +92,7 @@ export function describeBackup(backup: BackupData): BackupSummary {
       importRows: backup.importRows?.length ?? 0,
       holdings: backup.holdings?.length ?? 0,
       holdingPrices: backup.holdingPrices?.length ?? 0,
+      planScenarios: backup.planScenarios?.length ?? 0,
     },
     absentCollections: absent,
   };

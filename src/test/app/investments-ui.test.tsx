@@ -292,7 +292,8 @@ describe('Investments — refresh after restore and entry points', () => {
 
     await store.accounts.create(createAccount({ id: 'inv', name: 'Brokerage', type: 'investment' }));
     render(<MemoryRouter><OverviewPage data={await data()} /></MemoryRouter>);
-    const link = screen.getByRole('link', { name: 'Investment holdings (manual values, not in net worth) →' });
+    // Roadmap Stage 16 counts priced holdings in net worth at market value, so the link no longer says "not in net worth".
+    const link = screen.getByRole('link', { name: 'Investment holdings and market value →' });
     expect(link.getAttribute('href')).toBe('/investments');
   });
 
@@ -302,6 +303,7 @@ describe('Investments — refresh after restore and entry points', () => {
     expect(SECONDARY_NAV.map((item) => [item.label, item.path])).toEqual([
       ['Reports', '/reports'],
       ['Investments', '/investments'],
+      ['Assistant', '/assistant'], // roadmap Stage 18
       ['Settings', '/settings'],
     ]);
   });

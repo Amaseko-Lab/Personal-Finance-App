@@ -80,8 +80,10 @@ async function names(conn: SqliteConnection, type: string, like: string): Promis
 }
 
 describe('schema v6 → v7 (Stage 15 investments)', () => {
-  it('SCHEMA_VERSION is 7', () => {
-    expect(SCHEMA_VERSION).toBe(7);
+  // Roadmap Stage 15/16 added the additive v8 migration; the chain from a v6
+  // database now ends at 8 (the v7 assertions below are unchanged).
+  it('SCHEMA_VERSION is 8 (v7 plus the additive roadmap v8)', () => {
+    expect(SCHEMA_VERSION).toBe(8);
   });
 
   it('upgrades a Stage 14 database, preserving every existing fact exactly and leaving new tables empty', async () => {
@@ -89,8 +91,8 @@ describe('schema v6 → v7 (Stage 15 investments)', () => {
     await seedStage14Facts(conn);
     const before = await dump(conn);
 
-    expect(await runMigrations(conn)).toBe(7);
-    expect(await conn.userVersion()).toBe(7);
+    expect(await runMigrations(conn)).toBe(8);
+    expect(await conn.userVersion()).toBe(8);
 
     expect(await dump(conn)).toEqual(before);
     // Exact i64 extreme still round-trips as bigint.
@@ -190,18 +192,18 @@ describe('schema v6 → v7 (Stage 15 investments)', () => {
     await seedStage14Facts(conn);
     await runMigrations(conn);
     await conn.run('INSERT INTO holdings (id, account_id, name, symbol, quantity_scaled, currency) VALUES (?, ?, ?, ?, ?, ?)', ['h1', 'inv', 'Fund', 'VTI', 150000000n, 'USD']);
-    expect(await runMigrations(conn)).toBe(7);
+    expect(await runMigrations(conn)).toBe(8);
     const store = await createStore({ connection: conn });
-    expect(store.schemaVersion).toBe(7);
+    expect(store.schemaVersion).toBe(8);
     expect((await store.accounts.list()).map((a) => a.id)).toEqual(['inv', 'chk', 'old']);
     expect((await store.transactions.list()).length).toBe(5);
     expect(await store.integrity()).toBe('');
     await store.close();
   });
 
-  it('refuses a database newer than v7', async () => {
+  it('refuses a database newer than the latest version (v8)', async () => {
     const conn = await openNodeConnection();
-    await conn.setUserVersion(8);
+    await conn.setUserVersion(9);
     await expect(runMigrations(conn)).rejects.toBeInstanceOf(MigrationError);
     await conn.close();
   });

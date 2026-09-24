@@ -90,3 +90,16 @@ export function shortAxisMoneyLabel(money: Money): string {
   }
   return negative ? `${MINUS_SIGN}${core}` : core;
 }
+/**
+ * Exact percentage text for a ratio in basis points (1 bp = 0.01 %), e.g.
+ * `2345n` → `23.45%`, `-50n` → `−0.50%`. Integer arithmetic only.
+ */
+export function basisPointsText(bp: bigint, options?: SignedOptions): string {
+  const negative = bp < 0n;
+  const magnitude = negative ? -bp : bp;
+  const whole = magnitude / 100n;
+  const fraction = (magnitude % 100n).toString().padStart(2, '0');
+  const grouped = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const sign = negative ? MINUS_SIGN : options?.showPlus === true && bp > 0n ? '+' : '';
+  return `${sign}${grouped}.${fraction}%`;
+}

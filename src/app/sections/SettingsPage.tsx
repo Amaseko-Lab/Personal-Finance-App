@@ -8,7 +8,10 @@ import type { Store } from '../../store';
 import { useStore } from '../store/StoreProvider';
 import { applyCategorizationRules } from '../transactions/categorization-commands';
 import { DataManagementPanel } from '../settings/DataManagementPanel';
+import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
+import { AppearancePanel } from '../theme/AppearancePanel';
 import { useDataRevision } from '../store/data-revision';
+import './SettingsPage.css';
 
 const TYPES: readonly { value: AccountType; label: string }[] = [
   { value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' },
@@ -129,6 +132,10 @@ export function SettingsPage(): ReactElement {
       </li>)}</ol>
     </section>
 
+    <ImportHistoryPanel store={store} />
+
     <DataManagementPanel store={store} />
+
+    <AppearancePanel />
   </>;
 }

@@ -67,8 +67,13 @@ async function ledgerStore(): Promise<Store> {
 }
 
 async function readModels(s: Store) {
+  // Roadmap Stage 17: the Overview's `market` and `investments` sections exist
+  // to show holdings at market value, so they are the only fields allowed to
+  // move; every ledger-derived Overview field must stay identical.
+  const { market: _market, investments: _investments, ...overview } = await loadOverview(s, '2026-08');
+  void _market; void _investments;
   return {
-    overview: await loadOverview(s, '2026-08'),
+    overview,
     netWorth: await loadNetWorth(s, '2026-08'),
     reports: await loadReports(s, '2026-08'),
     budget: await loadBudgetMonth(s, '2026-08'),

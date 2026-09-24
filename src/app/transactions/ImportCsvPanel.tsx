@@ -1,16 +1,47 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactElement } from 'react';
 import type { Account } from '../../domain/ledger/account';
 import { Money } from '../../domain/money/money';
-import { parseCsv, validateColumnMapping, type AmountOrientation, type ColumnMapping } from '../../import';
+import {
+  parseCsv,
+  suggestDelimiter,
+  usesDebitCredit,
+  validateColumnMapping,
+  type AmountOrientation,
+  type ColumnMapping,
+  type CsvAmountFormat,
+  type CsvDateFormat,
+  type CsvDelimiter,
+} from '../../import';
 import type { ImportBatch } from '../../store/import-repository';
 import type { Store } from '../../store';
 import { Button, MoneyText } from '../../components/ui';
 import { commitCsvImport, createCsvImportPreview, undoCsvImport, type CsvImportApplicationPreview } from './import-commands';
+import { DownloadExcludedButton, PreviewTable, ReviewCounts, ReviewTable } from './ImportReview';
+import { loadSavedMapping, saveMapping, type SavedCsvMapping } from './import-preferences';
 import './ImportCsvPanel.css';
+import { assertFileSize, MAX_IMPORT_FILE_BYTES } from '../../import/limits';
 
 export const LATEST_IMPORT_BATCH_KEY = 'meridian.stage6.latestImportBatchId';
 type Step = 'file' | 'map' | 'review' | 'preview';
 const EMPTY_MAPPING: ColumnMapping = { date: '', memo: '', amount: '' };
+
+type MutableMapping = { date: string; memo: string; amount: string; status?: string; externalId?: string; debit?: string; credit?: string };
+type Role = keyof MutableMapping;
+
+const DELIMITERS: readonly (readonly [CsvDelimiter, string])[] = [[',', 'Comma (,)'], [';', 'Semicolon (;)'], ['\t', 'Tab']];
+const DATE_FORMAT_LABELS: readonly (readonly [CsvDateFormat, string])[] = [
+  ['iso-or-us', 'YYYY-MM-DD or MM/DD/YYYY'],
+  ['YYYY-MM-DD', 'YYYY-MM-DD'],
+  ['MM/DD/YYYY', 'MM/DD/YYYY (month first)'],
+  ['DD/MM/YYYY', 'DD/MM/YYYY (day first)'],
+  ['DD.MM.YYYY', 'DD.MM.YYYY (day first)'],
+  ['YYYY/MM/DD', 'YYYY/MM/DD'],
+];
+const AMOUNT_FORMAT_LABELS: readonly (readonly [CsvAmountFormat, string])[] = [
+  ['plain', 'Plain: -1234.56'],
+  ['us-grouped', 'Grouped: $1,234.56 or (1,234.56)'],
+  ['eu-grouped', 'European: 1.234,56'],
+];
 
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 function getStoredBatchId(): { id: string | null; error: string | null } {
@@ -27,10 +58,18 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
   const [step, setStep] = useState<Step>('file');
   const [fileName, setFileName] = useState('');
   const [csv, setCsv] = useState('');
+  const [delimiter, setDelimiter] = useState<CsvDelimiter>(',');
+  const [delimiterHint, setDelimiterHint] = useState<CsvDelimiter | null>(null);
   const [headers, setHeaders] = useState<readonly string[]>([]);
   const [mapping, setMapping] = useState<ColumnMapping>(EMPTY_MAPPING);
+  const [splitColumns, setSplitColumns] = useState(false);
+  const [dateFormat, setDateFormat] = useState<CsvDateFormat>('iso-or-us');
+  const [amountFormat, setAmountFormat] = useState<CsvAmountFormat>('plain');
+  const [remember, setRemember] = useState(true);
+  const [saved, setSaved] = useState<SavedCsvMapping | null>(null);
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? '');
   const [orientation, setOrientation] = useState<AmountOrientation>('positive-is-income');
+  const [include, setInclude] = useState<ReadonlySet<number>>(new Set());
   const [preview, setPreview] = useState<CsvImportApplicationPreview | null>(null);
   const [result, setResult] = useState<ImportBatch | null>(null);
   const [undone, setUndone] = useState(false);
@@ -50,29 +89,82 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
   }, [store]);
 
   const selectedAccount = accounts.find((account) => account.id === accountId);
-  const mappingValidation = useMemo(() => headers.length === 0 ? null : validateColumnMapping(headers, mapping), [headers, mapping]);
+  const effectiveMapping = useMemo<ColumnMapping>(() => {
+    if (!splitColumns) {
+      const { debit: _d, credit: _c, ...rest } = mapping as MutableMapping;
+      return rest;
+    }
+    return { ...mapping, amount: '', debit: mapping.debit ?? '', credit: mapping.credit ?? '' };
+  }, [mapping, splitColumns]);
+  const mappingValidation = useMemo(() => headers.length === 0 ? null : validateColumnMapping(headers, effectiveMapping), [headers, effectiveMapping]);
   const options = ['', ...headers];
-  const setRole = (role: keyof ColumnMapping, value: string): void => setMapping((current) => {
-    const next = { ...current } as { date: string; memo: string; amount: string; status?: string; externalId?: string };
-    if ((role === 'status' || role === 'externalId') && value === '') delete next[role]; else next[role] = value;
+  const usedHeaders = Object.values(effectiveMapping).filter((value): value is string => typeof value === 'string' && value !== '');
+  const setRole = (role: Role, value: string): void => setMapping((current) => {
+    const next = { ...current } as MutableMapping;
+    if ((role === 'status' || role === 'externalId' || role === 'debit' || role === 'credit') && value === '') delete next[role]; else next[role] = value;
     return next;
   });
 
+  function parseWith(text: string, sep: CsvDelimiter): void {
+    const parsed = parseCsv(text, sep);
+    setHeaders(parsed.headers);
+    setMapping(EMPTY_MAPPING);
+    setSplitColumns(false);
+    setDelimiterHint(suggestDelimiter(parsed.headers, sep));
+    setSaved(loadSavedMapping(parsed.headers, sep));
+  }
+
   async function chooseFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0]; if (file === undefined) return;
-    setError(null); setPreview(null);
+    setError(null); setPreview(null); setInclude(new Set());
     try {
+      assertFileSize(file, MAX_IMPORT_FILE_BYTES, 'Export a shorter date range and import it in parts.');
       const text = await file.text();
-      const parsed = parseCsv(text);
-      setCsv(text); setFileName(file.name); setHeaders(parsed.headers); setMapping(EMPTY_MAPPING); setStep('map');
+      parseWith(text, delimiter);
+      setCsv(text); setFileName(file.name); setStep('map');
     } catch (e) { setCsv(''); setHeaders([]); setError(`CSV could not be read: ${errorText(e)}`); }
+  }
+  function changeDelimiter(value: CsvDelimiter): void {
+    setDelimiter(value);
+    if (csv === '') return;
+    setError(null);
+    try { parseWith(csv, value); }
+    catch (e) { setHeaders([]); setError(`CSV could not be read with this separator: ${errorText(e)}`); }
+  }
+  function applySaved(): void {
+    if (saved === null) return;
+    setMapping(saved.mapping);
+    setSplitColumns(usesDebitCredit(saved.mapping));
+    setOrientation(saved.orientation);
+    setDateFormat(saved.dateFormat);
+    setAmountFormat(saved.amountFormat);
+  }
+  async function buildPreview(nextInclude: ReadonlySet<number>): Promise<void> {
+    if (selectedAccount === undefined) return;
+    setPreview(await createCsvImportPreview(store, {
+      csv, mapping: effectiveMapping, accountId, orientation, currency: selectedAccount.currency,
+      delimiter, dateFormat, amountFormat, includePossibleDuplicates: nextInclude,
+    }));
   }
   async function validateRows(): Promise<void> {
     if (mappingValidation === null || !mappingValidation.ok || selectedAccount === undefined || busy) return;
     setBusy(true); setError(null);
     try {
-      setPreview(await createCsvImportPreview(store, { csv, mapping, accountId, orientation, currency: selectedAccount.currency })); setStep('review');
+      const nextInclude = new Set<number>();
+      setInclude(nextInclude);
+      await buildPreview(nextInclude);
+      if (remember) saveMapping(headers, delimiter, { mapping: effectiveMapping, orientation, dateFormat, amountFormat });
+      setStep('review');
     } catch (e) { setError(`CSV validation failed: ${errorText(e)}`); }
+    finally { setBusy(false); }
+  }
+  async function toggleInclude(record: number, value: boolean): Promise<void> {
+    if (busy) return;
+    const next = new Set(include);
+    if (value) next.add(record); else next.delete(record);
+    setBusy(true); setError(null);
+    try { setInclude(next); await buildPreview(next); }
+    catch (e) { setError(`CSV validation failed: ${errorText(e)}`); }
     finally { setBusy(false); }
   }
   async function commit(): Promise<void> {
@@ -94,6 +186,18 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
   }
   function closeResult(): void { setResult(null); setStorageWarning(storeBatchId(null)); }
 
+  const roleSelect = (role: Role, label: string, optional: boolean): ReactElement => (
+    <label key={role}>{label}
+      <select value={(effectiveMapping as MutableMapping)[role] ?? ''} onChange={(e) => setRole(role, e.target.value)}>
+        {options.map((h) => (
+          <option key={h || 'none'} value={h} disabled={h !== '' && (effectiveMapping as MutableMapping)[role] !== h && usedHeaders.includes(h)}>
+            {h || (optional ? 'Not mapped' : 'Select a column')}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   return <div className="csv-import">
     <Button onClick={() => { setOpen(true); setStep('file'); setError(null); }}>Import CSV</Button>
     {storageWarning !== null && <p role="alert" className="csv-import__warning">{storageWarning}</p>}
@@ -107,25 +211,34 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
       <div className="csv-import__panel-head"><h2>Import transactions</h2><Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancel import</Button></div>
       <ol className="csv-import__steps" aria-label="Import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select CSV</li><li aria-current={step === 'map' ? 'step' : undefined}>2. Map columns</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol>
       {error !== null && <p role="alert" className="csv-import__error">{error}</p>}
-      {step === 'file' && <div><h3>1. Select CSV</h3><label className="csv-import__file">CSV file<input type="file" accept=".csv,text/csv" onChange={(e) => void chooseFile(e)} /></label><p>The file is read locally. Its contents are not stored or logged.</p></div>}
+      {step === 'file' && <div><h3>1. Select CSV</h3>
+        <label className="csv-import__file">Column separator<select value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)}>{DELIMITERS.map(([value, label]) => <option key={label} value={value}>{label}</option>)}</select></label>
+        <label className="csv-import__file">CSV file<input type="file" accept=".csv,text/csv" onChange={(e) => void chooseFile(e)} /></label>
+        <p>The file is read locally. Its contents are not stored or logged.</p></div>}
       {step === 'map' && <div><h3>2. Map columns and amount direction</h3><p>File: {fileName}</p>
-        <div className="csv-import__mapping"><label>Destination account<select value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-        {([['date','Date column'],['memo','Memo or payee column'],['amount','Amount column'],['status','Status column'],['externalId','External ID column']] as const).map(([role,label]) => <label key={role}>{label}<select value={mapping[role] ?? ''} onChange={(e) => setRole(role,e.target.value)}>{options.map((h) => <option key={h || 'none'} value={h} disabled={h !== '' && mapping[role] !== h && Object.values(mapping).includes(h)}>{h || (role === 'status' || role === 'externalId' ? 'Not mapped' : 'Select a column')}</option>)}</select></label>)}</div>
-        <fieldset><legend>Amount orientation</legend><label><input type="radio" checked={orientation === 'positive-is-income'} onChange={() => setOrientation('positive-is-income')} />Positive values are money in; negative values are money out</label><label><input type="radio" checked={orientation === 'positive-is-expense'} onChange={() => setOrientation('positive-is-expense')} />Positive values are money out; negative values are money in</label></fieldset>
-        {mappingValidation !== null && !mappingValidation.ok && <p className="csv-import__hint">Choose distinct columns for date, memo/payee, and amount.</p>}
+        {delimiterHint !== null && <p className="csv-import__hint" role="status">Only one column was found. This file may be separated by {delimiterHint === ';' ? 'semicolons' : delimiterHint === '\t' ? 'tabs' : 'commas'} — change the separator below.</p>}
+        {saved !== null && <p className="csv-import__hint">You have a saved mapping for files with these columns. <Button size="sm" variant="ghost" onClick={applySaved}>Use saved mapping</Button></p>}
+        <div className="csv-import__mapping">
+          <label>Destination account<select value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          <label>Column separator<select value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)}>{DELIMITERS.map(([value, label]) => <option key={label} value={value}>{label}</option>)}</select></label>
+          {roleSelect('date', 'Date column', false)}
+          {roleSelect('memo', 'Memo or payee column', false)}
+          {!splitColumns && roleSelect('amount', 'Amount column', false)}
+          {splitColumns && roleSelect('debit', 'Debit (money out) column', false)}
+          {splitColumns && roleSelect('credit', 'Credit (money in) column', false)}
+          {roleSelect('status', 'Status column', true)}
+          {roleSelect('externalId', 'External ID column', true)}
+          <label>Date format<select value={dateFormat} onChange={(e) => setDateFormat(e.target.value as CsvDateFormat)}>{DATE_FORMAT_LABELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>Amount format<select value={amountFormat} onChange={(e) => setAmountFormat(e.target.value as CsvAmountFormat)}>{AMOUNT_FORMAT_LABELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        </div>
+        <label className="csv-import__check"><input type="checkbox" checked={splitColumns} onChange={(e) => setSplitColumns(e.target.checked)} />Amounts are in separate debit and credit columns</label>
+        {!splitColumns && <fieldset><legend>Amount orientation</legend><label><input type="radio" checked={orientation === 'positive-is-income'} onChange={() => setOrientation('positive-is-income')} />Positive values are money in; negative values are money out</label><label><input type="radio" checked={orientation === 'positive-is-expense'} onChange={() => setOrientation('positive-is-expense')} />Positive values are money out; negative values are money in</label></fieldset>}
+        {splitColumns && <p className="csv-import__hint">Debit values are money out and credit values are money in. Each row must have exactly one of them; negative values are rejected.</p>}
+        <label className="csv-import__check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember this mapping for files with these columns (column names only)</label>
+        {mappingValidation !== null && !mappingValidation.ok && <p className="csv-import__hint">{splitColumns ? 'Choose distinct columns for date, memo/payee, debit and credit.' : 'Choose distinct columns for date, memo/payee, and amount.'}</p>}
         <Button disabled={busy || mappingValidation === null || !mappingValidation.ok || selectedAccount === undefined} onClick={() => void validateRows()}>Validate rows</Button></div>}
-      {step === 'review' && preview !== null && <div><h3>3. Validate and review duplicates</h3><div className="csv-import__counts"><span>Accepted {preview.acceptedCount}</span><span>Invalid {preview.invalidCount}</span><span>Duplicate {preview.duplicateCount}</span><span>Excluded {preview.excludedCount}</span></div><p>Invalid and duplicate rows are automatically excluded and cannot be included.</p><ReviewTable preview={preview} /><Button onClick={() => setStep('preview')}>Preview import</Button></div>}
+      {step === 'review' && preview !== null && <div><h3>3. Validate and review duplicates</h3><ReviewCounts preview={preview} /><p>Invalid and duplicate rows are automatically excluded and cannot be included.{preview.possibleDuplicateCount > 0 && ' Possible duplicates match a transaction already in this account (same date and amount); they are excluded unless you choose to import them.'}</p><ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} /><div className="csv-import__actions"><Button onClick={() => setStep('preview')}>Preview import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
       {step === 'preview' && preview !== null && selectedAccount !== undefined && <div><h3>4. Preview</h3><p><strong>{preview.acceptedCount} transactions</strong> to {selectedAccount.name}</p><p>Signed total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="import-total" /></p><p>Statuses are imported as cleared or pending. All rows are uncategorized, with no splits or transfers.</p><p><strong>Excluded rows will not be written.</strong> Accepted rows will be written together atomically.</p><PreviewTable preview={preview} /><Button disabled={busy || preview.acceptedCount === 0 || mappingValidation === null || !mappingValidation.ok} onClick={() => void commit()}>Import {preview.acceptedCount} transactions</Button></div>}
     </section>}
   </div>;
-}
-
-function ReviewTable({ preview }: { readonly preview: CsvImportApplicationPreview }): ReactElement {
-  return <div className="csv-import__table-wrap"><table><thead><tr><th>Source</th><th>Memo / record</th><th>Status</th><th>Reason</th></tr></thead><tbody>{preview.rows.map((row) => {
-    const invalid = 'reasons' in row; const duplicate = 'duplicateOf' in row;
-    return <tr key={row.source.record}><td>Record {row.source.record} · line {row.source.line}</td><td>{invalid ? row.fields.join(' | ') : row.transaction.memo}</td><td>{invalid ? 'Invalid — excluded' : duplicate ? 'Duplicate — excluded' : 'Accepted'}</td><td>{invalid ? row.reasons.join('; ') : duplicate ? (row.duplicateOf === 'same-file' ? 'Duplicate in same file' : 'Already imported') : 'Will be imported'}</td></tr>;
-  })}</tbody></table></div>;
-}
-function PreviewTable({ preview }: { readonly preview: CsvImportApplicationPreview }): ReactElement {
-  return <div className="csv-import__table-wrap"><table><thead><tr><th>Source</th><th>Date</th><th>Memo / payee</th><th>Status</th><th>Amount</th></tr></thead><tbody>{preview.groups.accepted.map((row) => <tr key={row.source.record}><td>Record {row.source.record} · line {row.source.line}</td><td>{String(row.transaction.date)}</td><td>{row.transaction.memo}</td><td>{row.transaction.status === 'pending' ? 'Pending' : 'Cleared'}</td><td><MoneyText value={row.transaction.amount} sign="auto" /></td></tr>)}</tbody></table></div>;
 }
