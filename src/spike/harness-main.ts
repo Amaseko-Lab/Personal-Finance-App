@@ -2,6 +2,7 @@ import { createBrowserStore } from '../store';
 import { createAccount } from '../domain/ledger/account';
 import { createTransaction } from '../domain/ledger/transaction';
 import { Money } from '../domain/money/money';
+import { seedAllowedOn } from '../app/store/seed-hosts';
 
 /**
  * Developer diagnostic harness for persistence (§33).
@@ -46,6 +47,14 @@ export function wireHarness(render: Renderer): void {
       crossOriginIsolated: globalThis.crossOriginIsolated === true,
       action: seed ? 'seed' : 'check',
     };
+    // The harness opens the real database and `?seed=1` erases it, so off a
+    // loopback host (any real deployment) it never touches storage.
+    if (!seedAllowedOn(window.location.hostname)) {
+      base.error = 'The persistence harness runs only on a local development host.';
+      render(base);
+      return;
+    }
+
     let store;
     try {
       store = await createBrowserStore('meridian.db');

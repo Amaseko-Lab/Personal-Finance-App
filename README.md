@@ -14,7 +14,7 @@ What it does today:
 - **Assistant:** questions about your own numbers, answered on the device with linked sources; optionally Claude with your own API key and explicit consent.
 - **Ownership:** JSON backup and validated restore, CSV export, integrity check, an installable offline PWA, light and dark themes.
 
-> **Current: roadmap Stage 20 (production hardening) complete, version `1.0.0-rc.1`.** `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` pass (see [`docs/roadmap/STAGE20_RELEASE_REPORT.md`](docs/roadmap/STAGE20_RELEASE_REPORT.md) for the release checklist and the one sandbox-only PWA exception). Stage reports for the product roadmap are in [`docs/roadmap/`](docs/roadmap/README.md); [`CHANGELOG.md`](CHANGELOG.md) summarises them.
+> **Current: roadmap Stage 20 (production hardening) complete, version `1.0.0-rc.1`.** `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` pass (see [`docs/roadmap/STAGE20_RELEASE_REPORT.md`](docs/roadmap/STAGE20_RELEASE_REPORT.md) for the release checklist and the one sandbox-only PWA exception). Release-candidate verification: [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md) (normal-profile PWA check passed in headless Chromium; Vercel deployment and a manual install check still open). Stage reports for the product roadmap are in [`docs/roadmap/`](docs/roadmap/README.md); [`CHANGELOG.md`](CHANGELOG.md) summarises them.
 
 ## Docs (source of truth)
 

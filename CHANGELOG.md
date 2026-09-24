@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: release-candidate verification
+
+### Security
+- Test-data links (`?seed=…`) and the developer persistence page no longer
+  replace the local database on a real deployment; they work only on a local
+  development host. See `docs/roadmap/RC1_VERIFICATION_REPORT.md`.
+
 ## 1.0.0-rc.1 — Roadmap Stages 13–20
 
 Reports for each stage are in [`docs/roadmap/`](docs/roadmap/README.md).

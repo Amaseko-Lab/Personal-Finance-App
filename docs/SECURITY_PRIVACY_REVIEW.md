@@ -59,6 +59,15 @@ Verified by:
 - **Size limits** (new in Stage 20): statement and CSV files over 10 MB and
   backups over 100 MB are refused before being read, with advice, so a wrong
   file cannot freeze the tab (`src/import/limits.ts`).
+- **URL test switches.** The browser tests use `?seed=…` corpora and the
+  developer page `/src/spike/harness.html`, which both replace the whole
+  database. Before the 1.0 release-candidate verification, a crafted link
+  could therefore erase a person's data on any host. They now run only on a
+  loopback host (`localhost`, `127.0.0.1`, `[::1]`); anywhere else they do
+  nothing (`src/app/store/seed-hosts.ts`, `src/test/security/seed-gate.test.ts`,
+  [`roadmap/RC1_VERIFICATION_REPORT.md`](roadmap/RC1_VERIFICATION_REPORT.md)).
+  `?forceBootFailure=1` only shows the database-failure screen, and the only
+  way to replace data otherwise is restore, behind a typed confirmation.
 - **SQL** values are always bound parameters. The only string interpolation
   in queries is constant column lists, fixed `WHERE` fragments and `?`
   placeholder lists (reviewed in `src/store` and `src/persistence`).
@@ -113,3 +122,4 @@ Verified by:
 | API key readable by same-origin script | Session-only; CSP blocks injected scripts | Consider a local proxy mode for keys |
 | `style-src 'unsafe-inline'` | Needed for React style attributes and the offline page | Move remaining inline styles to classes, then drop it |
 | Browser storage eviction | Persistent-storage request and backups | Remind people to back up periodically |
+| Test seeds and the persistence harness ship in the build | Inert off loopback; someone using real data on a local server could still be wiped by a `localhost` seed link | Exclude them from production builds at build time |
