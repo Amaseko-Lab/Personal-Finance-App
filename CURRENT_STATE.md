@@ -22,7 +22,31 @@
 | 19 UX polish | axe WCAG 2.2 AA gate (0 serious/critical), AA tokens, More menu, theme setting | [STAGE19](docs/roadmap/STAGE19_UX_REPORT.md) |
 | 20 Release | Code splitting, CSP and headers, size limits, migration chain, security review | [STAGE20](docs/roadmap/STAGE20_RELEASE_REPORT.md) |
 
-## Current verification (roadmap Stage 20)
+## 1.0 release-candidate verification (not yet promoted)
+
+See [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md).
+The version stays `1.0.0-rc.1`.
+
+- **Repaired BLOCKER:** crafted `?seed=…` and `/src/spike/harness.html?seed=1`
+  links could erase the local database on any host. Seeding now runs only on
+  loopback hosts (`src/app/store/seed-hosts.ts`).
+- **PWA gate passed on a normal (non-incognito) profile**, in headless
+  Chromium 141 (r1194). All 3 tests in
+  `pwa-offline.spec.ts` pass, including installability with no errors. A full
+  offline relaunch of all 10 routes and a user-mediated update were also
+  verified. The browser's own install control still needs a manual check
+  after deployment.
+- **Unresolved:** deploy the repaired commit to Vercel and confirm the headers
+  live. The report lists the exact checks.
+- Gates on the repaired tree:
+  - `npm run typecheck`: pass.
+  - `npm test`: **113 files / 1,039 tests** pass.
+  - `npm run build`: pass.
+  - `npm run test:e2e`: 81 of 82 in Playwright's off-the-record context. The
+    one failure is `in-incognito`, which passes on a normal profile.
+  - `npm audit`: 0 vulnerabilities.
+
+## Stage 20 verification (at `9ad1d0d`, superseded above)
 
 - `npm run typecheck`: pass.
 - `npm test`: **112 files / 1,035 tests** pass.
@@ -40,7 +64,8 @@
   every version (`src/test/persistence/migration-chain.test.ts`).
 - Security headers: `src/security/headers.ts` → `vercel.json` and `vite preview`.
 - Security and privacy review: [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md).
-- Test seeds: `?seed=1|history|large|reports|portfolio` (opt-in URL param).
+- Test seeds: `?seed=1|history|large|reports|portfolio` (opt-in URL param,
+  honoured only on `localhost`, `127.0.0.1` and `[::1]`).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section).
 
 ---

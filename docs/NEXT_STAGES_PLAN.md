@@ -9,8 +9,12 @@ what is next.
 
 ### Before promoting to 1.0.0 (owner)
 
-1. Run `e2e/pwa-offline.spec.ts` on a normal (non-incognito) Chromium profile.
-2. Deploy to Vercel and confirm the headers live (`curl -I` shows the CSP).
+1. ~~Run `e2e/pwa-offline.spec.ts` on a normal (non-incognito) Chromium
+   profile.~~ Done: 3 / 3 pass in headless Chromium 141 on a persistent
+   profile; the install control itself is still a manual check, see
+   [`roadmap/RC1_VERIFICATION_REPORT.md`](roadmap/RC1_VERIFICATION_REPORT.md).
+2. Deploy **the commit carrying the seed-link repair** to Vercel and confirm
+   the headers and deep links live (checklist in the report). Still open.
 3. Promote the version from `1.0.0-rc.1` to `1.0.0`.
 
 ### Candidate next stages (from the roadmap reports' deferred lists)

@@ -80,6 +80,11 @@ testing, broad end-to-end coverage, documentation and release readiness.
 browser profile, deploy the preview to Vercel and check the headers live
 (`curl -I`), then promote `1.0.0-rc.1` to `1.0.0`.
 
+**Follow-up (after this report):** the release-candidate verification ran the
+PWA check on a normal profile (pass) and repaired a data-wipe defect in the
+test seed links. The deployment gate is still open. See
+[RC1_VERIFICATION_REPORT.md](RC1_VERIFICATION_REPORT.md).
+
 ## Deferred
 
 Passphrase-encrypted backups, dropping `style-src 'unsafe-inline'`, a

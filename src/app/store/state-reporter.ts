@@ -17,6 +17,7 @@
  */
 
 import type { Store } from '../../store';
+import { seedAllowedOn } from './seed-hosts';
 
 /**
  * The snapshot published after a boot attempt.
@@ -102,10 +103,12 @@ export type SeedKind = '1' | 'history' | 'large' | 'reports' | 'portfolio';
  * carrying every drill-through fixture), `large` (a ~10k-row smoke corpus) and
  * `reports` (the Stage 14 spending-report corpus), and `portfolio` (the roadmap
  * Stage 15–18 household corpus in `seed-portfolio.ts`).
- * Anything else is ignored — an unknown seed value must behave like no seed.
+ * Anything else is ignored — an unknown seed value must behave like no seed,
+ * and so is every seed on a non-loopback host (see {@link seedAllowedOn}).
  */
 export function activeSeedKind(): SeedKind | null {
   try {
+    if (!seedAllowedOn(window.location.hostname)) return null;
     const value = new URLSearchParams(window.location.search).get(SEED_PARAM);
     if (value === '1' || value === 'history' || value === 'large' || value === 'reports' || value === 'portfolio') return value;
     return null;

@@ -18,6 +18,8 @@ so their reports live here and are always called **roadmap Stage N**.
 **All eight roadmap stages are complete.** The release checklist is in
 [STAGE20_RELEASE_REPORT.md](STAGE20_RELEASE_REPORT.md) and the security and
 privacy review in [../SECURITY_PRIVACY_REVIEW.md](../SECURITY_PRIVACY_REVIEW.md).
+The 1.0 release-candidate verification, including what still blocks
+promotion, is in [RC1_VERIFICATION_REPORT.md](RC1_VERIFICATION_REPORT.md).
 
 Repository reports `docs/STAGE13_REPORT.md`, `docs/STAGE14_REPORT.md` and
 `docs/STAGE15_REPORT.md` keep their original meaning (PWA, spending reports,
