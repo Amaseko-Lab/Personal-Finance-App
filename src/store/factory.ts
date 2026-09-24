@@ -39,8 +39,17 @@ export async function createMemoryStore(): Promise<Store> {
 export async function createBrowserStore(name = 'meridian.db'): Promise<Store> {
   const conn = openBrowserConnection(name);
   // Surface backend availability up-front so unavailability is a clear,
-  // early failure rather than a late mystery mid-write.
-  const backend = await conn.ready();
+  // early failure rather than a late mystery mid-write. `ready()` itself can
+  // reject (e.g. the worker's `open` op failed) rather than resolve with
+  // 'unavailable' — that rejection must still close/terminate the worker
+  // connection instead of leaking it (#B1).
+  let backend: string;
+  try {
+    backend = await conn.ready();
+  } catch (err) {
+    await conn.close().catch(() => undefined);
+    throw err;
+  }
   if (backend === 'unavailable') {
     await conn.close().catch(() => undefined);
     throw new DatabaseOpenError(

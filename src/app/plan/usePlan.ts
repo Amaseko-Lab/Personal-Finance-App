@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import type { Month } from '../../domain/budget/month';
+import { month as parseMonth, type Month } from '../../domain/budget/month';
 import type { PlanScenario } from '../../domain/planning';
 import type { Store } from '../../store';
 import { currentGoalsMonth } from '../goals/useGoals';
@@ -34,9 +34,31 @@ function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
+/**
+ * Fix for finding M1 (independent verification, 2026-09-24): opening a saved
+ * dashboard plan used to always project from the *current* month, silently
+ * dropping the month the dashboard was actually showing (e.g. a past month
+ * selected via the overview's month picker), which changed the final
+ * projection out from under the person without any indication. The dashboard
+ * link now carries `?month=`; a present and valid value here takes priority
+ * over the `asOfMonth` default so the Plan page projects from the same month
+ * the link was opened from. An absent or malformed value keeps today's
+ * current-month default — never silently substitutes an unrelated month.
+ */
+function monthFromSearchParams(searchParams: URLSearchParams, fallback: Month): Month {
+  const raw = searchParams.get('month');
+  if (raw === null) return fallback;
+  try {
+    return parseMonth(raw);
+  } catch {
+    return fallback;
+  }
+}
+
 export function usePlan(store: Store, asOfMonth: Month = currentGoalsMonth()): PlanData {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get('scenario');
+  const effectiveAsOfMonth = monthFromSearchParams(searchParams, asOfMonth);
   const [model, setModel] = useState<PlanModel | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -50,7 +72,7 @@ export function usePlan(store: Store, asOfMonth: Month = currentGoalsMonth()): P
     setLoading(true);
     setError(null);
     try {
-      const next = await loadPlan(store, asOfMonth, id);
+      const next = await loadPlan(store, effectiveAsOfMonth, id);
       if (current !== requestId.current) return;
       setModel(next);
     } catch (caught) {
@@ -59,7 +81,7 @@ export function usePlan(store: Store, asOfMonth: Month = currentGoalsMonth()): P
     } finally {
       if (current === requestId.current) setLoading(false);
     }
-  }, [store, asOfMonth]);
+  }, [store, effectiveAsOfMonth]);
 
   useEffect(() => { void load(selectedId); }, [load, selectedId, revision, attempt]);
 
@@ -73,7 +95,7 @@ export function usePlan(store: Store, asOfMonth: Month = currentGoalsMonth()): P
     model,
     loading,
     error,
-    asOfMonth,
+    asOfMonth: effectiveAsOfMonth,
     select,
     save: async (scenario) => {
       await saveScenario(store, scenario);

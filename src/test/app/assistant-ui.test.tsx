@@ -126,6 +126,6 @@ describe('Assistant page (roadmap Stage 18)', () => {
     await user.click(screen.getByRole('checkbox', { name: /Send the data summary/ }));
     await user.type(screen.getByLabelText('Your question'), 'What is my net worth?{Enter}');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Claude could not answer: offline'));
-    expect(screen.getByText(/Your net worth is \$70,700\.00 at book value/)).toBeDefined();
+    expect(screen.getByText(/Your net worth was \$70,700\.00 at book value/)).toBeDefined();
   });
 });

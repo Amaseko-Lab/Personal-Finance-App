@@ -102,6 +102,8 @@ export class WorkerSqliteConnection implements SqliteConnection {
   private readonly tasks: Task[] = [];
   private pumping = false;
   private txnDepth = 0;
+  /** Serializes independent (non-nested) `transaction()` calls (#B2) — see the matching field in `Oo1SqliteConnection`. */
+  private txnQueue: Promise<void> = Promise.resolve();
 
   constructor(worker: Worker, name = 'meridian.db') {
     this.worker = worker;
@@ -116,12 +118,22 @@ export class WorkerSqliteConnection implements SqliteConnection {
       }
     };
     // Fire the 'open' op immediately so OPFS availability is known lazily.
+    // A failed open (r.ok === false) must be surfaced as a typed
+    // PersistenceError and must terminate the worker — never dereference
+    // `r.value` as if the open had succeeded (#B1).
     this._ready = this.send({ id: ++nextId, op: 'open' }).then((r) => {
+      if (!r.ok) {
+        this.worker.terminate();
+        throw errorFromEnvelope(r.code, r.error ?? "worker op 'open' failed");
+      }
       const backend = (r.value as { backend: string }).backend;
       this.backend = backend; // populate the field so the Store sees the real backend
       return backend;
     });
-    void this._ready;
+    // A rejected `ready()` that nobody awaits yet must not surface as an
+    // unhandled promise rejection; callers still observe the rejection via
+    // `ready()`/`isOpfsAvailable()`/`backendName()`.
+    this._ready.catch(() => undefined);
   }
 
   private readonly _ready: Promise<string>;
@@ -207,6 +219,22 @@ export class WorkerSqliteConnection implements SqliteConnection {
     return (await this.op<string>('integrityCheck', {})) ?? '';
   }
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.txnDepth > 0) {
+      return this.runTransactionBody(fn);
+    }
+    // Root transaction: queue behind any other root transaction already in
+    // flight so independent callers are strictly serialized (#B2) rather than
+    // being merged into whichever transaction happens to be open when they
+    // arrive.
+    const runner = this.txnQueue.then(() => this.runTransactionBody(fn));
+    this.txnQueue = runner.then(
+      () => undefined,
+      () => undefined,
+    );
+    return runner;
+  }
+
+  private async runTransactionBody<T>(fn: () => Promise<T>): Promise<T> {
     const depth = ++this.txnDepth;
     if (depth > 1) {
       await this.exec(`SAVEPOINT MERIDIAN_SP_${depth}`);

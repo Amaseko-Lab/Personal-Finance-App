@@ -242,7 +242,7 @@ export function PlanSnapshotSection({ model }: { readonly model: OverviewModel }
       id="dashboard-plan"
       title="Plan"
       intro={`“${plan.name}”, projected from this month's figures.${plan.scenarioCount > 1 ? ` ${plan.scenarioCount} scenarios saved.` : ''}`}
-      footer={<Link className="overview-link" to={`/plan?scenario=${encodeURIComponent(plan.scenarioId)}`}>Open the plan →</Link>}
+      footer={<Link className="overview-link" to={`/plan?scenario=${encodeURIComponent(plan.scenarioId)}&month=${encodeURIComponent(model.month)}`}>Open the plan →</Link>}
     >
       <div className="overview-stats">
         <div className="overview-stat">

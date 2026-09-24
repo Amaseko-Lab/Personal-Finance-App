@@ -89,7 +89,9 @@ describe('Overview dashboard (roadmap Stage 17)', () => {
     const plan = screen.getByRole('region', { name: 'Plan' });
     expect(within(plan).getByText(/“Base plan”/)).toBeDefined();
     expect(within(plan).getByTestId('dashboard-plan-final').textContent).toMatch(/^\$[\d,]+\.\d\d$/);
-    expect(within(plan).getByRole('link', { name: 'Open the plan →' }).getAttribute('href')).toBe(`/plan?scenario=${scenario.id}`);
+    // #M1 fix: the dashboard's Plan link must carry the selected month so
+    // opening it projects from the same month the dashboard was showing.
+    expect(within(plan).getByRole('link', { name: 'Open the plan →' }).getAttribute('href')).toBe(`/plan?scenario=${scenario.id}&month=2026-09`);
   });
 
   it('keeps a lean dashboard without investment accounts', async () => {

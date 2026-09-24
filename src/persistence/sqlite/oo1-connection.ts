@@ -20,6 +20,25 @@ export class Oo1SqliteConnection implements SqliteConnection {
   private readonly db: Database;
   private _closed = false;
   private _txnDepth = 0;
+  /**
+   * Serializes independent (non-nested) `transaction()` calls (#B2). Two
+   * unrelated callers invoking `transaction()` concurrently — e.g. via
+   * `Promise.all` — used to be told apart from genuine nesting purely by
+   * `_txnDepth > 0`, which cannot distinguish "a call made from inside the
+   * currently running transaction's own callback" from "an unrelated call
+   * that happens to arrive while another transaction is open". That let an
+   * independent write share the active transaction's fate: it could resolve
+   * as if it had succeeded and then be silently erased by an unrelated
+   * failure's ROLLBACK. Any call that arrives while `_txnDepth === 0` now
+   * queues behind the currently running root transaction instead of being
+   * folded into it, so independent transactions never interleave — each one
+   * fully commits or rolls back before the next begins. A call that arrives
+   * while `_txnDepth > 0` is, by construction, a synchronous descendant of
+   * the transaction currently running on this connection (nothing else can
+   * reach `_txnDepth > 0` — every other caller is parked in the queue), so it
+   * keeps using SAVEPOINT-based nesting as before.
+   */
+  private _queue: Promise<void> = Promise.resolve();
 
   constructor(db: Database, backend: string, name: string) {
     this.db = db;
@@ -103,6 +122,24 @@ export class Oo1SqliteConnection implements SqliteConnection {
     // Reentrant-safe: the top-level call opens a real transaction; nested calls
     // use savepoints so an inner atomic write (e.g. restore → saveMany) is
     // still atomic without deadlocking on "a transaction within a transaction".
+    if (this._txnDepth > 0) {
+      return this.runTransactionBody(fn);
+    }
+    // Root transaction: queue behind any other root transaction already in
+    // flight so independent callers are strictly serialized (#B2) rather than
+    // being merged into whichever transaction happens to be open when they
+    // arrive.
+    const runner = this._queue.then(() => this.runTransactionBody(fn));
+    // The queue itself must always advance, even when `runner` rejects —
+    // only `runner`'s rejection should propagate to this call's caller.
+    this._queue = runner.then(
+      () => undefined,
+      () => undefined,
+    );
+    return runner;
+  }
+
+  private async runTransactionBody<T>(fn: () => Promise<T>): Promise<T> {
     const depth = ++this._txnDepth;
     const name = depth > 1 ? `MERIDIAN_SP_${depth}` : null;
     if (name !== null) {
