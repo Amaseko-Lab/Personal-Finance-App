@@ -59,3 +59,15 @@ Mechanical audit found matching package/lock versions, consistent route and test
 - No regression tests have been added.
 - No independent repair re-verification has occurred.
 - Resume by completing A/B audit reports and the M1 escalation, reproducing B1/B2, finishing the consolidated table, then repairing accepted BLOCKER/REQUIRED findings only. Rerun focused tests, full gates, and independent repair verification before a final integration verdict.
+
+The bullets above describe the state when this audit was recorded (audit record committed as `d6ece6b`). They are kept as written.
+
+## Repair status after this audit (current)
+
+| Commit | Role | Independent verdict |
+|---|---|---|
+| `d6ece6b` | Audit baseline (this record) | — |
+| `4088d5f` | First repair attempt | Codex: B1, M1, M3 resolved; A1 false positive (classification accepted); **B2 BLOCKER not resolved; M2 not resolved**; repair report overstated B2/M2 |
+| Round-2 repair commit (the commit that adds this section) | Second repair candidate for B2 (explicit transaction ownership) and M2 (temporal scope on every net-worth surface) | **Pending — not yet independently verified** |
+
+Local evidence for the round-2 candidate is in [`RC1_REPAIR_REPORT.md`](../RC1_REPAIR_REPORT.md). It is local evidence only, not independent acceptance. Promotion to 1.0.0 remains blocked on independent verification of the round-2 commit, Vercel production deployment with live-header checks, and the manual Chrome install check.

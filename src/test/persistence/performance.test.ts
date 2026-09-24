@@ -59,8 +59,8 @@ describe('performance sanity (§25)', () => {
 
       // 1) bulk insert (single atomic transaction via saveMany).
       const t0 = performance.now();
-      await store.transaction(async () => {
-        await store.transactions.saveMany(domain);
+      await store.transaction(async (tx) => {
+        await tx.transactions.saveMany(domain);
       });
       const insertMs = performance.now() - t0;
 

@@ -170,8 +170,8 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
       throw new InvalidInputError('accepted total does not match rows');
     }
 
-    await this.connection.transaction(async () => {
-      await this.connection.run(
+    await this.connection.transaction(async (tx) => {
+      await tx.run(
         'INSERT INTO import_batches VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         [
           batch.id,
@@ -185,7 +185,7 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
         ],
       );
       for (const { transaction, provenance } of rows) {
-        await this.connection.run(
+        await tx.run(
           'INSERT INTO transactions(id, account_id, date, amount_cents, currency, status, kind, category_id, transfer_id, memo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             transaction.id,
@@ -200,7 +200,7 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
             transaction.memo ?? null,
           ],
         );
-        await this.connection.run(
+        await tx.run(
           'INSERT INTO import_rows VALUES (?, ?, ?, ?, ?, ?)',
           [
             batch.id,
@@ -216,11 +216,11 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
   }
 
   async undo(id: string): Promise<void> {
-    await this.connection.transaction(async () => {
-      const batch = await this.get(id);
+    await this.connection.transaction(async (tx) => {
+      const batch = await new SqliteImportBatchRepository(tx).get(id);
       if (batch === undefined) throw new RecordNotFoundError('import batch', id);
 
-      const rows = await this.connection.all(
+      const rows = await tx.all(
         'SELECT transaction_id FROM import_rows WHERE batch_id = ? ORDER BY source_record',
         [id],
       );
@@ -230,7 +230,7 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
       }
       if (transactionIds.length > 0) {
         const placeholders = transactionIds.map(() => '?').join(',');
-        const ownedTransactions = await this.connection.all(
+        const ownedTransactions = await tx.all(
           `SELECT id FROM transactions WHERE id IN (${placeholders})`,
           transactionIds,
         );
@@ -239,7 +239,7 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
         }
         // An imported row later linked into a transfer cannot be removed alone:
         // deleting one leg would orphan its pair. Refuse the whole undo instead.
-        const linked = await this.connection.all(
+        const linked = await tx.all(
           `SELECT id FROM transactions WHERE id IN (${placeholders}) AND transfer_id IS NOT NULL`,
           transactionIds,
         );
@@ -248,12 +248,12 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
             `import batch '${id}' cannot be undone: ${linked.length} of its transactions are now part of a transfer`,
           );
         }
-        await this.connection.run(
+        await tx.run(
           `DELETE FROM transactions WHERE id IN (${placeholders})`,
           transactionIds,
         );
       }
-      await this.connection.run('DELETE FROM import_batches WHERE id = ?', [id]);
+      await tx.run('DELETE FROM import_batches WHERE id = ?', [id]);
     });
   }
 

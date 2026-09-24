@@ -7,6 +7,7 @@ import {
   StorageBackendError,
   PersistenceError,
 } from '../errors';
+import { ConnectionGate, runRootTransaction, type RawSqlOps } from '../transaction-ownership';
 
 /**
  * Stable machine-readable error codes that cross the worker boundary (#27), so
@@ -101,9 +102,30 @@ export class WorkerSqliteConnection implements SqliteConnection {
   private readonly pending = new Map<number, (r: Resp) => void>();
   private readonly tasks: Task[] = [];
   private pumping = false;
-  private txnDepth = 0;
-  /** Serializes independent (non-nested) `transaction()` calls (#B2) — see the matching field in `Oo1SqliteConnection`. */
-  private txnQueue: Promise<void> = Promise.resolve();
+  /** Admits root operations one at a time; a root transaction holds it from BEGIN to COMMIT/ROLLBACK (RC1 B2). */
+  private readonly gate = new ConnectionGate();
+  /** Unguarded statement surface; only the gate holder or a transaction scope may use it. */
+  private readonly raw: RawSqlOps = {
+    exec: async (sql) => {
+      await this.op<void>('exec', { sql });
+    },
+    all: async (sql, params) => (await this.op<SqlRow[] | null>('all', { sql, params })) ?? [],
+    get: async (sql, params) => {
+      const row = await this.op<SqlRow | null>('get', { sql, params });
+      return row === null || row === undefined ? undefined : row;
+    },
+    run: async (sql, params) => {
+      await this.op<void>('run', { sql, params });
+    },
+    runMany: async (sql, rows) => {
+      await this.op<void>('runMany', { sql, rows });
+    },
+    userVersion: async () => await this.op<number>('userVersion', {}),
+    setUserVersion: async (version) => {
+      await this.op<void>('setUserVersion', { version });
+    },
+    integrityCheck: async () => (await this.op<string>('integrityCheck', {})) ?? '',
+  };
 
   constructor(worker: Worker, name = 'meridian.db') {
     this.worker = worker;
@@ -192,85 +214,46 @@ export class WorkerSqliteConnection implements SqliteConnection {
 
   // --- SqliteConnection ----------------------------------------------------
 
-  async exec(sql: string): Promise<void> {
-    await this.op<void>('exec', { sql });
-  }
-  async all(sql: string, params?: readonly SqlValue[]): Promise<SqlRow[]> {
-    const rows = await this.op<SqlRow[] | null>('all', { sql, params });
-    return rows ?? [];
-  }
-  async get(sql: string, params?: readonly SqlValue[]): Promise<SqlRow | undefined> {
-    const row = await this.op<SqlRow | null>('get', { sql, params });
-    return row === null || row === undefined ? undefined : row;
-  }
-  async run(sql: string, params?: readonly SqlValue[]): Promise<void> {
-    await this.op<void>('run', { sql, params });
-  }
-  async runMany(sql: string, rows: ReadonlyArray<readonly SqlValue[]>): Promise<void> {
-    await this.op<void>('runMany', { sql, rows });
-  }
-  async userVersion(): Promise<number> {
-    return await this.op<number>('userVersion', {});
-  }
-  async setUserVersion(version: number): Promise<void> {
-    await this.op<void>('setUserVersion', { version });
-  }
-  async integrityCheck(): Promise<string> {
-    return (await this.op<string>('integrityCheck', {})) ?? '';
-  }
-  async transaction<T>(fn: () => Promise<T>): Promise<T> {
-    if (this.txnDepth > 0) {
-      return this.runTransactionBody(fn);
-    }
-    // Root transaction: queue behind any other root transaction already in
-    // flight so independent callers are strictly serialized (#B2) rather than
-    // being merged into whichever transaction happens to be open when they
-    // arrive.
-    const runner = this.txnQueue.then(() => this.runTransactionBody(fn));
-    this.txnQueue = runner.then(
-      () => undefined,
-      () => undefined,
-    );
-    return runner;
-  }
+  // Every public method is a root operation admitted through the gate; the
+  // statements of an open transaction go through the handle passed to its
+  // callback instead (see `transaction-ownership.ts`).
 
-  private async runTransactionBody<T>(fn: () => Promise<T>): Promise<T> {
-    const depth = ++this.txnDepth;
-    if (depth > 1) {
-      await this.exec(`SAVEPOINT MERIDIAN_SP_${depth}`);
-    } else {
-      await this.exec('BEGIN');
-    }
-    try {
-      const result = await fn();
-      if (depth > 1) {
-        await this.exec(`RELEASE MERIDIAN_SP_${depth}`);
-      } else {
-        await this.exec('COMMIT');
-      }
-      return result;
-    } catch (err) {
-      try {
-        if (depth > 1) {
-          await this.exec(`ROLLBACK TO MERIDIAN_SP_${depth}`);
-          await this.exec(`RELEASE MERIDIAN_SP_${depth}`);
-        } else {
-          await this.exec('ROLLBACK');
-        }
-      } catch {
-        /* subsumed */
-      }
-      throw err;
-    } finally {
-      this.txnDepth--;
-    }
+  exec(sql: string): Promise<void> {
+    return this.gate.exclusive(() => this.raw.exec(sql));
   }
-  async close(): Promise<void> {
-    try {
-      await this.op<void>('close', {});
-    } finally {
-      this.worker.terminate();
-    }
+  all(sql: string, params?: readonly SqlValue[]): Promise<SqlRow[]> {
+    return this.gate.exclusive(() => this.raw.all(sql, params));
+  }
+  get(sql: string, params?: readonly SqlValue[]): Promise<SqlRow | undefined> {
+    return this.gate.exclusive(() => this.raw.get(sql, params));
+  }
+  run(sql: string, params?: readonly SqlValue[]): Promise<void> {
+    return this.gate.exclusive(() => this.raw.run(sql, params));
+  }
+  runMany(sql: string, rows: ReadonlyArray<readonly SqlValue[]>): Promise<void> {
+    return this.gate.exclusive(() => this.raw.runMany(sql, rows));
+  }
+  userVersion(): Promise<number> {
+    return this.gate.exclusive(() => this.raw.userVersion());
+  }
+  setUserVersion(version: number): Promise<void> {
+    return this.gate.exclusive(() => this.raw.setUserVersion(version));
+  }
+  integrityCheck(): Promise<string> {
+    return this.gate.exclusive(() => this.raw.integrityCheck());
+  }
+  /** A root transaction: holds the gate from BEGIN to COMMIT/ROLLBACK; `fn` owns it through `tx`. */
+  transaction<T>(fn: (tx: SqliteConnection) => Promise<T>): Promise<T> {
+    return this.gate.exclusive(() => runRootTransaction(this.raw, this.backend, this.name, fn));
+  }
+  close(): Promise<void> {
+    return this.gate.exclusive(async () => {
+      try {
+        await this.op<void>('close', {});
+      } finally {
+        this.worker.terminate();
+      }
+    });
   }
 }
 

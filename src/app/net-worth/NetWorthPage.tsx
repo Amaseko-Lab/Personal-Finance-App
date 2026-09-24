@@ -245,15 +245,21 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
           <Section id="networth-chart" title="Net worth history" intro={`${model.range.months} months ending ${monthLabel(model.range.to)}.`}>
             <div className="networth-page__lead" data-testid="net-worth-headline">
               <span>Net worth</span>
+              {/* RC1 M2: "As of {month-end}" shows the historical figure through that date. */}
               <MoneyText
-                value={model.netWorth}
+                value={model.monthEndNetWorth}
                 sign="auto"
-                tone={model.netWorth.isNegative() ? 'negative' : 'positive'}
+                tone={model.monthEndNetWorth.isNegative() ? 'negative' : 'positive'}
                 testId="net-worth"
               />
               <small>As of {dateLabel(model.asOfDate)} · {model.currency}</small>
+              {!model.monthEndNetWorth.equals(model.netWorth) && (
+                <small data-testid="net-worth-today">
+                  Today: <MoneyText value={model.netWorth} sign="auto" />, including cleared activity after {dateLabel(model.asOfDate)}
+                </small>
+              )}
             </div>
-            {model.netWorth.isNegative() && (
+            {model.monthEndNetWorth.isNegative() && (
               <p className="networth-note networth-note--negative" role="status">
                 Your net worth is negative — liabilities exceed cleared assets. The signed value is
                 shown honestly, never clamped.

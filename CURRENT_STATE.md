@@ -22,7 +22,25 @@
 | 19 UX polish | axe WCAG 2.2 AA gate (0 serious/critical), AA tokens, More menu, theme setting | [STAGE19](docs/roadmap/STAGE19_UX_REPORT.md) |
 | 20 Release | Code splitting, CSP and headers, size limits, migration chain, security review | [STAGE20](docs/roadmap/STAGE20_RELEASE_REPORT.md) |
 
-## 1.0 release-candidate verification (not yet promoted)
+## Current RC repair state (not promoted; awaiting independent verification)
+
+The version stays `1.0.0-rc.1`. Candidate history:
+
+- `d6ece6b` — baseline of the independent release audit
+  ([`docs/INDEPENDENT_RELEASE_VERIFICATION.md`](docs/INDEPENDENT_RELEASE_VERIFICATION.md)).
+- `4088d5f` — first repair attempt. Independent (Codex) verification accepted
+  B1, M1 and M3 and the A1 classification, but found **B2 (transaction
+  ownership, BLOCKER) and M2 (net-worth temporal labels) not resolved**.
+- The round-2 repair commit (the commit that adds this section) — second
+  repair candidate for B2 and M2. **Not yet independently verified**; see
+  [`RC1_REPAIR_REPORT.md`](RC1_REPAIR_REPORT.md) for its local evidence
+  (local gates: typecheck pass; `npm test` 117 files / 1,067 tests pass;
+  build pass; E2E 82/82; `npm audit` 0 vulnerabilities).
+
+Still open regardless: Vercel production deployment with live-header checks,
+and the manual Chrome install check.
+
+## 1.0 release-candidate verification (historical, before the audit above)
 
 See [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md).
 The version stays `1.0.0-rc.1`.

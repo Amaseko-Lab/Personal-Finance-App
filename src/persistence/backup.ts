@@ -199,7 +199,7 @@ export async function restoreBackup(store: PersistenceStore, data: unknown): Pro
   const transactions = deserializeTransactions(backup);
   const assignments = deserializeAssignments(backup);
 
-  await store.transaction(async () => {
+  await store.transaction(async (store) => {
     for (const a of await store.budgetAssignments.list()) {
       await store.budgetAssignments.delete(a.categoryId, a.month);
     }

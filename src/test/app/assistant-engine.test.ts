@@ -47,13 +47,14 @@ describe('built-in answers use only read-model figures', () => {
   it('net worth: book value, market value, monthly and yearly change', () => {
     const reply = answerLocally('What is my net worth?', model);
     expect(reply.provider.generated).toBe(false);
-    expect(reply.text.join(' ')).toContain('Your net worth was $70,700.00 at book value');
-    expect(reply.text.join(' ')).toContain('it is $79,050.00, +$8,350.00 from market value');
+    expect(reply.text.join(' ')).toContain('At the end of Sep 2026 your net worth was $70,700.00 at book value');
+    expect(reply.text.join(' ')).toContain("Today, with investments at your latest prices, it is $79,050.00, +$8,350.00 from today's book value of $70,700.00");
     expect(reply.text.join(' ')).toContain('changed by +$3,000.00 during Sep 2026');
+    // September is the latest month with facts: no separate "today" book figure.
     expect(reply.facts.map((f) => [f.id, f.href])).toEqual([
       ['net-worth', '/net-worth'],
-      ['net-worth-market', '/investments'],
       ['net-worth-change', '/net-worth'],
+      ['net-worth-market', '/investments'],
     ]);
   });
 

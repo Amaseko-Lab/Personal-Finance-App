@@ -1,318 +1,202 @@
 # RC1 Repair Report
 
-Starting SHA: `d6ece6b8929f02fea0b61b2b70fd3bffa5726c55` (branch base, `origin/main`, version `1.0.0-rc.1`)
-Branch: `rc1-defect-repair`
+Branch: `rc1-defect-repair` · Version: `1.0.0-rc.1` (unchanged)
 
-This track reproduced each candidate finding from `docs/INDEPENDENT_RELEASE_VERIFICATION.md`
-before making any change, classified it, and repaired only confirmed defects. No
-version bump, push, merge, or promotion was performed. A concurrent read-only
-release audit was running independently; this track did not touch
-`docs/INDEPENDENT_RELEASE_VERIFICATION.md` or duplicate its role.
+| Commit | Role |
+|---|---|
+| `d6ece6b` | Independent release-audit baseline (`docs/INDEPENDENT_RELEASE_VERIFICATION.md`) |
+| `4088d5f` | Round 1 repair attempt. Independent (Codex) verification: B1, M1, M3 resolved; A1 classification accepted; **B2 and M2 not resolved**. The round-1 version of this report overstated B2 and M2. |
+| Round-2 repair commit (the commit containing this version of the report) | Second repair candidate for B2 and M2. **Awaiting independent verification.** Nothing here is an independent acceptance or a 1.0.0 readiness claim. |
 
-## Finding-by-finding classification
+Still separate and open: Vercel production deployment with live-header
+checks, and the manual Chrome install check (`docs/roadmap/RC1_VERIFICATION_REPORT.md`).
 
-### B2 — shared transaction-depth handling (CONFIRMED DEFECT, repaired)
+## Finding status
 
-**Contract**: `SqliteConnection.transaction()` (`src/persistence/sqlite/oo1-connection.ts`,
-`src/persistence/browser/worker-client.ts`) is documented as "reentrant-safe":
-a top-level call opens `BEGIN`; a call made while one is already open uses
-`SAVEPOINT` so nested atomic writes (e.g. backup restore → repository
-`saveMany`) don't deadlock.
+| ID | Status in this candidate | Evidence (local) |
+|---|---|---|
+| B2 | Repaired in round 2 (round 1 was insufficient) | `src/test/persistence/concurrent-transactions.test.ts`, 17 tests; all 17 fail against `4088d5f`, all pass now |
+| B1 | Preserved from round 1 (accepted by Codex) | `src/test/persistence/worker-open-failure.test.ts`, 3 tests pass |
+| M1 | Preserved from round 1 (accepted by Codex) | `src/test/app/plan-month-param.test.tsx`, 2 tests; `dashboard-ui.test.tsx` link assertion; pass |
+| M2 | Repaired in round 2 across every net-worth surface (round 1 fixed only one Assistant sentence) | `src/test/app/assistant-temporal-net-worth.test.tsx`, 6 tests; all 6 fail against `4088d5f`, all pass now |
+| M3 | Preserved from round 1 (accepted by Codex): `fileParallelism: false` in `vitest.config.ts`; no timeouts changed | Default `npm test` passes 117/117 files |
+| A1 | Unchanged: expected by the documented dedupe contract (Codex: false positive) | No code change |
 
-**Defect**: nesting was inferred purely from a shared instance counter
-(`_txnDepth`/`txnDepth`) incremented on every call, with no way to tell "a
-call made from inside the currently running transaction's own callback" apart
-from "an unrelated call that happens to arrive while another transaction is
-open." Two independent transactions invoked concurrently (e.g. via
-`Promise.all`) could have the second one increment the counter while the
-first was still open, so it ran as a `SAVEPOINT` *inside* the first's
-transaction instead of its own. If the first later failed and rolled back,
-the second — which had already resolved as if it succeeded — was silently
-discarded along with it.
+## B2 — transaction ownership
 
-**Reproduction**: `src/test/persistence/concurrent-transactions.test.ts`.
-Against the pre-fix code, "an independent successful transaction is not
-rolled back by an unrelated failing one" failed with `expected [] to include
-'safe'` — the independent write vanished.
+### What was wrong with round 1
 
-**Repair**: both connections now queue independent (root, depth-0) calls
-behind whichever root transaction is currently running, so they are
-serialized rather than folded into each other's scope. A call that arrives
-while `_txnDepth > 0` is — by construction, since every other caller is
-parked in the queue — a genuine synchronous descendant of the transaction
-currently running on that connection, so it keeps using `SAVEPOINT` nesting
-exactly as before. Files: `src/persistence/sqlite/oo1-connection.ts`,
-`src/persistence/browser/worker-client.ts`.
+Round 1 queued a root `transaction()` only when the shared depth counter was
+0. Once transaction A had entered its callback (depth 1), any independent
+operation B arriving afterwards — a second `transaction()`, or a plain
+repository write — was classified as nested and ran inside A's transaction.
+B could fulfil and then be erased by A's rollback, or a failed B could be
+committed by A. Codex reproduced this on both adapters and through the real
+import commands: a 1-row CSV import fulfilled while a 24-row QIF import
+failed, and state then diverged from the promise outcomes.
 
-**Regression tests**: `src/test/persistence/concurrent-transactions.test.ts`
-(2 tests) — one proves the independent-failure case above, the other proves
-two independent successful concurrent transactions both commit. Existing
-`src/test/persistence/atomicity.test.ts` (4 tests, genuine nesting) still
-passes unchanged, confirming nesting behavior is preserved.
+### Design now
 
-**Remaining uncertainty**: this fix distinguishes "nested" from "independent"
-using the invariant that nothing else can be mid-transaction on a connection
-except that transaction's own descendants once concurrent root calls are
-queued. It does not use call-stack/context tracking (e.g. Node's
-`AsyncLocalStorage`), which would be a more general solution but is Node-only
-and cannot be imported into `oo1-connection.ts`/`worker-client.ts` without
-breaking the browser bundle (both files are reachable from
-`src/store/factory.ts`, which the production browser app imports
-unconditionally). The current fix covers every call shape actually used in
-this codebase (root-vs-root concurrency, and intentional nesting from backup
-restore / repository composition); it would not additionally protect a
-hypothetical future caller that fires an unrelated transaction from
-*within* another transaction's callback without intending to nest it — no
-such caller exists today.
+A call's membership in a transaction is decided by **which handle it is made
+on**, not by timing or by how many transactions happen to be open
+(`src/persistence/transaction-ownership.ts`):
 
-### B1 — failed worker `open` dereferenced as success (CONFIRMED DEFECT, repaired)
+1. **Root handle = the connection.** Every public method on
+   `Oo1SqliteConnection` and `WorkerSqliteConnection` (`exec`, `all`, `get`,
+   `run`, `runMany`, `userVersion`, `setUserVersion`, `integrityCheck`,
+   `transaction`, `close`) is a root operation. It is admitted through the
+   connection's `ConnectionGate`, one at a time in FIFO order. A root
+   transaction holds the gate from `BEGIN` until `COMMIT`/`ROLLBACK` has
+   completed. An independent operation therefore cannot reach the database
+   while someone else's transaction is open, whether it is a transaction or a
+   plain write, and whenever it arrives.
+2. **Owner handle = `TransactionScope`.** `transaction(fn)` now calls
+   `fn(tx)`. `tx` is the only handle whose statements belong to that
+   transaction. It bypasses the gate, because its owner already holds it.
+   `tx.transaction(inner)` is a genuine nested transaction: a uniquely named
+   `SAVEPOINT`. On success it is `RELEASE`d, so it remains part of the outer
+   transaction. On failure it runs `ROLLBACK TO` + `RELEASE` and rethrows, and
+   the outer transaction's own rollback still undoes everything.
+3. **Handles expire.** A scope is invalidated as soon as its transaction or
+   savepoint ends. A leaked `tx` then throws `InvalidStoreStateError` rather
+   than writing into a later, unrelated transaction.
+4. **Store level.** `Store.transaction(fn)` passes `fn` a `TransactionStore`:
+   the full repository set bound to `tx` (`createRepositorySet(tx, …)`). The
+   spike `PersistenceStore.transaction` does the same. Repository methods that
+   open their own transactions (for example `saveMany`, `createTransfer`,
+   holdings/prices, plan save and import commit/undo) run their bodies through
+   the `tx` they receive. They therefore nest correctly when they are called
+   through a `TransactionStore`, and they are independent roots when they are
+   called on the Store.
+5. **Legitimate nested callers were converted** to use the handle: backup
+   restore (`src/store/backup.ts` builds repositories over its own `tx`; the
+   caller's repository arguments now only select which sections to restore),
+   the spike backup restore, migrations, categorization commands and
+   Settings rule reordering.
 
-**Contract**: every other worker op response is a `{ ok, value, error, code }`
-envelope, mapped through `errorFromEnvelope` into a typed `PersistenceError`
-on failure (`WORKER_ERROR_CODES`, documented at the top of
-`worker-client.ts`).
+Serialization is at the connection boundary, which is the only correct
+boundary for a single SQLite handle. No individual import command was
+patched. The browser worker's existing FIFO pump is unchanged underneath.
 
-**Defect**: the constructor's handling of the `open` op's response
-bypassed that envelope check entirely: `(r.value as { backend:
-string }).backend` was read unconditionally. When `open` failed (`r.ok ===
-false`, `r.value` undefined), this threw a bare `TypeError` instead of a
-typed error, as an unhandled promise rejection, and `src/store/factory.ts`'s
-`createBrowserStore` never reached its `conn.close()` cleanup call (it awaited
-`conn.ready()` outside any error handling), leaking the worker.
+**Contract consequence (documented in `connection.ts` and `store.ts`):**
+inside a transaction callback, statements must go through `tx`. Awaiting the
+root connection or Store from inside the callback would wait on itself. All
+production call sites were converted. The full suite and E2E exercise them.
 
-**Reproduction**: `src/test/persistence/worker-open-failure.test.ts`, using a
-minimal fake `Worker` that returns `{ ok: false, code, error }` for `open`.
-Against the pre-fix code: `ready()` rejected with a bare `TypeError` (not
-`DatabaseOpenError`/`PersistenceError`), `worker.terminate()` was never
-called, and the rejection surfaced as an unhandled rejection in the test run.
+### B2 tests (`src/test/persistence/concurrent-transactions.test.ts`)
 
-**Repair**: `WorkerSqliteConnection`'s `open` handler now checks `r.ok`,
-terminates the worker and rejects with `errorFromEnvelope(r.code, r.error)`
-on failure; the `_ready` promise is defensively `.catch()`-guarded so an
-unawaited rejection never becomes an unhandled rejection.
-`createBrowserStore` now wraps `await conn.ready()` in try/catch and closes
-the connection (which terminates the worker via its own `finally`) on any
-rejection, not only on the `'unavailable'` string result. Files:
-`src/persistence/browser/worker-client.ts`, `src/store/factory.ts`.
+These run on both `Oo1SqliteConnection` and the real `WorkerSqliteConnection`
+client. The worker client runs over an in-process stand-in for
+`db.worker.js` that uses the same message protocol and error envelope. B
+starts only after A has provably entered its callback: A resolves a latch
+after its first write, and the test uses no sleeps. Each test asserts the
+state that actually persisted.
 
-**Regression tests**: `src/test/persistence/worker-open-failure.test.ts` (3
-tests) — typed-error surfacing, worker termination, and no unhandled
-rejection.
+- (1) independent success + success: both persist; B does not settle while A is open.
+- (2) A rolls back + independent B succeeds: only B persists.
+- (3) A succeeds + independent B fails: only A persists.
+- Both fail: nothing leaks.
+- (4) independent plain `accounts.create` during A (A rolls back): the plain write persists and is not owned by A.
+- (5) legitimate awaited nesting (`tx.transactions.saveMany` inside `store.transaction`): the inner write is part of the outer transaction; an outer rollback after nested success removes everything.
+- (6) nested failure caught by the outer: rolls back to its savepoint only, and the outer transaction commits the rest. An uncaught nested failure rolls back the whole transaction. The integrity check stays clean.
+- A leaked handle cannot write after its transaction has ended.
+- (7–10) the real `createQifImportPreview`/`createCsvImportPreview` →
+  `commitImport` path on the worker adapter, in Codex's arrival order. The
+  24-row QIF commit is paused inside its transaction at its first provenance
+  insert. The 1-row CSV commit then starts. The QIF commit is made to fail at
+  its 24th provenance row. Assertions: the QIF promise rejects and the CSV
+  promise fulfils; the CSV does not settle while the QIF transaction is open;
+  (8) import batches are exactly `['csv-1']`; (9) provenance is the CSV's one
+  row, and the QIF has none; (10) transactions are exactly the CSV's one; the
+  integrity check is clean.
 
-### M1 — dashboard → Plan drops the selected month (CONFIRMED DEFECT, repaired)
+Against `4088d5f`, all 17 fail. On that code, the import-path test
+reproduces the defect: the CSV import fulfilled, yet `importBatches.list()`
+was `[]`.
 
-**Contract**: Stage 17 documents the dashboard and Plan sharing the same
-baseline/engine over the *selected* month.
+### Production files (B2)
 
-**Defect**: `DashboardSections.tsx`'s "Open the plan →" link
-(`/plan?scenario=...`) never carried the dashboard's selected month.
-`usePlan(store, asOfMonth = currentGoalsMonth())` had no way to read a month
-from the URL at all, so `PlanRoute` (which calls `usePlan(store)` with no
-argument) always projected from *today's* month regardless of what the
-dashboard was showing — changing the final projection out from under the
-person with no indication.
+`src/persistence/transaction-ownership.ts` (new), `connection.ts`,
+`sqlite/oo1-connection.ts`, `browser/worker-client.ts`, `sqlite-repos.ts`,
+`migrations.ts`, `backup.ts`; `src/store/store.ts`, `repositories.ts`,
+`import-repository.ts`, `plan-repository.ts`, `backup.ts`;
+`src/app/transactions/categorization-commands.ts`,
+`src/app/sections/SettingsPage.tsx`. Existing tests that used the old
+closure style (`store.transaction(async () => store.x…)`) were moved to the
+`tx` handle, with their assertions unchanged: `atomicity`, `performance`,
+`lifecycle`, `store`, `overview-performance`.
 
-**Reproduction**: `src/test/app/plan-month-param.test.tsx` renders the real
-`PlanRoute` (the exact component mounted at `/plan`) through `MemoryRouter`
-with two different `?month=` values on the same seeded portfolio and a saved
-scenario, and asserts the rendered `plan-final`/`plan-final-net-worth` figures
-differ — a genuine temporal mismatch, not a same-month helper-function check.
-Against the pre-fix code, both months rendered the identical
-current-month projection.
+## M2 — temporal scope of net worth
 
-**Repair**: `usePlan` now reads `?month=` from the URL, validating it with
-the domain's `month()` parser; a present and valid value takes priority over
-the `asOfMonth` default, and an absent/malformed value falls back to the
-existing default unchanged. `DashboardSections.tsx`'s Plan link now appends
-`&month=${model.month}`. Files: `src/app/plan/usePlan.ts`,
-`src/app/overview/DashboardSections.tsx`.
+Financial calculations are unchanged. `Ledger.netWorth()` is still today's
+figure over every cleared date. The historical fold still gives the figure
+through a month-end. What was wrong: surfaces labelled with the selected
+month-end showed today's figure.
 
-**Regression tests**: `src/test/app/plan-month-param.test.tsx` (2 tests).
-Updated `src/test/app/dashboard-ui.test.tsx` (existing assertion on the
-link's exact `href` updated to include `&month=2026-09`, since that link
-correctly changed shape).
+The read models now carry both figures, named by scope:
+`OverviewModel.monthEndNetWorth` and `NetWorthModel.monthEndNetWorth`, each
+equal to `historical.asOf(monthEndDate(month)).netWorth` (the same value as
+the last history point), next to the existing `netWorth` (today). Each
+surface's decision:
 
-**Related, out of scope**: the dashboard's own net-worth headline
-(`OverviewPage.tsx`'s `NetWorthHeadline`) labels `model.netWorth` — the
-ledger's current all-dates net worth — as "As of {selected month's date}",
-which has the same root-cause pattern as M2 for a *past* selected month. It
-was not in the assigned finding list; flagging it as a follow-up rather than
-fixing it here to keep this repair scoped to the six named findings.
+| Surface | Decision |
+|---|---|
+| Dashboard headline | Selected month-end: `monthEndNetWorth` under "As of {month-end}". If later cleared activity exists, a separate "Today: {netWorth} at book value, including cleared activity after {month-end}" line appears. The market block is relabelled "Today at market value", and "Today's book value plus {adjustment} from investments at their latest prices". |
+| Net Worth page headline | Selected month-end: `monthEndNetWorth` under "As of {month-end}", plus a separately labelled "Today" line when the two differ. |
+| Assistant net-worth answer | Opens with "At the end of {month} your net worth was {monthEnd}". The month change and 12-month change are month-end scoped. Today's book value (when different) and today's market value are each stated as "Today, …". Facts: `net-worth` (end of month), `net-worth-today`, and `net-worth-market` labelled "today (latest prices)". |
+| Assistant summary | "Net worth at the end of {month}: {monthEnd} at book value; today: {book}, {market} with investments at their latest prices". The August book value and today's market value are no longer placed in one unscoped phrase. |
+| Claude data slice | `netWorth: { endOfMonth: { date, bookValue }, today: { bookValue, atMarketValue } }`, and `balancesByAccountType` is renamed `balancesByAccountTypeToday` (those balances are today's cleared balances). |
 
-### M2 — Assistant mislabels current net worth as historical (CONFIRMED DEFECT, repaired)
+### M2 tests (`src/test/app/assistant-temporal-net-worth.test.tsx`)
 
-**Defect**: `netWorth()` and `summary()` in `src/app/assistant/engine.ts` used
-`model.netWorth` (`ledger.netWorth()` in `overview/query.ts` — current,
-all-cleared-dates) while telling the person it was "as of the end of
-{model.month}". `model.netWorthHistory`'s last point (folded via
-`historical.asOf(monthEndDate(asOfMonth))`) is the actual historical
-month-end figure for the selected month; the two only agree when the
-selected month is the current one.
+The fixture is the seed portfolio with the selected month set to August
+2026. It has cleared activity in September. Values: $67,700.00 at the end of
+August, $70,700.00 today at book value, $79,050.00 today at market value.
+The tests assert amount and label together:
 
-**Reproduction**: `src/test/app/assistant-temporal-net-worth.test.ts`, using
-the seeded portfolio (which has cleared activity in September after August)
-with `model.month = '2026-08'`. Confirms the fixture's August-historical and
-current(September) figures genuinely differ ($67,700.00 vs $70,700.00), then
-asserts the assistant's reply. Against the pre-fix code, the reply said "Your
-net worth is $70,700.00 ... as of the end of Aug 2026" — attributing
-September's activity to August.
+- the fixture really separates the scopes;
+- Dashboard (rendered `OverviewPage`): `net-worth` = $67,700.00 with "As of
+  Aug 31, 2026"; the "Today" line is $70,700.00; market is $79,050.00 under
+  "Today at market value";
+- Net Worth page (real `NetWorthRoute` at `/net-worth?month=2026-08`):
+  $67,700.00 with "As of Aug 31, 2026", plus the "Today" line;
+- Assistant answer: the prose and each fact's label/value pair;
+- Assistant summary: the exact scoped sentence and the fact;
+- Claude data slice: the exact scoped object.
 
-**Repair**: `netWorth()` and `summary()` now source the "as of end of month"
-sentence/fact from `model.netWorthHistory`'s last point (the true historical
-value for `model.month`), and — when that historical figure differs from
-`model.netWorth` — add an explicit, separately labeled "As of today it is
-{value}" sentence and fact instead of silently substituting one for the
-other. File: `src/app/assistant/engine.ts`.
+All 6 fail against `4088d5f`. Existing assistant tests were updated to the
+new wording and fact order for September. In September no "today" line
+appears, because the two scopes coincide. Values are unchanged:
+`assistant-engine`, `assistant-ui`, `assistant-claude`.
 
-**Regression tests**: `src/test/app/assistant-temporal-net-worth.test.ts` (2
-tests). Updated existing assertions in `src/test/app/assistant-engine.test.ts`
-and `src/test/app/assistant-ui.test.tsx` from "Your net worth is $70,700.00"
-to "Your net worth was $70,700.00" (wording only — the September fixture has
-no later activity, so the figure itself is unchanged there; the assertion was
-not weakened, only reworded to match the corrected, still-accurate sentence).
+## Local verification of the round-2 candidate
 
-### M3 — default `npm test` UI timeouts (TEST-HARNESS PROBLEM, repaired)
+Focused:
 
-**Diagnosis**: reproduced the default `npm test` run three times before
-changing anything. Each run produced 1–3 failing files, always `Error: Test
-timed out in 5000ms` in jsdom + `@testing-library/user-event` files — but the
-specific file varied between runs (`csv-import-ui`, `goals-ui`, `plan-ui`,
-`dashboard-ui`, `settings-page`, `statement-import-ui` each appeared in at
-least one run), which is itself evidence against a deterministic app-logic
-cause. A focused run of any failing file alone always passed. The default
-thread pool spins up one worker per logical CPU (`os.cpus().length` reports
-20 in this environment) and runs that many jsdom environments fully in
-parallel; each depends on the real Node event loop for `userEvent`'s timers
-and React's microtask-driven updates, so CPU contention across 20 concurrent
-workers delays those timers past the 5s budget on whichever file's timing
-happens to be tightest at that moment.
+- B2: `concurrent-transactions.test.ts`, 17/17 pass. Persistence + store suites: 23 files / 199 tests pass.
+- M2: `assistant-temporal-net-worth` + `assistant-engine` + `assistant-ui` + `assistant-claude`, 4 files / 39 tests pass.
+- B1/M1 preserved: `worker-open-failure`, `plan-month-param`, `dashboard-ui`, `net-worth-ui`, 4 files / 15 tests pass.
 
-Tried, in order: capping `poolOptions.threads.maxThreads` to 4 (still
-flaked, different file); switching `pool: 'forks'` with `maxForks: 4` (still
-flaked) — ruling out a threads-specific issue and ruling out "just reduce the
-worker count a little." Removing file-level parallelism entirely
-(`fileParallelism: false`, one file at a time) removed the contention: two
-consecutive full `npm test` runs both passed 117/117 files, 1048/1048 tests,
-in ~117s — a normal, CI-viable duration, and no test's timeout or assertion
-was touched.
+Full gates on the working tree before commit:
 
-**Repair**: `vitest.config.ts` sets `fileParallelism: false`, with the
-diagnosis recorded in a comment above it.
+- `npm run typecheck`: PASS.
+- `npm test` (default command): PASS, **117 files / 1,067 tests**.
+- `npm run build`: PASS.
+- `npm run test:e2e`: PASS, **82/82**.
+- `npm audit`: **0 vulnerabilities**.
+- `git diff --check`: PASS.
 
-**Verification**: `npm test` run three additional times after this repair
-(one during the full gate pass below) — 117/117 files, 1048/1048 tests, every
-time.
-
-### A1 — same-file no-ID CSV/QIF row dedup (EXPECTED BY CONTRACT, unchanged)
-
-**Contract check**: `src/import/types.ts`'s `makeDedupeKey` doc comment
-explicitly documents the algorithm: "Deterministic dedupe identity: an
-external id when the source supplies one, else the normalized (date, amount,
-status, memo) tuple." `src/import/csv.ts` and `src/import/qif.ts` both
-classify a same-file repeat of that identity as `DuplicateImportRow` with
-`duplicateOf: 'same-file'` — a distinct, explicit type from
-`PossibleDuplicateImportRow` (cross-source matches against the existing
-ledger), which alone has the "Import record N anyway" override
-(`docs/roadmap/STAGE13_IMPORT_REPORT.md`, "Cross-source duplicate review").
-Existing tests enforce first-occurrence-wins for the same-file case as
-established, intentional behavior, not an oversight.
-
-**Classification**: the repository's own contract documentation endorses
-this dedup behavior for identical no-ID rows; it does not establish that
-identical legitimate twin rows must be retainable. Per the task's own
-instruction ("if the contract is silent or endorses dedup, classify
-accordingly and leave behavior unchanged"), no code change was made.
-
-## Files changed (repair)
-
-- `src/persistence/sqlite/oo1-connection.ts` — B2
-- `src/persistence/browser/worker-client.ts` — B2, B1
-- `src/store/factory.ts` — B1
-- `src/app/plan/usePlan.ts` — M1
-- `src/app/overview/DashboardSections.tsx` — M1
-- `src/app/assistant/engine.ts` — M2
-- `vitest.config.ts` — M3
-
-## Regression tests added
-
-- `src/test/persistence/concurrent-transactions.test.ts` (2 tests) — B2: an
-  independent successful transaction survives an unrelated concurrent
-  failure; two independent concurrent transactions both commit.
-- `src/test/persistence/worker-open-failure.test.ts` (3 tests) — B1: typed
-  error surfaced (not a bare `TypeError`), worker terminated on failed open,
-  no unhandled rejection.
-- `src/test/app/plan-month-param.test.tsx` (2 tests) — M1: `PlanRoute`
-  projects from the URL's `?month=`, including via the dashboard's
-  scenario+month link shape.
-- `src/test/app/assistant-temporal-net-worth.test.ts` (2 tests) — M2: the
-  assistant reports the true historical month-end net worth for a past
-  selected month, disclosing today's figure separately when it differs.
-
-Existing tests updated (wording/link-shape only, not weakened):
-`src/test/app/assistant-engine.test.ts`, `src/test/app/assistant-ui.test.tsx`,
-`src/test/app/dashboard-ui.test.tsx`.
-
-## Focused test results per repair
-
-- B2: `npx vitest run src/test/persistence/concurrent-transactions.test.ts src/test/persistence/atomicity.test.ts` → 6/6 pass.
-- B1: `npx vitest run src/test/persistence/worker-open-failure.test.ts` → 3/3 pass.
-- M1: `npx vitest run src/test/app/plan-month-param.test.tsx` → 2/2 pass.
-- M2: `npx vitest run src/test/app/assistant-temporal-net-worth.test.ts src/test/app/assistant-engine.test.ts src/test/app/assistant-ui.test.tsx` → 28/28 pass.
-- M3: `npm test` (full, default) → 117/117 files, 1048/1048 tests, run twice, both clean.
-
-Each fix was also confirmed to actually reproduce the pre-fix failure by
-temporarily stashing just that file's change and re-running its test (B2,
-B1, M1, M2 all reproduced the exact reported symptom before the fix was
-restored).
-
-## Complete gate results (after all repairs)
-
-- `npm run typecheck` — **PASS** (no output, exit 0).
-- `npm test` — **PASS**: 117 files / 1048 tests, all passing. Run twice
-  consecutively after the M3 fix (~117s each), no flakes.
-- `npm run build` — **PASS**.
-- `npm run test:e2e` — **PASS**: 82/82 tests, ~1.8 minutes.
-- `npm audit` — **PASS**: 0 vulnerabilities.
-- `git diff --check` — **PASS**: no whitespace errors.
-
-No gate failures remain, pre-existing or otherwise.
+No schema change (v8), no backup-format change (4), no import-policy change,
+no timeout increases, and no skipped, focused or weakened tests.
 
 ## Remaining uncertainties
 
-- B2's fix relies on the invariant that concurrent root transactions are
-  queued (see B2 section above) rather than true call-stack/context
-  tracking; documented above as a known scope limit, not a gap against any
-  caller that exists in this codebase today.
-- M1's dashboard net-worth headline has the same underlying pattern as M2
-  for a past selected month, but is outside the six assigned findings; noted
-  as a follow-up, not fixed here.
-- The Vercel deployment/live-header gate (flagged as unresolved in
-  `docs/roadmap/RC1_VERIFICATION_REPORT.md`) is outside this track's scope
-  (implementation/regression-testing) and was not attempted.
-- The concurrent, independent read-only release audit may have additional
-  findings not yet consolidated at the time of this repair; this track only
-  addressed the six findings listed in the assignment.
-
-## Final diff summary
-
-```
- src/app/assistant/engine.ts              | 32 +++++++++++++++++++++------
- src/app/overview/DashboardSections.tsx   |  2 +-
- src/app/plan/usePlan.ts                  | 30 ++++++++++++++++++++++----
- src/persistence/browser/worker-client.ts | 30 +++++++++++++++++++++++++-
- src/persistence/sqlite/oo1-connection.ts | 37 ++++++++++++++++++++++++++++++++
- src/store/factory.ts                     | 13 +++++++++--
- src/test/app/assistant-engine.test.ts    |  2 +-
- src/test/app/assistant-ui.test.tsx       |  2 +-
- src/test/app/dashboard-ui.test.tsx       |  4 +++-
- vitest.config.ts                         | 24 +++++++++++++++++++++
- 10 files changed, 159 insertions(+), 17 deletions(-)
-```
-
-Plus 4 new test files (314 lines total, not counted above since they are
-untracked additions): `src/test/app/plan-month-param.test.tsx` (103),
-`src/test/persistence/concurrent-transactions.test.ts` (96),
-`src/test/persistence/worker-open-failure.test.ts` (61),
-`src/test/app/assistant-temporal-net-worth.test.ts` (54).
-
-No schema, migration, or backup-format change. No version bump.
+- Within one owner, if a callback runs two `tx.transaction()` calls
+  concurrently without awaiting (for example `Promise.all`), their savepoints
+  interleave. This is the owner's own concurrency and cannot mix in another
+  caller's writes. No current caller does it.
+- Transaction ownership is enforced by an API contract (use `tx`). A future
+  caller that awaits the root Store inside a callback would wait on itself
+  rather than corrupt data. That would be visible as a hang in tests, not
+  silent.
+- The round-2 commit has not been independently verified.

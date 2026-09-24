@@ -37,8 +37,11 @@ const text = (t: string) => ({ type: 'text', text: t, citations: null }) as unkn
 describe('the data slice sent to a cloud model (roadmap Stage 18)', () => {
   it('holds monthly aggregates only, never account names or transaction details', () => {
     const json = dataSliceJson(slice);
-    expect(slice.netWorth).toEqual({ bookValue: '70700.00', atMarketValue: '79050.00' });
-    expect(slice.balancesByAccountType).toEqual({ checking: '23000.00', credit: '-300.00', investment: '32000.00', savings: '16000.00' });
+    expect(slice.netWorth).toEqual({
+      endOfMonth: { date: '2026-09-30', bookValue: '70700.00' },
+      today: { bookValue: '70700.00', atMarketValue: '79050.00' },
+    });
+    expect(slice.balancesByAccountTypeToday).toEqual({ checking: '23000.00', credit: '-300.00', investment: '32000.00', savings: '16000.00' });
     expect(slice.thisMonth).toEqual({ income: '6000.00', spending: '3000.00', kept: '3000.00', savingsRate: '50.00%' });
     expect(slice.spendingByCategory.find((c) => c.category === 'Dining')?.byMonth).toEqual(['250.00', '250.00', '250.00', '250.00', '250.00', '250.00']);
     for (const secret of ['Everyday Checking', 'High-Yield Savings', 'Rewards Card', 'Brokerage', 'Seed portfolio', 'p-checking', 'VTI']) {

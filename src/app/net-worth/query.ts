@@ -37,7 +37,10 @@ export interface NetWorthPoint {
 export interface NetWorthModel {
   readonly month: Month;
   readonly currency: string;
+  /** CURRENT book net worth over every cleared date (`Ledger.netWorth()`); label it as today's (RC1 M2). */
   readonly netWorth: Money;
+  /** Book net worth through `asOfDate` (the selected month-end), from the historical fold. */
+  readonly monthEndNetWorth: Money;
   readonly asOfDate: CalendarDate;
   readonly history: MoneyTimeSeries;
   readonly monthlyFlow: MonthlyFlowSeries;
@@ -151,6 +154,7 @@ export async function loadNetWorth(
     month: asOfMonth,
     currency,
     netWorth: ledger.netWorth(),
+    monthEndNetWorth: historical.asOf(monthEndDate(asOfMonth)).netWorth,
     asOfDate: monthEndDate(asOfMonth),
     history: {
       id: 'net-worth-history',

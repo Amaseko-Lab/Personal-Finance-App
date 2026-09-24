@@ -123,40 +123,34 @@ const noData = (model: OverviewModel): boolean => !model.history.hasAnyTransacti
 // ── Intents ────────────────────────────────────────────────────────────────
 
 function netWorth(model: OverviewModel): AssistantReply {
-  // Fix for finding M2 (independent verification, 2026-09-24): `model.netWorth`
-  // is the ledger's current, all-cleared-dates net worth (`ledger.netWorth()`
-  // in overview/query.ts) — it does NOT stop at `model.month`. Labeling it "as
-  // of the end of {model.month}" is only accurate when the selected month is
-  // the current one; for a past selected month it silently attributes later
-  // activity to that earlier month-end. `model.netWorthHistory`'s last point
-  // is the actual historical month-end figure for `model.month` (folded via
-  // `historical.asOf(monthEndDate(asOfMonth))` in overview/query.ts) — that is
-  // the value this sentence must use.
+  // RC1 M2: two temporal scopes, never presented as one date.
+  //  - SELECTED MONTH-END: `model.monthEndNetWorth` (historical fold through
+  //    `model.asOfDate`) and the month's net-worth history points.
+  //  - TODAY: `model.netWorth` (every cleared date, `Ledger.netWorth()`) and
+  //    the market value, which prices today's holdings at their latest prices.
+  const monthEnd = monthName(model.month);
   const points = model.netWorthHistory.points;
   const last = points[points.length - 1];
-  const historicalNetWorth = last?.value ?? model.netWorth;
-  const text = [`Your net worth was ${money(historicalNetWorth)} at book value (cleared balances of every account, debts included) as of the end of ${monthName(model.month)}.`];
+  const text = [`At the end of ${monthEnd} your net worth was ${money(model.monthEndNetWorth)} at book value (cleared balances of every account, debts included).`];
   const facts: AssistantFact[] = [
-    { id: 'net-worth', label: `Net worth (book value), end of ${monthName(model.month)}`, value: { kind: 'money', money: historicalNetWorth }, source: 'Ledger · historical net worth', href: '/net-worth' },
+    { id: 'net-worth', label: `Net worth (book value), end of ${monthEnd}`, value: { kind: 'money', money: model.monthEndNetWorth }, source: 'Ledger · net worth history', href: '/net-worth' },
   ];
-  if (!historicalNetWorth.equals(model.netWorth)) {
-    // Later cleared activity exists beyond the selected month — say so
-    // explicitly rather than quietly substituting today's figure above.
-    text.push(`As of today it is ${money(model.netWorth)}.`);
-    facts.push({ id: 'net-worth-current', label: 'Net worth (book value), today', value: { kind: 'money', money: model.netWorth }, source: 'Ledger · cleared balances', href: '/net-worth' });
-  }
-  if (model.investments !== null && model.market.marketAccountCount > 0) {
-    text.push(`With investments at your latest prices it is ${money(model.market.marketNetWorth)}, ${money(model.market.marketAdjustment, true)} from market value.`);
-    facts.push({ id: 'net-worth-market', label: 'Net worth at market value', value: { kind: 'money', money: model.market.marketNetWorth }, source: 'Investments · manual prices', href: '/investments' });
-  }
   if (last?.change !== undefined) {
-    text.push(`It changed by ${money(last.change, true)} during ${monthName(model.month)}.`);
-    facts.push({ id: 'net-worth-change', label: `Change in ${monthName(model.month)}`, value: { kind: 'money', money: last.change, signed: true }, source: 'Ledger · net worth history', href: '/net-worth' });
+    text.push(`It changed by ${money(last.change, true)} during ${monthEnd}.`);
+    facts.push({ id: 'net-worth-change', label: `Change in ${monthEnd}`, value: { kind: 'money', money: last.change, signed: true }, source: 'Ledger · net worth history', href: '/net-worth' });
   }
   if (points.length >= 13) {
     const yearAgo = points[points.length - 13]!;
     const change = last!.value.minus(yearAgo.value);
-    text.push(`Over the last 12 months it moved ${money(change, true)} (from ${money(yearAgo.value)} at the end of ${yearAgo.label}).`);
+    text.push(`Over the 12 months to the end of ${monthEnd} it moved ${money(change, true)} (from ${money(yearAgo.value)} at the end of ${yearAgo.label}).`);
+  }
+  if (!model.monthEndNetWorth.equals(model.netWorth)) {
+    text.push(`Today, including cleared activity after the end of ${monthEnd}, it is ${money(model.netWorth)} at book value.`);
+    facts.push({ id: 'net-worth-today', label: 'Net worth (book value), today', value: { kind: 'money', money: model.netWorth }, source: 'Ledger · cleared balances', href: '/net-worth' });
+  }
+  if (model.investments !== null && model.market.marketAccountCount > 0) {
+    text.push(`Today, with investments at your latest prices, it is ${money(model.market.marketNetWorth)}, ${money(model.market.marketAdjustment, true)} from today's book value of ${money(model.netWorth)}.`);
+    facts.push({ id: 'net-worth-market', label: 'Net worth at market value, today (latest prices)', value: { kind: 'money', money: model.market.marketNetWorth }, source: 'Investments · manual prices', href: '/investments' });
   }
   return reply('net-worth', text, facts, ['How much did I spend this month?', 'How are my investments doing?']);
 }
@@ -383,13 +377,16 @@ function insights(model: OverviewModel): AssistantReply {
 }
 
 function summary(model: OverviewModel): AssistantReply {
-  // Same M2 fix as netWorth(): report the historical end-of-month figure
-  // ("at a glance" for that month) rather than today's all-dates figure.
-  const summaryPoints = model.netWorthHistory.points;
-  const summaryNetWorth = summaryPoints[summaryPoints.length - 1]?.value ?? model.netWorth;
+  // RC1 M2: the month-end book value and today's market value are different
+  // dates; each is named with its own scope.
+  const hasMarket = model.investments !== null && model.market.marketAccountCount > 0;
+  const today = [
+    ...(!model.monthEndNetWorth.equals(model.netWorth) ? [`${money(model.netWorth)} at book value`] : []),
+    ...(hasMarket ? [`${money(model.market.marketNetWorth)} with investments at their latest prices`] : []),
+  ];
   const text = [
     `Here is ${monthName(model.month)} at a glance.`,
-    `Net worth: ${money(summaryNetWorth)}${model.investments !== null && model.market.marketAccountCount > 0 ? ` (${money(model.market.marketNetWorth)} with investments at market value)` : ''}.`,
+    `Net worth at the end of ${monthName(model.month)}: ${money(model.monthEndNetWorth)} at book value${today.length > 0 ? `; today: ${today.join(', ')}` : ''}.`,
     `Income ${money(model.monthFlow.income)}, spending ${money(model.monthFlow.spending)}, kept ${money(model.monthFlow.ordinaryNet, true)}${model.savingsRateBp === null ? '' : ` (${basisPointsText(model.savingsRateBp)} savings rate)`}.`,
   ];
   const top = model.spendingByCategory[0];
@@ -403,7 +400,7 @@ function summary(model: OverviewModel): AssistantReply {
     text.push(`Goals: ${done} of ${model.goalRows.length} fully funded.`);
   }
   return reply('summary', text, [
-    { id: 'net-worth', label: `Net worth (book value), end of ${monthName(model.month)}`, value: { kind: 'money', money: summaryNetWorth }, source: 'Ledger · historical net worth', href: '/net-worth' },
+    { id: 'net-worth', label: `Net worth (book value), end of ${monthName(model.month)}`, value: { kind: 'money', money: model.monthEndNetWorth }, source: 'Ledger · net worth history', href: '/net-worth' },
     { id: 'net', label: `Kept in ${monthName(model.month)}`, value: { kind: 'money', money: model.monthFlow.ordinaryNet, signed: true }, source: 'Ledger · cleared ordinary flow', href: '/' },
     { id: 'available', label: 'Available to budget', value: { kind: 'money', money: model.goalPulse.availableToBudget, signed: true }, source: 'Goals · availability', href: `/goals?month=${model.month}` },
   ], ['Any tips to spend less?', 'Where did my money go this month?']);

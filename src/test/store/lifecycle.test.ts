@@ -32,8 +32,8 @@ describe('Store lifecycle', () => {
     const s = await freshStore();
     try {
       await s.accounts.create(createAccount({ id: 'a', name: 'A', type: 'checking' }));
-      await s.transaction(async () => {
-        await s.transactions.create(
+      await s.transaction(async (tx) => {
+        await tx.transactions.create(
           createTransaction({ id: 't', accountId: 'a', date: '2026-01-01', amount: money('-1.00'), kind: 'expense', categoryId: 'c' }),
         );
       });

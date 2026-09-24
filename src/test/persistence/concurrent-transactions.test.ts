@@ -1,96 +1,315 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { openNodeConnection } from '../../persistence/node/open-node';
-import { openPersistence } from '../../persistence/open';
-import type { PersistenceStore } from '../../persistence/sqlite-repos';
-import { money } from './spike-fixtures';
+import { WorkerSqliteConnection } from '../../persistence/browser/worker-client';
+import type { SqliteConnection, SqlValue } from '../../persistence/connection';
+import { createStore, type Store } from '../../store/store';
 import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
+import { Money } from '../../domain/money/money';
+import { parseQif } from '../../import';
+import {
+  commitImport,
+  createCsvImportPreview,
+  createQifImportPreview,
+} from '../../app/transactions/import-commands';
 
 /**
- * Regression for finding B2 (independent verification, 2026-09-24):
- * `SqliteConnection.transaction()` tracked nesting with a single shared
- * `_txnDepth` counter. Two logically INDEPENDENT callers invoking
- * `transaction()` concurrently (e.g. via `Promise.all`, as two unrelated
- * features writing at the same time would) both observed the counter
- * incremented by the other and were treated as if one were nested inside the
- * other's transaction, sharing its SAVEPOINT/BEGIN scope. If the first
- * caller's transaction later failed and rolled back, the second caller's
- * already-"successful" (promise-resolved) write was silently discarded too.
+ * Regression for finding B2 (independent verification, 2026-09-24; round 2).
  *
- * The fix serializes independent (root) transactions through a queue so they
- * never interleave: each fully commits or rolls back before the next begins.
- * Genuine nesting (a transaction() call made synchronously from within an
- * already-running transaction's own callback, e.g. backup restore calling a
- * repository's self-transactional save) is unaffected and still uses
- * SAVEPOINT — covered by the existing atomicity.test.ts suite.
+ * A SQLite connection has one transaction at a time, so a call that is not
+ * part of the open transaction must never be allowed to run inside it. The
+ * first repair (4088d5f) still decided "nested" from a shared depth counter:
+ * an independent operation that arrived *after* another transaction's
+ * callback had started was folded into it, could fulfil, and was then erased
+ * by that transaction's rollback (or a rejected write was committed by it).
+ *
+ * Every case below starts the second operation only after the first has
+ * provably entered its callback (a latch, never a sleep), runs against BOTH
+ * connection adapters, and asserts durable persisted state.
  */
-describe('independent concurrent transactions (#B2)', () => {
-  async function freshStore(): Promise<PersistenceStore> {
-    const conn = await openNodeConnection();
-    const { store } = await openPersistence(conn);
-    return store;
+
+interface Deferred<T = void> {
+  readonly promise: Promise<T>;
+  resolve(value: T): void;
+}
+function deferred<T = void>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+/** Let every already-queued microtask and macrotask run. */
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+interface WorkerRequest {
+  readonly id: number;
+  readonly op: string;
+  readonly sql?: string;
+  readonly params?: readonly SqlValue[];
+  readonly rows?: ReadonlyArray<readonly SqlValue[]>;
+  readonly version?: number;
+}
+type BeforeOp = (req: WorkerRequest) => Promise<void> | void;
+
+/**
+ * The real `WorkerSqliteConnection` client over an in-process stand-in for
+ * `db.worker.js`: same message protocol, same error envelope, backed by a
+ * Node SQLite connection. `before` can pause or fail individual worker ops.
+ */
+async function openWorkerConnection(before?: BeforeOp): Promise<WorkerSqliteConnection> {
+  const inner = await openNodeConnection();
+  const worker = {
+    onmessage: null as ((event: MessageEvent) => void) | null,
+    postMessage(req: WorkerRequest) {
+      void (async () => {
+        let resp: Record<string, unknown>;
+        try {
+          await before?.(req);
+          switch (req.op) {
+            case 'open': resp = { id: req.id, ok: true, value: { backend: 'memory' } }; break;
+            case 'close': await inner.close(); resp = { id: req.id, ok: true }; break;
+            case 'exec': await inner.exec(req.sql!); resp = { id: req.id, ok: true }; break;
+            case 'all': resp = { id: req.id, ok: true, value: await inner.all(req.sql!, req.params) }; break;
+            case 'get': resp = { id: req.id, ok: true, value: (await inner.get(req.sql!, req.params)) ?? null }; break;
+            case 'run': await inner.run(req.sql!, req.params); resp = { id: req.id, ok: true }; break;
+            case 'runMany': await inner.runMany(req.sql!, req.rows ?? []); resp = { id: req.id, ok: true }; break;
+            case 'userVersion': resp = { id: req.id, ok: true, value: await inner.userVersion() }; break;
+            case 'setUserVersion': await inner.setUserVersion(req.version ?? 0); resp = { id: req.id, ok: true }; break;
+            case 'integrityCheck': resp = { id: req.id, ok: true, value: await inner.integrityCheck() }; break;
+            default: throw new Error(`unknown op ${req.op}`);
+          }
+        } catch (err) {
+          resp = { id: req.id, ok: false, code: 'WORKER_PERSISTENCE_FAILED', error: err instanceof Error ? err.message : String(err) };
+        }
+        worker.onmessage?.({ data: resp } as MessageEvent);
+      })();
+    },
+    terminate() { /* in-process stand-in */ },
+  };
+  return new WorkerSqliteConnection(worker as unknown as Worker, 'worker-standin');
+}
+
+const ADAPTERS: ReadonlyArray<readonly [string, () => Promise<SqliteConnection>]> = [
+  ['Oo1SqliteConnection', () => openNodeConnection()],
+  ['WorkerSqliteConnection', () => openWorkerConnection()],
+];
+
+const usd = (v: string): Money => Money.fromDecimalString(v, 'USD');
+const account = (id: string) => createAccount({ id, name: id, type: 'checking' });
+const expense = (id: string) =>
+  createTransaction({ id, accountId: 'base', date: '2026-09-01', amount: usd('-1.00'), kind: 'expense' });
+
+let stores: Store[] = [];
+afterEach(async () => {
+  await Promise.all(stores.map((s) => s.close().catch(() => undefined)));
+  stores = [];
+});
+
+async function storeOn(open: () => Promise<SqliteConnection>): Promise<Store> {
+  const store = await createStore({ connection: await open() });
+  stores.push(store);
+  await store.accounts.create(account('base'));
+  return store;
+}
+
+async function accountIds(store: Store): Promise<string[]> {
+  return (await store.accounts.list()).map((a) => a.id).sort();
+}
+
+describe.each(ADAPTERS)('transaction ownership on %s (#B2)', (_name, open) => {
+  /**
+   * Opens transaction A, waits until A is definitely inside its callback
+   * (its first write done), then starts B. A finishes only when released.
+   */
+  async function overlap(
+    store: Store,
+    a: { fail: boolean },
+    startB: () => Promise<unknown>,
+  ): Promise<{ a: Promise<unknown>; b: Promise<unknown>; bSettledWhileAOpen: boolean }> {
+    const entered = deferred();
+    const release = deferred();
+    const aRun = store.transaction(async (tx) => {
+      await tx.accounts.create(account('a-owned'));
+      entered.resolve();
+      await release.promise;
+      if (a.fail) throw new Error('A failed');
+    });
+    await entered.promise;
+    const bRun = startB();
+    let bSettled = false;
+    bRun.then(() => { bSettled = true; }, () => { bSettled = true; });
+    await settle();
+    const bSettledWhileAOpen = bSettled;
+    release.resolve();
+    return { a: aRun, b: bRun, bSettledWhileAOpen };
   }
 
-  it('an independent successful transaction is not rolled back by an unrelated failing one', async () => {
-    const store = await freshStore();
-    try {
-      await store.accounts.save(createAccount({ id: 'acc-a', name: 'A', type: 'checking' }));
-      await store.accounts.save(createAccount({ id: 'acc-b', name: 'B', type: 'checking' }));
-
-      // Fire two unrelated transactions concurrently, without either awaiting
-      // the other first — the shape that used to corrupt via shared depth.
-      const failing = store.transaction(async () => {
-        await store.transactions.save(
-          createTransaction({ id: 'doomed', accountId: 'acc-a', date: '2026-01-01', amount: money('-10.00'), kind: 'expense' }),
-        );
-        // Yield so the two transactions' operations can interleave in time.
-        await new Promise((resolve) => setTimeout(resolve, 5));
-        throw new Error('unrelated failure');
-      });
-      const succeeding = store.transaction(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 1));
-        await store.transactions.save(
-          createTransaction({ id: 'safe', accountId: 'acc-b', date: '2026-01-01', amount: money('20.00'), kind: 'income' }),
-        );
-      });
-
-      await expect(failing).rejects.toThrow('unrelated failure');
-      await expect(succeeding).resolves.toBeUndefined();
-
-      const ids = (await store.transactions.list()).map((t) => t.id).sort();
-      // The failing transaction's write must never have persisted...
-      expect(ids).not.toContain('doomed');
-      // ...and the independent, already-resolved write must survive it.
-      expect(ids).toContain('safe');
-    } finally {
-      await store.close();
-    }
+  it('(1) independent success + success: both persist', async () => {
+    const store = await storeOn(open);
+    const run = await overlap(store, { fail: false }, () =>
+      store.transaction(async (tx) => { await tx.accounts.create(account('b-owned')); }));
+    await expect(run.a).resolves.toBeUndefined();
+    await expect(run.b).resolves.toBeUndefined();
+    expect(run.bSettledWhileAOpen).toBe(false);
+    expect(await accountIds(store)).toEqual(['a-owned', 'b-owned', 'base']);
   });
 
-  it('two independent successful transactions both commit when run concurrently', async () => {
-    const store = await freshStore();
-    try {
-      await store.accounts.save(createAccount({ id: 'acc-a', name: 'A', type: 'checking' }));
-      await store.accounts.save(createAccount({ id: 'acc-b', name: 'B', type: 'checking' }));
+  it('(2) A rolls back + independent B succeeds: only B persists', async () => {
+    const store = await storeOn(open);
+    const run = await overlap(store, { fail: true }, () =>
+      store.transaction(async (tx) => { await tx.accounts.create(account('b-owned')); }));
+    await expect(run.a).rejects.toThrow('A failed');
+    await expect(run.b).resolves.toBeUndefined();
+    expect(run.bSettledWhileAOpen).toBe(false);
+    expect(await accountIds(store)).toEqual(['b-owned', 'base']);
+  });
 
-      const first = store.transaction(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 5));
-        await store.transactions.save(
-          createTransaction({ id: 'first', accountId: 'acc-a', date: '2026-01-01', amount: money('-5.00'), kind: 'expense' }),
-        );
+  it('(3) A succeeds + independent B fails: only A persists', async () => {
+    const store = await storeOn(open);
+    const run = await overlap(store, { fail: false }, () =>
+      store.transaction(async (tx) => {
+        await tx.accounts.create(account('b-owned'));
+        throw new Error('B failed');
+      }));
+    await expect(run.a).resolves.toBeUndefined();
+    await expect(run.b).rejects.toThrow('B failed');
+    expect(await accountIds(store)).toEqual(['a-owned', 'base']);
+  });
+
+  it('both fail: nothing from either leaks', async () => {
+    const store = await storeOn(open);
+    const run = await overlap(store, { fail: true }, () =>
+      store.transaction(async (tx) => {
+        await tx.accounts.create(account('b-owned'));
+        throw new Error('B failed');
+      }));
+    await expect(run.a).rejects.toThrow('A failed');
+    await expect(run.b).rejects.toThrow('B failed');
+    expect(await accountIds(store)).toEqual(['base']);
+  });
+
+  it('(4) an independent non-transactional repository write during A is not owned by A', async () => {
+    const store = await storeOn(open);
+    const run = await overlap(store, { fail: true }, () => store.accounts.create(account('plain-write')));
+    await expect(run.a).rejects.toThrow('A failed');
+    await expect(run.b).resolves.toBeUndefined();
+    expect(run.bSettledWhileAOpen).toBe(false);
+    expect(await accountIds(store)).toEqual(['base', 'plain-write']);
+  });
+
+  it('(5) legitimate awaited nesting: inner success stays part of the outer transaction', async () => {
+    const store = await storeOn(open);
+    // Repository saveMany opens its own (nested) transaction through `tx`.
+    await store.transaction(async (tx) => {
+      await tx.transactions.saveMany([expense('n1'), expense('n2')]);
+      await tx.accounts.create(account('outer-owned'));
+    });
+    expect((await store.transactions.list()).map((t) => t.id)).toEqual(['n1', 'n2']);
+    expect(await accountIds(store)).toEqual(['base', 'outer-owned']);
+
+    // Outer rollback after a successful nested write rolls back everything.
+    await expect(store.transaction(async (tx) => {
+      await tx.transactions.saveMany([expense('n3')]);
+      throw new Error('outer failed');
+    })).rejects.toThrow('outer failed');
+    expect((await store.transactions.list()).map((t) => t.id)).toEqual(['n1', 'n2']);
+  });
+
+  it('(6) legitimate nested failure rolls back to its savepoint only; the outer decides the rest', async () => {
+    const conn = await open();
+    const store = await createStore({ connection: conn });
+    stores.push(store);
+    await conn.transaction(async (tx) => {
+      await tx.run("INSERT INTO accounts (id, name, type, currency, archived) VALUES ('kept', 'kept', 'checking', 'USD', 0)");
+      await expect(tx.transaction(async (inner) => {
+        await inner.run("INSERT INTO accounts (id, name, type, currency, archived) VALUES ('undone', 'undone', 'checking', 'USD', 0)");
+        throw new Error('inner failed');
+      })).rejects.toThrow('inner failed');
+      await tx.transaction(async (inner) => {
+        await inner.run("INSERT INTO accounts (id, name, type, currency, archived) VALUES ('nested-ok', 'n', 'checking', 'USD', 0)");
       });
-      const second = store.transaction(async () => {
-        await store.transactions.save(
-          createTransaction({ id: 'second', accountId: 'acc-b', date: '2026-01-01', amount: money('5.00'), kind: 'income' }),
-        );
-      });
+    });
+    expect(await accountIds(store)).toEqual(['kept', 'nested-ok']);
 
-      await Promise.all([first, second]);
+    // A nested failure the outer does not catch rolls back the whole transaction.
+    await expect(conn.transaction(async (tx) => {
+      await tx.run("INSERT INTO accounts (id, name, type, currency, archived) VALUES ('gone', 'g', 'checking', 'USD', 0)");
+      await tx.transaction(async () => { throw new Error('inner failed'); });
+    })).rejects.toThrow('inner failed');
+    expect(await accountIds(store)).toEqual(['kept', 'nested-ok']);
+    expect(await store.integrity()).toBe('');
+  });
 
-      const ids = (await store.transactions.list()).map((t) => t.id).sort();
-      expect(ids).toEqual(['first', 'second']);
-    } finally {
-      await store.close();
-    }
+  it('a transaction handle cannot write after its transaction has ended', async () => {
+    const conn = await open();
+    const store = await createStore({ connection: conn });
+    stores.push(store);
+    let leaked: SqliteConnection | undefined;
+    await conn.transaction(async (tx) => { leaked = tx; });
+    await expect(leaked!.run("INSERT INTO accounts (id, name, type, currency, archived) VALUES ('late', 'l', 'checking', 'USD', 0)"))
+      .rejects.toThrow(/after its transaction ended/);
+    expect(await accountIds(store)).toEqual([]);
+  });
+});
+
+describe('overlapping CSV and QIF imports through the real command path (#B2)', () => {
+  const qif24 = '!Type:Bank\n' + Array.from({ length: 24 }, (_, i) =>
+    `D09/${String(i + 1).padStart(2, '0')}/2026\nT-${i + 1}.00\nPQIF item ${i + 1}\n^\n`).join('');
+  const csv1 = 'Date,Description,Amount\n2026-09-30,Coffee,4.50';
+
+  function ids(prefix: string): () => string {
+    let n = 0;
+    return () => `${prefix}-${++n}`;
+  }
+
+  it('(7–10) a 1-row CSV that succeeds while a 24-row QIF fails: only the CSV batch, its provenance and its transaction persist', async () => {
+    const qifInside = deferred();
+    const releaseQif = deferred();
+    let qifProvenanceInserts = 0;
+    const conn = await openWorkerConnection(async (req) => {
+      if (req.op === 'run' && req.sql?.startsWith('INSERT INTO import_rows') && req.params?.[0] === 'qif-1') {
+        qifProvenanceInserts += 1;
+        if (qifProvenanceInserts === 1) {
+          qifInside.resolve();
+          await releaseQif.promise;
+        }
+        if (qifProvenanceInserts === 24) throw new Error('injected QIF failure on its last row');
+      }
+    });
+    const store = await createStore({ connection: conn });
+    stores.push(store);
+    await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking' }));
+
+    const qifPreview = await createQifImportPreview(store, { parsed: parseQif(qif24), accountId: 'checking', dateOrder: 'month-first' });
+    const csvPreview = await createCsvImportPreview(store, {
+      csv: csv1,
+      mapping: { date: 'Date', memo: 'Description', amount: 'Amount' },
+      accountId: 'checking',
+      orientation: 'positive-is-expense',
+    });
+    expect(qifPreview.acceptedCount).toBe(24);
+    expect(csvPreview.acceptedCount).toBe(1);
+
+    // QIF is definitely inside its transaction before the CSV commit starts.
+    const qif = commitImport(store, qifPreview, 'register.qif', { id: ids('qif'), now: () => 1 });
+    await qifInside.promise;
+    const csv = commitImport(store, csvPreview, 'bank.csv', { id: ids('csv'), now: () => 2 });
+    let csvSettled = false;
+    csv.then(() => { csvSettled = true; }, () => { csvSettled = true; });
+    await settle();
+    expect(csvSettled).toBe(false);
+    releaseQif.resolve();
+
+    await expect(qif).rejects.toThrow(/injected QIF failure/);
+    const csvBatch = await csv;
+    expect(csvBatch).toMatchObject({ id: 'csv-1', acceptedCount: 1 });
+
+    // (8) import batches
+    expect((await store.importBatches.list()).map((b) => b.id)).toEqual(['csv-1']);
+    // (9) provenance
+    expect((await store.importBatches.listRows('csv-1')).map((r) => r.transactionId)).toEqual(['csv-2']);
+    expect(await store.importBatches.listRows('qif-1')).toEqual([]);
+    // (10) transactions
+    expect((await store.transactions.list()).map((t) => [t.id, t.memo])).toEqual([['csv-2', 'Coffee']]);
+    expect(await store.integrity()).toBe('');
   });
 });

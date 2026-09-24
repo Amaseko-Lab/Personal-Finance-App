@@ -168,7 +168,18 @@ export interface OverviewModel {
   readonly month: Month;
   readonly asOfDate: CalendarDate;
   readonly currency: string;
+  /**
+   * CURRENT book net worth: every cleared fact on every date
+   * (`Ledger.netWorth()`), independent of the selected month. Label it as
+   * today's figure, never "as of" the selected month-end (RC1 M2).
+   */
   readonly netWorth: Money;
+  /**
+   * Book net worth through the end of the selected month (`asOfDate`), from
+   * the historical fold — the same figure as the last net-worth history
+   * point. This is the value any "as of {month-end}" label must show.
+   */
+  readonly monthEndNetWorth: Money;
   readonly accounts: readonly OverviewAccountRow[];
   readonly monthFlow: OverviewMonthFlow;
   readonly budgetPulse: OverviewBudgetPulse;
@@ -420,6 +431,7 @@ export async function loadOverview(
     asOfDate: monthEndDate(asOfMonth),
     currency,
     netWorth: ledger.netWorth(),
+    monthEndNetWorth: historical.asOf(monthEndDate(asOfMonth)).netWorth,
     accounts: accountRows,
     monthFlow: {
       income: monthFlow.income,

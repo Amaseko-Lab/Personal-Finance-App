@@ -55,7 +55,7 @@ import type {
   GoalContributionRepository,
 } from './repositories';
 import type { ImportBatchRepository, ImportProvenance } from './import-repository';
-import type { HoldingRepository, HoldingPriceRepository } from './repositories';
+import { createRepositorySet, type HoldingRepository, type HoldingPriceRepository } from './repositories';
 import type { PlanScenarioRepository } from './plan-repository';
 import { createPlanScenario, type PlanScenario } from '../domain/planning/scenario';
 import { isAssetClass } from '../domain/investments';
@@ -1231,6 +1231,11 @@ export async function restoreBackup(
   planScenarios?: PlanScenarioRepository,
 ): Promise<void> {
   void importBatches;
+  // The restore's writes go through repositories bound to its own
+  // transaction (see below); these always-present sections need no flag.
+  void accounts;
+  void transactions;
+  void budgetAssignments;
   const backup = validateBackup(data);
   const scenarioDomains = validatePlanScenarios(backup.planScenarios as unknown[] | undefined, backup.currency);
   const txnDomains = deserializeTransactions(backup);
@@ -1296,7 +1301,31 @@ export async function restoreBackup(
     currency: p.currency,
   }));
 
-  await conn.transaction(async () => {
+  const restoreInto = {
+    goals: goals !== undefined,
+    goalContributions: goalContributions !== undefined,
+    categories: categories !== undefined,
+    categorizationRules: categorizationRules !== undefined,
+    categorizationProvenance: categorizationProvenance !== undefined,
+    holdings: holdings !== undefined,
+    planScenarios: planScenarios !== undefined,
+  };
+  await conn.transaction(async (tx) => {
+    // Every write below belongs to this restore's transaction, so it goes
+    // through repositories bound to `tx` (RC1 B2), never the root handles.
+    // The caller's repository arguments only say which sections to restore.
+    const owned = createRepositorySet(tx, () => undefined);
+    const conn = tx;
+    const accounts = owned.accounts;
+    const transactions = owned.transactions;
+    const budgetAssignments = owned.budgetAssignments;
+    const goals = restoreInto.goals ? owned.goals : undefined;
+    const goalContributions = restoreInto.goalContributions ? owned.goalContributions : undefined;
+    const categories = restoreInto.categories ? owned.categories : undefined;
+    const categorizationRules = restoreInto.categorizationRules ? owned.categorizationRules : undefined;
+    const categorizationProvenance = restoreInto.categorizationProvenance ? owned.categorizationProvenance : undefined;
+    const holdings = restoreInto.holdings ? owned.holdings : undefined;
+    const planScenarios = restoreInto.planScenarios ? owned.planScenarios : undefined;
     // Roadmap Stage 15 planning assumptions reference nothing else; clear them
     // (events cascade). Formats 1–3 carry none, so they become empty.
     if (planScenarios !== undefined) {
