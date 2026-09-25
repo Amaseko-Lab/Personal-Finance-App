@@ -68,6 +68,7 @@ The bullets above describe the state when this audit was recorded (audit record 
 |---|---|---|
 | `d6ece6b` | Audit baseline (this record) | — |
 | `4088d5f` | First repair attempt | Codex: B1, M1, M3 resolved; A1 false positive (classification accepted); **B2 BLOCKER not resolved; M2 not resolved**; repair report overstated B2/M2 |
-| Round-2 repair commit (the commit that adds this section) | Second repair candidate for B2 (explicit transaction ownership) and M2 (temporal scope on every net-worth surface) | **Pending — not yet independently verified** |
+| `bfdb9c2` | Round-2 candidate: explicit transaction ownership (B2) and temporal scope on every net-worth surface (M2) | Codex: M2, B1, M1, M3 resolved; A1 expected by contract; release evidence resolved; **B2 BLOCKER not resolved** (concurrent sibling nested operations on one handle interleaved savepoints; a rejected write persisted) |
+| Round-3 commit (the commit that adds this row) | Local repair candidate for B2 only: per-handle serialization of nested transactions and statements | **Pending — local repair candidate awaiting independent verification** |
 
-Local evidence for the round-2 candidate is in [`RC1_REPAIR_REPORT.md`](../RC1_REPAIR_REPORT.md). It is local evidence only, not independent acceptance. Promotion to 1.0.0 remains blocked on independent verification of the round-2 commit, Vercel production deployment with live-header checks, and the manual Chrome install check.
+Local evidence for the round-3 candidate is in [`RC1_REPAIR_REPORT.md`](../RC1_REPAIR_REPORT.md). It is local evidence only, not independent acceptance; B2 is not claimed resolved. Promotion to 1.0.0 remains blocked on independent verification, Vercel production deployment with live-header checks, and the manual Chrome install check.

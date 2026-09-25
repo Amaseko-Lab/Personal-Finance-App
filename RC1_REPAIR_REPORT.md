@@ -6,7 +6,8 @@ Branch: `rc1-defect-repair` · Version: `1.0.0-rc.1` (unchanged)
 |---|---|
 | `d6ece6b` | Independent release-audit baseline (`docs/INDEPENDENT_RELEASE_VERIFICATION.md`) |
 | `4088d5f` | Round 1 repair attempt. Independent (Codex) verification: B1, M1, M3 resolved; A1 classification accepted; **B2 and M2 not resolved**. The round-1 version of this report overstated B2 and M2. |
-| Round-2 repair commit (the commit containing this version of the report) | Second repair candidate for B2 and M2. **Awaiting independent verification.** Nothing here is an independent acceptance or a 1.0.0 readiness claim. |
+| `bfdb9c2` | Round 2 candidate. Codex: M2, B1, M1, M3 resolved; A1 expected by contract; release evidence resolved; **B2 not resolved** (concurrent sibling nested operations on one handle). |
+| Round-3 commit (the commit containing this version of the report) | **Local repair candidate awaiting independent verification**, B2 only (see "B2 round 3" below). Nothing here is an independent acceptance or a 1.0.0 readiness claim; B2 is not claimed resolved. |
 
 Still separate and open: Vercel production deployment with live-header
 checks, and the manual Chrome install check (`docs/roadmap/RC1_VERIFICATION_REPORT.md`).
@@ -125,6 +126,111 @@ was `[]`.
 closure style (`store.transaction(async () => store.x…)`) were moved to the
 `tx` handle, with their assertions unchanged: `atomicity`, `performance`,
 `lifecycle`, `store`, `overview-performance`.
+
+## B2 round 3 — sibling nested operations on one handle
+
+**Defect in `bfdb9c2`** (the "remaining uncertainty" that round 2 listed).
+A `TransactionScope` passed its statements and nested `transaction()` calls
+straight to the connection. Two sibling operations started concurrently on
+one handle therefore each opened a `SAVEPOINT` on the same database
+transaction and interleaved: B's savepoint opened inside A's, and A's
+`RELEASE` removed B's savepoint. B's `ROLLBACK TO` then failed with a missing
+savepoint, that failure was swallowed, and B's rejected write stayed in the
+outer transaction and was committed.
+
+Reproduced against `bfdb9c2` on both adapters before any production change.
+Test: `Promise.allSettled([tx.transactions.saveMany([a1, a2]),
+tx.transactions.saveMany([b1, b1])])`. The second call writes `b1` and then
+fails on the duplicate id. Durable state after the outer commit:
+- worker client: `['a1', 'a2', 'b1']`, so the rejected write persisted;
+- Oo1: `[]`.
+
+The expected state is `['a1', 'a2']`. All 5 new round-3 tests (10 across the
+two adapters) failed on `bfdb9c2`.
+
+**Repair** (`src/persistence/transaction-ownership.ts` only). Every
+`TransactionScope` has its own `ConnectionGate`, the same FIFO gate the
+connection uses for root operations.
+
+- **One at a time per handle.** Each statement and each nested
+  `transaction()` on a scope is admitted through that scope's gate, one at a
+  time, in call order.
+- **The parent is held while a child is open.** A nested transaction holds
+  its parent's gate from `SAVEPOINT` until `RELEASE` or `ROLLBACK TO` has
+  completed.
+- **Nested calls use the child's own gate.** A nested-within-nested call is
+  made on the child handle, so a child never waits on the parent gate it is
+  holding.
+- **Ending a handle is ordered.** It marks the handle inactive, so queued work
+  rejects when it is admitted. It then waits for any operation already
+  running on the handle before the owner's `RELEASE`, `ROLLBACK TO` or
+  `COMMIT`.
+
+Callers are unchanged, and nothing specific to `saveMany` was added.
+
+**Concurrency contract** (documented on `TransactionScope`):
+
+- Two nested operations started concurrently on one handle run one after the
+  other, in call order. Each fulfils or rejects on its own. A rejected one's
+  writes are rolled back to its own savepoint, and a fulfilled one stays part
+  of the enclosing transaction.
+- A statement issued directly on a parent handle while one of its child
+  savepoints is open waits until the child has released or rolled back. It
+  then runs in the parent's scope, never inside the child's savepoint, so a
+  child rollback cannot take a parent write with it. The alternative (letting
+  it run inside the open child) would make the parent write depend on the
+  child's outcome, which is the ownership confusion B2 is about.
+- Inside a nested callback, use that callback's handle. Awaiting the parent
+  handle from inside it waits on itself.
+- Work queued on a handle whose transaction has ended rejects with
+  `InvalidStoreStateError`.
+
+**Tests added** to `src/test/persistence/concurrent-transactions.test.ts`.
+Each runs on both adapters: 5 tests, 10 test runs.
+
+- Concurrent siblings both succeed: both persist.
+- The Codex reproduction above: statuses are `fulfilled`/`rejected`, the
+  rejection is not a missing-savepoint error, and the durable state after the
+  outer commit is exactly `['a1', 'a2']`.
+- Siblings succeed, then the outer transaction rolls back: nothing persists.
+- A parent statement issued while a failing child is open: the child's write
+  is rolled back and the parent's write persists.
+- Work queued behind an open child when the callback returns: rejected as
+  stale, and nothing persists.
+
+All 17 round-2 tests in the file pass unmodified, including the
+late-arrival root, the independent plain write, sequential nesting, stale
+handles and the overlapping CSV/QIF import.
+
+**Caller audit.** Every `Promise.all` / `Promise.allSettled` in `src/store`,
+`src/persistence` and `src/app` is a root read. None runs on a transaction
+handle. No production callback keeps its `tx` after it returns. All nested
+use is sequential awaits: backup restore, import commit/undo, `saveMany`,
+transfers, holdings/prices, plan save, categorization, and Settings rule
+order.
+
+**Local verification (round 3, working tree before commit):**
+
+- Focused: `concurrent-transactions` 27/27. Persistence and store suites plus
+  the B1/M1/M2 regressions (`worker-open-failure`, `plan-month-param`,
+  `dashboard-ui`, `assistant-temporal-net-worth`): 26 files, 222 tests, all
+  pass.
+- `npm run typecheck`: PASS.
+- `npm test`: PASS, **117 files / 1,077 tests**.
+- `npm run build`: PASS.
+- `npm run test:e2e`: five runs.
+  - Run 1: 81 passed, 1 failed with `expect(locator).toBeVisible()`. The
+    failing test's name was not captured.
+  - Run 2: 81 passed, 1 failed. `budget.spec.ts:77` hit `browser.newContext:
+    Target page, context or browser has been closed`, a browser-process
+    failure.
+  - Runs 3–5: **82/82** each.
+
+  Neither failure reproduced. A deadlock from this change would fail the same
+  way every time, and all production nested use is sequential. Still, run 1's
+  failure is unexplained, and it is recorded here rather than dismissed.
+- `npm audit`: 0 vulnerabilities.
+- `git diff --check`: PASS.
 
 ## M2 — temporal scope of net worth
 

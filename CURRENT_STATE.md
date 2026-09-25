@@ -31,11 +31,17 @@ The version stays `1.0.0-rc.1`. Candidate history:
 - `4088d5f` — first repair attempt. Independent (Codex) verification accepted
   B1, M1 and M3 and the A1 classification, but found **B2 (transaction
   ownership, BLOCKER) and M2 (net-worth temporal labels) not resolved**.
-- The round-2 repair commit (the commit that adds this section) — second
-  repair candidate for B2 and M2. **Not yet independently verified**; see
-  [`RC1_REPAIR_REPORT.md`](RC1_REPAIR_REPORT.md) for its local evidence
-  (local gates: typecheck pass; `npm test` 117 files / 1,067 tests pass;
-  build pass; E2E 82/82; `npm audit` 0 vulnerabilities).
+- `bfdb9c2` — round-2 candidate. Codex: M2, B1, M1, M3 resolved; A1 expected
+  by contract; release evidence resolved; **B2 still not resolved**
+  (concurrent sibling nested operations on one transaction handle could
+  interleave savepoints and persist a rejected write).
+- The round-3 commit (the commit that adds this entry) — **local repair
+  candidate awaiting independent verification**, for B2 only: each
+  transaction handle now serializes its own nested transactions and
+  statements. See [`RC1_REPAIR_REPORT.md`](RC1_REPAIR_REPORT.md) for local
+  evidence (typecheck pass; `npm test` 117 files / 1,077 tests pass; build
+  pass; E2E 82/82 on its last three runs, with two earlier non-reproducing
+  failures recorded there; `npm audit` 0 vulnerabilities).
 
 Still open regardless: Vercel production deployment with live-header checks,
 and the manual Chrome install check.

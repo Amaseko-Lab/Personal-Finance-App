@@ -239,6 +239,87 @@ describe.each(ADAPTERS)('transaction ownership on %s (#B2)', (_name, open) => {
     expect(await store.integrity()).toBe('');
   });
 
+  const txIds = async (store: Store): Promise<string[]> => (await store.transactions.list()).map((t) => t.id).sort();
+
+  it('(round 3) concurrent sibling nested operations that both succeed both persist', async () => {
+    const store = await storeOn(open);
+    await store.transaction(async (tx) => {
+      await Promise.all([
+        tx.transactions.saveMany([expense('a1'), expense('a2')]),
+        tx.transactions.saveMany([expense('b1'), expense('b2')]),
+      ]);
+    });
+    expect(await txIds(store)).toEqual(['a1', 'a2', 'b1', 'b2']);
+    expect(await store.integrity()).toBe('');
+  });
+
+  it('(round 3) Codex reproduction: a rejected concurrent sibling leaves no write behind', async () => {
+    const store = await storeOn(open);
+    // B inserts b1, then fails on a duplicate id, so it has real work to undo.
+    const outcome = await store.transaction(async (tx) =>
+      Promise.allSettled([
+        tx.transactions.saveMany([expense('a1'), expense('a2')]),
+        tx.transactions.saveMany([expense('b1'), expense('b1')]),
+      ]));
+    expect(outcome.map((o) => o.status)).toEqual(['fulfilled', 'rejected']);
+    const reason = (outcome[1] as PromiseRejectedResult).reason as Error;
+    expect(reason.message).not.toMatch(/no such savepoint/i);
+    // The outer transaction committed; only A's writes are durable.
+    expect(await txIds(store)).toEqual(['a1', 'a2']);
+    expect(await store.integrity()).toBe('');
+  });
+
+  it('(round 3) siblings succeed, then the outer rolls back: nothing persists', async () => {
+    const store = await storeOn(open);
+    await expect(store.transaction(async (tx) => {
+      await Promise.all([
+        tx.transactions.saveMany([expense('a1')]),
+        tx.transactions.saveMany([expense('b1')]),
+      ]);
+      throw new Error('outer failed');
+    })).rejects.toThrow('outer failed');
+    expect(await txIds(store)).toEqual([]);
+  });
+
+  it('(round 3) a parent statement issued while a child savepoint is open runs after the child, outside it', async () => {
+    const conn = await open();
+    const store = await createStore({ connection: conn });
+    stores.push(store);
+    const insert = (id: string) => `INSERT INTO accounts (id, name, type, currency, archived) VALUES ('${id}', '${id}', 'checking', 'USD', 0)`;
+    await conn.transaction(async (tx) => {
+      const childEntered = deferred();
+      const child = tx.transaction(async (inner) => {
+        await inner.run(insert('child'));
+        childEntered.resolve();
+        await settle();
+        throw new Error('child failed');
+      });
+      await childEntered.promise;
+      // Issued on the parent while the child savepoint is open: queued behind it.
+      const parentWrite = tx.run(insert('parent'));
+      await expect(child).rejects.toThrow('child failed');
+      await parentWrite;
+    });
+    expect(await accountIds(store)).toEqual(['parent']);
+  });
+
+  it('(round 3) queued work on a handle is rejected once its transaction has ended', async () => {
+    const conn = await open();
+    const store = await createStore({ connection: conn });
+    stores.push(store);
+    let late: Promise<void> | undefined;
+    await conn.transaction(async (tx) => {
+      const release = deferred();
+      void tx.transaction(async () => { await release.promise; });
+      // Waits behind the open child; the callback returns without awaiting it.
+      late = tx.run("INSERT INTO accounts (id, name, type, currency, archived) VALUES ('late', 'l', 'checking', 'USD', 0)");
+      late.catch(() => undefined);
+      release.resolve();
+    });
+    await expect(late!).rejects.toThrow(/after its transaction ended/);
+    expect(await accountIds(store)).toEqual([]);
+  });
+
   it('a transaction handle cannot write after its transaction has ended', async () => {
     const conn = await open();
     const store = await createStore({ connection: conn });
