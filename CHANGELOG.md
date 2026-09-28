@@ -7,6 +7,21 @@
   replace the local database on a real deployment; they work only on a local
   development host. See `docs/roadmap/RC1_VERIFICATION_REPORT.md`.
 
+### Fixed
+Details are in `docs/INDEPENDENT_RELEASE_VERIFICATION.md`.
+
+- **Overlapping saves are independent.** Two saves that ran at the same time
+  could become one database transaction. One save's failure could then undo
+  the other's completed change, or a failed save's changes could be kept.
+  Each save now completes or fails on its own. A save that belongs inside
+  another now joins it only when it is made through that transaction's handle.
+- When local storage cannot be opened, the error now names the real cause,
+  and "Try again" no longer leaves the previous database worker running.
+- The dashboard's Plan card now shows the same projection that "Open the
+  plan" opens, even when the dashboard is showing an earlier month.
+- The assistant no longer calls net worth across all dates "as of the end of"
+  the month when transactions are dated later than that month.
+
 ## 1.0.0-rc.1 — Roadmap Stages 13–20
 
 Reports for each stage are in [`docs/roadmap/`](docs/roadmap/README.md).

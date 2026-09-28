@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
@@ -9,6 +9,8 @@ import { createTransaction } from '../../domain/ledger/transaction';
 import { Money } from '../../domain/money/money';
 import { OverviewPage } from '../../app/overview/OverviewPage';
 import { OverviewProvider, useOverview, type OverviewData } from '../../app/overview/OverviewProvider';
+import { OverviewRoute } from '../../app/overview/OverviewRoute';
+import { PlanRoute } from '../../app/plan/PlanRoute';
 import { loadOverview } from '../../app/overview/query';
 import { createScenario } from '../../app/plan/commands';
 import { seedPortfolio } from '../../app/store/seed-portfolio';
@@ -102,6 +104,40 @@ describe('Overview dashboard (roadmap Stage 17)', () => {
     expect(screen.queryByRole('region', { name: 'Investments' })).toBeNull();
     expect(screen.getByText('No cleared spending this month.')).toBeDefined();
     expect(screen.getByTestId('flow-savings-rate').textContent).toBe('—');
+  });
+});
+
+describe('Dashboard → Plan drill (1.0.0-rc.1 finding M1)', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('opens the plan with the same projection the card shows, even from a past dashboard month', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 15)); // today is September 2026
+    const user = userEvent.setup();
+    const store = await seeded();
+    await createScenario(store, 'USD', 'Base plan');
+    render(
+      <StoreProvider boot={() => Promise.resolve(store)}>
+        <MemoryRouter initialEntries={['/?month=2026-08']}>
+          <StoreReady loading={<div>opening</div>} failed={(e) => <div>{e.message}</div>}>
+            <OverviewProvider>
+              <Routes>
+                <Route path="/" element={<OverviewRoute />} />
+                <Route path="/plan" element={<PlanRoute />} />
+              </Routes>
+            </OverviewProvider>
+          </StoreReady>
+        </MemoryRouter>
+      </StoreProvider>,
+    );
+    const card = await screen.findByRole('region', { name: 'Plan' });
+    expect(screen.getByText('August 2026', { exact: true })).toBeDefined();
+    const cardFinal = within(card).getByTestId('dashboard-plan-final').textContent;
+    const cardHorizon = within(card).getByText(/^In \d+ years/).textContent;
+    await user.click(within(card).getByRole('link', { name: 'Open the plan →' }));
+    const planFinal = await screen.findByTestId('plan-final-net-worth');
+    expect(planFinal.textContent).toBe(cardFinal);
+    expect(screen.getByTestId('plan-final').textContent).toContain(cardHorizon!.replace(/^In \d+ years · /, ''));
   });
 });
 

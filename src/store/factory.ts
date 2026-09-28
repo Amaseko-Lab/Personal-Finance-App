@@ -38,15 +38,23 @@ export async function createMemoryStore(): Promise<Store> {
  */
 export async function createBrowserStore(name = 'meridian.db'): Promise<Store> {
   const conn = openBrowserConnection(name);
-  // Surface backend availability up-front so unavailability is a clear,
-  // early failure rather than a late mystery mid-write.
-  const backend = await conn.ready();
-  if (backend === 'unavailable') {
+  // Any failure to open — a rejected `ready()` (the worker's typed open error),
+  // an unavailable backend, or a failed initializer/migration — closes the
+  // connection, terminating the worker, so a retry never competes with a
+  // leaked worker for the same OPFS files.
+  try {
+    // Surface backend availability up-front so unavailability is a clear,
+    // early failure rather than a late mystery mid-write.
+    const backend = await conn.ready();
+    if (backend === 'unavailable') {
+      throw new DatabaseOpenError(
+        'OPFS persistent storage is unavailable in this browser/context; refusing to open a ' +
+          'non-durable store. Use createMemoryStore() only for an explicit demo/limited mode.',
+      );
+    }
+    return await createStore({ connection: conn });
+  } catch (err) {
     await conn.close().catch(() => undefined);
-    throw new DatabaseOpenError(
-      'OPFS persistent storage is unavailable in this browser/context; refusing to open a ' +
-        'non-durable store. Use createMemoryStore() only for an explicit demo/limited mode.',
-    );
+    throw err;
   }
-  return createStore({ connection: conn });
 }

@@ -7,6 +7,7 @@ import {
   StorageBackendError,
   PersistenceError,
 } from '../errors';
+import { TransactionOwnership } from '../transaction-ownership';
 
 /**
  * Stable machine-readable error codes that cross the worker boundary (#27), so
@@ -101,7 +102,22 @@ export class WorkerSqliteConnection implements SqliteConnection {
   private readonly pending = new Map<number, (r: Resp) => void>();
   private readonly tasks: Task[] = [];
   private pumping = false;
-  private txnDepth = 0;
+  private readonly ownership = new TransactionOwnership(
+    {
+      exec: async (sql) => { await this.op<void>('exec', { sql }); },
+      all: async (sql, params) => (await this.op<SqlRow[] | null>('all', { sql, params })) ?? [],
+      get: async (sql, params) => {
+        const row = await this.op<SqlRow | null>('get', { sql, params });
+        return row === null || row === undefined ? undefined : row;
+      },
+      run: async (sql, params) => { await this.op<void>('run', { sql, params }); },
+      runMany: async (sql, rows) => { await this.op<void>('runMany', { sql, rows }); },
+      userVersion: () => this.op<number>('userVersion', {}),
+      setUserVersion: async (version) => { await this.op<void>('setUserVersion', { version }); },
+      integrityCheck: async () => (await this.op<string>('integrityCheck', {})) ?? '',
+    },
+    () => ({ backend: this.backend, name: this.name }),
+  );
 
   constructor(worker: Worker, name = 'meridian.db') {
     this.worker = worker;
@@ -116,12 +132,20 @@ export class WorkerSqliteConnection implements SqliteConnection {
       }
     };
     // Fire the 'open' op immediately so OPFS availability is known lazily.
+    // A failed open is a typed PersistenceError from the worker's envelope, and
+    // the worker is terminated — never a dereference of the missing `value`.
     this._ready = this.send({ id: ++nextId, op: 'open' }).then((r) => {
+      if (!r.ok) {
+        this.worker.terminate();
+        throw errorFromEnvelope(r.code, r.error ?? "sqlite worker op 'open' failed");
+      }
       const backend = (r.value as { backend: string }).backend;
       this.backend = backend; // populate the field so the Store sees the real backend
       return backend;
     });
-    void this._ready;
+    // Callers observe a failed open through `ready()`; an open nobody has
+    // awaited yet must not surface as an unhandled rejection.
+    this._ready.catch(() => undefined);
   }
 
   private readonly _ready: Promise<string>;
@@ -180,69 +204,34 @@ export class WorkerSqliteConnection implements SqliteConnection {
 
   // --- SqliteConnection ----------------------------------------------------
 
-  async exec(sql: string): Promise<void> {
-    await this.op<void>('exec', { sql });
+  // Every public method is a root operation admitted through the ownership
+  // gate; statements inside an open transaction go through the handle passed
+  // to its callback, which nests as savepoints (see `transaction-ownership.ts`).
+
+  exec(sql: string): Promise<void> { return this.ownership.root(() => this.op<void>('exec', { sql })); }
+  all(sql: string, params?: readonly SqlValue[]): Promise<SqlRow[]> { return this.ownership.root(async () => (await this.op<SqlRow[] | null>('all', { sql, params })) ?? []); }
+  get(sql: string, params?: readonly SqlValue[]): Promise<SqlRow | undefined> {
+    return this.ownership.root(async () => {
+      const row = await this.op<SqlRow | null>('get', { sql, params });
+      return row === null || row === undefined ? undefined : row;
+    });
   }
-  async all(sql: string, params?: readonly SqlValue[]): Promise<SqlRow[]> {
-    const rows = await this.op<SqlRow[] | null>('all', { sql, params });
-    return rows ?? [];
+  run(sql: string, params?: readonly SqlValue[]): Promise<void> { return this.ownership.root(() => this.op<void>('run', { sql, params })); }
+  runMany(sql: string, rows: ReadonlyArray<readonly SqlValue[]>): Promise<void> { return this.ownership.root(() => this.op<void>('runMany', { sql, rows })); }
+  userVersion(): Promise<number> { return this.ownership.root(() => this.op<number>('userVersion', {})); }
+  setUserVersion(version: number): Promise<void> { return this.ownership.root(() => this.op<void>('setUserVersion', { version })); }
+  integrityCheck(): Promise<string> { return this.ownership.root(async () => (await this.op<string>('integrityCheck', {})) ?? ''); }
+  transaction<T>(fn: (tx: SqliteConnection) => Promise<T>): Promise<T> {
+    return this.ownership.transaction(fn);
   }
-  async get(sql: string, params?: readonly SqlValue[]): Promise<SqlRow | undefined> {
-    const row = await this.op<SqlRow | null>('get', { sql, params });
-    return row === null || row === undefined ? undefined : row;
-  }
-  async run(sql: string, params?: readonly SqlValue[]): Promise<void> {
-    await this.op<void>('run', { sql, params });
-  }
-  async runMany(sql: string, rows: ReadonlyArray<readonly SqlValue[]>): Promise<void> {
-    await this.op<void>('runMany', { sql, rows });
-  }
-  async userVersion(): Promise<number> {
-    return await this.op<number>('userVersion', {});
-  }
-  async setUserVersion(version: number): Promise<void> {
-    await this.op<void>('setUserVersion', { version });
-  }
-  async integrityCheck(): Promise<string> {
-    return (await this.op<string>('integrityCheck', {})) ?? '';
-  }
-  async transaction<T>(fn: () => Promise<T>): Promise<T> {
-    const depth = ++this.txnDepth;
-    if (depth > 1) {
-      await this.exec(`SAVEPOINT MERIDIAN_SP_${depth}`);
-    } else {
-      await this.exec('BEGIN');
-    }
-    try {
-      const result = await fn();
-      if (depth > 1) {
-        await this.exec(`RELEASE MERIDIAN_SP_${depth}`);
-      } else {
-        await this.exec('COMMIT');
-      }
-      return result;
-    } catch (err) {
+  close(): Promise<void> {
+    return this.ownership.root(async () => {
       try {
-        if (depth > 1) {
-          await this.exec(`ROLLBACK TO MERIDIAN_SP_${depth}`);
-          await this.exec(`RELEASE MERIDIAN_SP_${depth}`);
-        } else {
-          await this.exec('ROLLBACK');
-        }
-      } catch {
-        /* subsumed */
+        await this.op<void>('close', {});
+      } finally {
+        this.worker.terminate();
       }
-      throw err;
-    } finally {
-      this.txnDepth--;
-    }
-  }
-  async close(): Promise<void> {
-    try {
-      await this.op<void>('close', {});
-    } finally {
-      this.worker.terminate();
-    }
+    });
   }
 }
 

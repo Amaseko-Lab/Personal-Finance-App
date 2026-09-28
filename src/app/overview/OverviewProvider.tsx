@@ -44,7 +44,7 @@ import { useLocation } from 'react-router';
 import { month, nextMonth, previousMonth, type Month } from '../../domain/budget/month';
 import { useStoreState } from '../store/StoreProvider';
 import { useDataRevision } from '../store/data-revision';
-import { loadOverview, type OverviewModel } from './query';
+import { loadOverview, type OverviewModel, type OverviewOptions } from './query';
 import { currentGoalsMonth } from '../goals/useGoals';
 
 export interface OverviewData {
@@ -58,6 +58,13 @@ export interface OverviewData {
   readonly gotoMonth: (value: Month) => void;
   readonly reload: () => Promise<void>;
 }
+
+/**
+ * The dashboard plan card projects from the month `/plan` uses (the current
+ * month), not the selected dashboard month, so opening the plan shows the same
+ * projection (1.0.0-rc.1 finding M1).
+ */
+const planSnapshotOptions = (): OverviewOptions => ({ planMonth: overviewDefaultMonth() });
 
 /** The month the Overview uses when no `?month=` is present. */
 export function overviewDefaultMonth(): Month {
@@ -114,7 +121,7 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
     setModel(null);
     void (async () => {
       try {
-        const next = await loadOverview(storeState.store, selected);
+        const next = await loadOverview(storeState.store, selected, planSnapshotOptions());
         if (current !== requestId.current) return;
         setModel(next);
       } catch (caught) {
@@ -133,7 +140,7 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
     if (storeState.status !== 'ready') return;
     const current = requestId.current + 1;
     requestId.current = current;
-    void loadOverview(storeState.store, selected).then(
+    void loadOverview(storeState.store, selected, planSnapshotOptions()).then(
       (next) => {
         if (current !== requestId.current) return;
         setModel(next);
@@ -156,7 +163,7 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
     setError(null);
     setModel(null);
     try {
-      const next = await loadOverview(storeState.store, selected);
+      const next = await loadOverview(storeState.store, selected, planSnapshotOptions());
       if (current !== requestId.current) return;
       setModel(next);
     } catch (caught) {

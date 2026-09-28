@@ -52,8 +52,16 @@ export interface SqliteConnection {
   /** Run `PRAGMA integrity_check` and return the text report. */
   integrityCheck(): Promise<string>;
 
-  /** Run `fn` inside a single database transaction (BEGIN…COMMIT / ROLLBACK). */
-  transaction<T>(fn: () => Promise<T>): Promise<T>;
+  /**
+   * Run `fn` inside a single database transaction (BEGIN…COMMIT / ROLLBACK).
+   *
+   * `fn` receives `tx`, the handle that owns the transaction: only statements
+   * issued through `tx` belong to it, and `tx.transaction()` nests as a
+   * SAVEPOINT. Calls on the connection itself are independent operations that
+   * wait until the transaction has ended, so `fn` must not await them.
+   * See `transaction-ownership.ts`.
+   */
+  transaction<T>(fn: (tx: SqliteConnection) => Promise<T>): Promise<T>;
 
   /** Release the connection. */
   close(): Promise<void>;

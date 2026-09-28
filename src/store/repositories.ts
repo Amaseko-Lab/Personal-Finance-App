@@ -433,11 +433,11 @@ class SqliteHoldingRepository implements HoldingRepository {
   }
 
   async create(holding: Holding): Promise<void> {
-    await this.conn.transaction(async () => {
-      if ((await this.get(holding.id)) !== undefined) throw new DuplicateRecordError('holding', holding.id);
-      const account = await writableInvestmentAccount(this.conn, holding.accountId, 'adding holdings');
+    await this.conn.transaction(async (tx) => {
+      if ((await new SqliteHoldingRepository(tx).get(holding.id)) !== undefined) throw new DuplicateRecordError('holding', holding.id);
+      const account = await writableInvestmentAccount(tx, holding.accountId, 'adding holdings');
       assertSameCurrency(holding.currency, account.currency, `holding '${holding.id}'`);
-      await this.conn.run(
+      await tx.run(
         `INSERT INTO holdings (${SqliteHoldingRepository.COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           holding.id,
@@ -454,17 +454,17 @@ class SqliteHoldingRepository implements HoldingRepository {
   }
 
   async update(holding: Holding): Promise<void> {
-    await this.conn.transaction(async () => {
-      const existing = await this.get(holding.id);
+    await this.conn.transaction(async (tx) => {
+      const existing = await new SqliteHoldingRepository(tx).get(holding.id);
       if (existing === undefined) throw new RecordNotFoundError('holding', holding.id);
       if (existing.accountId !== holding.accountId) {
         throw new InvalidStoreStateError(`holding '${holding.id}' cannot move to another account`);
       }
-      const account = await writableInvestmentAccount(this.conn, holding.accountId, 'changing holdings');
+      const account = await writableInvestmentAccount(tx, holding.accountId, 'changing holdings');
       assertSameCurrency(holding.currency, account.currency, `holding '${holding.id}'`);
-      const prices = await listPrices(this.conn, holding.id);
+      const prices = await listPrices(tx, holding.id);
       assertHoldingValuable(holding.quantity, prices.map((p) => p.price));
-      await this.conn.run(
+      await tx.run(
         'UPDATE holdings SET name = ?, symbol = ?, quantity_scaled = ?, currency = ?, cost_basis_cents = ?, asset_class = ? WHERE id = ?',
         [
           holding.name,
@@ -480,11 +480,11 @@ class SqliteHoldingRepository implements HoldingRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.conn.transaction(async () => {
-      const existing = await this.get(id);
+    await this.conn.transaction(async (tx) => {
+      const existing = await new SqliteHoldingRepository(tx).get(id);
       if (existing === undefined) return;
-      await writableInvestmentAccount(this.conn, existing.accountId, 'deleting holdings');
-      await this.conn.run('DELETE FROM holdings WHERE id = ?', [id]); // prices cascade (FK)
+      await writableInvestmentAccount(tx, existing.accountId, 'deleting holdings');
+      await tx.run('DELETE FROM holdings WHERE id = ?', [id]); // prices cascade (FK)
     });
   }
 }
@@ -513,17 +513,17 @@ class SqliteHoldingPriceRepository implements HoldingPriceRepository {
   }
 
   async upsert(price: HoldingPrice): Promise<void> {
-    await this.conn.transaction(async () => {
-      const holdingRow = await this.conn.get(
+    await this.conn.transaction(async (tx) => {
+      const holdingRow = await tx.get(
         'SELECT id, account_id, name, symbol, quantity_scaled, currency FROM holdings WHERE id = ?',
         [price.holdingId],
       );
       if (holdingRow === undefined) throw new RecordNotFoundError('holding', price.holdingId);
       const holding = holdingFromRow(holdingRow);
-      await writableInvestmentAccount(this.conn, holding.accountId, 'changing prices');
+      await writableInvestmentAccount(tx, holding.accountId, 'changing prices');
       assertSameCurrency(price.price.currency, holding.currency, `price for holding '${holding.id}'`);
       assertHoldingValuable(holding.quantity, [price.price]);
-      await this.conn.run(
+      await tx.run(
         `INSERT INTO holding_prices (holding_id, price_date, price_scaled, currency) VALUES (?, ?, ?, ?)
          ON CONFLICT(holding_id, price_date) DO UPDATE SET price_scaled = excluded.price_scaled, currency = excluded.currency`,
         [price.holdingId, String(price.date), assertStorableMinorUnits(price.price.scaled), price.price.currency],
@@ -532,11 +532,11 @@ class SqliteHoldingPriceRepository implements HoldingPriceRepository {
   }
 
   async delete(holdingId: string, date: string): Promise<void> {
-    await this.conn.transaction(async () => {
-      const holding = await this.conn.get('SELECT account_id FROM holdings WHERE id = ?', [holdingId]);
+    await this.conn.transaction(async (tx) => {
+      const holding = await tx.get('SELECT account_id FROM holdings WHERE id = ?', [holdingId]);
       if (holding === undefined) return;
-      await writableInvestmentAccount(this.conn, String(holding.account_id), 'changing prices');
-      await this.conn.run('DELETE FROM holding_prices WHERE holding_id = ? AND price_date = ?', [holdingId, date]);
+      await writableInvestmentAccount(tx, String(holding.account_id), 'changing prices');
+      await tx.run('DELETE FROM holding_prices WHERE holding_id = ? AND price_date = ?', [holdingId, date]);
     });
   }
 }
@@ -598,8 +598,8 @@ class SqliteTransactionRepository implements TransactionRepository {
     if (account !== undefined && (account.archived === 1 || account.archived === '1')) {
       throw new InvalidStoreStateError(`account '${transaction.accountId}' is archived; restore it before adding transactions`);
     }
-    await this.conn.transaction(async () => {
-      await this.insertTransaction(this.conn, transaction, meta);
+    await this.conn.transaction(async (tx) => {
+      await this.insertTransaction(tx, transaction, meta);
     });
   }
 
@@ -612,11 +612,11 @@ class SqliteTransactionRepository implements TransactionRepository {
     const existing = await this.get(transaction.id);
     if (existing === undefined) throw new RecordNotFoundError('transaction', transaction.id);
     const hasSplit = existing.splits.length > 0 || transaction.splits.length > 0;
-    await this.conn.transaction(async () => {
-      await this.updateTransactionRow(this.conn, transaction, meta);
+    await this.conn.transaction(async (tx) => {
+      await this.updateTransactionRow(tx, transaction, meta);
       if (hasSplit) {
-        await this.conn.run('DELETE FROM transaction_splits WHERE transaction_id = ?', [transaction.id]);
-        await this.insertSplits(this.conn, transaction);
+        await tx.run('DELETE FROM transaction_splits WHERE transaction_id = ?', [transaction.id]);
+        await this.insertSplits(tx, transaction);
       }
     });
   }
@@ -635,18 +635,18 @@ class SqliteTransactionRepository implements TransactionRepository {
   async createTransfer(pair: readonly [Transaction, Transaction]): Promise<void> {
     assertConsistentTransferPair(pair);
     const [a, b] = pair;
-    await this.conn.transaction(async () => {
-      await this.insertTransaction(this.conn, a);
-      await this.insertTransaction(this.conn, b);
+    await this.conn.transaction(async (tx) => {
+      await this.insertTransaction(tx, a);
+      await this.insertTransaction(tx, b);
     });
   }
 
   async updateTransfer(pair: readonly [Transaction, Transaction]): Promise<void> {
     assertConsistentTransferPair(pair);
     const [a, b] = pair;
-    await this.conn.transaction(async () => {
-      await this.updateTransactionRow(this.conn, a);
-      await this.updateTransactionRow(this.conn, b);
+    await this.conn.transaction(async (tx) => {
+      await this.updateTransactionRow(tx, a);
+      await this.updateTransactionRow(tx, b);
     });
   }
 
@@ -655,9 +655,9 @@ class SqliteTransactionRepository implements TransactionRepository {
   }
 
   async saveMany(transactions: readonly Transaction[]): Promise<void> {
-    await this.conn.transaction(async () => {
+    await this.conn.transaction(async (tx) => {
       for (const t of transactions) {
-        await this.insertTransaction(this.conn, t);
+        await this.insertTransaction(tx, t);
       }
     });
   }

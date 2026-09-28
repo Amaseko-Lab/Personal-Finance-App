@@ -1,61 +1,289 @@
-# Independent release verification — incomplete
+# Independent release verification — 1.0.0-rc.1
 
-Date: 2026-09-24. Reviewed candidate: `9ad1d0d97e09870e408873598d02b37a2ec72788`, version `1.0.0-rc.1`.
+**Status: complete for the local release candidate. Verdict and remaining
+limits are at the end.** Live deployment has **not** been verified (see
+"Not verified").
 
-**Promotion is blocked. The independent audit and adjudication are incomplete; no production repairs or version changes were made.**
+| | |
+|---|---|
+| Audited baseline | `d6ece6b8929f02fea0b61b2b70fd3bffa5726c55` (`main` = `origin/main`), version `1.0.0-rc.1` |
+| Audit started | 2026-09-24, at `9ad1d0d` and then the refreshed candidate; interrupted by an account usage limit |
+| Audit resumed and completed | 2026-09-28, on `d6ece6b` |
+| Version | unchanged, `1.0.0-rc.1` |
 
-The checkout was refreshed by the owner during initial inspection. All results below concern the refreshed candidate unless explicitly identified as setup failures. Exact lockfile dependencies were installed with `npm ci --ignore-scripts`.
+This file was the interrupted handoff record. It is now the completed record.
+Sections 1–2 keep the original provisional state; sections 3 onward are the
+resumed work. The unmerged remote branch `origin/rc1-defect-repair` holds an
+earlier, never-verified repair attempt. It was used only as prior art
+(reproduction ideas). Nothing was merged from it. Its M1 approach (a new
+`/plan?month=` contract), broad M2 relabelling and `vitest.config.ts`
+serialization were not adopted.
 
-## Executable evidence
+## 1. Original run (2026-09-24), as recorded then
 
 | Check | Observed result |
 |---|---|
-| `npm run typecheck` | PASS after installing the pulled candidate's missing dependencies |
-| `npm test` | FAIL: 112 files, 1,035 tests; 1,031 passed, four five-second UI timeouts in csv-import-ui (one), goals-ui (one), plan-ui (two) |
-| Focused timeout diagnostic | PASS: all 13 tests in those three files with `npx vitest run src/test/app/csv-import-ui.test.tsx src/test/app/goals-ui.test.tsx src/test/app/plan-ui.test.tsx --maxWorkers=2`; supplementary evidence only, not a replacement for the default gate |
+| `npm run typecheck` | PASS |
+| `npm test` | FAIL: 112 files, 1,035 tests; 1,031 passed, four five-second UI timeouts (csv-import-ui ×1, goals-ui ×1, plan-ui ×2) |
 | `npm run build` | PASS |
-| `npm run test:e2e` | PASS: all 82 tests, 3.4 minutes, against production build and preview security headers; includes OPFS reload, offline recovery, CSP, and accessibility |
-| `npm audit --json` | PASS: zero vulnerabilities |
-| `git diff --check` | PASS on reviewed candidate |
-| Persistent normal Chromium profile | PASS: full Chromium via `launchPersistentContext`, no manifest/installability errors, browser closed and reopened offline using same profile; five transactions, two accounts, schema 8, `opfs-sahpool`, exact net worth `$4,850.00` preserved; uncached network request failed as expected |
-| Live deployed headers/deep links | NOT VERIFIED: deployment URL requested, not supplied during this run |
+| `npm run test:e2e` | PASS, 82 |
+| `npm audit` | 0 vulnerabilities |
+| Persistent normal Chromium profile | PASS: offline reopen with the same profile; schema 8, `opfs-sahpool`, exact net worth preserved |
+| Live deployed headers / deep links | NOT VERIFIED |
 
-The first typecheck/test attempt lacked the new Anthropic SDK dependency and is not release evidence. The first browser attempt failed at process launch with sandbox `EPERM`; the successful 82-test run used approved elevated execution. The first npm audit request could not reach npm; the subsequent approved request returned the zero-vulnerability result above. No tests, assertions, or timeouts were altered.
+Reviewer status then: the mechanical/release-consistency audit completed with
+BLOCKER 0 / REQUIRED 0 / FOLLOW-UP 0. The financial and platform audits and
+the M1 escalation were interrupted before reporting (unknown, not zero).
 
-## Independent review status
+## 2. Original provisional findings (not accepted at the time)
 
-The requested three complementary auditors ran concurrently, with at most four active agents including the main verifier. Mechanical review used GPT-6 Luna; financial and platform review used GPT-6 Sol High. One narrow projection escalation used GPT-6 Astra XHigh after the mechanical auditor finished.
+| ID | Proposed | Area | Provisional finding |
+|---|---|---|---|
+| M1 | REQUIRED | Dashboard → Plan | Opening a saved plan from a past dashboard month changes the projection |
+| M2 | REQUIRED | Assistant | All-dates net worth described as month-end net worth |
+| M3 | REQUIRED | Release gate | Default `npm test` failed on UI timeouts |
+| B1 | REQUIRED | Worker start-up | Failed `open` dereferenced as success; worker not closed |
+| B2 | pending | Transactions | Independent overlapping transactions treated as nested |
+| B3 | REQUIRED → rejected | Backup | Future `schemaVersion` rejection (withdrawn; format version is the gate) |
+| A1 | REQUIRED | Import | Same-file identical no-ID rows deduplicated without override |
 
-| Area | Status | Final counts |
+## 3. Resumed independent review (2026-09-28)
+
+Two fresh read-only reviewers, each on one area, made no file changes and ran
+no tests. The builder did all reproduction, adjudication and repair.
+
+| Reviewer | Scope | Reported |
 |---|---|---|
-| Financial/data integrity | Interrupted by account usage limit before final report | Unknown; do not interpret as zero |
-| Platform/security/persistence | Interrupted by account usage limit before final report | Unknown; do not interpret as zero |
-| Mechanical/release consistency | Complete | BLOCKER 0 / REQUIRED 0 / FOLLOW-UP 0 |
-| Cross-system/main | Concrete reproductions obtained; final synthesis pending | Not finalized |
-| Accepted consolidated findings | Incomplete | Not finalized; promotion prohibited |
+| Financial / data integrity | M1, M2, A1, sweep of roadmap Stages 13–18 | BLOCKER 0 / REQUIRED 1 (M1) / FOLLOW-UP 2 (M2, A1). No other defect with evidence |
+| Persistence / platform / security | B1, B2, seed gate, CSP/headers, backup validation | BLOCKER 0 / REQUIRED 2 (B1, B2) / FOLLOW-UP 1 (no `worker.onerror`). Seed gate, headers and backup validation clean |
+| Mechanical / release consistency | (completed 2026-09-24) | 0 / 0 / 0 |
 
-The account usage limit also interrupted the targeted XHigh escalation before its final answer. Per the requested repair boundary, repairs must wait until the independent audit and consolidation finish.
+Where the builder's adjudication differs from a reviewer, the table below
+says so.
 
-## Findings and adjudication record
+## 4. Adjudication
 
-These are partial results, not a completed severity inventory. “Pending” is explicit where acceptance or severity has not been finalized.
+Executable reproductions were run on `d6ece6b` before any repair (throwaway
+scripts, since deleted).
 
-| ID | Source agent | Severity | Area | Finding | Evidence | Accepted / Rejected | Reason | Required action |
-|---|---|---|---|---|---|---|---|---|
-| M1 | Main; XHigh escalation provisional concurrence | REQUIRED proposed | Dashboard/Plan integration | Opening a saved dashboard plan drops the selected month and changes the projection | `src/app/overview/query.ts` builds baseline at selected month; `src/app/overview/DashboardSections.tsx` links only scenario; `src/app/plan/PlanRoute.tsx` uses default current month | Pending final consolidation | Reproduced with memory Store, `seedPortfolio`, saved default scenario: August dashboard ends at 2056-08 with `$4,043,345.67`; September Plan for same scenario ends at 2056-09 with `$4,043,219.60`. Stage 17 promises the same baseline/engine; current tests pass matching months directly | Finish escalation; preserve valid month through the source link and destination, retain no-param current-month default, add actual route/drill regression if accepted |
-| M2 | Main | REQUIRED proposed | Assistant/read-model attribution | Assistant labels all-date cleared net worth as historical month-end net worth | `src/app/assistant/engine.ts` `netWorth`; `src/app/overview/query.ts` returns `ledger.netWorth()` separately from historical points | Pending final consolidation | Reproduced on portfolio fixture for August: prose calls `$70,700.00` end-of-August net worth while authoritative August history is `$67,700.00` | Correct temporal wording or source consistently with existing current/historical contracts; add regression with facts later than selected month |
-| M3 | Main | REQUIRED proposed | Release gates | Default unit-test gate fails due to UI timeouts | Full run: 1,031/1,035 passing; relevant files named above | Pending consolidation | A passing reduced-concurrency diagnostic would not replace the required default command | Focused diagnostic passed 13/13 at two workers; repair only demonstrated cause without weakening assertions, then rerun complete gates |
-| B1 | Platform | REQUIRED proposed | Worker initialization/recovery | Failed worker `open` response is dereferenced as success; browser factory does not close connection when readiness rejects | `src/persistence/browser/worker-client.ts` constructor uses `r.value.backend` without checking `r.ok`; `src/store/factory.ts` awaits `conn.ready()` outside cleanup | Pending reproduction and consolidation | Worker returns structured error envelopes but startup bypasses normal envelope mapping | Reproduce with failed-open worker; verify typed error and worker cleanup, then repair and regression-test if accepted |
-| B2 | Platform | Severity pending | Transaction isolation | Shared transaction depth can treat independent overlapping callbacks as nesting; unrelated successful write may be rolled back | `src/persistence/browser/worker-client.ts` `transaction`; `src/persistence/sqlite/oo1-connection.ts`; `src/store/store.ts` forwards callback; repository methods independently start transactions | Pending reproduction and targeted escalation | Auditor traced absence of callback ownership/serialization but did not finish executable reproduction or production-flow assessment | Isolate concurrent-write reproduction, inspect contracts and callers, escalate only this issue to Astra XHigh before choosing repair |
-| B3 | Platform, reconsidered with main | Initially REQUIRED proposed | Backup compatibility | Proposed rejecting backups with future schemaVersion even when formatVersion supported | `src/store/backup.ts` `validateBackup`; `docs/PRODUCTION_PERSISTENCE_REPORT.md` describes schemaVersion as informational | Rejected | Backup format version is the compatibility gate. A future schema number alone does not establish lost data; undocumented hypothetical sections do not prove a defect. Auditor withdrew the proposal | No forward-schema rejection repair; finite/integer metadata validation may be assessed separately |
-| A1 | Financial | Initially REQUIRED proposed | Import dedupe | Same-file identical no-ID CSV/QIF rows are classified as duplicates without a keep-both override | `src/import/types.ts` tuple identity; CSV/QIF seen-key handling; preview excludes Duplicate; existing tests enforce first occurrence wins | Pending contract adjudication | Legacy contract explicitly defines tuple identity; therefore legitimate-twin limitation must not automatically be called a regression or repaired by inventing new policy | Finish contract comparison with roadmap possible-duplicate behavior; classify limitation versus defect |
+| ID | Final severity | Accepted | Evidence | Reasoning | Action |
+|---|---|---|---|---|---|
+| B2 | **BLOCKER** | Yes | Through the public Store API on **both** production adapters (oo1 and the worker client over an in-process `db.worker.js` stand-in): an independent `accounts.create` that **resolved** during another transaction was erased by that transaction's rollback (persisted `[]`); a transaction that **rejected** had its writes committed by an overlapping COMMIT (persisted `a1,b1,b2`) | Violates `SqliteConnection.transaction`/`Store.transaction` ("a single database transaction", "atomic multi-record writes") and the production persistence contract that multi-row writes commit all or none. Reachable when a user write overlaps a long root (import commit, rule application, restore). Reviewer rated REQUIRED pending an unforced UI flow; the builder rates it BLOCKER because the protocol defines lost/corrupted persisted data as BLOCKER and both variants were executed | Repaired |
+| B1 | REQUIRED | Yes | Fake worker answering `open` with `{ok:false, code:'WORKER_UNSUPPORTED_ENVIRONMENT'}`: `ready()` and `createBrowserStore()` rejected with `TypeError: Cannot read properties of undefined (reading 'backend')`; worker `terminated=false` | The real worker reports OPFS unavailability only this way, so the factory's documented `DatabaseOpenError` path was unreachable and every "Try again" left a worker behind (also on migration failure) | Repaired |
+| M1 | REQUIRED | Yes | Memory Store + `seedPortfolio` + one saved scenario: dashboard at 2026-08 shows 2056-08 **$4,043,345.67**; `/plan` for the same scenario shows 2056-09 **$4,043,219.60**. The only prior test compared matching months directly | Roadmap Stage 17: the card is "projected by the same engine and baseline as `/plan`". `/plan` has no month contract; it always uses the current month, and its baseline balances are all-dates. Fix follows reviewer option (b): the card uses `/plan`'s month. Adding `/plan?month=` would create a new contract and spread a hybrid baseline | Repaired |
+| M2 | REQUIRED (narrow) | Yes | Production-shaped: current month Sep 2026 plus a cleared transaction dated 2026-10-05. Assistant: "Your net worth is **$68,700.00** … as of the end of Sep 2026"; the Sep month-end history point is **$70,700.00** | The Assistant (roadmap Stage 18, in this release) states a false temporal fact. The form defaults to cleared and allows future dates. Reviewer rated FOLLOW-UP (current month only); builder keeps REQUIRED because the false statement is reachable in production and the fix is wording only. Source stays `Ledger.netWorth()` (no second derivation) | Repaired (wording) |
+| M3 | — | **Rejected** as a defect | On unmodified `d6ece6b` the default `npm test` passed **5 of 5** runs (113 files / 1,039 tests each). Slowest jsdom UI test under default parallelism: 2.47 s (goals-ui), then plan-ui 2.09 s and csv-import-ui 2.06 s, against the 5 s limit | The 2026-09-24 failures happened while several agents loaded the machine; this is the pre-existing load-sensitive jsdom flake recorded as F1 since repository Stage 13. No timeout, worker count or test was changed | None (FOLLOW-UP F1 stays) |
+| A1 | — | **Rejected** as a defect | `src/import/types.ts` tuple identity; CSV/QIF same-file handling; tests `csv-import`, `qif-import`, `csv-import-ui` | `docs/STAGE6_REPORT.md`: "First same-file occurrence wins", duplicates visibly excluded and not force-includable; roadmap Stage 13 keeps the defaults byte-identical and scopes "Import anyway" to cross-source possible duplicates. The behaviour is the approved contract, visible and exportable, not silent loss | None; recorded as a known limitation |
+| B3 | — | Rejected (2026-09-24) | — | Backup format version is the compatibility gate | None |
 
-Mechanical audit found matching package/lock versions, consistent route and test inventories, no focused/skipped tests or debug markers, no increased global Playwright timeout, and no unexpected tracked environment file. It treated historical stage documentation as historical rather than current release claims.
+**Final counts:** BLOCKER 1 (B2) · REQUIRED 3 (B1, M1, M2) · all repaired.
+Rejected: M3, A1, B3.
 
-## Escalation, repairs and re-verification
+## 5. Repairs
 
-- M1 was sent to Astra XHigh with only relevant files/contracts/reproduction. Its provisional conclusion was a REQUIRED source-drill mismatch, not a projection-engine arithmetic defect. It recommended preserving the month and warned against bundling historical reconstruction of current balances. Usage exhaustion prevented the final result.
-- No accepted production repairs have been performed.
-- No regression tests have been added.
-- No independent repair re-verification has occurred.
-- Resume by completing A/B audit reports and the M1 escalation, reproducing B1/B2, finishing the consolidated table, then repairing accepted BLOCKER/REQUIRED findings only. Rerun focused tests, full gates, and independent repair verification before a final integration verdict.
+No schema (v8), backup-format (4), money, ledger, budget, goals, investment,
+import, projection-arithmetic, route or CSP change.
+
+### B2 — transaction ownership
+
+A browser has no async-context API, so no lock can tell a closure-nested call
+from an independent one. Ownership is therefore passed as a handle.
+
+- `src/persistence/transaction-ownership.ts` (new):
+  - a per-connection FIFO gate admits every root operation, and a root
+    transaction holds it from `BEGIN` to `COMMIT`/`ROLLBACK`, so independent
+    work waits and never joins;
+  - the callback receives a `TransactionHandle`, the only handle whose
+    statements join; `handle.transaction()` is a uniquely named `SAVEPOINT`
+    that holds its parent handle;
+  - operations on one handle run one at a time;
+  - handles expire when their transaction ends.
+- `connection.ts`, `sqlite/oo1-connection.ts`, `browser/worker-client.ts`: the
+  depth counters are removed and public methods go through the gate. The
+  worker message protocol is unchanged.
+- `store/store.ts`: `transaction(fn)` passes `tx`, the repositories bound to
+  the handle (`TransactionStore`).
+- Converted to the handle, as the legitimate nested callers:
+  - `store/repositories.ts` (holdings, prices, transaction create, update,
+    transfer and saveMany), `import-repository.ts` (commit, undo) and
+    `plan-repository.ts`;
+  - `persistence/migrations.ts`, `store/backup.ts` restore, and the spike
+    `sqlite-repos.ts` / `persistence/backup.ts`;
+  - `app/transactions/categorization-commands.ts` and Settings rule
+    reordering.
+- **Contract:** inside a transaction callback, write through `tx`. Awaiting
+  the root Store from inside it waits on itself. Recorded in
+  `docs/architecture/DATABASE.md`.
+
+### B1 — worker start-up
+
+- `worker-client.ts` checks `ok` on the `open` reply, maps the envelope to the
+  typed `PersistenceError`, and terminates the worker.
+- `store/factory.ts` closes the connection on any start-up failure: a rejected
+  `ready()`, an unavailable backend, or a failed initializer or migration.
+
+### M1 — plan card baseline
+
+- `app/overview/query.ts` adds `OverviewOptions.planMonth`, which defaults to
+  the selected month, so direct callers are unchanged.
+- `OverviewProvider.tsx` passes the current month.
+- The card text now reads "projected from the current month's figures, as on
+  the Plan page".
+
+### M2 — assistant wording
+
+In `app/assistant/engine.ts` (wording only; the source stays `Ledger.netWorth()`):
+
+- the net-worth answer states the all-dates figure ("…the cleared balances of
+  every account across all recorded dates…") instead of "as of the end of
+  {month}";
+- the monthly and 12-month movements are named as month-end figures:
+  "Month-end net worth changed by … during {month}" and "Over the 12 months to
+  the end of {month}, month-end net worth moved …, from … at the end of … to
+  …". This second part was added after the fresh verifier found that the first
+  wording still used "it" for the month-end movements (section 11);
+- the summary line is "Net worth across all recorded dates: …".
+
+## 6. Regression tests and mutation checks
+
+| Test | Covers | Mutation check |
+|---|---|---|
+| `src/test/persistence/concurrent-transactions.test.ts` (10 scenarios × 2 adapters = 20) | Independent plain write during a failing transaction; failing transaction overlapping a committing one; two overlapping successes and their order; one fails and one succeeds; repository transfer atomicity during another transaction; intended nesting with outer rollback; caught nested failure; concurrent siblings on one handle; expired handle; 20 overlapping operations without deadlock | Emulating the old depth counter: 12 of 20 fail (every isolation scenario on both adapters); nesting scenarios pass as before. Removing the per-handle gate: both sibling runs fail |
+| `src/test/persistence/worker-open-failure.test.ts` (4) | Typed `DatabaseOpenError` from `ready()` for unsupported/initialization failures; the factory terminates the worker on open failure and on migration failure after a good open | Removing the `ok` check: 3 fail. Removing the factory cleanup: the migration-leak test fails |
+| `src/test/app/dashboard-ui.test.tsx` — "Dashboard → Plan drill" | Real navigation: `StoreProvider` + `OverviewProvider` + routes, `/?month=2026-08` with the clock at 2026-09, click "Open the plan →", compare with `/plan` | Removing `planMonth`: fails with the audit's exact figures ($4,043,345.67 vs $4,043,219.60) |
+| `src/test/app/assistant-engine.test.ts` — "net-worth temporal attribution" | Cleared fact dated 2026-10-05 while asking in Sep 2026 | Failed on the original wording before the fix |
+
+Seven existing test call sites used the old closure style
+(`store.transaction(async () => store.x…)`). They were moved to the `tx`
+handle with their assertions unchanged: `atomicity` (3), `performance`,
+`lifecycle`, `store` and `overview-performance` (2). No test was removed,
+skipped or weakened, and no timeout or worker setting changed.
+
+## 7. Final gates (on the repaired tree)
+
+| Gate | Result |
+|---|---|
+| `npm run typecheck` | PASS |
+| `npm test` (default command) | PASS — **115 files / 1,065 tests** (baseline 113 / 1,039; +20 B2, +4 B1, +1 M1, +1 M2) |
+| `npm run build` | PASS |
+| `npm run test:e2e` | PASS — **82 / 82**, production build under the preview security headers |
+| `npm audit` | **0 vulnerabilities** |
+| `git diff --check` | PASS |
+
+
+All six gates were re-run on the final tree, after the verifier's M2 repair
+(section 11), with the same results: typecheck PASS; `npm test` 115 files /
+1,065 tests PASS; build PASS; E2E 82 / 82 PASS; `npm audit` 0
+vulnerabilities; `git diff --check` PASS.
+
+## 8. Browser and persistence release evidence
+
+**Local production-preview evidence (this run, `npm run test:e2e`, Chromium, 82/82).**
+
+- Production bundle boot, plus the CSP/security headers served by
+  `vite preview` from `src/security/headers.ts`. `hardening` checks both
+  that the headers are served and that every page loads with no CSP
+  violations.
+- OPFS persistence across reload (`persistence-reload`, `transactions`).
+- Offline reopen, service worker and deep links (`pwa-offline`, 3/3,
+  including installability).
+- Backup export and restore (`data-management`).
+- Accessibility with 0 serious/critical violations (`accessibility`, both
+  themes and phone width).
+- Investment persistence (`investments`, `portfolio`).
+- Projection and scenario persistence (`plan`, `dashboard`).
+- Test seeds are honoured only on loopback hosts. This is covered by the
+  unit test `src/test/security/seed-gate.test.ts` and was browser-checked on
+  `127.0.0.2` during RC1. There is no automated non-loopback browser test;
+  that remains an RC1 FOLLOW-UP.
+
+**Persistent normal-profile reopen:** verified on 2026-09-24 (section 1). It
+was not re-run in this session. B2 changes the call path inside the worker
+client, not the storage format, and the offline-reopen and reload E2E journeys
+above pass.
+
+## 9. Not verified
+
+- **Live deployment.** No deployed URL was supplied or tested. The live
+  header, deep-link, `?seed` and install checks remain exactly as listed in
+  `docs/roadmap/RC1_VERIFICATION_REPORT.md` ("Deployment and live-header
+  gate"). All evidence here is local production preview.
+- The browser's own install control (manual check after deployment).
+
+## 10. Deferred FOLLOW-UP items
+
+- **F-M2b:** the Dashboard and Net Worth headlines label the all-dates
+  `Ledger.netWorth()` "As of {selected month-end}". This is pre-existing
+  (Stage 10) and asserted by `e2e/overview.spec.ts`. Changing it is a contract
+  decision.
+- **F-M2c:** the Claude data slice sends `netWorth` beside `month` without
+  saying it covers all dates.
+- **F-B1b:** `WorkerSqliteConnection` has no `worker.onerror`, so a worker
+  script that fails to load leaves start-up pending.
+- **F-A1:** there is no keep-both override for legitimate same-file twin rows
+  without an ID. Mapping a CSV external-id column is the current workaround.
+- **F1 (pre-existing):** load-sensitive jsdom timeouts under heavy machine
+  load.
+- **F-B2c (pre-existing):** `transactions.create`/`update` and
+  `importBatches.commit` run their checks (duplicate id, archived account,
+  split decision, currency) before opening their own transaction, so another
+  write can land in between. Keys and foreign keys still reject bad rows.
+- **F-M2d:** the assistant fact label "Change in {month}" could read
+  "Month-end change, {month}".
+- **F-B2b:** a future caller that awaits the root Store inside a transaction
+  callback would hang rather than corrupt data. The contract is documented,
+  and every production site was audited.
+
+## 11. Fresh independent repair verification
+
+**Cycle 1: fresh read-only verifier, which did not build the repairs.**
+
+- Re-ran typecheck, the new regression files (53 tests) and the default
+  `npm test` (115 / 1,065 PASS).
+- Swept every transaction call site for deadlock and lost nesting.
+- Wrote, ran and deleted 13 adversarial scratch tests:
+  - restore overlapping plain writes;
+  - a restore failing mid-way on a foreign key;
+  - import commit/undo overlapping categorization;
+  - COMMIT failure on both adapters;
+  - `close()` during an open transaction;
+  - a leaked savepoint handle;
+  - an un-awaited handle operation.
+- The B2, B1 and M1 behaviour held. The M3, A1 and B3 rejections and the
+  B2/B1 severities were upheld.
+
+```text
+VERDICT: BLOCKER=0 REQUIRED=1 FOLLOW-UP=2 | FAIL
+```
+
+- **REQUIRED:** the M2 repair was incomplete. "It changed by …" and "Over the
+  last 12 months it moved …" still read as movements of the all-dates figure.
+  **Repaired** (section 5), and the M2 test was extended; putting the old
+  sentence back makes it fail. All gates were re-run (section 7).
+- **FOLLOW-UP:** the ownership contract is not enforced by types (F-B2b).
+- **FOLLOW-UP:** some write methods validate before opening their own
+  transaction (pre-existing, F-B2c).
+
+**Cycle 2: fresh narrow re-verification of M2.** It covered every net-worth,
+summary, insights, plan and affordability reply, in both the normal and the
+later-dated scenario. The three assistant test files (34 tests) pass.
+
+```text
+VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=1 | PASS
+```
+
+Its FOLLOW-UP is recorded as F-M2d. No BLOCKER or REQUIRED finding remains
+open.
+
+## 12. Release status
+
+**READY FOR RELEASE PROMOTION**, as a verified local release candidate:
+
+- every accepted BLOCKER and REQUIRED finding is repaired, with regression
+  coverage;
+- all six normal gates are green on the final tree;
+- the fresh independent verification is green.
+
+Before `1.0.0` goes live, the deployment checks in section 9 are still needed;
+they were not verified here. At the time of writing the repairs are
+uncommitted on `main`. The version is unchanged and nothing was pushed.

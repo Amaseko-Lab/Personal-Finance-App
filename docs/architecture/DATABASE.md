@@ -310,7 +310,10 @@ interface Store {
   importBatches;        // get / list / listRows / findExistingDedupeKeys / commit / undo (atomic)
   holdings;             // Stage 15: list(accountId?) / get / create / update / delete (cascades prices)
   holdingPrices;        // Stage 15: list(holdingId?) / get / upsert (same-date replace) / delete
-  transaction(fn);      // atomic batch for imports & multi-writes
+  transaction(fn);      // atomic batch for imports & multi-writes; fn(tx) must write
+                        // through tx (repositories bound to the transaction).
+                        // Independent calls wait for it and never join it
+                        // (1.0.0-rc.1 finding B2, src/persistence/transaction-ownership.ts)
   integrity(); status(); requestPersistentStorage();
   close();              // release connection / terminate worker
 }

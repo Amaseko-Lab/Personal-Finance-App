@@ -51,8 +51,8 @@ export interface PersistenceStore {
   readonly accounts: AccountRepository;
   readonly transactions: TransactionRepository;
   readonly budgetAssignments: BudgetAssignmentRepository;
-  /** Run `fn` inside a single SQLite transaction (atomic multi-record writes). */
-  transaction<T>(fn: () => Promise<T>): Promise<T>;
+  /** Run `fn` inside a single SQLite transaction; only writes made through the `tx` store it receives belong to it. */
+  transaction<T>(fn: (tx: PersistenceStore) => Promise<T>): Promise<T>;
   /** `PRAGMA integrity_check` report ('' when clean aside from 'ok'). */
   integrity(): Promise<string>;
   close(): Promise<void>;
@@ -77,8 +77,8 @@ export class SqlitePersistenceStore implements PersistenceStore {
     this.budgetAssignments = new SqliteBudgetAssignmentRepository(conn);
   }
 
-  transaction<T>(fn: () => Promise<T>): Promise<T> {
-    return this.conn.transaction(fn);
+  transaction<T>(fn: (tx: PersistenceStore) => Promise<T>): Promise<T> {
+    return this.conn.transaction((tx) => fn(new SqlitePersistenceStore(tx)));
   }
 
   async integrity(): Promise<string> {
@@ -173,9 +173,9 @@ class SqliteTransactionRepository implements TransactionRepository {
     transactions: readonly Transaction[],
     meta?: PersistedTransactionMeta,
   ): Promise<void> {
-    await this.conn.transaction(async () => {
+    await this.conn.transaction(async (tx) => {
       for (const t of transactions) {
-        await this.insertTransaction(this.conn, t, meta);
+        await this.insertTransaction(tx, t, meta);
       }
     });
   }
