@@ -1,4 +1,4 @@
-# CURRENT_STATE.md — Roadmap Stages 13–20 Complete (release candidate 1.0.0-rc.1)
+# CURRENT_STATE.md — Roadmap Stages 13–20 Complete (version 1.0.0)
 
 > After repository Stage 15, the owner's product roadmap (Stages 13–20) was
 > delivered in full. Roadmap stage numbers overlap repository stage numbers,
@@ -22,12 +22,13 @@
 | 19 UX polish | axe WCAG 2.2 AA gate (0 serious/critical), AA tokens, More menu, theme setting | [STAGE19](docs/roadmap/STAGE19_UX_REPORT.md) |
 | 20 Release | Code splitting, CSP and headers, size limits, migration chain, security review | [STAGE20](docs/roadmap/STAGE20_RELEASE_REPORT.md) |
 
-## 1.0 release-candidate verification (verified in production; not yet promoted)
+## 1.0 release-candidate verification (verified in production; promoted to 1.0.0)
 
 See [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md)
 and the completed independent audit in
 [`docs/INDEPENDENT_RELEASE_VERIFICATION.md`](docs/INDEPENDENT_RELEASE_VERIFICATION.md).
-The version stays `1.0.0-rc.1`.
+The release candidate was `1.0.0-rc.1`; it was promoted to `1.0.0` on
+2026-09-30 with no code change.
 
 **Independent release audit (completed 2026-09-28, on `d6ece6b`).**
 
@@ -73,8 +74,8 @@ The version stays `1.0.0-rc.1`.
   - Manifest, service worker and precache: pass.
   - Browser install control, checked by hand in Chrome: pass.
   - Details: section 14 of `docs/INDEPENDENT_RELEASE_VERIFICATION.md`.
-- **Still open:** nothing from the release audit. The `1.0.0` version bump,
-  tag and release have not been made.
+- **Still open:** nothing from the release audit. The version is `1.0.0`, tagged
+  `v1.0.0`.
 
 - **Repaired BLOCKER:** crafted `?seed=…` and `/src/spike/harness.html?seed=1`
   links could erase the local database on any host. Seeding now runs only on

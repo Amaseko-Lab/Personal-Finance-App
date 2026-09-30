@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased: release-candidate verification
+## 1.0.0 — 2026-09-30
+
+The first stable release: `1.0.0-rc.1` plus the fixes below, found during
+release-candidate verification.
 
 ### Security
 - Test-data links (`?seed=…`) and the developer persistence page no longer
