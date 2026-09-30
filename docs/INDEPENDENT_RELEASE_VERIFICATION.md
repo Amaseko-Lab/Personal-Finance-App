@@ -210,6 +210,9 @@ above pass.
   gate"). All evidence here is local production preview.
 - The browser's own install control (manual check after deployment).
 
+> Later note (2026-09-30): this section is kept as written. Both items have
+> since been verified on the production deployment; see section 14.
+
 ## 10. Deferred FOLLOW-UP items
 
 - **F-M2b:** the Dashboard and Net Worth headlines label the all-dates
@@ -367,3 +370,79 @@ the branch is a fast-forward from it.
 **Status.** B4 is repaired with regression coverage and no BLOCKER or REQUIRED
 finding is open. The branch is ready to merge to `main`. The limits in section
 9 (live deployment not verified) still apply.
+
+## 14. Production verification (2026-09-30)
+
+Sections 1–13 are unchanged. This section closes the two items left open in
+section 9.
+
+| | |
+|---|---|
+| Production URL | `https://personal-finance-app-one-omega.vercel.app` |
+| Production commit | `b2c209cf07ba27656d7fd23277955399e60d95bd` (`main`; merge of PR #3, whose tree is identical to `5b048de`) |
+| Deployment | Vercel Production, reported successful 2026-09-30 15:01 UTC |
+| Version | unchanged, `1.0.0-rc.1` |
+
+The served bundle file names (`main-GV-ygzFo.js`, `store-7-UaSZ10.js`,
+`TransactionsRoute-C14Km4a2.js`) match a local build of the release candidate.
+
+All checks below were made against the production URL, not a preview URL, by
+HTTP requests and in a Chromium browser with a fresh profile.
+
+| Check | Result |
+|---|---|
+| Homepage | PASS |
+| Direct deep links | PASS |
+| Security and cache headers | PASS |
+| Seed protection | PASS |
+| Harness protection | PASS |
+| PWA, automated | PASS |
+| PWA install control, manual | PASS |
+
+**Homepage.** HTTP 200. The app reaches its ready state (`opfs-sahpool`,
+schema version 8) and renders the Overview. One console error was seen, on the
+first load only: a 404 for an unnamed resource. It did not recur on later
+loads and did not affect start-up. Its source was not confirmed; the likely
+cause is the SQLite library probing for its unhashed
+`sqlite3-opfs-async-proxy.js`, which is not shipped under that name.
+
+**Direct deep links.** `/net-worth`, `/transactions`, `/budget`, `/goals`,
+`/reports`, `/investments`, `/plan`, `/assistant` and `/settings` each return
+HTTP 200 on direct navigation, reach the ready state and render their own
+page.
+
+**Headers.** `/`, `/sw.js` and `/assets/main-GV-ygzFo.js` each carry, with the
+values in `vercel.json`:
+
+- `Content-Security-Policy` (the full policy from `src/security/headers.ts`);
+- `X-Content-Type-Options: nosniff`;
+- `Referrer-Policy: no-referrer`;
+- `X-Frame-Options: DENY`;
+- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()`;
+- `Cross-Origin-Opener-Policy: same-origin`.
+
+Caching: `/sw.js` is `Cache-Control: no-cache`; the hashed asset is
+`public, max-age=31536000, immutable`; the HTML is
+`public, max-age=0, must-revalidate`.
+
+**Seed protection.** `/?seed=1` and `/?seed=portfolio` load the app with
+`seeded: false`, 0 accounts and 0 transactions, and `/transactions` afterwards
+still shows the first-run screen. Limit: the profile's database was empty, so
+this shows that seeding does not run on the production host; it was not
+repeated against existing data. The host gate itself is covered by
+`src/test/security/seed-gate.test.ts`.
+
+**Harness protection.** `/src/spike/harness.html?seed=1` serves the harness
+page, which refuses to run: "The persistence harness runs only on a local
+development host." Nothing was written.
+
+**PWA, automated.** `/manifest.webmanifest` is served as
+`application/manifest+json`; both icons return 200; the service worker is
+activated and controls the page; all 69 precached URLs return 200.
+
+**PWA install control, manual.** Checked separately by the owner in Chrome on
+the production URL: the browser's install control is offered. PASS.
+
+**Status.** Nothing in section 9 remains open, and no BLOCKER or REQUIRED
+finding is open. Production at `b2c209c` is verified for promotion to `1.0.0`.
+The version bump, tag and release have not been made.
