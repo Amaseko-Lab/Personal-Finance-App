@@ -664,3 +664,151 @@ describe('Transactions screen — category applicability', () => {
     expect((within(form).getByLabelText('Category') as HTMLInputElement).value).toBe('');
   });
 });
+
+describe('Transactions screen — switching the editor between records', () => {
+  const field = (form: HTMLElement, label: string): HTMLInputElement =>
+    within(form).getByLabelText(label) as HTMLInputElement;
+
+  const acmePayroll = (store: Store): Promise<void> =>
+    store.transactions
+      .create(
+        createTransaction({
+          id: 't-salary',
+          accountId: 'acc-savings',
+          date: '2026-08-01',
+          amount: usd('5000.00'),
+          kind: 'income',
+          memo: 'Acme Payroll',
+        }),
+      )
+      .then(() => undefined);
+
+  it('switches to the second transaction and saves only that one', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await wholeFoods(s);
+      await acmePayroll(s);
+    });
+
+    // Open A, then open B from its row without closing the editor.
+    await user.click(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Acme Payroll' }));
+
+    const form = screen.getByRole('form', { name: 'Edit transaction' });
+    expect(field(form, 'Amount').value).toBe('5000.00');
+    expect(field(form, 'Memo').value).toBe('Acme Payroll');
+    expect(field(form, 'Type').value).toBe('income');
+    expect(field(form, 'Account').value).toBe('acc-savings');
+    expect(field(form, 'Date').value).toBe('2026-08-01');
+
+    const amount = field(form, 'Amount');
+    await user.clear(amount);
+    await user.type(amount, '5100.00');
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Edit transaction' })).toBeNull();
+    });
+
+    const stored = await store.transactions.list();
+    expect(stored).toHaveLength(2);
+    const salary = stored.find((t) => t.id === 't-salary')!;
+    expect(salary.kind).toBe('income');
+    expect(salary.amount.minorUnits).toBe(510000n);
+    expect(salary.memo).toBe('Acme Payroll');
+    expect(salary.accountId).toBe('acc-savings');
+    expect(String(salary.date)).toBe('2026-08-01');
+
+    // A was only looked at, never saved.
+    const groceries = stored.find((t) => t.id === 't-groceries')!;
+    expect(groceries.kind).toBe('expense');
+    expect(groceries.amount.minorUnits).toBe(-15000n);
+    expect(groceries.memo).toBe('Whole Foods');
+    expect(groceries.accountId).toBe('acc-checking');
+  });
+
+  it('leaves transfer mode behind when switching to an ordinary transaction', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await wholeFoods(s);
+      await addTransfer(s, {
+        fromAccountId: 'acc-checking',
+        toAccountId: 'acc-savings',
+        date: '2026-08-03',
+        amount: usd('1000.00'),
+        status: 'cleared',
+        memo: 'Monthly savings',
+      });
+    });
+
+    const outgoingRow = screen.getByText('Checking → Savings').closest('tr')!;
+    await user.click(within(outgoingRow).getByRole('button', { name: 'Edit Monthly savings' }));
+    expect(screen.getByRole('form', { name: 'Edit transfer' })).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+
+    const form = screen.getByRole('form', { name: 'Edit transaction' });
+    expect(within(form).queryByLabelText('From account')).toBeNull();
+    expect(within(form).queryByLabelText('To account')).toBeNull();
+    expect(field(form, 'Account').value).toBe('acc-checking');
+    expect(field(form, 'Type').value).toBe('expense');
+    expect(field(form, 'Amount').value).toBe('150.00');
+    expect(
+      within(form).getByRole('button', { name: 'Single' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Edit transaction' })).toBeNull();
+    });
+
+    // Still one transfer (two legs) and one expense: nothing was duplicated.
+    const stored = await store.transactions.list();
+    expect(stored).toHaveLength(3);
+    const legs = stored.filter((t) => t.kind === 'transfer');
+    expect(legs).toHaveLength(2);
+    expect(new Set(legs.map((t) => t.transferId)).size).toBe(1);
+    expect(legs.every((t) => t.amount.abs().minorUnits === 100000n)).toBe(true);
+    expect(legs.reduce((sum, t) => sum + t.amount.minorUnits, 0n)).toBe(0n);
+
+    const groceries = stored.find((t) => t.id === 't-groceries')!;
+    expect(groceries.kind).toBe('expense');
+    expect(groceries.amount.minorUnits).toBe(-15000n);
+    expect(groceries.memo).toBe('Whole Foods');
+  });
+
+  it('does not carry an abandoned add form into an existing transaction', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(wholeFoods);
+
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    const addForm = screen.getByRole('form', { name: 'Add transaction' });
+    await user.selectOptions(within(addForm).getByLabelText('Account'), 'acc-savings');
+    await user.selectOptions(within(addForm).getByLabelText('Type'), 'income');
+    await user.type(within(addForm).getByLabelText('Amount'), '999.99');
+    await user.type(within(addForm).getByLabelText('Memo'), 'Abandoned draft');
+
+    // The draft is abandoned by opening an existing row instead of cancelling.
+    await user.click(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+
+    const form = screen.getByRole('form', { name: 'Edit transaction' });
+    expect(field(form, 'Amount').value).toBe('150.00');
+    expect(field(form, 'Memo').value).toBe('Whole Foods');
+    expect(field(form, 'Type').value).toBe('expense');
+    expect(field(form, 'Account').value).toBe('acc-checking');
+    expect(field(form, 'Date').value).toBe('2026-08-02');
+
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Edit transaction' })).toBeNull();
+    });
+
+    const stored = await store.transactions.list();
+    expect(stored).toHaveLength(1);
+    expect(stored[0]!.id).toBe('t-groceries');
+    expect(stored[0]!.kind).toBe('expense');
+    expect(stored[0]!.amount.minorUnits).toBe(-15000n);
+    expect(stored[0]!.memo).toBe('Whole Foods');
+    expect(stored[0]!.accountId).toBe('acc-checking');
+    expect(String(stored[0]!.date)).toBe('2026-08-02');
+  });
+});

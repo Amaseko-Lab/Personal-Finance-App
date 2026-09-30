@@ -287,3 +287,72 @@ open.
 Before `1.0.0` goes live, the deployment checks in section 9 are still needed;
 they were not verified here. At the time of writing the repairs are
 uncommitted on `main`. The version is unchanged and nothing was pushed.
+
+## 13. Branch audit finding before the main merge (2026-09-30)
+
+Sections 1–12 are the record as it stood at `4de1215` and are unchanged. This
+section adds one finding made afterwards, during the audit of
+`rc1-release-verification-repairs` before its merge to `main`. It supersedes
+the status in section 12.
+
+### B4 — stale transaction editor state (BLOCKER)
+
+**Reproduction.** On the Transactions screen, with the editor already open,
+open another record without closing it first:
+
+- **Edit A → edit B.** The heading changes to B, but every field still holds
+  A's values. Saving writes A's account, date, amount, type, category and memo
+  onto B's id. A is untouched; B is silently overwritten.
+- **Edit transfer → edit ordinary transaction.** The form stays in transfer
+  mode and still shows "From account" / "To account". Saving takes the
+  add-transfer path, so a new transfer pair is created and the transaction the
+  user opened is not edited.
+- **Add → edit existing.** A draft typed into the Add form and abandoned by
+  clicking an existing row is shown as that row's values, and is saved onto it.
+
+Each case changes persisted ledger data — and therefore balances, net worth
+and reports — without any error.
+
+**Root cause.** `TransactionForm` initializes its field state with `useState`
+from the `editing` prop, which React evaluates only on mount.
+`TransactionsPage` rendered the form at the same position for every record, so
+changing `editing` re-rendered the mounted component and kept the previous
+record's state. `handleSubmit` in the page then paired that stale state with
+the new `editing.id`.
+
+**Fix.** One line in `src/app/transactions/TransactionsPage.tsx`: the form is
+keyed by the record, `key={editing?.id ?? 'new'}`, so opening a different
+record (or Add) remounts it and its state is seeded from that record. No
+change to `TransactionForm`, the Store, persistence, repositories, transaction
+commands or any money calculation.
+
+**Regression coverage.** `src/test/app/transactions-ui.test.tsx`, "switching
+the editor between records" (3 tests, over a real in-memory Store):
+
+| Test | Proves |
+|---|---|
+| switches to the second transaction and saves only that one | The form shows B's values; saving updates B only; A is unchanged |
+| leaves transfer mode behind when switching to an ordinary transaction | Transfer fields are gone; after saving there is still exactly one transfer pair and the expense is unchanged |
+| does not carry an abandoned add form into an existing transaction | The draft's values do not appear in, or get saved onto, the existing row |
+
+Before the fix all three fail (22 pass, 3 fail). With the fix the file passes
+25 / 25. Mutation check: removing the `key` makes the same three fail again;
+the fix was then restored.
+
+**Gates on the fixed tree.**
+
+| Gate | Result |
+|---|---|
+| `npm run typecheck` | PASS |
+| `npm test` | PASS — **115 files / 1,068 tests** (was 1,065; +3 B4) |
+| `npm run build` | PASS |
+| `npm run test:e2e` | PASS — **82 / 82** |
+| `git diff --check` | PASS |
+
+The first E2E attempt did not start: a leftover `vite preview` process from an
+earlier session still held port 4173. It was stopped and the suite re-run. No
+test, timeout or configuration was changed.
+
+**Status.** B4 is repaired with regression coverage and no BLOCKER or REQUIRED
+finding is open. The branch is ready to merge to `main`. The limits in section
+9 (live deployment not verified) still apply.
