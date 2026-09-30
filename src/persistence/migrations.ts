@@ -62,10 +62,10 @@ export async function runMigrations(connection: SqliteConnection): Promise<numbe
 
   for (const migration of MIGRATIONS) {
     if (migration.version <= current) continue;
-    await connection.transaction(async () => {
+    await connection.transaction(async (tx) => {
       try {
-        await connection.exec(migration.up);
-        await connection.setUserVersion(migration.version);
+        await tx.exec(migration.up);
+        await tx.setUserVersion(migration.version);
       } catch (err) {
         throw new MigrationError(
           `migration to schema version ${migration.version} failed: ${

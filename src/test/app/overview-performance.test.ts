@@ -95,8 +95,8 @@ async function measureInsertRuns(corpus: LargeFixture, runs = R): Promise<Sample
     try {
       await seed(fresh, corpus);
       const t0 = performance.now();
-      await fresh.transaction(async () => {
-        await fresh.transactions.saveMany(corpus.transactions);
+      await fresh.transaction(async (tx) => {
+        await tx.transactions.saveMany(corpus.transactions);
       });
       return performance.now() - t0;
     } finally {
@@ -161,8 +161,8 @@ describe('Stage 10 overview performance measurement (~10k records)', () => {
 
       // The main store still needs the corpus for every later phase; insert it
       // once, outside any timed window.
-      await store.transaction(async () => {
-        await store.transactions.saveMany(corpus.transactions);
+      await store.transaction(async (tx) => {
+        await tx.transactions.saveMany(corpus.transactions);
       });
 
       // 2) Full fact load: the six repositories the Overview snapshot reads.

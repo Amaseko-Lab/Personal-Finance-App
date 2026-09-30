@@ -359,8 +359,8 @@ describe('atomicity under forced failure (store Store)', () => {
       await s.accounts.create(createAccount({ id: 'a', name: 'A', type: 'checking' }));
       await s.accounts.create(createAccount({ id: 'b', name: 'B', type: 'savings' }));
       await expect(
-        s.transaction(async () => {
-          await s.transactions.create(
+        s.transaction(async (tx) => {
+          await tx.transactions.create(
             createTransaction({ id: 'legout', accountId: 'a', date: '2026-01-01', amount: money('-100.00'), kind: 'transfer', transferId: 't' }),
           );
           throw new Error('boom');

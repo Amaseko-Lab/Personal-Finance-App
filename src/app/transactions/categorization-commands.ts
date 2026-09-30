@@ -25,9 +25,9 @@ export async function categorizeTransaction(
     categoryId,
     ...(existing !== undefined ? { existing } : {}),
   });
-  await store.transaction(async () => {
-    await store.transactions.update(next);
-    await store.categorizationProvenance.upsert(provenance);
+  await store.transaction(async (tx) => {
+    await tx.transactions.update(next);
+    await tx.categorizationProvenance.upsert(provenance);
   });
 }
 
@@ -42,13 +42,13 @@ export async function applyCategorizationRules(
 ): Promise<RuleApplicationResult> {
   const proposals = previewRuleImpact(rules, transactions);
   const nextTransactions = applyProposals(transactions, proposals);
-  await store.transaction(async () => {
+  await store.transaction(async (tx) => {
     for (const proposal of proposals) {
       const next = nextTransactions.find((t) => t.id === proposal.transactionId);
       if (next === undefined) continue;
-      const existing = await store.categorizationProvenance.get(proposal.transactionId);
-      await store.transactions.update(next);
-      await store.categorizationProvenance.upsert(
+      const existing = await tx.categorizationProvenance.get(proposal.transactionId);
+      await tx.transactions.update(next);
+      await tx.categorizationProvenance.upsert(
         provenanceForRuleApplication({ proposal, ...(existing !== undefined ? { existing } : {}) }),
       );
     }

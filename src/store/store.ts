@@ -54,6 +54,9 @@ import {
 import type { ImportBatchRepository } from './import-repository';
 import type { PlanScenarioRepository } from './plan-repository';
 
+/** The repositories bound to one open Store transaction (see {@link Store.transaction}). */
+export type TransactionStore = ReturnType<typeof createRepositorySet>;
+
 /** The application-facing persistence boundary. */
 export interface Store {
   /** Storage backend this store is bound to. */
@@ -78,8 +81,15 @@ export interface Store {
   /** Roadmap Stage 15 planning scenarios (assumptions, never ledger facts). */
   readonly planScenarios: PlanScenarioRepository;
 
-  /** Run `fn` inside a single SQLite transaction (atomic multi-record writes). */
-  transaction<T>(fn: () => Promise<T>): Promise<T>;
+  /**
+   * Run `fn` inside a single SQLite transaction (atomic multi-record writes).
+   *
+   * `fn` receives `tx`: the repositories bound to this transaction. Only
+   * writes made through `tx` belong to it. This Store's own repositories are
+   * independent operations that wait until the transaction has ended, so `fn`
+   * must not await them.
+   */
+  transaction<T>(fn: (tx: TransactionStore) => Promise<T>): Promise<T>;
   /** `PRAGMA integrity_check` report ('' when clean). */
   integrity(): Promise<string>;
 
@@ -158,9 +168,9 @@ class SqliteStore implements Store {
     }
   }
 
-  transaction<T>(fn: () => Promise<T>): Promise<T> {
+  transaction<T>(fn: (tx: TransactionStore) => Promise<T>): Promise<T> {
     this.assertOpen();
-    return this.conn.transaction(fn);
+    return this.conn.transaction((tx) => fn(createRepositorySet(tx, () => this.assertOpen())));
   }
 
   async integrity(): Promise<string> {

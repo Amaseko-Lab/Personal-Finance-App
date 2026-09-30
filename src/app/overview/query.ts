@@ -203,6 +203,13 @@ export const UNCATEGORIZED_SPEND_ID = 'none';
 export interface OverviewOptions {
   readonly historyMonths?: number;
   readonly recentLimit?: number;
+  /**
+   * The as-of month of the plan snapshot. `/plan` always projects from the
+   * current month, so the app passes that here: the dashboard card then shows
+   * the same projection `/plan` opens with, whichever month the dashboard is
+   * on. Defaults to the selected month.
+   */
+  readonly planMonth?: string | Month;
 }
 
 /**
@@ -365,7 +372,7 @@ export async function loadOverview(
   if (firstScenario !== undefined && firstScenario.currency === currency) {
     const baseline = buildBaseline(
       { accounts, transactions, assignments, goals, contributions, holdings, prices },
-      asOfMonth,
+      options?.planMonth === undefined ? asOfMonth : month(String(options.planMonth)),
       { ledger, historical, budget, market },
     );
     const run = projectScenario(baseline, firstScenario).result.base;

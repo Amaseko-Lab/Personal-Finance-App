@@ -123,7 +123,7 @@ const noData = (model: OverviewModel): boolean => !model.history.hasAnyTransacti
 // ── Intents ────────────────────────────────────────────────────────────────
 
 function netWorth(model: OverviewModel): AssistantReply {
-  const text = [`Your net worth is ${money(model.netWorth)} at book value (cleared balances of every account, debts included) as of the end of ${monthName(model.month)}.`];
+  const text = [`Your net worth is ${money(model.netWorth)} at book value: the cleared balances of every account across all recorded dates, debts included.`];
   const facts: AssistantFact[] = [
     { id: 'net-worth', label: 'Net worth (book value)', value: { kind: 'money', money: model.netWorth }, source: 'Ledger · cleared balances', href: '/net-worth' },
   ];
@@ -134,13 +134,13 @@ function netWorth(model: OverviewModel): AssistantReply {
   const points = model.netWorthHistory.points;
   const last = points[points.length - 1];
   if (last?.change !== undefined) {
-    text.push(`It changed by ${money(last.change, true)} during ${monthName(model.month)}.`);
+    text.push(`Month-end net worth changed by ${money(last.change, true)} during ${monthName(model.month)}.`);
     facts.push({ id: 'net-worth-change', label: `Change in ${monthName(model.month)}`, value: { kind: 'money', money: last.change, signed: true }, source: 'Ledger · net worth history', href: '/net-worth' });
   }
   if (points.length >= 13) {
     const yearAgo = points[points.length - 13]!;
     const change = last!.value.minus(yearAgo.value);
-    text.push(`Over the last 12 months it moved ${money(change, true)} (from ${money(yearAgo.value)} at the end of ${yearAgo.label}).`);
+    text.push(`Over the 12 months to the end of ${monthName(model.month)}, month-end net worth moved ${money(change, true)}, from ${money(yearAgo.value)} at the end of ${yearAgo.label} to ${money(last!.value)}.`);
   }
   return reply('net-worth', text, facts, ['How much did I spend this month?', 'How are my investments doing?']);
 }
@@ -369,7 +369,7 @@ function insights(model: OverviewModel): AssistantReply {
 function summary(model: OverviewModel): AssistantReply {
   const text = [
     `Here is ${monthName(model.month)} at a glance.`,
-    `Net worth: ${money(model.netWorth)}${model.investments !== null && model.market.marketAccountCount > 0 ? ` (${money(model.market.marketNetWorth)} with investments at market value)` : ''}.`,
+    `Net worth across all recorded dates: ${money(model.netWorth)}${model.investments !== null && model.market.marketAccountCount > 0 ? ` (${money(model.market.marketNetWorth)} with investments at market value)` : ''}.`,
     `Income ${money(model.monthFlow.income)}, spending ${money(model.monthFlow.spending)}, kept ${money(model.monthFlow.ordinaryNet, true)}${model.savingsRateBp === null ? '' : ` (${basisPointsText(model.savingsRateBp)} savings rate)`}.`,
   ];
   const top = model.spendingByCategory[0];

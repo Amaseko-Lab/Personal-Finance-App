@@ -3,6 +3,8 @@ import { answerLocally, detectIntent, mentionedAmount, mentionedCategory } from 
 import { loadOverview, type OverviewModel } from '../../app/overview/query';
 import { createScenario } from '../../app/plan/commands';
 import { seedPortfolio } from '../../app/store/seed-portfolio';
+import { createTransaction } from '../../domain/ledger/transaction';
+import { Money } from '../../domain/money/money';
 import { createMemoryStore, type Store } from '../../store';
 
 let store: Store;
@@ -124,5 +126,39 @@ describe('built-in answers use only read-model figures', () => {
     const blank = await loadOverview(empty, '2026-09');
     await empty.close();
     expect(answerLocally('What is my net worth?', blank).text[0]).toContain('nothing to analyse yet');
+  });
+});
+
+describe('net-worth temporal attribution (1.0.0-rc.1 finding M2)', () => {
+  it('never labels the all-dates book value as the month-end figure when later cleared facts exist', async () => {
+    // The assistant always answers for the current month. A cleared transaction
+    // dated after that month (entered ahead, the form's default status) is in
+    // `Ledger.netWorth()` but not in the month-end history point.
+    const later = await createMemoryStore();
+    try {
+      await seedPortfolio(later);
+      await later.transactions.create(createTransaction({
+        id: 'rent-october', accountId: 'p-checking', date: '2026-10-05', amount: Money.fromDecimalString('-2000.00', 'USD'), kind: 'expense',
+      }));
+      const september = await loadOverview(later, '2026-09');
+      const monthEnd = september.netWorthHistory.points.at(-1)!;
+      expect(monthEnd.date).toBe('2026-09-30');
+      expect(monthEnd.value.toDecimalString()).toBe('70700.00');
+      expect(september.netWorth.toDecimalString()).toBe('68700.00');
+
+      const answer = answerLocally('What is my net worth?', september).text.join(' ');
+      expect(answer).toContain('Your net worth is $68,700.00 at book value');
+      expect(answer).not.toMatch(/\$68,700\.00[^.]*end of Sep 2026/);
+      expect(answer).toContain('across all recorded dates');
+      // Month-end movements are named as month-end figures, never as "it" (the all-dates value).
+      expect(answer).not.toMatch(/\bit (changed|moved)\b/i);
+      expect(answer).toContain('Month-end net worth changed by +$3,000.00 during Sep 2026.');
+      expect(answer).toContain('Over the 12 months to the end of Sep 2026, month-end net worth moved +$70,700.00, from $0.00 at the end of Sep 2025 to $70,700.00.');
+
+      const summary = answerLocally('How am I doing this month?', september).text.join(' ');
+      expect(summary).toContain('Net worth across all recorded dates: $68,700.00');
+    } finally {
+      await later.close();
+    }
   });
 });

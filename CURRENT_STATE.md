@@ -24,8 +24,48 @@
 
 ## 1.0 release-candidate verification (not yet promoted)
 
-See [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md).
+See [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md)
+and the completed independent audit in
+[`docs/INDEPENDENT_RELEASE_VERIFICATION.md`](docs/INDEPENDENT_RELEASE_VERIFICATION.md).
 The version stays `1.0.0-rc.1`.
+
+**Independent release audit (completed 2026-09-28, on `d6ece6b`).**
+
+- **Repaired BLOCKER B2:** independent overlapping transactions no longer
+  merge.
+  - Transaction ownership is now passed as a handle
+    (`src/persistence/transaction-ownership.ts`).
+  - `Store.transaction(fn)` gives `fn` a `tx` with repositories bound to the
+    transaction.
+  - Writes inside `fn` must go through `tx`.
+- **Repaired REQUIRED:**
+  - **B1:** a failed worker open is now a typed error, and the worker is
+    terminated.
+  - **M1:** the dashboard plan card uses `/plan`'s current-month baseline.
+  - **M2:** the assistant's net-worth wording no longer claims a month-end
+    date.
+- **Rejected:**
+  - **M3:** the default `npm test` passes; its earlier failures were the known
+    load-sensitive timeouts.
+  - **A1:** same-file tuple dedupe is the Stage 6 contract.
+- **Gates on the repaired tree:**
+  - `npm test`: **115 files / 1,065 tests** pass.
+  - E2E: **82/82**.
+  - Build and typecheck: pass.
+  - `npm audit`: 0.
+  - `git diff --check`: clean.
+- **Repaired BLOCKER B4 (found 2026-09-30, in the branch audit before the
+  merge to `main`):** the transaction editor kept the previous record's values
+  when another row was opened without closing it, so saving could overwrite
+  the wrong transaction or add a duplicate transfer. The form is now keyed by
+  the record (`src/app/transactions/TransactionsPage.tsx`).
+- **Gates after B4:** `npm test` **115 files / 1,068 tests**; E2E **82/82**;
+  build, typecheck and `git diff --check` pass.
+- **Where the repairs are:** branch `rc1-release-verification-repairs`,
+  committed (`4de1215` for B2/B1/M1/M2, then the B4 fix). Not yet merged to
+  `main`.
+- **Still open:** live deployment and header checks, and the manual install
+  check.
 
 - **Repaired BLOCKER:** crafted `?seed=…` and `/src/spike/harness.html?seed=1`
   links could erase the local database on any host. Seeding now runs only on

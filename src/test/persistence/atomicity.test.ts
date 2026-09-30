@@ -34,8 +34,8 @@ describe('atomic writes (§21)', () => {
     const store = await freshStore();
     try {
       await saveAccounts(store, ['acc-checking', 'acc-savings']);
-      await store.transaction(async () => {
-        await store.transactions.saveMany([
+      await store.transaction(async (tx) => {
+        await tx.transactions.saveMany([
           createTransaction({ id: 'leg-out', accountId: 'acc-checking', date: '2026-01-01', amount: money('-1000.00'), kind: 'transfer', transferId: 't1' }),
           createTransaction({ id: 'leg-in', accountId: 'acc-savings', date: '2026-01-01', amount: money('1000.00'), kind: 'transfer', transferId: 't1' }),
         ]);
@@ -52,8 +52,8 @@ describe('atomic writes (§21)', () => {
     try {
       await saveAccounts(store, ['acc-checking', 'acc-savings']);
       await expect(
-        store.transaction(async () => {
-          await store.transactions.save(
+        store.transaction(async (tx) => {
+          await tx.transactions.save(
             createTransaction({ id: 'leg-out', accountId: 'acc-checking', date: '2026-01-01', amount: money('-1000.00'), kind: 'transfer', transferId: 't1' }),
           );
           throw new Error('boom after first leg');
@@ -78,8 +78,8 @@ describe('atomic writes (§21)', () => {
         ],
       });
       await expect(
-        store.transaction(async () => {
-          await store.transactions.save(split);
+        store.transaction(async (tx) => {
+          await tx.transactions.save(split);
           throw new Error('boom after parent+splits');
         }),
       ).rejects.toThrow('boom');

@@ -430,6 +430,7 @@ export function TransactionsPage({
                 : 'Edit transaction'}
           </h2>
           <TransactionForm
+            key={editing?.id ?? 'new'}
             accounts={data.accounts}
             categories={data.categories}
             {...(editing !== null ? { editing } : {})}

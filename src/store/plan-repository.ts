@@ -122,14 +122,14 @@ export class SqlitePlanScenarioRepository implements PlanScenarioRepository {
       parseMonth(event.month);
       assertStorableMinorUnits(event.amount.minorUnits);
     }
-    await this.conn.transaction(async () => {
-      const existing = await this.conn.get('SELECT sort_order FROM plan_scenarios WHERE id = ?', [valid.id]);
+    await this.conn.transaction(async (tx) => {
+      const existing = await tx.get('SELECT sort_order FROM plan_scenarios WHERE id = ?', [valid.id]);
       const order = existing !== undefined
         ? intColumn(existing, 'sort_order')
-        : intColumn((await this.conn.get('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM plan_scenarios'))!, 'next');
-      await this.conn.run('DELETE FROM plan_events WHERE scenario_id = ?', [valid.id]);
-      await this.conn.run('DELETE FROM plan_scenarios WHERE id = ?', [valid.id]);
-      await this.conn.run(
+        : intColumn((await tx.get('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM plan_scenarios'))!, 'next');
+      await tx.run('DELETE FROM plan_events WHERE scenario_id = ?', [valid.id]);
+      await tx.run('DELETE FROM plan_scenarios WHERE id = ?', [valid.id]);
+      await tx.run(
         `INSERT INTO plan_scenarios (${SCENARIO_COLS.join(', ')}) VALUES (${SCENARIO_COLS.map(() => '?').join(', ')})`,
         [
           valid.id,
@@ -154,7 +154,7 @@ export class SqlitePlanScenarioRepository implements PlanScenarioRepository {
         ],
       );
       for (const event of valid.events) {
-        await this.conn.run(
+        await tx.run(
           'INSERT INTO plan_events (id, scenario_id, label, month, amount_cents, currency, recurrence, end_month) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
           [event.id, valid.id, event.label, event.month, event.amount.minorUnits, event.amount.currency, event.recurrence, event.endMonth ?? null],
         );

@@ -55,7 +55,7 @@ import type {
   GoalContributionRepository,
 } from './repositories';
 import type { ImportBatchRepository, ImportProvenance } from './import-repository';
-import type { HoldingRepository, HoldingPriceRepository } from './repositories';
+import { createRepositorySet, type HoldingRepository, type HoldingPriceRepository } from './repositories';
 import type { PlanScenarioRepository } from './plan-repository';
 import { createPlanScenario, type PlanScenario } from '../domain/planning/scenario';
 import { isAssetClass } from '../domain/investments';
@@ -1231,6 +1231,11 @@ export async function restoreBackup(
   planScenarios?: PlanScenarioRepository,
 ): Promise<void> {
   void importBatches;
+  // Always-restored sections are written through repositories bound to the
+  // restore transaction (see below), not through these root repositories.
+  void accounts;
+  void transactions;
+  void budgetAssignments;
   const backup = validateBackup(data);
   const scenarioDomains = validatePlanScenarios(backup.planScenarios as unknown[] | undefined, backup.currency);
   const txnDomains = deserializeTransactions(backup);
@@ -1296,22 +1301,43 @@ export async function restoreBackup(
     currency: p.currency,
   }));
 
-  await conn.transaction(async () => {
+  const restoreGoals = goals !== undefined;
+  const restoreGoalContributions = goalContributions !== undefined;
+  const restoreCategories = categories !== undefined;
+  const restoreCategorizationRules = categorizationRules !== undefined;
+  const restoreCategorizationProvenance = categorizationProvenance !== undefined;
+  const restoreHoldings = holdings !== undefined;
+  const restorePlanScenarios = planScenarios !== undefined;
+  await conn.transaction(async (tx) => {
+    // Every write below belongs to this restore's transaction, so it goes
+    // through repositories bound to `tx` (finding B2); the caller's optional
+    // repositories only say which sections this restore covers.
+    const owned = createRepositorySet(tx, () => undefined);
+    const accounts = owned.accounts;
+    const transactions = owned.transactions;
+    const budgetAssignments = owned.budgetAssignments;
+    const goals = restoreGoals ? owned.goals : undefined;
+    const goalContributions = restoreGoalContributions ? owned.goalContributions : undefined;
+    const categories = restoreCategories ? owned.categories : undefined;
+    const categorizationRules = restoreCategorizationRules ? owned.categorizationRules : undefined;
+    const categorizationProvenance = restoreCategorizationProvenance ? owned.categorizationProvenance : undefined;
+    const holdings = restoreHoldings ? owned.holdings : undefined;
+    const planScenarios = restorePlanScenarios ? owned.planScenarios : undefined;
     // Roadmap Stage 15 planning assumptions reference nothing else; clear them
     // (events cascade). Formats 1–3 carry none, so they become empty.
     if (planScenarios !== undefined) {
-      await conn.run('DELETE FROM plan_events');
-      await conn.run('DELETE FROM plan_scenarios');
+      await tx.run('DELETE FROM plan_events');
+      await tx.run('DELETE FROM plan_scenarios');
     }
     // Stage 15 investment facts are cleared first (children before parents).
     // Every format restores them: formats 1/2 carry none, so they become empty.
     if (holdings !== undefined) {
-      await conn.run('DELETE FROM holding_prices');
-      await conn.run('DELETE FROM holdings');
+      await tx.run('DELETE FROM holding_prices');
+      await tx.run('DELETE FROM holdings');
     }
     // Provenance children must be cleared before ledger parents.
-    await conn.run('DELETE FROM import_rows');
-    await conn.run('DELETE FROM import_batches');
+    await tx.run('DELETE FROM import_rows');
+    await tx.run('DELETE FROM import_batches');
     // Clear children before parents (respected by FK cascade but explicit).
     for (const c of goalContributions !== undefined ? await goalContributions.list() : []) {
       await goalContributions!.delete(c.id);
@@ -1342,7 +1368,7 @@ export async function restoreBackup(
     }
     await transactions.saveMany(txnDomains);
     for (const batch of backup.importBatches ?? []) {
-      await conn.run('INSERT INTO import_batches VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
+      await tx.run('INSERT INTO import_batches VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
         batch.id,
         batch.accountId,
         batch.sourceName,
@@ -1354,7 +1380,7 @@ export async function restoreBackup(
       ]);
     }
     for (const row of backup.importRows ?? []) {
-      await conn.run('INSERT INTO import_rows VALUES (?, ?, ?, ?, ?, ?)', [
+      await tx.run('INSERT INTO import_rows VALUES (?, ?, ?, ?, ?, ?)', [
         row.batchId,
         row.transactionId,
         row.sourceRecord,
@@ -1377,9 +1403,9 @@ export async function restoreBackup(
     // it is written last; restore clears in the same order it clears other
     // provenance (children before parents).
     if (categories !== undefined) {
-      await conn.run('DELETE FROM categorization_provenance');
-      await conn.run('DELETE FROM categorization_rules');
-      await conn.run('DELETE FROM categories');
+      await tx.run('DELETE FROM categorization_provenance');
+      await tx.run('DELETE FROM categorization_rules');
+      await tx.run('DELETE FROM categories');
       for (const c of categoryDomains) {
         await categories.upsert(c);
       }
@@ -1395,13 +1421,13 @@ export async function restoreBackup(
     // deliberately treats as read-only. FK/CHECK/trigger constraints still apply.
     if (holdings !== undefined) {
       for (const h of holdingRows) {
-        await conn.run(
+        await tx.run(
           'INSERT INTO holdings (id, account_id, name, symbol, quantity_scaled, currency, cost_basis_cents, asset_class) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
           [h.id, h.accountId, h.name, h.symbol, h.quantityScaled, h.currency, h.costBasisCents, h.assetClass],
         );
       }
       for (const p of priceRows) {
-        await conn.run(
+        await tx.run(
           'INSERT INTO holding_prices (holding_id, price_date, price_scaled, currency) VALUES (?, ?, ?, ?)',
           [p.holdingId, p.date, p.priceScaled, p.currency],
         );
