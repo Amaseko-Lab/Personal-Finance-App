@@ -22,7 +22,7 @@
 | 19 UX polish | axe WCAG 2.2 AA gate (0 serious/critical), AA tokens, More menu, theme setting | [STAGE19](docs/roadmap/STAGE19_UX_REPORT.md) |
 | 20 Release | Code splitting, CSP and headers, size limits, migration chain, security review | [STAGE20](docs/roadmap/STAGE20_RELEASE_REPORT.md) |
 
-## 1.0 release-candidate verification (not yet promoted)
+## 1.0 release-candidate verification (verified in production; not yet promoted)
 
 See [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md)
 and the completed independent audit in
@@ -62,10 +62,19 @@ The version stays `1.0.0-rc.1`.
 - **Gates after B4:** `npm test` **115 files / 1,068 tests**; E2E **82/82**;
   build, typecheck and `git diff --check` pass.
 - **Where the repairs are:** branch `rc1-release-verification-repairs`,
-  committed (`4de1215` for B2/B1/M1/M2, then the B4 fix). Not yet merged to
+  committed (`4de1215` for B2/B1/M1/M2, then the B4 fix), and since merged to
   `main`.
-- **Still open:** live deployment and header checks, and the manual install
-  check.
+- **Production verified (2026-09-30):** PR #3 merged to `main` as `b2c209c`
+  and deployed to `https://personal-finance-app-one-omega.vercel.app`.
+  - Homepage and all nine direct deep links: pass.
+  - Security and cache headers on `/`, `/sw.js` and a hashed asset: pass.
+  - `?seed=` links do not seed, and the persistence harness refuses to run:
+    pass.
+  - Manifest, service worker and precache: pass.
+  - Browser install control, checked by hand in Chrome: pass.
+  - Details: section 14 of `docs/INDEPENDENT_RELEASE_VERIFICATION.md`.
+- **Still open:** nothing from the release audit. The `1.0.0` version bump,
+  tag and release have not been made.
 
 - **Repaired BLOCKER:** crafted `?seed=…` and `/src/spike/harness.html?seed=1`
   links could erase the local database on any host. Seeding now runs only on
