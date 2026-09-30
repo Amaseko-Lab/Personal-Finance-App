@@ -54,6 +54,16 @@ The version stays `1.0.0-rc.1`.
   - Build and typecheck: pass.
   - `npm audit`: 0.
   - `git diff --check`: clean.
+- **Repaired BLOCKER B4 (found 2026-09-30, in the branch audit before the
+  merge to `main`):** the transaction editor kept the previous record's values
+  when another row was opened without closing it, so saving could overwrite
+  the wrong transaction or add a duplicate transfer. The form is now keyed by
+  the record (`src/app/transactions/TransactionsPage.tsx`).
+- **Gates after B4:** `npm test` **115 files / 1,068 tests**; E2E **82/82**;
+  build, typecheck and `git diff --check` pass.
+- **Where the repairs are:** branch `rc1-release-verification-repairs`,
+  committed (`4de1215` for B2/B1/M1/M2, then the B4 fix). Not yet merged to
+  `main`.
 - **Still open:** live deployment and header checks, and the manual install
   check.
 

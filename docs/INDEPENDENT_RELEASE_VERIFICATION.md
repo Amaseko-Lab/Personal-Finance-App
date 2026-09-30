@@ -288,6 +288,10 @@ Before `1.0.0` goes live, the deployment checks in section 9 are still needed;
 they were not verified here. At the time of writing the repairs are
 uncommitted on `main`. The version is unchanged and nothing was pushed.
 
+> Later note (2026-09-30): this section is kept as written. The repairs have
+> since been committed, and a further BLOCKER was found and repaired. The
+> current status is in section 13.
+
 ## 13. Branch audit finding before the main merge (2026-09-30)
 
 Sections 1–12 are the record as it stood at `4de1215` and are unchanged. This
@@ -352,6 +356,13 @@ the fix was then restored.
 The first E2E attempt did not start: a leftover `vite preview` process from an
 earlier session still held port 4173. It was stopped and the suite re-run. No
 test, timeout or configuration was changed.
+
+**Commits.** The repairs in section 5 are committed on
+`rc1-release-verification-repairs` as `4de1215` ("fix: resolve 1.0.0-rc.1
+release verification findings"). The B4 fix and its tests are the next commit
+on that branch ("fix: prevent stale transaction editor state overwrite").
+Nothing described in this file is uncommitted. `main` is still at `d6ece6b`;
+the branch is a fast-forward from it.
 
 **Status.** B4 is repaired with regression coverage and no BLOCKER or REQUIRED
 finding is open. The branch is ready to merge to `main`. The limits in section

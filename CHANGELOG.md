@@ -21,6 +21,10 @@ Details are in `docs/INDEPENDENT_RELEASE_VERIFICATION.md`.
   plan" opens, even when the dashboard is showing an earlier month.
 - The assistant no longer calls net worth across all dates "as of the end of"
   the month when transactions are dated later than that month.
+- **Opening another transaction while the editor is open now shows that
+  transaction.** The editor used to keep the previous values, so saving could
+  overwrite the newly opened transaction with another one's details, or add a
+  duplicate transfer.
 
 ## 1.0.0-rc.1 — Roadmap Stages 13–20
 
