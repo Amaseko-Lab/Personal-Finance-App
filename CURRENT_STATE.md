@@ -1,5 +1,13 @@
 # CURRENT_STATE.md — Roadmap Stages 13–20 Complete (version 1.0.0)
 
+## Secure cross-device sync investigation (2026-10-02)
+
+Planning/security documentation only: [investigation and evidence](docs/security/SYNC_SECURITY_REVIEW.md)
+and [proposed staged plan](docs/roadmap/SECURE_SYNC_PLAN.md). No production sync,
+authentication, encryption format, dependency, migration or infrastructure was
+implemented. The application remains local-first; implementation requires the
+documented decision gates and separate authorization.
+
 > After repository Stage 15, the owner's product roadmap (Stages 13–20) was
 > delivered in full. Roadmap stage numbers overlap repository stage numbers,
 > so they are always written **roadmap Stage N**; their reports are in
