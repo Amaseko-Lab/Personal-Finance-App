@@ -1,5 +1,10 @@
 # Secure sync security-first delivery plan
 
+2026-10-03 follow-up: [Phase 0 candidate design, source inventory, protocol,
+browser evidence and decision gates](../security/SECURE_SYNC_PHASE0_DESIGN.md).
+Phase 0 exit remains **unsatisfied**; Phase 1 is **not authorized**. The baseline
+and review history below describe the earlier investigation.
+
 Status: **investigation complete only; implementation not started or authorized
 by this plan**. Baseline `main` at
 `c5fc2618d239c931c301550dbfe85a1bfac7a910`, version 1.0.0, schema 8,

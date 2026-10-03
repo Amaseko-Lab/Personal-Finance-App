@@ -1,0 +1,71 @@
+{
+  "scope": "synthetic capability probe only; not production SQLite, Chrome PWA or Android certification",
+  "date": "2026-10-03T12:48:18.454Z",
+  "originType": "isolated loopback secure context",
+  "host": "win32",
+  "cases": {
+    "initial": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+      "secureContext": true,
+      "isolated": false,
+      "visibility": "visible",
+      "primitives": {
+        "AES-GCM": "generate succeeded",
+        "ECDSA-P256": true,
+        "ECDH-P256": "generate succeeded",
+        "Ed25519": true,
+        "X25519": "generate succeeded",
+        "HKDF": true,
+        "PBKDF2": true,
+        "SHA-256": true
+      },
+      "storage": {
+        "persistedBefore": false,
+        "requestResult": false,
+        "estimate": {
+          "quota": 10737418240,
+          "usage": 0,
+          "usageDetails": {}
+        }
+      },
+      "opfs": true,
+      "opfsWorkerSync": {
+        "ok": true
+      },
+      "keyPersistenceSetup": {
+        "extractable": false,
+        "exportRejected": true,
+        "wrongAadRejected": true,
+        "sameOriginKeyUseWorks": true
+      }
+    },
+    "reload": {
+      "opfs": "phase0-sentinel",
+      "key": "present",
+      "extractable": false,
+      "exportRejected": true,
+      "plaintextMatches": true
+    },
+    "browserRestart": {
+      "opfs": "phase0-sentinel",
+      "key": "present",
+      "extractable": false,
+      "exportRejected": true,
+      "plaintextMatches": true
+    },
+    "explicitSiteDataClear": {
+      "opfs": "NotFoundError",
+      "key": "missing"
+    }
+  },
+  "unmeasured": [
+    "actual installed desktop Chrome PWA",
+    "Android Chrome PWA",
+    "OS reboot or power loss",
+    "natural browser eviction",
+    "background suspension and Android process kill",
+    "production CSP and SQLite SAH pool",
+    "Argon2id memory/latency",
+    "WebAuthn PRF"
+  ]
+}

@@ -1,3 +1,20 @@
+# Secure Sync Phase 0 design/research (2026-10-03)
+
+Implementation-grade candidate [design and decision gates](docs/security/SECURE_SYNC_PHASE0_DESIGN.md),
+[state inventory](docs/security/SECURE_SYNC_STATE_INVENTORY.md),
+[protocol state machines](docs/security/SECURE_SYNC_PROTOCOL.md) and
+[verification/review record](docs/security/SECURE_SYNC_PHASE0_VERIFICATION.md) are documented.
+Isolated synthetic Chromium capability evidence is recorded; installed desktop Chrome PWA
+and Android Chrome PWA measurements remain blocked. Owner chose those Chrome targets
+and a random offline kit restoring data plus owner authority, with optional passphrase wrapping.
+G1 threat acceptance is undecided; G3 construction and G4/G5 require specialist review;
+G6 ordering/import compatibility and convergence proof remain gated. **Phase 0 exit is
+not satisfied. Phase 1 is not authorized.** No production sync/auth/crypto format, schema,
+dependency, financial semantics, infrastructure or deployment changed.
+The starting tree contained existing encrypted-backup planning edits, retained locally.
+
+---
+
 # CURRENT_STATE.md — Roadmap Stages 13–20 Complete (version 1.0.0)
 
 ## Secure cross-device sync investigation (2026-10-02)
