@@ -87,5 +87,6 @@ test seed links. The deployment gate is still open. See
 
 ## Deferred
 
-Passphrase-encrypted backups, dropping `style-src 'unsafe-inline'`, a
-performance budget in CI, and cross-browser E2E (Firefox, WebKit OPFS).
+Passphrase-encrypted backups, a performance budget in CI, and cross-browser
+E2E (Firefox, WebKit OPFS). (Dropping `style-src 'unsafe-inline'` was done
+later, on 2026-10-08.)

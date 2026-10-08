@@ -25,7 +25,7 @@ The Content Security Policy (`src/security/headers.ts`, served by
 connections only to the app's own origin and `https://api.anthropic.com`:
 
 ```
-default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self';
 img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com;
 worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self';
 form-action 'self'; frame-ancestors 'none'
@@ -120,6 +120,6 @@ Verified by:
 | Backups are unencrypted | Documented; the person controls the file | Optional passphrase-encrypted backups (WebCrypto AES-GCM) |
 | Database unencrypted at rest | Relies on the OS and browser profile | Revisit if multi-user devices become a target |
 | API key readable by same-origin script | Session-only; CSP blocks injected scripts | Consider a local proxy mode for keys |
-| `style-src 'unsafe-inline'` | Needed for React style attributes and the offline page | Move remaining inline styles to classes, then drop it |
+| ~~`style-src 'unsafe-inline'`~~ | Dropped (2026-10-08): the offline page and persistence harness link stylesheets; React style props use the CSSOM, which CSP allows | Keep the E2E hardening check, which fails on any CSP violation |
 | Browser storage eviction | Persistent-storage request and backups | Remind people to back up periodically |
 | Test seeds and the persistence harness ship in the build | Inert off loopback; someone using real data on a local server could still be wiped by a `localhost` seed link | Exclude them from production builds at build time |

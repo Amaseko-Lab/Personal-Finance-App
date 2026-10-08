@@ -12,6 +12,7 @@ const STATIC_URLS = [
   '/src/spike/harness.html',
   '/manifest.webmanifest',
   '/offline.html',
+  '/offline.css',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
 ] as const;

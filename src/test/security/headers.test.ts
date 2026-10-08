@@ -21,10 +21,12 @@ describe('security headers (roadmap Stage 20)', () => {
       return [name!, values] as const;
     }));
     expect(directives.get('script-src')).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+    expect(directives.get('style-src')).toEqual(["'self'"]);
     expect(directives.get('connect-src')).toEqual(["'self'", 'https://api.anthropic.com', 'https://www.googleapis.com']);
     expect(directives.get('object-src')).toEqual(["'none'"]);
     expect(directives.get('frame-ancestors')).toEqual(["'none'"]);
     expect(CONTENT_SECURITY_POLICY).not.toContain("'unsafe-eval'");
+    expect(CONTENT_SECURITY_POLICY).not.toContain("'unsafe-inline'");
   });
 
   it('the service worker is revalidated and hashed assets are cached immutably', () => {

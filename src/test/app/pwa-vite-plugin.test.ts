@@ -49,6 +49,7 @@ describe('meridianPwaPlugin', () => {
       '/icons/icon-512.svg',
       '/index.html',
       '/manifest.webmanifest',
+      '/offline.css',
       '/offline.html',
       '/src/spike/harness.html',
     ]);

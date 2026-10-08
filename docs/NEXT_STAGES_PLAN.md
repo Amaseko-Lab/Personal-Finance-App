@@ -33,7 +33,7 @@ what is next.
 | Monte Carlo / sequence-of-returns risk in Plan | Deterministic runs only today | Stage 15 deferred |
 | Lots, realized gains and trade history | Quantity is authoritative today | Stage 16 deferred |
 | Local model server or on-device model for the assistant | Needs an explicit provider decision | Stage 18 decisions |
-| Drop `style-src 'unsafe-inline'` | Tighter CSP | Security review §7 |
+| ~~Drop `style-src 'unsafe-inline'`~~ | Done 2026-10-08: CSP is `style-src 'self'` | Security review §7 |
 
 ### AI assistant chat UI/UX and provider connections
 

@@ -7,8 +7,8 @@
  * Content Security Policy, directive by directive:
  *   - scripts only from this origin, plus `wasm-unsafe-eval` to compile the
  *     SQLite WebAssembly module (no `unsafe-eval`, no inline scripts);
- *   - styles from this origin and inline (React style attributes, the static
- *     offline page's `<style>`);
+ *   - styles only from this origin (no `unsafe-inline`: React sets style
+ *     props through the CSSOM, and the offline page links `offline.css`);
  *   - workers (database, service worker) only from this origin;
  *   - network: this origin, plus `api.anthropic.com` for the optional,
  *     consent-gated assistant provider, and `www.googleapis.com` for the
@@ -22,7 +22,7 @@
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self' https://api.anthropic.com https://www.googleapis.com",
