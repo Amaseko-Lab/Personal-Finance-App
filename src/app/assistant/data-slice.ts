@@ -17,8 +17,17 @@ const m = (value: Money): string => value.toDecimalString();
 export interface DataSlice {
   readonly currency: string;
   readonly month: string;
-  readonly netWorth: { readonly bookValue: string; readonly atMarketValue: string | null };
-  readonly balancesByAccountType: Readonly<Record<string, string>>;
+  /**
+   * F-M2c: two explicitly scoped figures. `endOfMonth` is book net worth
+   * through the selected month's last day; `today` is over every cleared date,
+   * with investments at their latest prices.
+   */
+  readonly netWorth: {
+    readonly endOfMonth: { readonly date: string; readonly bookValue: string };
+    readonly today: { readonly bookValue: string; readonly atMarketValue: string | null };
+  };
+  /** Cleared balances today (every cleared date), not at the selected month-end. */
+  readonly balancesByAccountTypeToday: Readonly<Record<string, string>>;
   readonly thisMonth: {
     readonly income: string;
     readonly spending: string;
@@ -45,10 +54,13 @@ export function buildDataSlice(model: OverviewModel): DataSlice {
     currency: model.currency,
     month: model.month,
     netWorth: {
-      bookValue: m(model.netWorth),
-      atMarketValue: model.investments !== null && model.market.marketAccountCount > 0 ? m(model.market.marketNetWorth) : null,
+      endOfMonth: { date: String(model.asOfDate), bookValue: m(model.monthEndNetWorth) },
+      today: {
+        bookValue: m(model.netWorth),
+        atMarketValue: model.investments !== null && model.market.marketAccountCount > 0 ? m(model.market.marketNetWorth) : null,
+      },
     },
-    balancesByAccountType: Object.fromEntries([...byType.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([type, value]) => [type, m(value)])),
+    balancesByAccountTypeToday: Object.fromEntries([...byType.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([type, value]) => [type, m(value)])),
     thisMonth: {
       income: m(model.monthFlow.income),
       spending: m(model.monthFlow.spending),

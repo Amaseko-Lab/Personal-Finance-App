@@ -231,6 +231,9 @@ above pass.
   `importBatches.commit` run their checks (duplicate id, archived account,
   split decision, currency) before opening their own transaction, so another
   write can land in between. Keys and foreign keys still reject bad rows.
+> Later note (2026-10-08): F-M2b and F-M2c are resolved on `main`; see
+> `CURRENT_STATE.md`.
+
 - **F-M2d:** the assistant fact label "Change in {month}" could read
   "Month-end change, {month}".
 - **F-B2b:** a future caller that awaits the root Store inside a transaction

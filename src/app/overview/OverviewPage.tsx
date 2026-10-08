@@ -124,22 +124,31 @@ function MonthControl({ data }: { readonly data: OverviewData }): ReactElement {
 }
 
 function NetWorthHeadline({ model }: { readonly model: OverviewModel }): ReactElement {
-  const negative = model.netWorth.isNegative();
+  // F-M2b: the headline is labelled with the selected month-end, so it shows
+  // the figure through that date. Today's all-dates figure (and the market
+  // value, which prices today's holdings) are labelled as today's.
+  const negative = model.monthEndNetWorth.isNegative();
+  const laterActivity = !model.monthEndNetWorth.equals(model.netWorth);
   return (
     <div className="overview-networth">
       <div className="overview-networth__lead" data-testid="net-worth-headline">
         <span>Net worth</span>
         <MoneyText
-          value={model.netWorth}
+          value={model.monthEndNetWorth}
           sign="auto"
           tone={negative ? 'negative' : 'positive'}
           testId="net-worth"
         />
         <small>As of {dateLabel(model.asOfDate)} · {model.currency} · cleared balances at book value</small>
+        {laterActivity && (
+          <small data-testid="net-worth-today">
+            Today: <MoneyText value={model.netWorth} sign="auto" /> at book value, including cleared activity after {dateLabel(model.asOfDate)}
+          </small>
+        )}
       </div>
       {model.investments !== null && model.market.marketAccountCount > 0 && (
         <div className="overview-networth__market">
-          <span>At market value</span>
+          <span>Today at market value</span>
           <MoneyText
             value={model.market.marketNetWorth}
             sign="auto"
@@ -147,8 +156,8 @@ function NetWorthHeadline({ model }: { readonly model: OverviewModel }): ReactEl
             testId="net-worth-market"
           />
           <small>
-            Book value plus <MoneyText value={model.market.marketAdjustment} sign="signed" testId="net-worth-market-adjustment" /> from
-            investments priced at market
+            Today&apos;s book value plus <MoneyText value={model.market.marketAdjustment} sign="signed" testId="net-worth-market-adjustment" /> from
+            investments at their latest prices
             {model.market.partialAccountCount > 0 && ' (accounts missing a price stay at book value)'}.
           </small>
         </div>

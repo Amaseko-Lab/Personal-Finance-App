@@ -13,6 +13,11 @@
   control is never hidden under the header or tab bar.
 
 ### Fixed
+- **Net worth matches its date.** The Dashboard and Net Worth headlines say
+  "As of {month-end}"; they now show net worth through that date. When later
+  cleared activity exists, today's figure is shown beside it, labelled
+  "Today", and the market value is labelled as today's. The data sent to
+  Claude scopes the two figures the same way. Calculations are unchanged.
 - A browser without the private on-device storage the app needs now gets a
   clear explanation instead of a technical error. The app still refuses to
   run on storage that could lose data.

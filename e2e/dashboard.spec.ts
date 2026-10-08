@@ -42,3 +42,15 @@ test('the dashboard fits a phone-width viewport without horizontal scrolling', a
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('an earlier month shows net worth at that month-end, with today\'s figure labelled separately', async ({ page }) => {
+  await page.goto('/?seed=portfolio&month=2026-03');
+  await waitForReadyState(page);
+  await expect(page.getByTestId('net-worth')).toHaveText('$52,700.00', { timeout: 45_000 });
+  await expect(page.getByTestId('net-worth-headline')).toContainText('As of Mar 31, 2026');
+  await expect(page.getByTestId('net-worth-today')).toContainText('Today: $70,700.00');
+
+  await page.goto('/net-worth?month=2026-03');
+  await expect(page.getByTestId('net-worth')).toHaveText('$52,700.00', { timeout: 45_000 });
+  await expect(page.getByTestId('net-worth-today')).toContainText('Today: $70,700.00');
+});

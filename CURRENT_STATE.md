@@ -7,9 +7,11 @@ The unmerged repository Stage 16 branches were re-implemented on current
 E2E, a clear refusal without OPFS (`StorageUnavailableError`), and an opt-in
 Firefox/WebKit matrix (Chromium and Firefox durable; WebKit refused —
 [results](docs/research/BROWSER_MATRIX_RESULTS.md); not a support claim).
-`archive/rc1-defect-repair` keeps a reference draft for open follow-ups
-F-M2b/F-M2c. Gates: typecheck and build pass; E2E **91/91**; matrix **6/6**;
-`npm test` **118 files / 1,108 tests** with `--maxWorkers=6` (the default run
+Follow-ups **F-M2b/F-M2c are resolved**: headlines labelled "As of {month-end}"
+show net worth through that date, with today's figure labelled separately,
+and the Claude data slice scopes `endOfMonth` and `today` (adapted from
+`archive/rc1-defect-repair`). Gates: typecheck and build pass; E2E **92/92**; matrix **6/6**;
+`npm test` **118 files / 1,109 tests** with `--maxWorkers=6` (the default run
 shows the known load-sensitive UI timeouts, follow-up F1, which pass alone).
 Remaining work: [POST_1.0_REMAINING_WORK.md](docs/roadmap/POST_1.0_REMAINING_WORK.md).
 
