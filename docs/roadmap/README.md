@@ -24,3 +24,9 @@ promotion, is in [RC1_VERIFICATION_REPORT.md](RC1_VERIFICATION_REPORT.md).
 Repository reports `docs/STAGE13_REPORT.md`, `docs/STAGE14_REPORT.md` and
 `docs/STAGE15_REPORT.md` keep their original meaning (PWA, spending reports,
 holdings).
+
+## After 1.0.0
+
+The remaining post-v1.0.0 work — Secure Sync Phase 0 gates, the staged
+Secure Sync phases and other product work — is planned in
+[POST_1.0_REMAINING_WORK.md](POST_1.0_REMAINING_WORK.md).
