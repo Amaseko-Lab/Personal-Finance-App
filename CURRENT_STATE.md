@@ -1,3 +1,28 @@
+# CSP tightening, assistant month comparison, E2E date fix (2026-10-08)
+
+- **CSP:** `style-src 'unsafe-inline'` dropped; the policy is `style-src 'self'`.
+  The offline page and persistence harness link `offline.css` / `harness.css`
+  (`offline.css` is precached). Docs updated: security review §7, Stage 20
+  deferred list, next-stages table.
+- **E2E date fix:** `e2e/assistant.spec.ts` needed its clock pinned (the
+  assistant answers for the current month; the portfolio corpus ends in
+  2026-09). `main` already carried the same fix, so this branch's duplicate
+  commit was dropped in the rebase.
+- **Assistant:** answers "Which month did I spend the most?" (highest and
+  lowest months in the recent window, exact difference, linked facts); added
+  as a suggested question.
+- **Gates after rebasing onto the Drive sync work (2026-10-08):** typecheck
+  and build pass; E2E **93/93** (the hardening spec loads every page, sync
+  included, with no CSP violations); `npm test` **1,162 / 1,167** in a full
+  run, with the 5 failures being 5-second timeouts in untouched UI files that
+  pass in isolation (38/38); `git diff --check` clean. `npm audit` reports 2
+  high-severity `undici` advisories via existing dependencies (not changed here).
+- Branch `csp-and-assistant-month-comparison`, rebased onto the Drive sync
+  work (the CSP keeps its `www.googleapis.com` connect source) and merged to
+  `main`.
+
+---
+
 # Encrypted Google Drive sync (2026-10-08, branch `feature/drive-sync`)
 
 The owner chose simple sync over the multi-phase Secure Sync programme:
