@@ -15,8 +15,14 @@
   and build pass; E2E **93/93** (the hardening spec loads every page, sync
   included, with no CSP violations); `npm test` **1,162 / 1,167** in a full
   run, with the 5 failures being 5-second timeouts in untouched UI files that
-  pass in isolation (38/38); `git diff --check` clean. `npm audit` reports 2
-  high-severity `undici` advisories via existing dependencies (not changed here).
+  pass in isolation (38/38); `git diff --check` clean.
+- **Dependency advisories:** `npm audit fix` (lockfile only) moved the
+  dev-only `undici` (via jsdom) to 8.11.2 and `source-map-js` to 1.2.2;
+  `npm audit` reports 0. Afterwards `npm test` **126 files / 1,167 tests** and
+  E2E **93/93** pass.
+- **Production verified (2026-10-08):** Vercel Production deployed `22e5baa`;
+  the live CSP sends `style-src 'self'`, `/offline.css` is served, and
+  `/assistant` loads with no console errors and shows the new suggestion.
 - Branch `csp-and-assistant-month-comparison`, rebased onto the Drive sync
   work (the CSP keeps its `www.googleapis.com` connect source) and merged to
   `main`.
