@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createMemoryStore } from '../../store';
+import { createMemoryStore, createStore, InvalidStoreStateError } from '../../store';
+import { openNodeConnection } from '../../persistence/node/open-node';
 import type { Store } from '../../store';
 import {
   DuplicateRecordError,
@@ -133,6 +134,42 @@ describe('transactions (store Store)', () => {
     try {
       const t = createTransaction({ id: 'ghost', accountId: 'a', date: '2026-01-01', amount: money('1.00'), kind: 'income', categoryId: 'c' });
       await expect(s.transactions.update(t)).rejects.toBeInstanceOf(RecordNotFoundError);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("rejects a transaction whose currency differs from its account's", async () => {
+    const s = await freshStore();
+    try {
+      await s.accounts.create(createAccount({ id: 'sgd', name: 'DBS', type: 'checking', currency: 'SGD' }));
+      const usdTxn = createTransaction({ id: 't1', accountId: 'sgd', date: '2026-01-01', amount: money('1.00'), kind: 'income', categoryId: 'c' });
+      await expect(s.transactions.create(usdTxn)).rejects.toBeInstanceOf(InvalidStoreStateError);
+
+      await s.transactions.create({ ...usdTxn, amount: Money.fromDecimalString('1.00', 'SGD') });
+      await expect(s.transactions.update(usdTxn)).rejects.toBeInstanceOf(InvalidStoreStateError);
+      expect((await s.transactions.get('t1'))?.amount.currency).toBe('SGD');
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("relabels a stored mismatched transaction with its account's currency on open", async () => {
+    const conn = await openNodeConnection();
+    const s = await createStore({ connection: conn });
+    try {
+      await s.accounts.create(createAccount({ id: 'sgd', name: 'DBS', type: 'checking', currency: 'SGD' }));
+      // A row written by the old form: the amount was typed for the SGD account
+      // but labelled with the default currency.
+      await conn.run(
+        `INSERT INTO transactions (id, account_id, date, amount_cents, currency, status, kind, category_id, transfer_id, memo)
+         VALUES ('t1', 'sgd', '2026-01-01', -1250, 'USD', 'cleared', 'expense', NULL, NULL, NULL)`,
+      );
+
+      const reopened = await createStore({ connection: conn });
+      const stored = await reopened.transactions.get('t1');
+      expect(stored?.amount.currency).toBe('SGD');
+      expect(stored?.amount.minorUnits).toBe(-1250n);
     } finally {
       await s.close();
     }

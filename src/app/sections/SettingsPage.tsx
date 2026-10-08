@@ -78,7 +78,7 @@ export function SettingsPage(): ReactElement {
         <SelectField label="Type" value={accountType} onChange={(e) => setAccountType(e.target.value as AccountType)} options={TYPES} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!accountName.trim()) throw new Error('Give the account a name.');
-          if (editingAccount === null) await store.accounts.create(createAccount({ id: newId('account'), name: accountName.trim(), type: accountType }));
+          if (editingAccount === null) await store.accounts.create(createAccount({ id: newId('account'), name: accountName.trim(), type: accountType, ...(accounts[0] !== undefined ? { currency: accounts[0].currency } : {}) }));
           else await store.accounts.update(createAccount({ id: editingAccount.id, name: accountName.trim(), type: accountType, currency: editingAccount.currency, ...(editingAccount.archived ? { archived: true } : {}) }));
           setAccountName(''); setEditingAccount(null);
         }, editingAccount === null ? 'Account created.' : 'Account updated.')}>{editingAccount === null ? 'Create account' : 'Save account'}</Button>

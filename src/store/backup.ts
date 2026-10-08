@@ -1124,13 +1124,20 @@ function validateHoldingSections(
 // --- Restore ---------------------------------------------------------------
 
 function deserializeTransactions(backup: BackupData): Transaction[] {
+  const accountCurrencies = new Map(backup.accounts.map((a) => [a.id, a.currency]));
   return backup.transactions.map((t) => {
+    // See repairTransactionCurrencies: an older form labelled amounts with the
+    // default currency instead of the account's, and the ledger refuses those.
+    const inAccountCurrency = (m: Money): Money => {
+      const currency = accountCurrencies.get(t.accountId);
+      return currency === undefined || currency === m.currency ? m : Money.fromMinorUnits(m.minorUnits, currency);
+    };
     try {
       return createTransaction({
         id: t.id,
         accountId: t.accountId,
         date: t.date,
-        amount: moneyFromBackup(t.amount, `transaction '${t.id}'`),
+        amount: inAccountCurrency(moneyFromBackup(t.amount, `transaction '${t.id}'`)),
         status: t.status,
         kind: t.kind,
         ...(t.categoryId !== undefined ? { categoryId: t.categoryId } : {}),
@@ -1140,7 +1147,7 @@ function deserializeTransactions(backup: BackupData): Transaction[] {
           ? {
               splits: t.splits.map((s) => ({
                 categoryId: s.categoryId,
-                amount: moneyFromBackup(s.amount, `transaction '${t.id}' split`),
+                amount: inAccountCurrency(moneyFromBackup(s.amount, `transaction '${t.id}' split`)),
               })),
             }
           : {}),

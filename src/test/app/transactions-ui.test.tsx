@@ -232,6 +232,46 @@ describe('Transactions screen — form behaviour', () => {
     expect(await store.transactions.list()).toHaveLength(0);
   });
 
+  it("records an amount in the chosen account's currency, not the default", async () => {
+    const user = userEvent.setup();
+    const store = await renderPage((s) =>
+      s.accounts.create(createAccount({ id: 'acc-sgd', name: 'DBS', type: 'checking', currency: 'SGD' })),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add your first transaction' }));
+    const form = screen.getByRole('form', { name: 'Add transaction' });
+    await user.selectOptions(within(form).getByLabelText('Account'), 'acc-sgd');
+    await user.type(within(form).getByLabelText('Amount'), '12.50');
+    await user.click(within(form).getByRole('button', { name: 'Add transaction' }));
+
+    await waitFor(async () => {
+      expect(await store.transactions.list()).toHaveLength(1);
+    });
+    const [stored] = await store.transactions.list();
+    expect(stored!.amount.currency).toBe('SGD');
+    expect(stored!.amount.minorUnits).toBe(-1250n);
+  });
+
+  it('refuses a transfer between accounts in different currencies and writes nothing', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage((s) =>
+      s.accounts.create(createAccount({ id: 'acc-sgd', name: 'DBS', type: 'checking', currency: 'SGD' })),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add your first transaction' }));
+    const form = screen.getByRole('form', { name: 'Add transaction' });
+    await user.click(within(form).getByRole('button', { name: 'Transfer' }));
+    await user.selectOptions(within(form).getByLabelText('From account'), 'acc-checking');
+    await user.selectOptions(within(form).getByLabelText('To account'), 'acc-sgd');
+    await user.type(within(form).getByLabelText('Amount'), '100.00');
+    await user.click(within(form).getByRole('button', { name: 'Add transaction' }));
+
+    expect(
+      within(form).getByText('Choose an account in the same currency; transfers between currencies are not supported.'),
+    ).toBeDefined();
+    expect(await store.transactions.list()).toHaveLength(0);
+  });
+
   it('deletes only after the user confirms in the dialog', async () => {
     const user = userEvent.setup();
     const store = await renderPage(wholeFoods);

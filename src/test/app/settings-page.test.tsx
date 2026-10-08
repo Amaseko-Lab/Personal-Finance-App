@@ -39,6 +39,18 @@ describe('SettingsPage Stage 7 journeys', () => {
     expect((await s.accounts.list())[0]!.archived).not.toBe(true);
   });
 
+  it("creates a new account in the ledger's existing currency", async () => {
+    store = await createMemoryStore();
+    await store.accounts.create({ id: 'a', name: 'DBS', type: 'checking', currency: 'SGD' });
+    render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
+    await screen.findByText('DBS');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Account name'), 'OCBC');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    await screen.findByText('OCBC');
+    expect((await store.accounts.list()).map((a) => a.currency)).toEqual(['SGD', 'SGD']);
+  });
+
   it('edits, disables, orders, and previews rules without mutating transactions', async () => {
     store = await createMemoryStore();
     const s = store;

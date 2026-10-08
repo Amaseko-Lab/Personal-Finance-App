@@ -221,11 +221,15 @@ export function TransactionForm({
     if (next === 'openingBalance') setCategoryId('');
   }
 
+  // Amounts are entered in the chosen account's currency; the ledger rejects a
+  // transaction whose currency differs from its account's.
+  const selectedAccount = accounts.find((a) => a.id === accountId);
+
   function parseAmount(): Money | string {
     const raw = amount.trim();
     if (raw === '') return 'Enter an amount.';
     try {
-      const magnitude = Money.fromDecimalString(raw.replace(/^\+/, ''));
+      const magnitude = Money.fromDecimalString(raw.replace(/^\+/, ''), selectedAccount?.currency);
       if (magnitude.isZero()) return 'Amount must not be zero.';
       return magnitude;
     } catch {
@@ -243,6 +247,8 @@ export function TransactionForm({
     if (accountId === '') next.account = 'Choose an account.';
     if (mode === 'transfer' && toAccountId === accountId) {
       next.toAccount = 'Choose a different account for the other side.';
+    } else if (mode === 'transfer' && accounts.find((a) => a.id === toAccountId)?.currency !== selectedAccount?.currency) {
+      next.toAccount = 'Choose an account in the same currency; transfers between currencies are not supported.';
     }
 
     setErrors(next);

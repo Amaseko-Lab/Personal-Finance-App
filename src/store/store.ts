@@ -254,7 +254,24 @@ export async function createStore(options: StoreOptions): Promise<Store> {
     /* WAL unavailable (e.g. some OPFS variants) — not fatal. */
   }
   const schemaVersion = await runMigrations(conn);
+  await repairTransactionCurrencies(conn);
   return new SqliteStore(conn, schemaVersion);
+}
+
+/**
+ * Before the transaction form parsed amounts in the selected account's
+ * currency, it labelled every entered amount with the default currency (USD).
+ * The amount was typed for that account, so only the label is wrong; relabel
+ * such rows to their account's currency. The ledger refuses to load a
+ * mismatched row, which would otherwise keep every ledger page from loading.
+ * Repository writes now reject the mismatch, so this finds nothing once run.
+ */
+export async function repairTransactionCurrencies(conn: SqliteConnection): Promise<void> {
+  await conn.run(
+    `UPDATE transactions
+     SET currency = (SELECT a.currency FROM accounts a WHERE a.id = transactions.account_id)
+     WHERE currency <> (SELECT a.currency FROM accounts a WHERE a.id = transactions.account_id)`,
+  );
 }
 
 function normalizeBackend(raw: string): StorageBackend {

@@ -394,6 +394,17 @@ async function assertHoldingsPermitAccountChange(
   throw new InvalidStoreStateError(`account '${existing.id}' has holdings; its currency cannot change`);
 }
 
+/**
+ * The ledger refuses to load a transaction whose currency differs from its
+ * account's, so a mismatched row must never be written: it would make every
+ * ledger-backed page fail to load.
+ */
+async function assertTransactionCurrencyMatchesAccount(conn: SqliteConnection, t: Transaction): Promise<void> {
+  const row = await conn.get('SELECT currency FROM accounts WHERE id = ?', [t.accountId]);
+  if (row === undefined) return; // the foreign key reports an unknown account
+  assertSameCurrency(t.amount.currency, String(row.currency), `transaction '${t.id}'`);
+}
+
 /** Load the owning account of a holding write and enforce the Stage 15 account rules. */
 async function writableInvestmentAccount(
   conn: SqliteConnection,
@@ -677,6 +688,7 @@ class SqliteTransactionRepository implements TransactionRepository {
     meta?: PersistedTransactionMeta,
   ): Promise<void> {
     const cents = assertStorableMinorUnits(t.amount.minorUnits);
+    await assertTransactionCurrencyMatchesAccount(conn, t);
     const values: SqlValue[] = [
       t.id,
       t.accountId,
@@ -705,6 +717,7 @@ class SqliteTransactionRepository implements TransactionRepository {
     meta?: PersistedTransactionMeta,
   ): Promise<void> {
     const cents = assertStorableMinorUnits(t.amount.minorUnits);
+    await assertTransactionCurrencyMatchesAccount(conn, t);
     const baseSql =
       'UPDATE transactions SET account_id = ?, date = ?, amount_cents = ?, currency = ?, ' +
       'status = ?, kind = ?, category_id = ?, transfer_id = ?, memo = ?';
