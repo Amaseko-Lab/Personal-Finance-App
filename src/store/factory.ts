@@ -19,7 +19,7 @@
 import { openNodeConnection } from '../persistence/node/open-node';
 import { openBrowserConnection } from '../persistence/browser/open-browser';
 import { createStore, type Store } from './store';
-import { DatabaseOpenError } from '../persistence/errors';
+import { StorageUnavailableError, isStorageUnavailableError } from '../persistence/errors';
 
 /**
  * Node in-memory SQLite store. Fresh, isolated database per call — ideal for
@@ -32,9 +32,22 @@ export async function createMemoryStore(): Promise<Store> {
 }
 
 /**
+ * The user-facing refusal when the browser has no usable origin-private file
+ * system (cause + fix). Shown verbatim by the application's store-failure
+ * screen. The explicit non-durable alternative for developers is
+ * `createMemoryStore()`; it is never chosen automatically, so this message
+ * does not offer it.
+ */
+export const OPFS_UNAVAILABLE_MESSAGE =
+  'This browser does not provide the private on-device storage (the origin-private file system) ' +
+  'that Meridian keeps your data in, so it will not open a store that could lose your data. ' +
+  'Open Meridian in a current browser that supports it.';
+
+/**
  * Browser OPFS-backed store in the dedicated DB worker. Fails clearly (throws
- * {@link DatabaseOpenError}) if OPFS persistent storage is unavailable; it does
- * not silently degrade to a non-durable backend.
+ * {@link StorageUnavailableError} with {@link OPFS_UNAVAILABLE_MESSAGE}) if the
+ * browser lacks the OPFS APIs; it does not silently degrade to a non-durable
+ * backend. Any other open failure propagates as its typed persistence error.
  */
 export async function createBrowserStore(name = 'meridian.db'): Promise<Store> {
   const conn = openBrowserConnection(name);
@@ -45,16 +58,25 @@ export async function createBrowserStore(name = 'meridian.db'): Promise<Store> {
   try {
     // Surface backend availability up-front so unavailability is a clear,
     // early failure rather than a late mystery mid-write.
-    const backend = await conn.ready();
-    if (backend === 'unavailable') {
-      throw new DatabaseOpenError(
-        'OPFS persistent storage is unavailable in this browser/context; refusing to open a ' +
-          'non-durable store. Use createMemoryStore() only for an explicit demo/limited mode.',
-      );
+    let backend: string;
+    try {
+      backend = await conn.ready();
+    } catch (err) {
+      // The worker classified the environment as lacking OPFS: replace the
+      // technical message with the user-facing refusal, keeping it as `cause`.
+      if (isStorageUnavailableError(err)) throw opfsUnavailable(err);
+      throw err;
     }
+    if (backend === 'unavailable') throw opfsUnavailable();
     return await createStore({ connection: conn });
   } catch (err) {
     await conn.close().catch(() => undefined);
     throw err;
   }
+}
+
+function opfsUnavailable(cause?: unknown): StorageUnavailableError {
+  const refusal = new StorageUnavailableError(OPFS_UNAVAILABLE_MESSAGE);
+  if (cause !== undefined) refusal.cause = cause;
+  return refusal;
 }

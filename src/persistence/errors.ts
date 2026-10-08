@@ -37,9 +37,31 @@ export class MoneyOutOfRangeError extends PersistenceError {
 
 /** Raised when a database cannot be opened (e.g. OPFS unavailable, corruption). */
 export class DatabaseOpenError extends PersistenceError {
-  constructor(message: string) {
-    super('DATABASE_OPEN_FAILED', message);
+  constructor(message: string, code = 'DATABASE_OPEN_FAILED') {
+    super(code, message);
   }
+}
+
+/** Stable code of {@link StorageUnavailableError}; match on it across module graphs. */
+export const STORAGE_UNAVAILABLE_CODE = 'STORAGE_UNAVAILABLE';
+
+/**
+ * Raised when the browser/context lacks the private on-device storage APIs the
+ * database requires (the origin-private file system with synchronous access
+ * handles). A {@link DatabaseOpenError} with its own stable code, so callers
+ * can tell "this browser cannot store your data" from "this database failed to
+ * open". The application refuses to run rather than fall back to non-durable
+ * storage.
+ */
+export class StorageUnavailableError extends DatabaseOpenError {
+  constructor(message: string) {
+    super(message, STORAGE_UNAVAILABLE_CODE);
+  }
+}
+
+/** True for a {@link StorageUnavailableError} (by stable code, not identity). */
+export function isStorageUnavailableError(error: unknown): boolean {
+  return error instanceof Error && (error as { code?: unknown }).code === STORAGE_UNAVAILABLE_CODE;
 }
 
 /** Raised when a migration fails; the database should be left openable at its prior version. */

@@ -9,9 +9,14 @@ import { defineConfig, devices } from '@playwright/test';
  * The preview server must already exist: run `npm run build` before
  * `npx playwright test`. No COOP/COEP headers are set — the primary OPFS
  * backend for the spike is `opfs-sahpool`, which needs none.
+ *
+ * This default run is Chromium only. The Firefox + WebKit matrix is a
+ * separate, opt-in measurement (`npm run test:e2e:matrix`, configured in
+ * `playwright.matrix.config.ts`); its spec is excluded here.
  */
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: /browser-matrix\.spec\.ts$/,
   timeout: 60_000,
   fullyParallel: false,
   retries: 0,

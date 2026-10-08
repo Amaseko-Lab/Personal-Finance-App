@@ -5,6 +5,7 @@ import {
   ConstraintError,
   InvalidInputError,
   StorageBackendError,
+  StorageUnavailableError,
   PersistenceError,
 } from '../errors';
 import { TransactionOwnership } from '../transaction-ownership';
@@ -38,7 +39,8 @@ function errorFromEnvelope(code: string | undefined, message: string): Persisten
     case WORKER_ERROR_CODES.INITIALIZATION_FAILED:
       return new DatabaseOpenError(message);
     case WORKER_ERROR_CODES.UNSUPPORTED_ENVIRONMENT:
-      return new DatabaseOpenError(message);
+      // No usable origin-private file system (e.g. `Missing required OPFS APIs.`).
+      return new StorageUnavailableError(message);
     case WORKER_ERROR_CODES.MIGRATION_FAILED:
       return new MigrationError(message);
     case WORKER_ERROR_CODES.CONSTRAINT_VIOLATION:
