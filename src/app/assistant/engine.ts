@@ -145,7 +145,35 @@ function netWorth(model: OverviewModel): AssistantReply {
   return reply('net-worth', text, facts, ['How much did I spend this month?', 'How are my investments doing?']);
 }
 
+const MONTH_COMPARISON = /\b(which|what) month\b|\bmonths?\b.*\b(most|least|highest|lowest)\b|\b(most|least) expensive month\b/;
+
+/** The highest- and lowest-spending months in the recent window (ties go to the earliest month). */
+function spendingByMonth(model: OverviewModel): AssistantReply {
+  const periods = model.recentFlow.periods;
+  const suggestions = ['Where did my money go this month?', 'Any tips to spend less?'];
+  if (periods.length === 0) return reply('spending', ['There are no recent months to compare yet.'], [], suggestions);
+  let high = periods[0]!;
+  let low = periods[0]!;
+  for (const p of periods) {
+    if (p.spending.minus(high.spending).isPositive()) high = p;
+    if (low.spending.minus(p.spending).isPositive()) low = p;
+  }
+  const window = `${monthName(periods[0]!.month)} to ${monthName(periods[periods.length - 1]!.month)}`;
+  const monthFact = (id: string, label: string, p: typeof high): AssistantFact => ({
+    id, label: `${label}: ${monthName(p.month)}`, value: { kind: 'money', money: p.spending }, source: 'Ledger · cleared ordinary flow',
+    href: transactionsDrillLink({ kinds: ['expense'], status: 'cleared', from: String(monthStartDate(p.month)), to: String(monthEndDate(p.month)) }),
+  });
+  if (high.spending.minus(low.spending).isZero()) {
+    return reply('spending', [`You spent the same, ${money(high.spending)}, in every month from ${window}.`], [monthFact('spend-month-high', 'Every month', high)], suggestions);
+  }
+  return reply('spending', [
+    `From ${window}, you spent the most in ${monthName(high.month)} (${money(high.spending)}) and the least in ${monthName(low.month)} (${money(low.spending)}).`,
+    `That is a difference of ${money(high.spending.minus(low.spending))}.`,
+  ], [monthFact('spend-month-high', 'Highest spending', high), monthFact('spend-month-low', 'Lowest spending', low)], suggestions);
+}
+
 function spending(model: OverviewModel, question: string): AssistantReply {
+  if (MONTH_COMPARISON.test(question.toLowerCase())) return spendingByMonth(model);
   const range = monthRange(model);
   const category = mentionedCategory(question, model);
   if (category !== null) {
@@ -396,6 +424,7 @@ export const STARTER_QUESTIONS: readonly string[] = [
   'How are my goals doing?',
   'Can I afford $500?',
   'When could I reach financial independence?',
+  'Which month did I spend the most?',
 ];
 
 function help(): AssistantReply {

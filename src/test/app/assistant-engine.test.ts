@@ -69,6 +69,25 @@ describe('built-in answers use only read-model figures', () => {
     expect(groceries.facts[0]!.href).toBe('/transactions?kinds=expense&status=cleared&from=2026-09-01&to=2026-09-30&category=groceries');
   });
 
+  it('compares spending across the recent months, highest and lowest', () => {
+    const question = 'Which month did I spend the most?';
+    expect(detectIntent(question)).toBe('spending');
+    expect(text(question)).toBe('You spent the same, $3,000.00, in every month from Apr 2026 to Sep 2026.');
+
+    const usd = (v: string): Money => Money.fromDecimalString(v, model.currency);
+    const changed: Record<string, string> = { '2026-06': '3450.00', '2026-08': '2800.00' };
+    const varied: OverviewModel = {
+      ...model,
+      recentFlow: { ...model.recentFlow, periods: model.recentFlow.periods.map((p) => (changed[p.month] === undefined ? p : { ...p, spending: usd(changed[p.month]!) })) },
+    };
+    const reply = answerLocally(question, varied);
+    expect(reply.text.join(' ')).toBe('From Apr 2026 to Sep 2026, you spent the most in Jun 2026 ($3,450.00) and the least in Aug 2026 ($2,800.00). That is a difference of $650.00.');
+    expect(reply.facts.map((f) => f.href)).toEqual([
+      '/transactions?kinds=expense&status=cleared&from=2026-06-01&to=2026-06-30',
+      '/transactions?kinds=expense&status=cleared&from=2026-08-01&to=2026-08-31',
+    ]);
+  });
+
   it('income and savings rate', () => {
     expect(text('What is my savings rate?')).toContain('income in Sep 2026 was $6,000.00 and ordinary spending $3,000.00, so you kept +$3,000.00');
     expect(text('What is my savings rate?')).toContain('savings rate of 50.00%');
