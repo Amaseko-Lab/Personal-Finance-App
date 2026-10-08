@@ -14,7 +14,7 @@ import { browserOffline, waitForReadyState, waitForServiceWorkerControl } from '
 
 const DIST = join(process.cwd(), 'dist');
 const OFFLINE_READY =
-  'Offline — using Meridian’s cached app shell and this device’s local data. Cloud sync is not enabled.';
+  'Offline — using Meridian’s cached app shell and this device’s local data. Changes are saved here and sync when you’re back online, if sync is on.';
 
 async function distFiles(dir = DIST): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });

@@ -1,3 +1,9 @@
+> **Superseded as the active direction (2026-10-08).** The owner chose a
+> simple encrypted Google Drive sync instead: one encrypted whole-database
+> snapshot, no merging, T1 threat model. It is implemented; see
+> [SYNC_DECISION.md](SYNC_DECISION.md) and [SYNC_SETUP.md](../SYNC_SETUP.md). This document
+> remains the record of the larger multi-writer design that was considered.
+
 # Secure Sync Phase 0 design record
 
 Date: 2026-10-03 (Asia/Singapore). **Design/research only. Phase 0 exit is NOT
@@ -58,7 +64,7 @@ A resolved preference is different from a reviewed implementation design.
 
 | Gate | Status | Evidence, remaining exit work |
 |---|---|---|
-| G1 threat acceptance | **blocked** | Owner answered “not sure”. Options below; no threat boundary inferred |
+| G1 threat acceptance | **decided 2026-10-08: T1** | Owner chose T1 with a simple snapshot design; accepted risks in [SYNC_DECISION.md](SYNC_DECISION.md). (Previously: owner answered “not sure”.) |
 | G2 platform/origin | **blocked; device target resolved** | Owner chose desktop PWA and Android PWA, both Chrome. One Windows HeadlessChrome capability run measured; installed desktop/Android PWA, origin and lifecycle floor unverified |
 | G3 recovery | **resolved product direction; external-review-required construction** | Owner chose random offline kit restoring data AND owner authority, optional passphrase wrapping. Custody/rehearsal, kit updates and succession construction remain required |
 | G4 composition | **external-review-required** | Requirements below; no suite, library, encoding, KDF profile or production format frozen |

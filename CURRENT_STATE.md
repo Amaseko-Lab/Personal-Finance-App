@@ -1,3 +1,25 @@
+# Encrypted Google Drive sync (2026-10-08, branch `feature/drive-sync`)
+
+The owner chose simple sync over the multi-phase Secure Sync programme:
+G1 = **T1**, one AES-256-GCM-encrypted snapshot of the whole database in the
+person's Google Drive app folder (`drive.appdata`), Google sign-in by redirect
+(no Google script), a random recovery code / QR to add devices, and a
+"which copy to keep" choice instead of merging (the other copy is kept as an
+encrypted conflict copy). Racing uploads and an older copy put back in Drive
+are detected and asked about. Code: `src/sync/` (engine, envelope, Drive
+client, sign-in, recovery code, device state) and `src/app/sync/` (provider,
+Settings panel, banner, conflict dialog, QR). Store gained `onChange` and
+transactional export. CSP `connect-src` adds `www.googleapis.com`;
+`Permissions-Policy` allows the camera for this origin (QR scan). New
+dependency `uqr` (QR encoder, MIT, no dependencies). Sync is off unless the
+build has `VITE_GOOGLE_CLIENT_ID` ([setup](docs/SYNC_SETUP.md)); the E2E build
+(`vite build --mode e2e`) uses a placeholder id and a simulated Google.
+[Decision, construction and accepted risks](docs/security/SYNC_DECISION.md).
+Not yet done: the owner's Google client ID and deployment, and the on-device
+installed-PWA checks in the setup guide; no independent crypto review.
+
+---
+
 # Accessibility and browser-hardening port (2026-10-08)
 
 The unmerged repository Stage 16 branches were re-implemented on current

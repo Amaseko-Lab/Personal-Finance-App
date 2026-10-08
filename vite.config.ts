@@ -7,8 +7,16 @@ import { SECURITY_HEADERS } from './src/security/headers';
 // The persistence spike harness (src/spike/harness.html) is a second,
 // developer-only static entry — not production UI — proven to build so the
 // SQLite-WASM + OPFS worker bundles correctly under Vite.
-export default defineConfig({
+//
+// `--mode e2e` (used by the browser suites) is the same production build with
+// a placeholder Google OAuth client id, so Drive sync can be exercised against
+// the simulated Google in `e2e/sync.spec.ts`. Real deployments set
+// VITE_GOOGLE_CLIENT_ID in the host's environment (see docs/SYNC_SETUP.md).
+export default defineConfig(({ mode }) => ({
   plugins: [react(), meridianPwaPlugin()],
+  ...(mode === 'e2e'
+    ? { define: { 'import.meta.env.VITE_GOOGLE_CLIENT_ID': JSON.stringify('e2e-placeholder.apps.googleusercontent.com') } }
+    : {}),
   // The E2E suite runs against `vite preview`, so it exercises the same
   // security headers (including the CSP) as production (`vercel.json`).
   preview: { headers: { ...SECURITY_HEADERS } },
@@ -21,4 +29,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

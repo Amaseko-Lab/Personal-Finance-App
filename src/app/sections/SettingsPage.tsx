@@ -10,6 +10,7 @@ import { applyCategorizationRules } from '../transactions/categorization-command
 import { DataManagementPanel } from '../settings/DataManagementPanel';
 import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
 import { AppearancePanel } from '../theme/AppearancePanel';
+import { SyncPanel } from '../sync/SyncPanel';
 import { useDataRevision } from '../store/data-revision';
 import './SettingsPage.css';
 
@@ -133,6 +134,8 @@ export function SettingsPage(): ReactElement {
     </section>
 
     <ImportHistoryPanel store={store} />
+
+    <SyncPanel />
 
     <DataManagementPanel store={store} />
 

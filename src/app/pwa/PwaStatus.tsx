@@ -51,7 +51,7 @@ export function PwaStatusBanner({ state, onRetry, onUpdate }: PwaStatusBannerPro
         aria-live="polite"
       >
         {controlled ? (
-          'Offline — using Meridian’s cached app shell and this device’s local data. Cloud sync is not enabled.'
+          'Offline — using Meridian’s cached app shell and this device’s local data. Changes are saved here and sync when you’re back online, if sync is on.'
         ) : (
           'Offline — this app shell is not confirmed cached. Stay on this page; reconnect before reloading.'
         )}

@@ -57,7 +57,7 @@ All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on y
 
 The production build (`npm run build`, served from `dist/`) is an installable PWA. After **one online visit** in a browser, the service worker caches the complete application shell (HTML, JS/CSS, the SQLite worker and `sqlite3.wasm`, manifest and icons), and Meridian can then be installed from the browser's install control and relaunched **without a network**, opening your existing local database.
 
-- Your financial data lives only in the browser's origin-private file system (SQLite-WASM over OPFS). The offline cache holds application files only, never financial data. There is no cloud sync.
+- Your financial data lives in the browser's origin-private file system (SQLite-WASM over OPFS). The offline cache holds application files only, never financial data. Optional sync keeps an encrypted copy in your own Google Drive app folder ([setup](docs/SYNC_SETUP.md), [how it works](docs/security/SYNC_DECISION.md)).
 - While offline, a banner says you are using the cached app and this device's local data.
 - A first-ever launch with no network cannot work: the app files have never been downloaded. If the cached app is unavailable, Meridian shows a page asking you to reconnect; this does not mean your local data was lost.
 - Updates never interrupt you: when a new version is ready, a banner offers **Reload to update**, and Meridian reloads only when you choose it.
