@@ -58,6 +58,18 @@ The starting tree contained existing encrypted-backup planning edits, retained l
 
 # CURRENT_STATE.md — Roadmap Stages 13–20 Complete (version 1.0.0)
 
+## Encrypted-backup planning investigation (2026-10-02–03)
+
+Documentation-only [plan, evidence and review gates](docs/roadmap/ENCRYPTED_BACKUP_PLAN.md)
+and [candidate container specification](docs/security/ENCRYPTED_BACKUP_FORMAT.md).
+No encrypted backup is implemented; existing export remains plaintext logical
+format 4 and restore accepts 1–4. Optional recovery-key planning reflects the
+owner's choice. Cryptographic specialist, dependency, parameter and browser
+verification gates remain before production approval. Two independent agent
+reviews and repair rechecks found no unresolved required documentation findings;
+they are not cryptographic certification. The plan explicitly gates coherent
+snapshot capture and persistence-owned uncertain-restore recovery for later work.
+
 ## Secure cross-device sync investigation (2026-10-02)
 
 Planning/security documentation only: [investigation and evidence](docs/security/SYNC_SECURITY_REVIEW.md)

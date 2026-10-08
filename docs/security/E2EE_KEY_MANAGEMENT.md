@@ -5,6 +5,23 @@ Baseline/sources: [security review](SYNC_SECURITY_REVIEW.md).
 Scope: one owner across own devices; remote-storage compromise alone must not
 expose financial plaintext. Protecting copied local OPFS is a separate gate.
 
+## Standalone encrypted-backup proposal (2026-10-02)
+
+The narrower [encrypted-backup plan](../roadmap/ENCRYPTED_BACKUP_PLAN.md) and
+[candidate byte specification](ENCRYPTED_BACKUP_FORMAT.md) propose a fresh
+per-file DEK, passphrase-derived wrapper and optional independent recovery-key
+wrapper. Owner requested planning the optional recovery key. This does not
+implement or approve the persistent vault/epoch hierarchy below. Backup keys and
+recovery material must not become sync-root/device/local-database keys by reuse.
+Specialist composition/KDF/dependency/browser gates remain open.
+
+Unlike a future reviewed vault wrapping protocol, the candidate backup binds
+all wrappers in payload AAD: **changing a backup credential/header requires a
+fresh full seal with new DEK/nonces**, not in-place rewrapping. Old files remain
+unlockable with old secrets. Losing both file unlock secrets is permanent;
+existing plaintext OPFS can produce a new backup but cannot decrypt the old one.
+No encrypted-backup or local OPFS encryption implementation was made.
+
 ## Recommended hierarchy, subject to specialist review
 
 Use randomly generated vault secrets, independent of login credentials. A

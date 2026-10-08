@@ -29,10 +29,29 @@ what is next.
 | Recurring transactions and upcoming bills | A standard card in Monarch-style dashboards; enables in-month forecasting | Stage 17 deferred |
 | Cross-browser E2E (Firefox, WebKit OPFS) | Only Chromium is exercised | Stage 20 deferred |
 | AI categorization suggestions with an `ai_log` audit trail | First AI output that lands on data; needs the audit log | AI_ARCHITECTURE, Stage 18 |
+| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models | Owner request (2026-10-03); Stage 18 assistant |
 | Monte Carlo / sequence-of-returns risk in Plan | Deterministic runs only today | Stage 15 deferred |
 | Lots, realized gains and trade history | Quantity is authoritative today | Stage 16 deferred |
 | Local model server or on-device model for the assistant | Needs an explicit provider decision | Stage 18 decisions |
 | Drop `style-src 'unsafe-inline'` | Tighter CSP | Security review §7 |
+
+### AI assistant chat UI/UX and provider connections
+
+Requested by the owner on 2026-10-03; recorded as future work, not implemented.
+
+- Improve the assistant's conversation layout, reply readability, composer,
+  mobile experience, and loading, error and retry states.
+- Let users connect OpenRouter with their own API key and select a model;
+  extend this to other API providers through explicit provider integrations.
+- Make the active provider and model clear in the chat. Include key entry,
+  connection validation, switching providers/models, and removing a key.
+- Preserve explicit consent and the preview of data sent to cloud models,
+  keep keys out of the ledger, backups and logs, and retain locally calculated
+  fact cards and the built-in assistant fallback.
+- Before implementation, agree the UI design, additional supported providers,
+  model-selection behavior, key-storage policy and browser connection approach.
+  Build on the existing Claude integration described in
+  [the Stage 18 report](roadmap/STAGE18_ASSISTANT_REPORT.md).
 
 Each should follow the same pattern as the roadmap stages: a report under
 `docs/roadmap/` (or a new series), tests first-class, all gates green.
