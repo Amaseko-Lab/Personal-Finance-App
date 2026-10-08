@@ -21,6 +21,7 @@ import { bootStore } from './store/boot';
 import { Button, ErrorNote, Skeleton } from '../components/ui';
 import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
+import { SyncProvider } from './sync/SyncProvider';
 
 // Roadmap Stage 20: every page except the Overview (the landing page, which
 // the shell's telemetry rail needs anyway) loads on demand. The service worker
@@ -78,6 +79,7 @@ export default function App(): ReactElement {
   return (
     <StoreProvider boot={bootStore}>
       <DataRevisionProvider>
+        <SyncProvider>
         <BrowserRouter>
           <OverviewProvider>
             <AppShell>
@@ -169,6 +171,7 @@ export default function App(): ReactElement {
             </AppShell>
           </OverviewProvider>
         </BrowserRouter>
+        </SyncProvider>
       </DataRevisionProvider>
     </StoreProvider>
   );

@@ -11,7 +11,11 @@
  *     offline page's `<style>`);
  *   - workers (database, service worker) only from this origin;
  *   - network: this origin, plus `api.anthropic.com` for the optional,
- *     consent-gated assistant provider (nothing else can be contacted);
+ *     consent-gated assistant provider, and `www.googleapis.com` for the
+ *     optional Google Drive sync (encrypted snapshots only; nothing else can
+ *     be contacted). Google sign-in is a top-level navigation, not a request;
+ *   - camera only for this origin, used solely when the person chooses
+ *     "Scan QR code" while adding a device to sync;
  *   - no plugins, no framing, no foreign form targets or base URLs.
  */
 
@@ -21,7 +25,7 @@ export const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self' https://api.anthropic.com",
+  "connect-src 'self' https://api.anthropic.com https://www.googleapis.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -34,7 +38,7 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Content-Security-Policy': CONTENT_SECURITY_POLICY,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+  'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'X-Frame-Options': 'DENY',
 };

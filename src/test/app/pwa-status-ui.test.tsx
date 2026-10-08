@@ -24,7 +24,7 @@ describe('PwaStatusBanner', () => {
     const status = screen.getByRole('status').textContent ?? '';
     expect(status).toContain('Offline');
     expect(status).toContain('cached app shell');
-    expect(status).toContain('Cloud sync is not enabled');
+    expect(status).toContain('Changes are saved here');
   });
 
   it('does not overclaim a cached shell when offline before service-worker control', () => {

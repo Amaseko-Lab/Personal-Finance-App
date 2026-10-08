@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Added
+- **Sync between devices through Google Drive.** Sign in with Google in
+  Settings → Sync, start syncing on one device and join on others with a
+  recovery code or QR code. Data is encrypted on the device before upload
+  (Google cannot read it) and kept in Meridian's hidden Drive app folder.
+  Sync runs automatically while the app is open; if two devices changed data
+  before syncing, the app asks which copy to keep and saves the other as a
+  conflict copy. Needs `VITE_GOOGLE_CLIENT_ID` at build time
+  (`docs/SYNC_SETUP.md`).
+
+### Security
+- CSP `connect-src` now also allows `https://www.googleapis.com` (sync only);
+  `Permissions-Policy` allows the camera for this origin, used only by
+  "Scan QR code".
+
 ### Accessibility
 - Delete confirmations (transactions, transfers, goals, contributions,
   holdings) now use an accessible in-app dialog instead of the browser's

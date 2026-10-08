@@ -24,6 +24,7 @@
 import type { SqliteConnection } from '../persistence/connection';
 import { runMigrations } from '../persistence/migrations';
 import { InvalidStoreStateError } from '../persistence/errors';
+import { observeWrites } from './write-observer';
 import {
   createRepositorySet,
   type AccountRepository,
@@ -98,8 +99,14 @@ export interface Store {
   /** Explicit request for persistent storage (never auto-invoked at startup). */
   requestPersistentStorage(): Promise<boolean | null>;
 
+  /**
+   * Subscribe to "data may have changed": called after every committed write
+   * through this Store (including a restore). Returns an unsubscribe function.
+   */
+  onChange(listener: () => void): () => void;
+
   backup: {
-    /** Export the full authoritative dataset (no derived values). */
+    /** Export the full authoritative dataset (no derived values), read in one transaction. */
     export(meta?: { readonly created?: string }): Promise<BackupData>;
     exportJSON(meta?: { readonly created?: string }): Promise<string>;
     /** Fully validate an untrusted backup payload; throws {@link BackupError}. */
@@ -138,8 +145,18 @@ class SqliteStore implements Store {
 
   private readonly conn: SqliteConnection;
   private closed = false;
+  private readonly changeListeners = new Set<() => void>();
 
-  constructor(connection: SqliteConnection, schemaVersion: number) {
+  constructor(rawConnection: SqliteConnection, schemaVersion: number) {
+    const connection = observeWrites(rawConnection, () => {
+      for (const listener of [...this.changeListeners]) {
+        try {
+          listener();
+        } catch {
+          /* a listener's failure must not fail the write that already committed */
+        }
+      }
+    });
     this.conn = connection;
     this.schemaVersion = schemaVersion;
     this.name = connection.name;
@@ -190,11 +207,22 @@ class SqliteStore implements Store {
     return requestPersistentStorage();
   }
 
+  onChange(listener: () => void): () => void {
+    this.changeListeners.add(listener);
+    return () => {
+      this.changeListeners.delete(listener);
+    };
+  }
+
+  // Exports read inside one transaction, so a write that lands mid-export can
+  // never produce a snapshot mixing before and after (sync uploads these).
   backup = {
     export: (meta?: { readonly created?: string }): Promise<BackupData> =>
-      exportBackup(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.holdingPrices, this.planScenarios),
+      this.transaction((tx) =>
+        exportBackup(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios)),
     exportJSON: (meta?: { readonly created?: string }): Promise<string> =>
-      exportBackupJSON(this.accounts, this.transactions, this.budgetAssignments, this.schemaVersion, meta, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.holdingPrices, this.planScenarios),
+      this.transaction((tx) =>
+        exportBackupJSON(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios)),
     validate: (data: unknown): BackupData => validateBackup(data),
     restore: (data: unknown): Promise<void> =>
       restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios),

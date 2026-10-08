@@ -28,6 +28,7 @@ import { PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
 import { useOverviewOptional } from '../overview/OverviewProvider';
 import { PwaStatus } from '../pwa/PwaStatus';
+import { SyncStatusBanner } from '../sync/SyncStatusBanner';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -233,7 +234,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
 
         {!hideTelemetry && <ShellTelemetry />}
 
-        {/* Future home of a quiet persistence/durability status entry (§37). */}
+        <SyncStatusBanner />
 
         <main id="main-content" className="meridian-content" tabIndex={-1} key={location.pathname}>
           {children}

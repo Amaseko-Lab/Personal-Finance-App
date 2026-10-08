@@ -1,27 +1,31 @@
 # Next Stages Plan
 
-## Status after roadmap Stage 20 (release candidate 1.0.0-rc.1)
+## Status (2026-10-08)
 
-Repository Stages 5–15 and the owner's roadmap Stages 13–20 are complete (see
+Version 1.0.0 is released and verified in production. Repository Stages 5–15
+and the owner's roadmap Stages 13–20 are complete (see
 [`CURRENT_STATE.md`](../CURRENT_STATE.md) and [`docs/roadmap/`](roadmap/README.md)).
+The current plan is [`roadmap/POST_1.0_REMAINING_WORK.md`](roadmap/POST_1.0_REMAINING_WORK.md).
+Encrypted Google Drive sync is implemented
+([decision](security/SYNC_DECISION.md), [setup](SYNC_SETUP.md)).
 The historical plan below is kept for its reasoning; it no longer describes
 what is next.
 
-### Before promoting to 1.0.0 (owner)
+### Before promoting to 1.0.0 (completed)
 
 1. ~~Run `e2e/pwa-offline.spec.ts` on a normal (non-incognito) Chromium
    profile.~~ Done: 3 / 3 pass in headless Chromium 141 on a persistent
    profile; the install control itself is still a manual check, see
    [`roadmap/RC1_VERIFICATION_REPORT.md`](roadmap/RC1_VERIFICATION_REPORT.md).
-2. Deploy **the commit carrying the seed-link repair** to Vercel and confirm
-   the headers and deep links live (checklist in the report). Still open.
-3. Promote the version from `1.0.0-rc.1` to `1.0.0`.
+2. ~~Deploy the commit carrying the seed-link repair to Vercel and confirm
+   the headers and deep links live.~~ Done 2026-09-30 (PR #3, `b2c209c`).
+3. ~~Promote the version from `1.0.0-rc.1` to `1.0.0`.~~ Done 2026-09-30.
 
 ### Candidate next stages (from the roadmap reports' deferred lists)
 
 | Candidate | Why | Source |
 |---|---|---|
-| Passphrase-encrypted backups | Backups are plain JSON today | Security review §7 |
+| ~~Passphrase-encrypted backups~~ | Superseded: synced data is encrypted (Google Drive sync); exported backup files stay plain JSON (accepted, T1) | Security review §7 |
 | Recurring transactions and upcoming bills | A standard card in Monarch-style dashboards; enables in-month forecasting | Stage 17 deferred |
 | Cross-browser E2E (Firefox, WebKit OPFS) | Only Chromium is exercised | Stage 20 deferred |
 | AI categorization suggestions with an `ai_log` audit trail | First AI output that lands on data; needs the audit log | AI_ARCHITECTURE, Stage 18 |

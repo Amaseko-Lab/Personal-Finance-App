@@ -1,3 +1,9 @@
+> **Superseded as the active direction (2026-10-08).** The owner chose a
+> simple encrypted Google Drive sync instead: one encrypted whole-database
+> snapshot, no merging, T1 threat model. It is implemented; see
+> [SYNC_DECISION.md](../security/SYNC_DECISION.md) and [SYNC_SETUP.md](../SYNC_SETUP.md). This document
+> remains the record of the larger multi-writer design that was considered.
+
 # Secure sync security-first delivery plan
 
 2026-10-03 follow-up: [Phase 0 candidate design, source inventory, protocol,

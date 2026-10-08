@@ -15,13 +15,13 @@ describe('security headers (roadmap Stage 20)', () => {
     expect(Object.fromEntries(all!.headers.map((h) => [h.key, h.value]))).toEqual(SECURITY_HEADERS);
   });
 
-  it('the CSP forbids inline and eval scripts and only reaches this origin and the opt-in assistant API', () => {
+  it('the CSP forbids inline and eval scripts and only reaches this origin, the opt-in assistant API and Google Drive', () => {
     const directives = new Map(CONTENT_SECURITY_POLICY.split('; ').map((d) => {
       const [name, ...values] = d.split(' ');
       return [name!, values] as const;
     }));
     expect(directives.get('script-src')).toEqual(["'self'", "'wasm-unsafe-eval'"]);
-    expect(directives.get('connect-src')).toEqual(["'self'", 'https://api.anthropic.com']);
+    expect(directives.get('connect-src')).toEqual(["'self'", 'https://api.anthropic.com', 'https://www.googleapis.com']);
     expect(directives.get('object-src')).toEqual(["'none'"]);
     expect(directives.get('frame-ancestors')).toEqual(["'none'"]);
     expect(CONTENT_SECURITY_POLICY).not.toContain("'unsafe-eval'");

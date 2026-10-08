@@ -1,6 +1,20 @@
 # Personal Finance App — Remaining Work Plan (Post-v1.0.0)
 
-> **Current next milestone:** Secure Sync Phase 0 closure — not Phase 1 implementation.
+> **Update 2026-10-08 — sync direction changed.** The owner asked for "a really
+> simple and safe sync" and chose **T1** plus a simple design: one encrypted
+> snapshot of the whole database in their Google Drive app folder, synced
+> automatically, with a conflict choice instead of merging. It is implemented
+> on branch `feature/drive-sync`
+> ([decision and construction](../security/SYNC_DECISION.md),
+> [setup](../SYNC_SETUP.md)). Sections 1–15 below (Phase 0 gates and Phases
+> 1–8) describe the larger multi-writer design and are **no longer the active
+> plan**; keep them for reference if real merging is ever wanted.
+>
+> **Current next steps:** create the Google client ID and deploy
+> ([SYNC_SETUP.md](../SYNC_SETUP.md)); run the on-device checks listed there;
+> then the independent product work in section 16.
+
+> ~~**Current next milestone:** Secure Sync Phase 0 closure — not Phase 1 implementation.~~
 
 ## Current status
 
