@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import type { Account } from '../../domain/ledger/account';
 import { Money } from '../../domain/money/money';
 import {
@@ -14,7 +14,7 @@ import {
 } from '../../import';
 import type { ImportBatch } from '../../store/import-repository';
 import type { Store } from '../../store';
-import { Button, MoneyText } from '../../components/ui';
+import { Button, Dialog, MoneyText } from '../../components/ui';
 import { commitCsvImport, createCsvImportPreview, undoCsvImport, type CsvImportApplicationPreview } from './import-commands';
 import { DownloadExcludedButton, PreviewTable, ReviewCounts, ReviewTable } from './ImportReview';
 import { loadSavedMapping, saveMapping, type SavedCsvMapping } from './import-preferences';
@@ -53,6 +53,13 @@ function storeBatchId(id: string | null): string | null {
   catch { return 'This import succeeded, but its Undo result cannot be kept across a reload because session storage is unavailable.'; }
 }
 
+/**
+ * The CSV import wizard is a modal sheet (repository Stage 16): a native
+ * `Dialog`, so the ledger behind it is inert, Tab stays inside, Escape cancels
+ * (unless a write is in flight) and focus returns to "Import CSV". Each step
+ * change moves focus to the new step's heading, because the control that
+ * advanced the step no longer exists; a completed import focuses its result.
+ */
 export function ImportCsvPanel({ store, accounts, reload }: { readonly store: Store; readonly accounts: readonly Account[]; readonly reload: () => Promise<void> }): ReactElement {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('file');
@@ -76,6 +83,20 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const importButtonRef = useRef<HTMLButtonElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const lastStep = useRef<Step | null>(null);
+  // Set when the wizard closes because the import was written (focus the result).
+  const committed = useRef(false);
+
+  // A step change inside the open wizard: the control that advanced it is gone.
+  useEffect(() => {
+    if (!open) { lastStep.current = null; return; }
+    if (lastStep.current !== null && lastStep.current !== step) stepHeadingRef.current?.focus();
+    lastStep.current = step;
+  }, [open, step]);
 
   useEffect(() => {
     if (accountId === '' && accounts[0] !== undefined) setAccountId(accounts[0].id);
@@ -173,6 +194,7 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
     try {
       const batch = await commitCsvImport(store, preview, fileName);
       await reload();
+      committed.current = true;
       setResult(batch); setOpen(false); setStorageWarning(storeBatchId(batch.id));
     } catch (e) { setError(`Import failed: ${errorText(e)}`); }
     finally { setBusy(false); }
@@ -184,7 +206,11 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
     catch (e) { setError(`Undo failed: ${errorText(e)}`); }
     finally { setBusy(false); }
   }
-  function closeResult(): void { setResult(null); setStorageWarning(storeBatchId(null)); }
+  function closeResult(): void {
+    setResult(null); setStorageWarning(storeBatchId(null));
+    // The result (and its Close button) leaves the page; keep focus on the importer.
+    importButtonRef.current?.focus();
+  }
 
   const roleSelect = (role: Role, label: string, optional: boolean): ReactElement => (
     <label key={role}>{label}
@@ -199,23 +225,35 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
   );
 
   return <div className="csv-import">
-    <Button onClick={() => { setOpen(true); setStep('file'); setError(null); }}>Import CSV</Button>
+    <Button ref={importButtonRef} onClick={() => { setOpen(true); setStep('file'); setError(null); }}>Import CSV</Button>
     {storageWarning !== null && <p role="alert" className="csv-import__warning">{storageWarning}</p>}
     {undone && <p role="status" className="csv-import__result">Import undone</p>}
     {result !== null && <section className="csv-import__result" aria-label="Latest import result">
-      <h2>Import complete</h2><p>{result.acceptedCount} transactions imported</p>
+      <h2 ref={resultHeadingRef} tabIndex={-1}>Import complete</h2><p>{result.acceptedCount} transactions imported</p>
       <p><MoneyText value={Money.fromMinorUnits(result.acceptedTotalCents, result.currency)} sign="signed" testId="result-total" /></p>
       <div className="csv-import__actions"><Button disabled={busy} onClick={() => void undo()}>Undo import</Button><Button disabled={busy} variant="ghost" onClick={closeResult}>Close result</Button></div>
     </section>}
-    {open && <section className="csv-import__panel" aria-label="Import transactions from CSV">
+    <Dialog
+      open={open}
+      label="Import transactions from CSV"
+      onDismiss={() => setOpen(false)}
+      dismissible={!busy}
+      initialFocus={fileInputRef}
+      className="csv-import__panel"
+      finalFocus={() => {
+        const target = committed.current ? resultHeadingRef.current : null;
+        committed.current = false;
+        return target;
+      }}
+    >
       <div className="csv-import__panel-head"><h2>Import transactions</h2><Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancel import</Button></div>
       <ol className="csv-import__steps" aria-label="Import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select CSV</li><li aria-current={step === 'map' ? 'step' : undefined}>2. Map columns</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol>
       {error !== null && <p role="alert" className="csv-import__error">{error}</p>}
-      {step === 'file' && <div><h3>1. Select CSV</h3>
+      {step === 'file' && <div><h3 ref={stepHeadingRef} tabIndex={-1}>1. Select CSV</h3>
         <label className="csv-import__file">Column separator<select value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)}>{DELIMITERS.map(([value, label]) => <option key={label} value={value}>{label}</option>)}</select></label>
-        <label className="csv-import__file">CSV file<input type="file" accept=".csv,text/csv" onChange={(e) => void chooseFile(e)} /></label>
+        <label className="csv-import__file">CSV file<input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={(e) => void chooseFile(e)} /></label>
         <p>The file is read locally. Its contents are not stored or logged.</p></div>}
-      {step === 'map' && <div><h3>2. Map columns and amount direction</h3><p>File: {fileName}</p>
+      {step === 'map' && <div><h3 ref={stepHeadingRef} tabIndex={-1}>2. Map columns and amount direction</h3><p>File: {fileName}</p>
         {delimiterHint !== null && <p className="csv-import__hint" role="status">Only one column was found. This file may be separated by {delimiterHint === ';' ? 'semicolons' : delimiterHint === '\t' ? 'tabs' : 'commas'} — change the separator below.</p>}
         {saved !== null && <p className="csv-import__hint">You have a saved mapping for files with these columns. <Button size="sm" variant="ghost" onClick={applySaved}>Use saved mapping</Button></p>}
         <div className="csv-import__mapping">
@@ -237,8 +275,8 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
         <label className="csv-import__check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember this mapping for files with these columns (column names only)</label>
         {mappingValidation !== null && !mappingValidation.ok && <p className="csv-import__hint">{splitColumns ? 'Choose distinct columns for date, memo/payee, debit and credit.' : 'Choose distinct columns for date, memo/payee, and amount.'}</p>}
         <Button disabled={busy || mappingValidation === null || !mappingValidation.ok || selectedAccount === undefined} onClick={() => void validateRows()}>Validate rows</Button></div>}
-      {step === 'review' && preview !== null && <div><h3>3. Validate and review duplicates</h3><ReviewCounts preview={preview} /><p>Invalid and duplicate rows are automatically excluded and cannot be included.{preview.possibleDuplicateCount > 0 && ' Possible duplicates match a transaction already in this account (same date and amount); they are excluded unless you choose to import them.'}</p><ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} /><div className="csv-import__actions"><Button onClick={() => setStep('preview')}>Preview import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
-      {step === 'preview' && preview !== null && selectedAccount !== undefined && <div><h3>4. Preview</h3><p><strong>{preview.acceptedCount} transactions</strong> to {selectedAccount.name}</p><p>Signed total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="import-total" /></p><p>Statuses are imported as cleared or pending. All rows are uncategorized, with no splits or transfers.</p><p><strong>Excluded rows will not be written.</strong> Accepted rows will be written together atomically.</p><PreviewTable preview={preview} /><Button disabled={busy || preview.acceptedCount === 0 || mappingValidation === null || !mappingValidation.ok} onClick={() => void commit()}>Import {preview.acceptedCount} transactions</Button></div>}
-    </section>}
+      {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Validate and review duplicates</h3><ReviewCounts preview={preview} /><p>Invalid and duplicate rows are automatically excluded and cannot be included.{preview.possibleDuplicateCount > 0 && ' Possible duplicates match a transaction already in this account (same date and amount); they are excluded unless you choose to import them.'}</p><ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} /><div className="csv-import__actions"><Button onClick={() => setStep('preview')}>Preview import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
+      {step === 'preview' && preview !== null && selectedAccount !== undefined && <div><h3 ref={stepHeadingRef} tabIndex={-1}>4. Preview</h3><p><strong>{preview.acceptedCount} transactions</strong> to {selectedAccount.name}</p><p>Signed total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="import-total" /></p><p>Statuses are imported as cleared or pending. All rows are uncategorized, with no splits or transfers.</p><p><strong>Excluded rows will not be written.</strong> Accepted rows will be written together atomically.</p><PreviewTable preview={preview} /><Button disabled={busy || preview.acceptedCount === 0 || mappingValidation === null || !mappingValidation.ok} onClick={() => void commit()}>Import {preview.acceptedCount} transactions</Button></div>}
+    </Dialog>
   </div>;
 }

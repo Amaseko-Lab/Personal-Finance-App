@@ -8,9 +8,14 @@
  * it. After an OFX import that carries the bank's ledger balance, an honest
  * reconciliation line compares it with Meridian's cleared balance on the same
  * date; nothing is adjusted automatically.
+ *
+ * Like the CSV wizard, the statement wizard is a modal `Dialog` (repository
+ * Stage 16): Escape cancels unless a write is in flight, focus starts on the
+ * file field, moves to each new step's heading, and returns to the trigger
+ * (or to the result after a completed import).
  */
 
-import { useEffect, useMemo, useState, type ChangeEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import type { Account, AccountType } from '../../domain/ledger/account';
 import { Money } from '../../domain/money/money';
 import {
@@ -29,7 +34,7 @@ import {
 } from '../../import';
 import type { ImportBatch } from '../../store/import-repository';
 import type { Store } from '../../store';
-import { Button, MoneyText } from '../../components/ui';
+import { Button, Dialog, MoneyText } from '../../components/ui';
 import {
   commitImport,
   createOfxImportPreview,
@@ -75,6 +80,20 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
   const activeAccounts = useMemo(() => accounts.filter((a) => !(a.archived ?? false)), [accounts]);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('file');
+  const importButtonRef = useRef<HTMLButtonElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const lastStep = useRef<Step | null>(null);
+  // Set when the wizard closes because the import was written (focus the result).
+  const committed = useRef(false);
+
+  // A step change inside the open wizard: the control that advanced it is gone.
+  useEffect(() => {
+    if (!open) { lastStep.current = null; return; }
+    if (lastStep.current !== null && lastStep.current !== step) stepHeadingRef.current?.focus();
+    lastStep.current = step;
+  }, [open, step]);
   const [fileName, setFileName] = useState('');
   const [source, setSource] = useState<Source | null>(null);
   const [statementIndex, setStatementIndex] = useState(0);
@@ -197,6 +216,7 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
       const batch = await commitImport(store, preview, fileName);
       await reload();
       writeStored(batch.id);
+      committed.current = true;
       setResult(batch); setUndone(false); setOpen(false);
       setReconciliation(null);
       if (statement?.ledgerBalance !== undefined && statement.ledgerBalanceDate !== undefined) {
@@ -218,10 +238,10 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
   }
 
   return <div className="csv-import">
-    <Button onClick={() => { setOpen(true); reset(); }}>Import OFX / QFX / QIF</Button>
+    <Button ref={importButtonRef} onClick={() => { setOpen(true); reset(); }}>Import OFX / QFX / QIF</Button>
     {undone && <p role="status" className="csv-import__result">Statement import undone</p>}
     {result !== null && <section className="csv-import__result" aria-label="Latest statement import result">
-      <h2>Statement imported</h2>
+      <h2 ref={resultHeadingRef} tabIndex={-1}>Statement imported</h2>
       <p>{result.acceptedCount} transactions imported from {result.sourceName}</p>
       <p><MoneyText value={Money.fromMinorUnits(result.acceptedTotalCents, result.currency)} sign="signed" testId="statement-result-total" /></p>
       {reconciliation !== null && (
@@ -233,17 +253,29 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
       )}
       <div className="csv-import__actions">
         <Button disabled={busy} onClick={() => void undo()}>Undo statement import</Button>
-        <Button disabled={busy} variant="ghost" onClick={() => { setResult(null); setReconciliation(null); writeStored(null); }}>Close</Button>
+        <Button disabled={busy} variant="ghost" onClick={() => { setResult(null); setReconciliation(null); writeStored(null); importButtonRef.current?.focus(); }}>Close</Button>
       </div>
     </section>}
-    {open && <section className="csv-import__panel" aria-label="Import a bank statement">
+    <Dialog
+      open={open}
+      label="Import a bank statement"
+      onDismiss={() => setOpen(false)}
+      dismissible={!busy}
+      initialFocus={fileInputRef}
+      className="csv-import__panel"
+      finalFocus={() => {
+        const target = committed.current ? resultHeadingRef.current : null;
+        committed.current = false;
+        return target;
+      }}
+    >
       <div className="csv-import__panel-head"><h2>Import a bank statement</h2><Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancel statement import</Button></div>
       <ol className="csv-import__steps" aria-label="Statement import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select file</li><li aria-current={step === 'setup' ? 'step' : undefined}>2. Destination</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol>
       {error !== null && <p role="alert" className="csv-import__error">{error}</p>}
-      {step === 'file' && <div><h3>1. Select a statement</h3>
-        <label className="csv-import__file">Statement file (OFX, QFX or QIF)<input type="file" accept=".ofx,.qfx,.qif,application/x-ofx,application/vnd.intu.qfx,application/qif" onChange={(e) => void chooseFile(e)} /></label>
+      {step === 'file' && <div><h3 ref={stepHeadingRef} tabIndex={-1}>1. Select a statement</h3>
+        <label className="csv-import__file">Statement file (OFX, QFX or QIF)<input ref={fileInputRef} type="file" accept=".ofx,.qfx,.qif,application/x-ofx,application/vnd.intu.qfx,application/qif" onChange={(e) => void chooseFile(e)} /></label>
         <p>The file is read on this device only. Its contents are not stored, logged or sent anywhere.</p></div>}
-      {step === 'setup' && source !== null && <div><h3>2. Choose where the transactions go</h3>
+      {step === 'setup' && source !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>2. Choose where the transactions go</h3>
         <p>File: {fileName} · {source.kind === 'ofx' ? `OFX (${source.parsed.version === 'xml' ? 'XML' : 'SGML'})` : `QIF · ${source.parsed.type}`}</p>
         {source.kind === 'ofx' && source.parsed.statements.length > 1 && (
           <label className="csv-import__file">Statement in this file
@@ -282,16 +314,16 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
         {source.kind === 'qif' && <p className="csv-import__hint">QIF amounts are signed from the account's side: positive is money in. QIF has no pending state, so rows import as cleared.</p>}
         <Button disabled={busy || (destination === NEW_ACCOUNT && accountId === null && newName.trim() === '')} onClick={() => void validate()}>Validate statement</Button>
       </div>}
-      {step === 'review' && preview !== null && <div><h3>3. Review</h3><ReviewCounts preview={preview} />
+      {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Review</h3><ReviewCounts preview={preview} />
         <p>Invalid and duplicate rows are excluded and cannot be included. Possible duplicates match a transaction already in {destinationAccount?.name ?? 'this account'} (same date and amount); they are excluded unless you choose to import them.</p>
         <ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} />
         <div className="csv-import__actions"><Button onClick={() => setStep('preview')}>Preview statement import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
-      {step === 'preview' && preview !== null && <div><h3>4. Preview</h3>
+      {step === 'preview' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>4. Preview</h3>
         <p><strong>{preview.acceptedCount} transactions</strong> to {destinationAccount?.name ?? 'the new account'}</p>
         <p>Signed total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="statement-import-total" /></p>
         <p>All rows are uncategorized, with no splits or transfers. <strong>Excluded rows will not be written.</strong> Accepted rows are written together atomically and can be undone.</p>
         <PreviewTable preview={preview} />
         <Button disabled={busy || preview.acceptedCount === 0} onClick={() => void commit()}>Import {preview.acceptedCount} statement transactions</Button></div>}
-    </section>}
+    </Dialog>
   </div>;
 }

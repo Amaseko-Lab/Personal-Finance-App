@@ -95,10 +95,12 @@ test('create → display → edit → reload keeps the record in OPFS', async ({
 
 test('deleting a transaction removes it from disk', async ({ page }) => {
   await gotoSeededTransactions(page);
-  page.on('dialog', (dialog) => void dialog.accept());
 
   const row = page.getByRole('row', { name: /Seed groceries/ });
   await row.getByRole('button', { name: 'Delete' }).click();
+  // Repository Stage 16: an in-app confirmation dialog, never window.confirm.
+  const dialog = page.getByRole('alertdialog', { name: 'Delete this transaction?' });
+  await dialog.getByRole('button', { name: 'Delete transaction' }).click();
 
   await expect(page.locator(SUMMARY)).toContainText('4 records');
   await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(0);
@@ -111,7 +113,6 @@ test('deleting a transaction removes it from disk', async ({ page }) => {
 
 test('transfers stay a linked pair through edit and delete', async ({ page }) => {
   await gotoSeededTransactions(page);
-  page.on('dialog', (dialog) => void dialog.accept());
 
   // Each leg names the other side of the movement.
   await expect(page.getByText('Checking → Savings')).toBeVisible();
@@ -151,6 +152,9 @@ test('transfers stay a linked pair through edit and delete', async ({ page }) =>
   // Deleting either leg removes both.
   const transferRow = page.getByRole('row', { name: /Seed transfer/ }).first();
   await transferRow.getByRole('button', { name: 'Delete' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Delete this transfer?' });
+  await expect(confirm).toContainText('Both sides of the movement are removed.');
+  await confirm.getByRole('button', { name: 'Delete transfer' }).click();
   await expect(page.locator(SUMMARY)).toContainText('3 records');
 
   await page.goto('/transactions');

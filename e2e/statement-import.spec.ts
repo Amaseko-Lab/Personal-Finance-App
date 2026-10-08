@@ -65,7 +65,7 @@ test('the statement import panel stays within a compact viewport', async ({ page
   await page.getByLabel('Statement file (OFX, QFX or QIF)').setInputFiles(ofx);
   await page.getByRole('button', { name: 'Validate statement' }).click();
   await expect(page.getByText('Accepted 4')).toBeVisible();
-  const panel = page.getByRole('region', { name: 'Import a bank statement' });
+  const panel = page.getByRole('dialog', { name: 'Import a bank statement' });
   const overflow = await panel.evaluate((element) => ({
     page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     panel: element.scrollWidth - element.clientWidth,

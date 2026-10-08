@@ -47,6 +47,59 @@ async function renderGoals(seed?: (store: Store) => Promise<void>): Promise<Stor
 }
 
 describe('Goals screen', () => {
+  it('confirms goal and contribution deletes in a dialog; Cancel and Escape write nothing', async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, 'confirm');
+    const store = await renderGoals(async (seedStore) => {
+      await seedStore.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+      await seedStore.goalContributions.create(
+        createGoalContribution({ id: 'c1', goalId: 'reserve', date: '2026-08-02', amount: usd('120.00') }),
+      );
+    });
+
+    // Contribution: Cancel keeps it and returns focus to its Delete button.
+    const delContribution = screen.getByRole('button', { name: 'Delete contribution from 2026-08-02' });
+    await user.click(delContribution);
+    const contributionDialog = screen.getByRole('alertdialog', { name: "Delete this contribution from 'Reserve'?" });
+    expect(contributionDialog.textContent).toContain('+$120.00 on 2026-08-02');
+    expect(document.activeElement).toBe(within(contributionDialog).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(contributionDialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(delContribution);
+    expect(await store.goalContributions.list('reserve')).toHaveLength(1);
+
+    // Goal: Escape keeps it.
+    await user.click(screen.getByRole('button', { name: 'Delete Reserve' }));
+    expect(screen.getByRole('alertdialog').textContent).toContain('1 recorded contribution are deleted');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await store.goals.list()).toHaveLength(1);
+
+    // Confirmed contribution delete removes exactly that contribution.
+    await user.click(screen.getByRole('button', { name: 'Delete contribution from 2026-08-02' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete contribution' }));
+    await waitFor(async () => expect(await store.goalContributions.list('reserve')).toHaveLength(0));
+    expect(await store.goals.list()).toHaveLength(1);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Deleted a contribution from “Reserve”.'));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('moves focus into the goal editor, to the error on a failed save, and back to the opener on close', async () => {
+    const user = userEvent.setup();
+    await renderGoals();
+
+    const newGoal = screen.getByRole('button', { name: 'New goal' });
+    await user.click(newGoal);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Goal name')));
+    await user.type(screen.getByLabelText('Goal name'), 'Reserve');
+    await user.type(screen.getByLabelText('Target amount'), 'abc');
+    await user.click(screen.getByRole('button', { name: 'Save goal' }));
+    const form = screen.getByRole('form', { name: 'Goal form' });
+    await waitFor(() => expect(document.activeElement).toBe(within(form).getByRole('alert')));
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(document.activeElement).toBe(newGoal));
+  });
+
   it('shows an honest empty state and creates an exact goal', async () => {
     const user = userEvent.setup();
     const store = await renderGoals();
@@ -78,8 +131,11 @@ describe('Goals screen', () => {
     expect(screen.getByText('Account: Checking')).toBeDefined();
     expect(screen.getByText('Category: Food')).toBeDefined();
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Delete Emergency reserve' }));
+    const dialog = screen.getByRole('alertdialog', {
+      name: "Delete 'Emergency reserve' and its contribution history?",
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete goal' }));
     await waitFor(async () => expect(await store.goals.list()).toHaveLength(0));
     expect(screen.getByText('No savings goals yet')).toBeDefined();
   });

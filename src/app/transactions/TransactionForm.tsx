@@ -8,13 +8,25 @@
  *
  * A transfer is one amount across two accounts. The form emits it through the
  * transfer command path so the two legs are always written as a pair.
+ *
+ * Focus (repository Stage 16): the page keys the form by its target, so it
+ * mounts once per opened editor and focuses its first field; after a failed
+ * submit focus moves to the first invalid field, or to the submit error when
+ * the failure is not tied to a field.
  */
 
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { Money } from '../../domain/money/money';
 import type { Account } from '../../domain/ledger/account';
 import type { Transaction, TransactionKind, TransactionStatus, TransactionSplit } from '../../domain/ledger/transaction';
-import { Button, SelectField, TextArea, TextField } from '../../components/ui';
+import {
+  Button,
+  SelectField,
+  TextArea,
+  TextField,
+  useFocusFirstFieldOnMount,
+  useFocusInvalidOnFailure,
+} from '../../components/ui';
 import './TransactionForm.css';
 
 export interface TransactionFormProps {
@@ -181,6 +193,10 @@ export function TransactionForm({
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const submitErrorRef = useRef<HTMLDivElement>(null);
+  useFocusFirstFieldOnMount(formRef);
+  const reportFailure = useFocusInvalidOnFailure(formRef, submitErrorRef);
 
   // Archived accounts remain in the ledger for history, but cannot receive
   // new transactions or be selected while editing an existing row.
@@ -230,9 +246,13 @@ export function TransactionForm({
     }
 
     setErrors(next);
-    if (Object.keys(next).length > 0 || typeof parsed === 'string') return;
+    if (Object.keys(next).length > 0 || typeof parsed === 'string') {
+      reportFailure();
+      return;
+    }
     if (mode === 'single' && categoryAllowed && splitMode && (splitLines.some((line) => line.categoryId === '' || line.amount.trim() === '') || splitLines.length < 2)) {
       setSubmitError('Add at least two split lines, each with a category and exact amount.');
+      reportFailure();
       return;
     }
 
@@ -270,6 +290,7 @@ export function TransactionForm({
       }
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : String(err));
+      reportFailure();
     } finally {
       setSubmitting(false);
     }
@@ -277,6 +298,7 @@ export function TransactionForm({
 
   return (
     <form
+      ref={formRef}
       className="txn-form"
       aria-label={formLabel}
       onSubmit={(e) => void handleSubmit(e)}
@@ -415,7 +437,7 @@ export function TransactionForm({
       />
 
       {submitError !== null && (
-        <div className="txn-form__error" role="alert">
+        <div ref={submitErrorRef} className="txn-form__error" role="alert" tabIndex={-1}>
           {submitError}
         </div>
       )}

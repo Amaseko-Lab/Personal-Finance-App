@@ -1,10 +1,24 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent, type ReactElement, type RefObject } from 'react';
 import { month, type Month } from '../../domain/budget/month';
 import type { CreateGoalContributionInput, CreateGoalInput, Goal } from '../../domain/goals';
 import type { Account } from '../../domain/ledger/account';
 import type { Category } from '../../domain/categorization/category';
 import { Money } from '../../domain/money/money';
-import { Badge, Button, EmptyState, ErrorNote, MoneyText, PercentageText, SelectField, Skeleton, TextField } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorNote,
+  MoneyText,
+  PercentageText,
+  SelectField,
+  Skeleton,
+  TextField,
+  useFocusFirstFieldOnMount,
+  useFocusInvalidOnFailure,
+  useReturnFocus,
+} from '../../components/ui';
 import type { GoalRow, GoalsModel } from './query';
 import type { GoalsData } from './useGoals';
 import './GoalsPage.css';
@@ -16,6 +30,12 @@ interface GoalFormState {
   readonly targetMonth: string;
   readonly accountId: string;
   readonly categoryId: string;
+}
+
+/** A deletion awaiting confirmation: a goal, or one of its contributions. */
+interface PendingDelete {
+  readonly row: GoalRow;
+  readonly contributionId?: string;
 }
 
 interface ContributionFormState {
@@ -92,11 +112,18 @@ function editContributionForm(row: GoalRow, id: string): ContributionFormState {
   };
 }
 
+/** Refs the page uses to focus a form's first field on open and its error after a failed submit. */
+interface FormFocusRefs {
+  readonly formRef: RefObject<HTMLFormElement | null>;
+  readonly errorRef: RefObject<HTMLDivElement | null>;
+}
+
 function GoalEditor({
   form,
   model,
   busy,
   error,
+  focus,
   onChange,
   onSubmit,
   onCancel,
@@ -105,6 +132,7 @@ function GoalEditor({
   readonly model: GoalsModel;
   readonly busy: boolean;
   readonly error: string | null;
+  readonly focus: FormFocusRefs;
   readonly onChange: (next: GoalFormState) => void;
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   readonly onCancel: () => void;
@@ -120,8 +148,10 @@ function GoalEditor({
     { value: '', label: 'No linked category' },
     ...model.categories.map((category) => ({ value: category.id, label: categoryLabel(category) })),
   ];
+  // Opening the editor moves focus to its first field (it is keyed per target).
+  useFocusFirstFieldOnMount(focus.formRef);
   return (
-    <form className="goals-form" aria-label="Goal form" onSubmit={onSubmit}>
+    <form ref={focus.formRef} className="goals-form" aria-label="Goal form" onSubmit={onSubmit}>
       <div className="goals-form__header">
         <h2>{form.id === null ? 'Create a goal' : 'Edit goal'}</h2>
         <p>Targets and links are planning metadata. Progress comes only from explicit contributions.</p>
@@ -150,7 +180,7 @@ function GoalEditor({
         <SelectField id="goal-account" label="Linked account" options={accountOptions} value={form.accountId} onChange={update('accountId')} />
         <SelectField id="goal-category" label="Linked budget category" options={categoryOptions} value={form.categoryId} onChange={update('categoryId')} />
       </div>
-      {error !== null && <div className="goals-form__error" role="alert">{error}</div>}
+      {error !== null && <div ref={focus.errorRef} className="goals-form__error" role="alert" tabIndex={-1}>{error}</div>}
       <div className="goals-form__actions">
         <Button variant="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save goal'}</Button>
         <Button type="button" onClick={onCancel}>Cancel</Button>
@@ -164,6 +194,7 @@ function ContributionEditor({
   model,
   busy,
   error,
+  focus,
   goalName,
   onChange,
   onSubmit,
@@ -173,6 +204,7 @@ function ContributionEditor({
   readonly model: GoalsModel;
   readonly busy: boolean;
   readonly error: string | null;
+  readonly focus: FormFocusRefs;
   readonly goalName: string;
   readonly onChange: (next: ContributionFormState) => void;
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -181,8 +213,9 @@ function ContributionEditor({
   const update = (key: keyof ContributionFormState) => (event: ChangeEvent<HTMLInputElement>): void => {
     onChange({ ...form, [key]: event.target.value });
   };
+  useFocusFirstFieldOnMount(focus.formRef);
   return (
-    <form className="goals-contribution-form" aria-label={`Contribution for ${goalName}`} onSubmit={onSubmit}>
+    <form ref={focus.formRef} className="goals-contribution-form" aria-label={`Contribution for ${goalName}`} onSubmit={onSubmit}>
       <TextField
         id={`contribution-amount-${form.goalId}`}
         label="Contribution amount"
@@ -201,7 +234,7 @@ function ContributionEditor({
         onChange={update('date')}
         required
       />
-      {error !== null && <div className="goals-form__error" role="alert">{error}</div>}
+      {error !== null && <div ref={focus.errorRef} className="goals-form__error" role="alert" tabIndex={-1}>{error}</div>}
       <div className="goals-form__actions">
         <Button variant="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save contribution'}</Button>
         <Button type="button" onClick={onCancel}>Cancel</Button>
@@ -224,6 +257,7 @@ function GoalCard({
   busy,
   contributionForm,
   formError,
+  contributionFocus,
   onEdit,
   onDelete,
   onAddContribution,
@@ -238,6 +272,7 @@ function GoalCard({
   readonly busy: boolean;
   readonly contributionForm: ContributionFormState | null;
   readonly formError: string | null;
+  readonly contributionFocus: FormFocusRefs;
   readonly onEdit: () => void;
   readonly onDelete: () => void;
   readonly onAddContribution: () => void;
@@ -341,10 +376,12 @@ function GoalCard({
         )}
         {contributionForm !== null && (
           <ContributionEditor
+            key={contributionForm.id ?? 'new'}
             form={contributionForm}
             model={model}
             busy={busy}
             error={formError}
+            focus={contributionFocus}
             goalName={row.goal.name}
             onChange={onContributionChange}
             onSubmit={onContributionSubmit}
@@ -427,14 +464,51 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
   const [contributionForm, setContributionForm] = useState<ContributionFormState | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const [deleteStatus, setDeleteStatus] = useState<string | null>(null);
+  const deleteStatusRef = useRef<HTMLParagraphElement>(null);
+  // Set by a confirmed deletion: the control that opened the dialog is gone.
+  const deletedRef = useRef(false);
+  const newGoalRef = useRef<HTMLButtonElement>(null);
+  const goalFocus = { formRef: useRef<HTMLFormElement>(null), errorRef: useRef<HTMLDivElement>(null) };
+  const contributionFocus = { formRef: useRef<HTMLFormElement>(null), errorRef: useRef<HTMLDivElement>(null) };
+  const goalFailed = useFocusInvalidOnFailure(goalFocus.formRef, goalFocus.errorRef);
+  const contributionFailed = useFocusInvalidOnFailure(contributionFocus.formRef, contributionFocus.errorRef);
+  const goalEditorReturn = useReturnFocus();
+  const contributionEditorReturn = useReturnFocus();
 
   const model = data.model;
+
+  const openGoalForm = (next: GoalFormState): void => {
+    goalEditorReturn.capture();
+    setGoalForm(next);
+    setFormError(null);
+  };
+  const closeGoalForm = (): void => {
+    setGoalForm(null);
+    setFormError(null);
+    goalEditorReturn.restore(() => newGoalRef.current);
+  };
+  const openContributionForm = (next: ContributionFormState): void => {
+    contributionEditorReturn.capture();
+    setContributionForm(next);
+    setGoalForm(null);
+    setFormError(null);
+  };
+  const closeContributionForm = (): void => {
+    setContributionForm(null);
+    setFormError(null);
+    contributionEditorReturn.restore();
+  };
+
   const submitGoal = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (goalForm === null || model === null) return;
     setFormError(null);
     if (goalForm.name.trim() === '') {
       setFormError('Enter a goal name.');
+      goalFailed();
       return;
     }
     let target: Money;
@@ -442,6 +516,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
       target = Money.fromDecimalString(goalForm.target, model.currency);
     } catch (error) {
       setFormError(errorMessage(error));
+      goalFailed();
       return;
     }
     const targetMonth = optionalValue(goalForm.targetMonth);
@@ -449,6 +524,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
     const categoryId = optionalValue(goalForm.categoryId);
     if (target.isNegative()) {
       setFormError('Target amount cannot be negative.');
+      goalFailed();
       return;
     }
     const input: CreateGoalInput = {
@@ -462,10 +538,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
     setBusy(true);
     const saved = await data.saveGoal(input);
     setBusy(false);
-    if (saved) {
-      setGoalForm(null);
-      setFormError(null);
-    }
+    if (saved) closeGoalForm();
   };
 
   const submitContribution = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -477,6 +550,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
       amount = Money.fromDecimalString(contributionForm.amount, model.currency);
     } catch (error) {
       setFormError(errorMessage(error));
+      contributionFailed();
       return;
     }
     const input: CreateGoalContributionInput = {
@@ -488,30 +562,46 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
     setBusy(true);
     const saved = await data.saveContribution(input);
     setBusy(false);
-    if (saved) {
-      setContributionForm(null);
-      setFormError(null);
-    }
+    if (saved) closeContributionForm();
   };
 
-  const removeGoal = async (row: GoalRow): Promise<void> => {
-    if (!window.confirm(`Delete '${row.goal.name}' and its contribution history?`)) return;
+  /** Open the confirmation; nothing is deleted from this click alone. */
+  const requestDelete = (pending: PendingDelete): void => {
+    setDeleteFailed(false);
+    setDeleteStatus(null);
+    setPendingDelete(pending);
+  };
+
+  /** The confirmed deletion: the existing command, run once. */
+  const confirmDelete = async (): Promise<void> => {
+    const pending = pendingDelete;
+    if (pending === null) return;
     setBusy(true);
-    const deleted = await data.deleteGoal(row.goal.id);
+    setDeleteFailed(false);
+    const { row } = pending;
+    const deleted = pending.contributionId === undefined
+      ? await data.deleteGoal(row.goal.id)
+      : await data.deleteContribution(pending.contributionId);
     setBusy(false);
-    if (deleted) {
+    if (!deleted) {
+      setDeleteFailed(true);
+      return;
+    }
+    if (pending.contributionId === undefined) {
       if (goalForm?.id === row.goal.id) setGoalForm(null);
       if (contributionForm?.goalId === row.goal.id) setContributionForm(null);
+      setDeleteStatus(`Deleted goal “${row.goal.name}”.`);
+    } else {
+      if (contributionForm?.id === pending.contributionId) setContributionForm(null);
+      setDeleteStatus(`Deleted a contribution from “${row.goal.name}”.`);
     }
+    deletedRef.current = true;
+    setPendingDelete(null);
   };
 
-  const removeContribution = async (row: GoalRow, id: string): Promise<void> => {
-    if (!window.confirm(`Delete this contribution from '${row.goal.name}'?`)) return;
-    setBusy(true);
-    const deleted = await data.deleteContribution(id);
-    setBusy(false);
-    if (deleted && contributionForm?.id === id) setContributionForm(null);
-  };
+  const pendingContribution = pendingDelete?.contributionId === undefined
+    ? undefined
+    : pendingDelete.row.contributions.find((c) => c.id === pendingDelete.contributionId);
 
   return (
     <div className="goals-page">
@@ -523,11 +613,14 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
         </div>
         <div className="goals-page__header-actions">
           <MonthControl data={data} />
-          <Button variant="primary" onClick={() => { setGoalForm(emptyGoalForm()); setFormError(null); }}>New goal</Button>
+          <Button ref={newGoalRef} variant="primary" onClick={() => openGoalForm(emptyGoalForm())}>New goal</Button>
         </div>
       </header>
 
       {data.writeError !== null && <ErrorNote title="We couldn't save that change" detail={data.writeError} />}
+      {deleteStatus !== null && (
+        <p ref={deleteStatusRef} role="status" tabIndex={-1}>{deleteStatus}</p>
+      )}
 
       {data.error !== null ? (
         <ErrorNote title="We couldn't load your goals" detail={`${data.error.message} Reload the page to try again.`} />
@@ -542,20 +635,22 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
           <Summary model={model} />
           {goalForm !== null && (
             <GoalEditor
+              key={goalForm.id ?? 'new'}
               form={goalForm}
               model={model}
               busy={busy}
               error={formError}
+              focus={goalFocus}
               onChange={setGoalForm}
               onSubmit={submitGoal}
-              onCancel={() => { setGoalForm(null); setFormError(null); }}
+              onCancel={closeGoalForm}
             />
           )}
           {model.goals.length === 0 ? (
             <EmptyState
               title="No savings goals yet"
               guidance="Create a target, then record signed contributions or withdrawals to keep progress auditable."
-              action={<Button variant="secondary" onClick={() => { setGoalForm(emptyGoalForm()); setFormError(null); }}>Create your first goal</Button>}
+              action={<Button variant="secondary" onClick={() => openGoalForm(emptyGoalForm())}>Create your first goal</Button>}
             />
           ) : (
             <section className="goals-list" aria-label={`Savings goals for ${monthLabel(model.month)}`}>
@@ -567,20 +662,54 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
                   busy={busy}
                   contributionForm={contributionForm?.goalId === row.goal.id ? contributionForm : null}
                   formError={contributionForm?.goalId === row.goal.id ? formError : null}
-                  onEdit={() => { setGoalForm(editGoalForm(row.goal)); setContributionForm(null); setFormError(null); }}
-                  onDelete={() => void removeGoal(row)}
-                  onAddContribution={() => { setContributionForm(emptyContributionForm(row.goal.id)); setGoalForm(null); setFormError(null); }}
-                  onEditContribution={(id) => { setContributionForm(editContributionForm(row, id)); setGoalForm(null); setFormError(null); }}
-                  onDeleteContribution={(id) => void removeContribution(row, id)}
+                  contributionFocus={contributionFocus}
+                  onEdit={() => { setContributionForm(null); openGoalForm(editGoalForm(row.goal)); }}
+                  onDelete={() => requestDelete({ row })}
+                  onAddContribution={() => openContributionForm(emptyContributionForm(row.goal.id))}
+                  onEditContribution={(id) => openContributionForm(editContributionForm(row, id))}
+                  onDeleteContribution={(id) => requestDelete({ row, contributionId: id })}
                   onContributionChange={setContributionForm}
                   onContributionSubmit={submitContribution}
-                  onContributionCancel={() => { setContributionForm(null); setFormError(null); }}
+                  onContributionCancel={closeContributionForm}
                 />
               ))}
             </section>
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={pendingDelete === null
+          ? ''
+          : pendingDelete.contributionId === undefined
+            ? `Delete '${pendingDelete.row.goal.name}' and its contribution history?`
+            : `Delete this contribution from '${pendingDelete.row.goal.name}'?`}
+        confirmLabel={pendingDelete?.contributionId === undefined ? 'Delete goal' : 'Delete contribution'}
+        busy={busy}
+        error={deleteFailed ? data.writeError ?? 'The change was not saved.' : null}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => void confirmDelete()}
+        finalFocus={() => {
+          const target = deletedRef.current ? deleteStatusRef.current : null;
+          deletedRef.current = false;
+          return target;
+        }}
+      >
+        {pendingDelete !== null && (pendingDelete.contributionId === undefined ? (
+          <p>
+            <strong>“{pendingDelete.row.goal.name}”</strong> and its {pendingDelete.row.contributions.length}{' '}
+            recorded contribution{pendingDelete.row.contributions.length === 1 ? '' : 's'} are deleted. Ledger transactions are not changed.
+          </p>
+        ) : (
+          <p>
+            {pendingContribution !== undefined && (
+              <><MoneyText value={pendingContribution.amount} sign="signed" /> on {pendingContribution.date}. </>
+            )}
+            Ledger transactions are not changed.
+          </p>
+        ))}
+      </ConfirmDialog>
     </div>
   );
 }

@@ -49,8 +49,10 @@ test('Stage 6 import is compact and completes by keyboard in the production OPFS
   await setup.getByRole('button', { name: 'Create account' }).click();
 
   await activateWithKeyboard(page, page.getByRole('button', { name: 'Import CSV' }));
-  const panel = page.getByRole('region', { name: 'Import transactions from CSV' });
+  // Repository Stage 16: the wizard is a modal dialog; keyboard focus starts inside it.
+  const panel = page.getByRole('dialog', { name: 'Import transactions from CSV' });
   await expect(panel).toHaveCount(1);
+  await expect(panel.getByLabel('CSV file')).toBeFocused();
   await page.getByLabel('CSV file').setInputFiles(supported);
 
   await chooseSelectWithKeyboard(page, 'Date column', 'Date');

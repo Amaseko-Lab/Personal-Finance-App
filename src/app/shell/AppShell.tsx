@@ -10,6 +10,15 @@
  * Keyboard/a11y: skip link, `<nav>` landmarks with labels, current location
  * marked with aria-current="page" (set by NavLink on the active link only)
  * AND a positional indicator (left hairline + tint — never color alone).
+ *
+ * Focus contract (repository Stage 16): when the pathname changes after the
+ * first render, focus moves to `main#main-content`, so keyboard and screen
+ * reader users start at the new page rather than on a stale nav link.
+ * Query-string-only changes (filters, `?month=`) and the initial load never
+ * move focus. At compact widths a focused control is never left hidden under
+ * the sticky header or the fixed tab bar (WCAG 2.4.11): `scroll-padding` in
+ * AppShell.css covers engines that honour it on focus, and a `focusin`
+ * correction covers those that do not.
  */
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
@@ -130,6 +139,39 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   // Local UI state only (navigation density) — no global state store yet.
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const renderedPath = useRef(location.pathname);
+  const headerRef = useRef<HTMLElement>(null);
+  const tabbarRef = useRef<HTMLElement>(null);
+
+  // Route change → focus the new main region (it is re-keyed by pathname).
+  useEffect(() => {
+    if (renderedPath.current === location.pathname) return;
+    renderedPath.current = location.pathname;
+    document.getElementById('main-content')?.focus();
+  }, [location.pathname]);
+
+  // A focused control must never sit under the compact chrome. After the
+  // engine's own focus scroll, a control that fits the free area yet is still
+  // covered is re-aligned with scrollIntoView, which honours scroll-padding.
+  // A no-op on desktop, where the header and tab bar are not displayed.
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.closest('.meridian-tabbar, .meridian-mobile-header, .meridian-skip-link, dialog') !== null) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement !== target) return;
+        const bar = tabbarRef.current?.getBoundingClientRect();
+        const header = headerRef.current?.getBoundingClientRect();
+        if (bar === undefined || header === undefined || bar.height === 0) return;
+        const rect = target.getBoundingClientRect();
+        if (rect.height > bar.top - header.bottom) return; // e.g. the main region itself
+        if (rect.bottom > bar.top || rect.top < header.bottom) target.scrollIntoView({ block: 'nearest' });
+      });
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, []);
 
   return (
     <div className="meridian-shell" data-collapsed={collapsed || undefined}>
@@ -181,7 +223,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
       {/* Content column */}
       <div className="meridian-main">
         {/* Mobile compact header */}
-        <header className="meridian-mobile-header">
+        <header ref={headerRef} className="meridian-mobile-header">
           <span className="meridian-sidebar__mark" aria-hidden="true" />
           <span className="meridian-mobile-header__name">Meridian</span>
           <MobileMore />
@@ -198,7 +240,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         </main>
 
         {/* Mobile bottom tab bar (≤5 items, icon + label) */}
-        <nav className="meridian-tabbar" aria-label="Primary navigation">
+        <nav ref={tabbarRef} className="meridian-tabbar" aria-label="Primary navigation">
           <NavList mobile={true} />
         </nav>
       </div>

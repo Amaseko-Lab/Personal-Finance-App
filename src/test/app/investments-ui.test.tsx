@@ -170,9 +170,14 @@ describe('Investments screen', () => {
     await user.click(screen.getByRole('button', { name: 'Delete price for Fund on 2026-09-01' }));
     await waitFor(() => expect(screen.getByTestId('holding-value-h1').textContent).toBe('$300.00'));
 
-    // Two-step holding delete.
+    // Two-step holding delete, confirmed in a dialog: Keep writes nothing.
     await user.click(screen.getByRole('button', { name: 'Delete Fund' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete Fund?' });
+    expect(dialog.textContent).toContain('1 recorded price are deleted');
+    await user.click(within(dialog).getByRole('button', { name: 'Keep' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await store.holdings.get('h1')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Delete Fund' }));
     await user.click(screen.getByRole('button', { name: 'Confirm delete Fund and its prices' }));
     await waitFor(async () => expect(await store.holdings.get('h1')).toBeUndefined());
     expect(await store.holdingPrices.list()).toEqual([]);

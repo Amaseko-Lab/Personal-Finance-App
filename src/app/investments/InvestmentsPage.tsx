@@ -12,9 +12,9 @@
  * shown adjustment.
  */
 
-import { useId, useState, type FormEvent, type ReactElement } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, EmptyState, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { ASSET_CLASSES, type AccountPerformance, type HoldingPerformance } from '../../domain/investments';
 import { basisPointsText } from '../../viz/format';
@@ -264,9 +264,9 @@ function HoldingRow({
   readonly readOnly: boolean;
   readonly onEdit: () => void;
   readonly onPrices: () => void;
-  readonly onDelete: () => Promise<void>;
+  /** Opens the confirmation; nothing is deleted from this click alone. */
+  readonly onDelete: () => void;
 }): ReactElement {
-  const [confirming, setConfirming] = useState(false);
   const name = row.holding.name;
   return (
     <tr>
@@ -308,16 +308,10 @@ function HoldingRow({
       </td>
       <td className="investments-table__actions" data-label="Actions">
         <Button size="sm" aria-label={`Prices for ${name}`} onClick={onPrices}>Prices</Button>
-        {!readOnly && !confirming && (
+        {!readOnly && (
           <>
             <Button size="sm" aria-label={`Edit ${name}`} onClick={onEdit}>Edit</Button>
-            <Button size="sm" aria-label={`Delete ${name}`} onClick={() => setConfirming(true)}>Delete</Button>
-          </>
-        )}
-        {!readOnly && confirming && (
-          <>
-            <Button size="sm" variant="destructive" onClick={() => void onDelete()}>Confirm delete {name} and its prices</Button>
-            <Button size="sm" onClick={() => setConfirming(false)}>Keep</Button>
+            <Button size="sm" aria-label={`Delete ${name}`} onClick={onDelete}>Delete</Button>
           </>
         )}
       </td>
@@ -364,17 +358,41 @@ function AccountSection({
 }): ReactElement {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pricesFor, setPricesFor] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<InvestmentHoldingRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // Set by a confirmed deletion: the row (and its Delete button) is gone.
+  const deletedRef = useRef(false);
   const readOnly = section.archived;
   const { account } = section;
   const editing = section.holdings.find((h) => h.holding.id === editingId);
   const priced = section.holdings.find((h) => h.holding.id === pricesFor);
 
+  /** The confirmed deletion: the existing command, run once. */
+  const confirmDelete = async (): Promise<void> => {
+    const row = pendingDelete;
+    if (row === null) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    const result = await data.deleteHolding(row.holding.id);
+    setDeleteBusy(false);
+    if (!result.ok) {
+      setDeleteError(result.message);
+      return;
+    }
+    if (editingId === row.holding.id) setEditingId(null);
+    if (pricesFor === row.holding.id) setPricesFor(null);
+    deletedRef.current = true;
+    onMessage(`${row.holding.name} deleted.`);
+    setPendingDelete(null);
+  };
+
   return (
     <section className="investments-account" aria-labelledby={headingId}>
       <div className="investments-account__header">
-        <h2 id={headingId}>
+        <h2 id={headingId} ref={headingRef} tabIndex={-1}>
           {account.name} {section.archived && <Badge>Archived</Badge>}
         </h2>
         <dl className="investments-account__figures">
@@ -400,7 +418,6 @@ function AccountSection({
           This account is archived, so its holdings are read-only. Restore the account in Settings to change them.
         </p>
       )}
-      {deleteError !== null && <ErrorNote title="That holding was not deleted" detail={deleteError} />}
 
       {section.holdings.length === 0 ? (
         <p className="investments-note">No holdings in this account yet.</p>
@@ -428,12 +445,9 @@ function AccountSection({
                   readOnly={readOnly}
                   onEdit={() => { setEditingId(row.holding.id); setPricesFor(null); }}
                   onPrices={() => { setPricesFor(row.holding.id); setEditingId(null); }}
-                  onDelete={async () => {
-                    const result = await data.deleteHolding(row.holding.id);
-                    if (result.ok) {
-                      setDeleteError(null);
-                      onMessage(`${row.holding.name} deleted.`);
-                    } else setDeleteError(result.message);
+                  onDelete={() => {
+                    setDeleteError(null);
+                    setPendingDelete(row);
                   }}
                 />
               ))}
@@ -490,6 +504,31 @@ function AccountSection({
           <HoldingForm accountId={account.id} accountName={account.name} onSave={data.saveHolding} onDone={onMessage} />
         )
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Delete ${pendingDelete?.holding.name ?? ''}?`}
+        confirmLabel={`Confirm delete ${pendingDelete?.holding.name ?? ''} and its prices`}
+        cancelLabel="Keep"
+        busy={deleteBusy}
+        error={deleteError === null ? null : `That holding was not deleted: ${deleteError}`}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => void confirmDelete()}
+        finalFocus={() => {
+          // The row is gone: land on its account's heading.
+          const target = deletedRef.current ? headingRef.current : null;
+          deletedRef.current = false;
+          return target;
+        }}
+      >
+        {pendingDelete !== null && (
+          <p>
+            <strong>“{pendingDelete.holding.name}”</strong> in {account.name} and its{' '}
+            {plural(pendingDelete.prices.length, 'recorded price', 'recorded prices')} are deleted. Ledger transactions
+            and balances are not changed.
+          </p>
+        )}
+      </ConfirmDialog>
     </section>
   );
 }

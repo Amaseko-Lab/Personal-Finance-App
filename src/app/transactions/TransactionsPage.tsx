@@ -13,13 +13,19 @@
  * All money is exact `Money`; nothing here does money math. Filtering, ordering
  * and pagination come from the pure `query` layer; writes go through `commands`
  * and then reload from the Store, so what is on screen is what is persisted.
+ *
+ * Deleting confirms up-front in a `ConfirmDialog` (Cancel is the default; the
+ * wording is the long-standing confirmation text) and then runs the existing
+ * command unchanged, exactly once. Opening the editor moves focus into it;
+ * closing it returns focus to the control that opened it (repository Stage 16).
  */
 
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type ReactElement } from 'react';
 import { PageHeader } from '../shell/AppShell';
 import {
   Badge,
   Button,
+  ConfirmDialog,
   EmptyState,
   ErrorNote,
   MoneyText,
@@ -32,6 +38,7 @@ import {
   THead,
   TR,
   TextField,
+  useReturnFocus,
 } from '../../components/ui';
 import { type Transaction, type TransactionKind } from '../../domain/ledger/transaction';
 import { useStore } from '../store/StoreProvider';
@@ -109,8 +116,16 @@ export function TransactionsPage({
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteStatus, setDeleteStatus] = useState<string | null>(null);
+  const deleteStatusRef = useRef<HTMLParagraphElement>(null);
+  // Set by a confirmed deletion: the row (and its Delete button) is gone.
+  const deletedRef = useRef(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const editorFocus = useReturnFocus();
   const [exporting, setExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -152,6 +167,7 @@ export function TransactionsPage({
   }, [data.categories, query.categoryId]);
 
   function openAdd(): void {
+    editorFocus.capture();
     setEditing(null);
     setActionError(null);
     setFormOpen(true);
@@ -167,14 +183,17 @@ export function TransactionsPage({
       );
       return;
     }
+    editorFocus.capture();
     setEditing(transaction);
     setActionError(null);
     setFormOpen(true);
   }
 
+  /** Close the editor (cancelled or saved) and return focus to what opened it. */
   function closeForm(): void {
     setFormOpen(false);
     setEditing(null);
+    editorFocus.restore(() => addButtonRef.current);
   }
 
   async function handleSubmit(values: TransactionFormValues): Promise<void> {
@@ -226,14 +245,19 @@ export function TransactionsPage({
     closeForm();
   }
 
-  async function handleDelete(transaction: Transaction): Promise<void> {
-    const label =
-      transaction.transferId !== undefined
-        ? 'Delete this transfer? Both sides of the movement are removed.'
-        : 'Delete this transaction?';
-    if (!window.confirm(label)) return;
-    setBusyId(transaction.id);
-    setActionError(null);
+  /** Open the confirmation — nothing is deleted from this click alone. */
+  function requestDelete(transaction: Transaction): void {
+    setDeleteError(null);
+    setDeleteStatus(null);
+    setPendingDelete(transaction);
+  }
+
+  /** The confirmed deletion: the existing command, run once. */
+  async function confirmDelete(): Promise<void> {
+    const transaction = pendingDelete;
+    if (transaction === null) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
     try {
       if (transaction.transferId !== undefined) {
         await removeTransfer(store, transaction.transferId);
@@ -241,10 +265,15 @@ export function TransactionsPage({
         await removeTransaction(store, transaction.id);
       }
       await data.reload();
+      deletedRef.current = true;
+      setDeleteStatus(
+        `Deleted ${transaction.transferId !== undefined ? 'transfer' : 'transaction'} “${payeeOf(transaction)}” (${String(transaction.date)}).`,
+      );
+      setPendingDelete(null);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      setDeleteError(err instanceof Error ? err.message : String(err));
     } finally {
-      setBusyId(null);
+      setDeleteBusy(false);
     }
   }
 
@@ -380,12 +409,7 @@ export function TransactionsPage({
                     <Button size="sm" variant="ghost" onClick={() => openEdit(t)}>
                       Edit
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={busyId === t.id}
-                      onClick={() => void handleDelete(t)}
-                    >
+                    <Button size="sm" variant="destructive" onClick={() => requestDelete(t)}>
                       Delete
                     </Button>
                   </TD>
@@ -410,7 +434,7 @@ export function TransactionsPage({
             <Button disabled={data.loading || data.error !== null || exporting} onClick={exportCsv}>
               {exporting ? 'Preparing CSV…' : 'Export CSV'}
             </Button>
-            <Button variant="primary" onClick={openAdd}>
+            <Button ref={addButtonRef} variant="primary" onClick={openAdd}>
               Add transaction
             </Button>
           </>
@@ -418,6 +442,11 @@ export function TransactionsPage({
       />
 
       {exportStatus !== null && <p role="status">{exportStatus}</p>}
+      {deleteStatus !== null && (
+        <p ref={deleteStatusRef} role="status" tabIndex={-1}>
+          {deleteStatus}
+        </p>
+      )}
       {exportError !== null && <ErrorNote title="CSV export failed" detail={exportError} />}
 
       {formOpen && (
@@ -541,6 +570,35 @@ export function TransactionsPage({
       </div>
 
       {renderBody()}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={pendingDelete?.transferId !== undefined ? 'Delete this transfer?' : 'Delete this transaction?'}
+        confirmLabel={pendingDelete?.transferId !== undefined ? 'Delete transfer' : 'Delete transaction'}
+        busy={deleteBusy}
+        error={deleteError}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => void confirmDelete()}
+        finalFocus={() => {
+          const target = deletedRef.current ? deleteStatusRef.current : null;
+          deletedRef.current = false;
+          return target;
+        }}
+      >
+        {pendingDelete !== null && (
+          <>
+            <p>
+              <strong>“{payeeOf(pendingDelete)}”</strong> · {String(pendingDelete.date)} ·{' '}
+              <MoneyText
+                value={pendingDelete.transferId !== undefined ? pendingDelete.amount.abs() : pendingDelete.amount}
+                sign="auto"
+              />{' '}
+              · {data.accounts.find((a) => a.id === pendingDelete.accountId)?.name ?? pendingDelete.accountId}
+            </p>
+            {pendingDelete.transferId !== undefined && <p>Both sides of the movement are removed.</p>}
+          </>
+        )}
+      </ConfirmDialog>
 
       {!data.loading && data.error === null && result.total > 0 && (
         <div className="txn-pagination">

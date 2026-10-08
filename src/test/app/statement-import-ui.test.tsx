@@ -34,7 +34,7 @@ describe('statement import journey', () => {
   it('imports an OFX file into a new account, reconciles with the bank balance, and undoes', async () => {
     const user = userEvent.setup(); const store = await mount();
     await user.click(screen.getByRole('button', { name: 'Import OFX / QFX / QIF' }));
-    const panel = screen.getByRole('region', { name: 'Import a bank statement' });
+    const panel = screen.getByRole('dialog', { name: 'Import a bank statement' });
     await user.upload(within(panel).getByLabelText('Statement file (OFX, QFX or QIF)'), new File([ofx], 'august.ofx', { type: 'application/x-ofx' }));
     const facts = await screen.findByTestId('statement-facts');
     expect(facts.textContent).toContain('••••4321');
