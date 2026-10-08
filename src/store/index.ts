@@ -18,7 +18,7 @@ export type { Store } from './store';
 export { createStore } from './store';
 export { SCHEMA_VERSION } from '../persistence/migrations';
 
-export { createMemoryStore, createBrowserStore } from './factory';
+export { createMemoryStore, createBrowserStore, OPFS_UNAVAILABLE_MESSAGE } from './factory';
 
 export type {
   AccountRepository,

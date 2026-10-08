@@ -17,8 +17,9 @@
  *  - otherwise `opfs-sahpool` (`OpfsSAHPoolDb`) is the zero-header, zero-proxy
  *    primary — no COOP/COEP, no async-proxy worker; works on Safari ≥ 16.4;
  *    single-tab. This is the backend the spike proves across reload.
- *  - if OPFS itself is unavailable, the worker reports `backend:'unavailable'`
- *    and the app must refuse non-durable storage.
+ *  - if OPFS itself is unavailable (`Missing required OPFS APIs`), `open`
+ *    fails with code `WORKER_UNSUPPORTED_ENVIRONMENT` and the app must refuse
+ *    non-durable storage.
  *
  * RPC: one message = one op, executed strictly in order over a FIFO queue so a
  * client's `BEGIN → writes → COMMIT` sequence runs on the single DB handle in
@@ -34,7 +35,31 @@ let conn = null;
 let opfsBackend = 'unavailable';
 const filename = '/meridian.db';
 
+/**
+ * The origin-private file system APIs every OPFS VFS needs — the same set
+ * sqlite-wasm checks before it tosses `Missing required OPFS APIs.`. Checked up
+ * front so an engine without them (e.g. no `navigator.storage`) is refused
+ * immediately and unambiguously, before the WASM engine is even loaded.
+ */
+function missingOpfsApis() {
+  const missing = [];
+  if (!globalThis.FileSystemHandle) missing.push('FileSystemHandle');
+  if (!globalThis.FileSystemDirectoryHandle) missing.push('FileSystemDirectoryHandle');
+  if (!globalThis.FileSystemFileHandle?.prototype?.createSyncAccessHandle) {
+    missing.push('FileSystemFileHandle.createSyncAccessHandle');
+  }
+  if (typeof globalThis.navigator?.storage?.getDirectory !== 'function') {
+    missing.push('navigator.storage.getDirectory');
+  }
+  return missing;
+}
+
 async function init() {
+  const missing = missingOpfsApis();
+  if (missing.length > 0) {
+    // Classified as WORKER_UNSUPPORTED_ENVIRONMENT; the app refuses to open.
+    throw new Error(`Missing required OPFS APIs: ${missing.join(', ')}`);
+  }
   const sqlite3 = await sqlite3Init({
     locateFile: (path) => (path === 'sqlite3.wasm' ? wasmUrl : path),
   });
@@ -116,7 +141,9 @@ function reqIsInit(msg) {
   return /init|initialize|opfs|O.isSharedArrayBuffer|SharedArrayBuffer|installOpfs/.test(msg);
 }
 function reqIsUnsupported(msg) {
-  return /not available|unavailable|not supported|unsupported/.test(msg);
+  // `Missing required OPFS APIs` is both our up-front capability check and
+  // sqlite-wasm's own opfs-sahpool check: no usable origin-private file system.
+  return /not available|unavailable|not supported|unsupported|Missing required OPFS APIs/.test(msg);
 }
 
 // Serial FIFO queue so message order == execution order.

@@ -65,7 +65,10 @@ describe('createBrowserStore cleanup', () => {
   it('surfaces a failed open as DatabaseOpenError and terminates the worker', async () => {
     const worker = new FakeWorker(failedOpen('WORKER_UNSUPPORTED_ENVIRONMENT', 'Error: OPFS persistent backend unavailable'));
     const { createBrowserStore } = await factoryWith(worker);
-    await expect(createBrowserStore()).rejects.toBeInstanceOf(DatabaseOpenError);
+    // The factory builds its user-facing refusal in the freshly imported module
+    // graph, so compare against that graph's error class.
+    const errors = await import('../../persistence/errors');
+    await expect(createBrowserStore()).rejects.toBeInstanceOf(errors.DatabaseOpenError);
     expect(worker.terminated).toBe(true);
   });
 
