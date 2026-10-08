@@ -12,6 +12,9 @@ test('the built-in assistant answers from local data and links to the source pag
   page.on('request', (request) => {
     if (/anthropic\.com/.test(request.url())) external.push(request.url());
   });
+  // The assistant answers for the current month; pin it inside the corpus
+  // (2025-10 … 2026-09) so the budget figures do not depend on today's date.
+  await page.clock.setFixedTime(new Date('2026-09-20T12:00:00'));
   await page.goto('/assistant?seed=portfolio');
   const state = await waitForReadyState(page);
   expect(state.seeded).toBe(true);

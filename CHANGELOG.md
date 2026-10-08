@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Accessibility
+- Delete confirmations (transactions, transfers, goals, contributions,
+  holdings) now use an accessible in-app dialog instead of the browser's
+  `confirm` box, with the same wording. The CSV and statement import wizards
+  are modal dialogs that close with Esc and return focus.
+- Transaction and goal editors focus their first field when opened and the
+  invalid field after a failed save, and return focus on close.
+- Changing page moves keyboard focus to the main content; on phones a focused
+  control is never hidden under the header or tab bar.
+
+### Fixed
+- A browser without the private on-device storage the app needs now gets a
+  clear explanation instead of a technical error. The app still refuses to
+  run on storage that could lose data.
+
+### Testing
+- New keyboard journey tests (`e2e/keyboard.spec.ts`).
+- Opt-in Firefox/WebKit storage check: `npm run test:e2e:matrix`. Results are
+  in `docs/research/BROWSER_MATRIX_RESULTS.md`; this is a measurement, not a
+  support claim.
+- The assistant E2E test pins its clock inside the test data's months, so it
+  no longer fails after September 2026.
+
 ## 1.0.0 — 2026-09-30
 
 The first stable release: `1.0.0-rc.1` plus the fixes below, found during

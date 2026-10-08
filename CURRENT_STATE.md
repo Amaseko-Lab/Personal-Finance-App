@@ -1,3 +1,20 @@
+# Accessibility and browser-hardening port (2026-10-08)
+
+The unmerged repository Stage 16 branches were re-implemented on current
+`main` (not merged; references kept as tags `archive/stage16-accessibility-wip`,
+`archive/sharp-ptolemy-stage16`): accessible `Dialog`/`ConfirmDialog` replacing
+`window.confirm`, modal import wizards, editor and route-change focus, keyboard
+E2E, a clear refusal without OPFS (`StorageUnavailableError`), and an opt-in
+Firefox/WebKit matrix (Chromium and Firefox durable; WebKit refused —
+[results](docs/research/BROWSER_MATRIX_RESULTS.md); not a support claim).
+`archive/rc1-defect-repair` keeps a reference draft for open follow-ups
+F-M2b/F-M2c. Gates: typecheck and build pass; E2E **91/91**; matrix **6/6**;
+`npm test` **118 files / 1,108 tests** with `--maxWorkers=6` (the default run
+shows the known load-sensitive UI timeouts, follow-up F1, which pass alone).
+Remaining work: [POST_1.0_REMAINING_WORK.md](docs/roadmap/POST_1.0_REMAINING_WORK.md).
+
+---
+
 # Secure Sync Phase 0 design/research (2026-10-03)
 
 Implementation-grade candidate [design and decision gates](docs/security/SECURE_SYNC_PHASE0_DESIGN.md),
