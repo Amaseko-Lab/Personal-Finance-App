@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { AppShell, PageHeader } from '../../app/shell/AppShell';
@@ -9,6 +9,7 @@ import { TextField, Checkbox } from '../../components/ui/Field';
 import { MoneyText, DeltaText, PercentageText } from '../../components/ui/MoneyText';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState, ErrorNote } from '../../components/ui/States';
+import { ToastProvider, useToast, type ToastOptions } from '../../components/ui/Toast';
 import { Money } from '../../domain/money/money';
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
@@ -180,5 +181,72 @@ describe('PageHeader', () => {
     const headings = screen.getAllByRole('heading', { level: 1 });
     expect(headings.length).toBe(1);
     expect(headings[0]!.textContent).toBe('Overview');
+  });
+});
+
+describe('Toast', () => {
+  /** A trigger that shows a toast through the provider, like a screen does. */
+  function Trigger({ options }: { readonly options: () => ToastOptions }): React.ReactElement {
+    const toast = useToast();
+    return <Button onClick={() => toast.show(options())}>Do it</Button>;
+  }
+
+  const liveRegion = (): HTMLElement => document.querySelector<HTMLElement>('[aria-live="polite"]')!;
+
+  it('announces in an always-present polite region, never takes focus, and runs its action once', async () => {
+    const user = userEvent.setup();
+    const closes: string[] = [];
+    let undone = 0;
+    render(
+      <ToastProvider>
+        <Trigger options={() => ({ message: 'Deleted 5 records', action: { label: 'Undo', onAction: () => { undone += 1; } }, onClose: (r) => closes.push(r) })} />
+      </ToastProvider>,
+    );
+    expect(liveRegion().textContent).toBe('');
+    const trigger = screen.getByRole('button', { name: 'Do it' });
+    await user.click(trigger);
+    expect(liveRegion().textContent).toBe('Deleted 5 records');
+    expect(document.activeElement).toBe(trigger);
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undone).toBe(1);
+    expect(closes).toEqual(['action']);
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(liveRegion().textContent).toBe('');
+  });
+
+  it('times out, pauses while hovered, and tells the replaced toast why it left', async () => {
+    const user = userEvent.setup();
+    const closes: string[] = [];
+    let n = 0;
+    render(
+      <ToastProvider>
+        <Trigger options={() => { n += 1; const label = `Toast ${n}`; return { message: label, duration: 60, onClose: (r) => closes.push(`${label}:${r}`) }; }} />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Do it' }));
+    await user.click(screen.getByRole('button', { name: 'Do it' }));
+    expect(closes).toEqual(['Toast 1:replaced']);
+
+    const host = document.querySelector<HTMLElement>('.meridian-toast-host')!;
+    fireEvent.mouseEnter(host);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(liveRegion().textContent).toBe('Toast 2');
+    fireEvent.mouseLeave(host);
+    await waitFor(() => expect(closes).toEqual(['Toast 1:replaced', 'Toast 2:timeout']));
+    expect(liveRegion().textContent).toBe('');
+  });
+
+  it('Dismiss closes it as dismissed', async () => {
+    const user = userEvent.setup();
+    const closes: string[] = [];
+    render(
+      <ToastProvider>
+        <Trigger options={() => ({ message: 'Saved', onClose: (r) => closes.push(r) })} />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Do it' }));
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(closes).toEqual(['dismissed']);
   });
 });

@@ -31,11 +31,19 @@ export {
   type BadgeProps,
   type BadgeTone,
 } from './Badge';
-export { Table, THead, TBody, TR, TH, TD, type TableProps, type THProps, type TDProps } from './Table';
+export { Table, THead, TBody, TR, TH, TD, type TableProps, type TRProps, type THProps, type TDProps } from './Table';
 export { EmptyState, ErrorNote, Skeleton, type EmptyStateProps, type ErrorNoteProps } from './States';
 export { Meter, type MeterProps, type MeterTone } from './Meter';
 export { Dialog, type DialogProps } from './Dialog';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
+export {
+  ToastProvider,
+  useToast,
+  TOAST_DURATION,
+  type ToastApi,
+  type ToastOptions,
+  type ToastCloseReason,
+} from './Toast';
 export {
   focusFirstField,
   focusFirstInvalid,
