@@ -14,7 +14,7 @@
 
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, ConfirmDialog, EmptyState, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, MoneyText, Readout, ReadoutRow, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { ASSET_CLASSES, type AccountPerformance, type HoldingPerformance } from '../../domain/investments';
 import { basisPointsText } from '../../viz/format';
@@ -26,6 +26,7 @@ import { formatDate } from '../format/dates';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
+import { PageHeader } from '../shell/AppShell';
 import './InvestmentsPage.css';
 
 /** The local calendar day, used only as the price form's default value. */
@@ -565,22 +566,26 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
   return (
     <section className="investments-portfolio" aria-labelledby="investments-portfolio-heading">
       <h2 id="investments-portfolio-heading">Portfolio</h2>
-      <div className="investments-kpis">
-        <div className="investments-kpi"><span>Market value</span><strong><MoneyText value={p.marketValue} sign="auto" testId="portfolio-market-value" /></strong><small>holdings value where every holding is priced, else ledger balance</small></div>
-        <div className="investments-kpi"><span>Net contributions</span><strong><MoneyText value={p.netContributions} sign="auto" testId="portfolio-net-contributions" /></strong><small>money in − money out, from the ledger</small></div>
-        <div className="investments-kpi"><span>Total gain</span><strong><MoneyText value={p.gain} sign="signed" tone={p.gain.isNegative() ? 'negative' : p.gain.isPositive() ? 'positive' : 'neutral'} testId="portfolio-gain" /></strong><small data-testid="portfolio-gain-pct">{pct(p.gainBp)} on net contributions</small></div>
-        <div className="investments-kpi"><span>Unrealized gain on cost basis</span><strong><MoneyText value={p.unrealizedGain} sign="signed" testId="portfolio-unrealized" /></strong><small>holdings with a recorded cost basis</small></div>
-        <div className="investments-kpi"><span>Income received</span><strong><MoneyText value={p.income} sign="auto" /></strong><small>dividends and interest recorded as income</small></div>
-      </div>
-      <div className="investments-networth" data-testid="investments-market-net-worth">
-        <div><span>Net worth (ledger)</span><MoneyText value={model.ledgerNetWorth} sign="auto" /></div>
-        <div><span>Market adjustment</span><MoneyText value={p.marketAdjustment} sign="signed" testId="market-adjustment" /></div>
-        <div><span>Net worth at market value</span><strong><MoneyText value={model.marketNetWorth} sign="auto" testId="market-net-worth" /></strong></div>
-      </div>
+      <ReadoutRow minWidth="11rem">
+        <Readout label="Market value" value={<MoneyText value={p.marketValue} sign="auto" testId="portfolio-market-value" />} note="holdings value where every holding is priced, else ledger balance" />
+        <Readout label="Net contributions" value={<MoneyText value={p.netContributions} sign="auto" testId="portfolio-net-contributions" />} note="money in − money out, from the ledger" />
+        <Readout
+          label="Total gain"
+          value={<MoneyText value={p.gain} sign="signed" tone={p.gain.isNegative() ? 'negative' : p.gain.isPositive() ? 'positive' : 'neutral'} testId="portfolio-gain" />}
+          note={<span data-testid="portfolio-gain-pct">{pct(p.gainBp)} on net contributions</span>}
+        />
+        <Readout label="Unrealized gain on cost basis" value={<MoneyText value={p.unrealizedGain} sign="signed" testId="portfolio-unrealized" />} note="holdings with a recorded cost basis" />
+        <Readout label="Income received" value={<MoneyText value={p.income} sign="auto" />} note="dividends and interest recorded as income" />
+      </ReadoutRow>
+      <ReadoutRow minWidth="11rem" testId="investments-market-net-worth">
+        <Readout label="Net worth (ledger)" value={<MoneyText value={model.ledgerNetWorth} sign="auto" />} />
+        <Readout label="Market adjustment" value={<MoneyText value={p.marketAdjustment} sign="signed" testId="market-adjustment" />} />
+        <Readout label="Net worth at market value" value={<MoneyText value={model.marketNetWorth} sign="auto" testId="market-net-worth" />} />
+      </ReadoutRow>
       {p.partialAccountCount > 0 && (
-        <p className="investments-note" role="note">
+        <Callout tone="attention" role="note">
           {plural(p.partialAccountCount, 'account has', 'accounts have')} holdings without a price and {p.partialAccountCount === 1 ? 'stays' : 'stay'} at the ledger balance in these figures.
-        </p>
+        </Callout>
       )}
       {allocationItems.length > 0 && (
         <div className="investments-allocation">
@@ -611,15 +616,12 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
   const { model } = data;
 
   return (
+    <>
+    <PageHeader
+      title="Investments"
+      description="Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. No market data feed: prices are yours."
+    />
     <div className="investments-page">
-      <header className="investments-page__header">
-        <h1>Investments</h1>
-        <p className="investments-page__intro">
-          Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current
-          value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come
-          from each account&apos;s ledger. No market data feed: prices are yours.
-        </p>
-      </header>
 
       {message !== null && message !== '' && <p role="status" className="investments-status">{message}</p>}
 
@@ -661,5 +663,6 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
         </>
       )}
     </div>
+    </>
   );
 }
