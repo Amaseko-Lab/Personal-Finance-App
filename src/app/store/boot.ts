@@ -43,6 +43,8 @@ const FORCE_FAILURE_PARAM = 'forceBootFailure';
 export interface BootOptions {
   /** Ask the tab that has the database open to hand it to this tab. */
   readonly takeover?: boolean;
+  /** Start with an empty database although the recorded one is missing (a confirmed choice). */
+  readonly startFresh?: boolean;
 }
 
 /**
@@ -99,6 +101,7 @@ export async function bootStore(options: BootOptions = {}): Promise<Store> {
     }
     const opening: Promise<Store> = createBrowserStore('meridian.db', {
       takeover: options.takeover === true,
+      startFresh: options.startFresh === true,
       // Deferred: `opening` is assigned once createBrowserStore() returns.
       onReleaseRequested: () => queueMicrotask(() => void handOver(opening)),
     }).catch((err: unknown) => {

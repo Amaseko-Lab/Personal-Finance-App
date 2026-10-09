@@ -61,6 +61,8 @@ export function useStore(): Store {
 export interface StoreBootOptions {
   /** Ask the tab that has the database open to hand it to this tab. */
   readonly takeover?: boolean;
+  /** The person chose to start with an empty database after theirs went missing. */
+  readonly startFresh?: boolean;
 }
 
 export interface StoreProviderProps {
