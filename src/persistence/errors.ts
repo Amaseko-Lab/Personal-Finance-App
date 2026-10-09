@@ -64,6 +64,37 @@ export function isStorageUnavailableError(error: unknown): boolean {
   return error instanceof Error && (error as { code?: unknown }).code === STORAGE_UNAVAILABLE_CODE;
 }
 
+/** Stable code of {@link DatabaseInUseError}; match on it across module graphs. */
+export const DATABASE_IN_USE_CODE = 'DATABASE_IN_USE';
+
+/**
+ * Why the database is not available to this tab:
+ *  - `elsewhere`: another tab had it open when this one tried to open it;
+ *  - `handed-over`: this tab had it, and gave it to another tab that asked;
+ *  - `no-response`: this tab asked for it, and the tab holding it did not let go.
+ */
+export type DatabaseInUseReason = 'elsewhere' | 'handed-over' | 'no-response';
+
+/**
+ * Raised when the database is open in another tab of this browser. The
+ * on-device database has exactly one writer at a time, so a second tab is
+ * refused (never given a second handle) until the first one lets go. A
+ * {@link DatabaseOpenError} with its own stable code, so callers can offer to
+ * move the app to this tab instead of reporting a failure.
+ */
+export class DatabaseInUseError extends DatabaseOpenError {
+  readonly reason: DatabaseInUseReason;
+  constructor(reason: DatabaseInUseReason, message = `the database is open in another tab (${reason})`) {
+    super(message, DATABASE_IN_USE_CODE);
+    this.reason = reason;
+  }
+}
+
+/** True for a {@link DatabaseInUseError} (by stable code, not identity). */
+export function isDatabaseInUseError(error: unknown): error is DatabaseInUseError {
+  return error instanceof Error && (error as { code?: unknown }).code === DATABASE_IN_USE_CODE;
+}
+
 /** Raised when a migration fails; the database should be left openable at its prior version. */
 export class MigrationError extends PersistenceError {
   constructor(message: string) {

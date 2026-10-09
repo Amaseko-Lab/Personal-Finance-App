@@ -17,8 +17,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { AppShell } from './shell/AppShell';
 import { StoreProvider, StoreReady } from './store/StoreProvider';
 import { DataRevisionProvider } from './store/data-revision';
-import { bootStore } from './store/boot';
-import { Button, ErrorNote, Skeleton } from '../components/ui';
+import { bootStore, onStoreHandedOver } from './store/boot';
+import { StoreFailure } from './store/StoreFailure';
+import { Skeleton } from '../components/ui';
 import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
 import { SyncProvider } from './sync/SyncProvider';
@@ -56,19 +57,7 @@ function StoreGate({ children }: { readonly children: ReactElement }): ReactElem
           Opening your local database…
         </div>
       }
-      failed={(error, retry) => (
-        <div className="meridian-store-state">
-          <ErrorNote
-            title="Your local database could not be opened"
-            detail={`${error.message} Nothing has been written or lost — the app refuses to run on non-durable storage rather than pretend to save your data.`}
-          />
-          <div className="meridian-store-state__actions">
-            <Button variant="secondary" onClick={retry}>
-              Try again
-            </Button>
-          </div>
-        </div>
-      )}
+      failed={(error, retry) => <StoreFailure error={error} retry={retry} />}
     >
       {children}
     </StoreReady>
@@ -77,7 +66,7 @@ function StoreGate({ children }: { readonly children: ReactElement }): ReactElem
 
 export default function App(): ReactElement {
   return (
-    <StoreProvider boot={bootStore}>
+    <StoreProvider boot={bootStore} onHandOver={onStoreHandedOver}>
       <DataRevisionProvider>
         <SyncProvider>
         <BrowserRouter>

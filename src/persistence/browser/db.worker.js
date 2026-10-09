@@ -20,6 +20,9 @@
  *  - if OPFS itself is unavailable (`Missing required OPFS APIs`), `open`
  *    fails with code `WORKER_UNSUPPORTED_ENVIRONMENT` and the app must refuse
  *    non-durable storage.
+ *  - if another tab or worker holds the pool's files, `open` fails with code
+ *    `WORKER_DATABASE_LOCKED` before the pool is installed (see
+ *    `assertSahPoolFree`); `close` releases the files before replying.
  *
  * RPC: one message = one op, executed strictly in order over a FIFO queue so a
  * client's `BEGIN → writes → COMMIT` sequence runs on the single DB handle in
@@ -32,8 +35,49 @@ import wasmUrl from '@sqlite.org/sqlite-wasm/sqlite3.wasm?url';
 import { Oo1SqliteConnection } from '../sqlite/oo1-connection';
 
 let conn = null;
+let poolUtil = null;
 let opfsBackend = 'unavailable';
 const filename = '/meridian.db';
+
+/** Where `opfs-sahpool` keeps its files (sqlite-wasm's defaults; never change). */
+const SAHPOOL_DIR = '.opfs-sahpool';
+const SAHPOOL_FILES_DIR = '.opaque';
+
+/** Raised when another tab or worker holds the pool's files. */
+class DatabaseLockedError extends Error {
+  constructor(detail) {
+    super(`Database locked: its files are open in another tab or worker (${detail})`);
+    this.name = 'DatabaseLockedError';
+  }
+}
+
+/**
+ * Check that no other tab or worker holds the pool's files before installing
+ * `opfs-sahpool`. When the install fails to get a file's access handle,
+ * sqlite-wasm removes the whole pool directory as cleanup; that is refused only
+ * while the other holder keeps its handles. So a busy file is reported here and
+ * the install never runs. The app's Web Lock (`tab-lock.ts`) normally keeps a
+ * second tab from getting this far; this covers a holder outside that protocol.
+ */
+async function assertSahPoolFree() {
+  let files;
+  try {
+    const root = await navigator.storage.getDirectory();
+    files = await (await root.getDirectoryHandle(SAHPOOL_DIR)).getDirectoryHandle(SAHPOOL_FILES_DIR);
+  } catch {
+    return; // nothing stored yet
+  }
+  for await (const [, handle] of files) {
+    if (handle.kind !== 'file') continue;
+    let access;
+    try {
+      access = await handle.createSyncAccessHandle();
+    } catch (err) {
+      throw new DatabaseLockedError(err && err.name ? err.name : String(err));
+    }
+    access.close();
+  }
+}
 
 /**
  * The origin-private file system APIs every OPFS VFS needs — the same set
@@ -72,7 +116,8 @@ async function init() {
   }
   // `opfs-sahpool`: no headers, no SharedArrayBuffer, no async-proxy worker.
   // It must be installed explicitly; a rejection means OPFS is unavailable.
-  const poolUtil = await sqlite3.installOpfsSAHPoolVfs({});
+  await assertSahPoolFree();
+  poolUtil = await sqlite3.installOpfsSAHPoolVfs({});
   conn = new Oo1SqliteConnection(new poolUtil.OpfsSAHPoolDb(filename), 'opfs-sahpool', filename);
   opfsBackend = 'opfs-sahpool';
 }
@@ -86,8 +131,13 @@ async function requireConn() {
 // Classify a worker-side error into a stable machine-readable code (#27).
 // Distinguishes the cases the application must branch on: init/environment
 // failure, migration failure, constraint violation, or generic persistence.
-function classifyError(err) {
+function classifyError(err, op) {
   const msg = err && err.message ? `${err.name}: ${err.message}` : String(err);
+  // Another tab holds the files (checked first: the message also names OPFS).
+  // A busy access handle only means that while opening.
+  if (/DatabaseLockedError/.test(msg) || (op === 'open' && /NoModificationAllowedError|Access Handles cannot be created/.test(msg))) {
+    return { error: msg, code: 'WORKER_DATABASE_LOCKED' };
+  }
   if (reqIsUnsupported(msg) || msg.includes('OPFS persistent backend unavailable')) {
     return { error: msg, code: 'WORKER_UNSUPPORTED_ENVIRONMENT' };
   }
@@ -117,6 +167,16 @@ async function handle(req) {
     if (req.op === 'close') {
       if (conn) await conn.close();
       conn = null;
+      // Hand the pool's access handles back now, not whenever the terminated
+      // worker is torn down, so the tab that takes over can open them at once.
+      if (poolUtil) {
+        try {
+          poolUtil.pauseVfs();
+        } catch {
+          /* the handles are released when the worker is terminated */
+        }
+        poolUtil = null;
+      }
       return { id: req.id, ok: true };
     }
     const c = await requireConn();
@@ -132,7 +192,7 @@ async function handle(req) {
       default: return { id: req.id, ok: false, code: 'WORKER_INVALID_INPUT', error: `unknown op '${req.op}'` };
     }
   } catch (err) {
-    const { error, code } = classifyError(err);
+    const { error, code } = classifyError(err, req.op);
     return { id: req.id, ok: false, error, code };
   }
 }

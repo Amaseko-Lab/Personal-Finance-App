@@ -306,6 +306,24 @@
   margin-top: var(--space-3);
 }
 
+.meridian-store-state__technical {
+  margin-top: var(--space-2);
+}
+
+.meridian-store-state__technical summary {
+  cursor: pointer;
+  color: var(--c-text-muted);
+}
+
+.meridian-store-state__technical code {
+  display: block;
+  margin-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* ---- Mobile "More" menu (roadmap Stage 19) ---- */
 
 .meridian-more {

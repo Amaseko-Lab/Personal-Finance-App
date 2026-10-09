@@ -1,9 +1,11 @@
 import type { SqliteConnection, SqlRow, SqlValue } from '../connection';
 import {
+  DatabaseInUseError,
   DatabaseOpenError,
   MigrationError,
   ConstraintError,
   InvalidInputError,
+  InvalidStoreStateError,
   StorageBackendError,
   StorageUnavailableError,
   PersistenceError,
@@ -24,6 +26,8 @@ export const WORKER_ERROR_CODES = {
   PERSISTENCE_FAILED: 'WORKER_PERSISTENCE_FAILED',
   INVALID_INPUT: 'WORKER_INVALID_INPUT',
   CLOSED: 'WORKER_CLOSED',
+  /** Another tab or worker holds the database files. */
+  DATABASE_LOCKED: 'WORKER_DATABASE_LOCKED',
 } as const;
 
 export type WorkerErrorCode = (typeof WORKER_ERROR_CODES)[keyof typeof WORKER_ERROR_CODES];
@@ -41,6 +45,8 @@ function errorFromEnvelope(code: string | undefined, message: string): Persisten
     case WORKER_ERROR_CODES.UNSUPPORTED_ENVIRONMENT:
       // No usable origin-private file system (e.g. `Missing required OPFS APIs.`).
       return new StorageUnavailableError(message);
+    case WORKER_ERROR_CODES.DATABASE_LOCKED:
+      return new DatabaseInUseError('elsewhere', message);
     case WORKER_ERROR_CODES.MIGRATION_FAILED:
       return new MigrationError(message);
     case WORKER_ERROR_CODES.CONSTRAINT_VIOLATION:
@@ -104,6 +110,7 @@ export class WorkerSqliteConnection implements SqliteConnection {
   private readonly pending = new Map<number, (r: Resp) => void>();
   private readonly tasks: Task[] = [];
   private pumping = false;
+  private closed = false;
   private readonly ownership = new TransactionOwnership(
     {
       exec: async (sql) => { await this.op<void>('exec', { sql }); },
@@ -199,6 +206,8 @@ export class WorkerSqliteConnection implements SqliteConnection {
   }
 
   private async op<T>(op: string, args: Record<string, unknown> = {}): Promise<T> {
+    // The worker is gone after close: fail instead of waiting on it forever.
+    if (this.closed) throw new InvalidStoreStateError('this database connection has been closed');
     await this.ready(); // never run DB ops before the backend is known
     const req: Req = { id: ++nextId, op, ...(args as object) };
     return (await this.enqueue(req)) as T;
@@ -227,10 +236,14 @@ export class WorkerSqliteConnection implements SqliteConnection {
     return this.ownership.transaction(fn);
   }
   close(): Promise<void> {
+    // A root operation: it runs once every transaction admitted before it has
+    // committed or rolled back, and anything admitted after it is refused.
     return this.ownership.root(async () => {
+      if (this.closed) return;
       try {
         await this.op<void>('close', {});
       } finally {
+        this.closed = true;
         this.worker.terminate();
       }
     });

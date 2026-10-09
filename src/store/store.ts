@@ -123,6 +123,8 @@ export interface Store {
 /** Open a connection under schema control and return a configured Store. */
 export interface StoreOptions {
   readonly connection: SqliteConnection;
+  /** Called once the connection has closed (or failed to), e.g. to release the tab lock. */
+  readonly onClosed?: () => void | Promise<void>;
 }
 
 class SqliteStore implements Store {
@@ -147,7 +149,11 @@ class SqliteStore implements Store {
   private closed = false;
   private readonly changeListeners = new Set<() => void>();
 
-  constructor(rawConnection: SqliteConnection, schemaVersion: number) {
+  constructor(
+    rawConnection: SqliteConnection,
+    schemaVersion: number,
+    private readonly onClosed?: () => void | Promise<void>,
+  ) {
     const connection = observeWrites(rawConnection, () => {
       for (const listener of [...this.changeListeners]) {
         try {
@@ -187,7 +193,11 @@ class SqliteStore implements Store {
 
   transaction<T>(fn: (tx: TransactionStore) => Promise<T>): Promise<T> {
     this.assertOpen();
-    return this.conn.transaction((tx) => fn(createRepositorySet(tx, () => this.assertOpen())));
+    // A transaction admitted while the store was open runs to completion:
+    // close() waits for it (and hands the database to another tab only after),
+    // so it commits or rolls back whole instead of failing midway. Its handle
+    // expires when it ends.
+    return this.conn.transaction((tx) => fn(createRepositorySet(tx, () => undefined)));
   }
 
   async integrity(): Promise<string> {
@@ -233,7 +243,11 @@ class SqliteStore implements Store {
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    await this.conn.close();
+    try {
+      await this.conn.close();
+    } finally {
+      await this.onClosed?.();
+    }
   }
 }
 
@@ -243,7 +257,7 @@ class SqliteStore implements Store {
  * Returns the store and the schema version it migrated to.
  */
 export async function createStore(options: StoreOptions): Promise<Store> {
-  const { connection } = options;
+  const { connection, onClosed } = options;
   const conn = connection;
   // Foreign keys are off by default per-connection — turn them on explicitly.
   await conn.exec('PRAGMA foreign_keys = ON');
@@ -255,7 +269,7 @@ export async function createStore(options: StoreOptions): Promise<Store> {
   }
   const schemaVersion = await runMigrations(conn);
   await repairTransactionCurrencies(conn);
-  return new SqliteStore(conn, schemaVersion);
+  return new SqliteStore(conn, schemaVersion, onClosed);
 }
 
 /**
