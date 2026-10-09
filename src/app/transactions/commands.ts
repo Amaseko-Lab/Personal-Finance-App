@@ -20,6 +20,7 @@
  */
 
 import { createTransaction, type Transaction, type TransactionKind, type TransactionStatus } from '../../domain/ledger/transaction';
+import { provenanceForManualDecision } from '../../domain/categorization/provenance';
 import { Money } from '../../domain/money/money';
 import { RecordNotFoundError, RestoreConflictError, TransferIntegrityError } from '../../persistence/errors';
 import type { DeletionSelection, DeletionSnapshot, Store } from '../../store';
@@ -157,6 +158,59 @@ export async function editTransaction(
   const transaction = draftToTransaction(id, draft);
   await store.transactions.update(transaction);
   return transaction;
+}
+
+/**
+ * Create (`editingId` null) or replace a non-transfer transaction together with
+ * its categorization provenance, in ONE write.
+ *
+ * The form's save used to be two store calls: the transaction, then its
+ * provenance. A tab handover between them left a category with missing or
+ * stale provenance. Here both go through the `tx`-bound repositories of one
+ * transaction, so they commit or roll back together. Unsplit rows with a
+ * category get a manual-decision record (keeping any existing history); unsplit
+ * rows without one drop their record; split rows keep theirs, as before.
+ */
+export async function saveTransaction(
+  store: Store,
+  editingId: string | null,
+  draft: TransactionDraft,
+): Promise<Transaction> {
+  return store.transaction(async (tx) => {
+    let transaction: Transaction;
+    if (editingId === null) {
+      transaction = draftToTransaction(newTransactionId(), draft);
+      await tx.transactions.create(transaction);
+    } else {
+      const existing = await tx.transactions.get(editingId);
+      if (existing === undefined) throw new RecordNotFoundError('transaction', editingId);
+      if (existing.transferId !== undefined) {
+        throw new TransferIntegrityError(
+          `transaction '${editingId}' is a transfer leg; use editTransfer() so both legs stay consistent`,
+        );
+      }
+      transaction = draftToTransaction(editingId, draft);
+      await tx.transactions.update(transaction);
+    }
+    if (transaction.splits.length === 0) {
+      if (transaction.categoryId !== undefined) {
+        if (transaction.kind === 'transfer' || transaction.kind === 'openingBalance') {
+          throw new Error('Only unsplit income and expense transactions can be categorized here.');
+        }
+        const existingProvenance = await tx.categorizationProvenance.get(transaction.id);
+        await tx.categorizationProvenance.upsert(
+          provenanceForManualDecision({
+            transactionId: transaction.id,
+            categoryId: transaction.categoryId,
+            ...(existingProvenance !== undefined ? { existing: existingProvenance } : {}),
+          }),
+        );
+      } else {
+        await tx.categorizationProvenance.delete(transaction.id);
+      }
+    }
+    return transaction;
+  });
 }
 
 /** Create a transfer (both legs atomically). */

@@ -179,10 +179,15 @@ export async function commitImport(
       },
     };
   });
-  await store.importBatches.commit({ batch, rows });
-  const persisted = await store.importBatches.get(batch.id);
-  if (persisted === undefined) throw new Error('The import was written but its result could not be read back.');
-  return persisted;
+  // Write and read back in one transaction: a failed read-back (or a tab
+  // handover after the commit) can no longer report a committed import as
+  // failed. If the batch cannot be read here, the import rolls back with it.
+  return store.transaction(async (tx) => {
+    await tx.importBatches.commit({ batch, rows });
+    const persisted = await tx.importBatches.get(batch.id);
+    if (persisted === undefined) throw new Error('The import was written but its result could not be read back.');
+    return persisted;
+  });
 }
 
 /** Stage 6 name, kept for its call sites. */

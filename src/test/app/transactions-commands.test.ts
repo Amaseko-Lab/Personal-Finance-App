@@ -10,6 +10,7 @@ import {
   editTransaction,
   editTransfer,
   removeTransaction,
+  saveTransaction,
   removeTransfer,
   transferLegs,
   deleteEntries,
@@ -469,5 +470,80 @@ describe('delete with undo', () => {
       'Undo didn’t go through: the account “Checking” is archived. Nothing was restored.',
     );
     expect(await store.transactions.list()).toHaveLength(0);
+  });
+});
+describe('saveTransaction — row and categorization provenance are one write', () => {
+  const draft = {
+    accountId: 'acc-checking',
+    date: '2026-08-02',
+    amount: usd('-12.00'),
+    kind: 'expense' as const,
+    status: 'cleared' as const,
+  };
+
+  async function withCategory(store: Store): Promise<string> {
+    const category = createCategory({ id: 'cat-food', name: 'Food' });
+    await store.categories.create(category);
+    return category.id;
+  }
+
+  it('records manual provenance with a new categorized row, and drops it when the category is cleared', async () => {
+    const store = await freshStore();
+    const categoryId = await withCategory(store);
+    const saved = await saveTransaction(store, null, { ...draft, categoryId });
+    expect((await store.transactions.get(saved.id))?.categoryId).toBe(categoryId);
+    expect(await store.categorizationProvenance.get(saved.id)).toMatchObject({ transactionId: saved.id, categoryId });
+
+    await saveTransaction(store, saved.id, draft);
+    expect((await store.transactions.get(saved.id))?.categoryId).toBeUndefined();
+    expect(await store.categorizationProvenance.get(saved.id)).toBeUndefined();
+  });
+
+  it('runs as a single store transaction through the tx-bound repositories', async () => {
+    const store = await freshStore();
+    const categoryId = await withCategory(store);
+    let transactions = 0;
+    const counted: Store = Object.create(store, {
+      transaction: { value: <T,>(fn: Parameters<Store['transaction']>[0]): Promise<T> => { transactions += 1; return store.transaction(fn) as Promise<T>; } },
+    });
+    await saveTransaction(counted, null, { ...draft, categoryId });
+    expect(transactions).toBe(1);
+  });
+
+  it('a failing provenance write leaves neither a new row nor an edit behind', async () => {
+    const store = await freshStore();
+    const categoryId = await withCategory(store);
+    const failing: Store = Object.create(store, {
+      transaction: {
+        value: <T,>(fn: Parameters<Store['transaction']>[0]): Promise<T> =>
+          store.transaction((tx) =>
+            fn(Object.create(tx, {
+              categorizationProvenance: {
+                value: Object.create(tx.categorizationProvenance, {
+                  upsert: { value: async () => { throw new Error('handover'); } },
+                }),
+              },
+            })),
+          ) as Promise<T>,
+      },
+    });
+    await expect(saveTransaction(failing, null, { ...draft, categoryId })).rejects.toThrow('handover');
+    expect(await store.transactions.list()).toHaveLength(0);
+
+    const kept = await saveTransaction(store, null, draft);
+    await expect(saveTransaction(failing, kept.id, { ...draft, categoryId })).rejects.toThrow('handover');
+    expect((await store.transactions.get(kept.id))?.categoryId).toBeUndefined();
+  });
+
+  it('still refuses to turn a transfer leg into an ordinary transaction', async () => {
+    const store = await freshStore();
+    const [out] = await addTransfer(store, {
+      fromAccountId: 'acc-checking',
+      toAccountId: 'acc-savings',
+      date: '2026-08-02',
+      amount: usd('5.00'),
+      status: 'cleared',
+    });
+    await expect(saveTransaction(store, out.id, draft)).rejects.toBeInstanceOf(TransferIntegrityError);
   });
 });
