@@ -141,6 +141,8 @@ type FocusRequest =
 interface PendingUndo {
   readonly snapshot: DeletionSnapshot;
   toastId: number;
+  /** A restore is in flight; guards against a double Undo. */
+  running: boolean;
 }
 
 export interface TransactionsPageOptions {
@@ -352,37 +354,57 @@ export function TransactionsPage({
         : { mode: 'single', accountId: values.accountId, toAccountId: '', date: values.date, kind: values.kind, status: values.status },
     );
     setEntryCount((count) => count + 1);
-    toast.show({ message: values.memo !== '' ? `Added “${values.memo}”. Ready for the next one.` : 'Added. Ready for the next one.' });
+    notify(values.memo !== '' ? `Added “${values.memo}”. Ready for the next one.` : 'Added. Ready for the next one.');
   }
 
   /** Put a deleted set back; focus the first restored row. */
   async function undo(entry: PendingUndo): Promise<void> {
-    if (pendingUndo.current !== entry) return;
-    pendingUndo.current = null;
-    toast.dismiss(entry.toastId);
+    if (pendingUndo.current !== entry || entry.running) return;
+    entry.running = true;
     try {
       await restoreEntries(store, entry.snapshot);
+      // Only a successful restore spends the snapshot; a failure keeps it so
+      // Undo (or Ctrl/Cmd+Z) can try again.
+      pendingUndo.current = null;
+      toast.dismiss(entry.toastId);
       await data.reload();
       setFocusRequest({ kind: 'ids', ids: new Set(entry.snapshot.entries.map((e) => e.transaction.id)) });
       toast.show({ message: `Restored ${records(entry.snapshot.entries.length)}.` });
     } catch (err) {
-      toast.show({ message: err instanceof Error ? err.message : String(err) });
+      entry.running = false;
+      notify(err instanceof Error ? err.message : String(err));
       if (document.activeElement === document.body || document.activeElement === null) mainContent()?.focus();
     }
   }
 
-  /** Offer Undo for a delete that has already happened. One pending Undo at a time. */
-  function offerUndo(snapshot: DeletionSnapshot, message: string): void {
-    // Showing a new toast replaces (and so finalises) any earlier pending Undo.
-    const entry: PendingUndo = { snapshot, toastId: 0 };
-    pendingUndo.current = entry;
+  /** Show `message` on the toast, with the pending Undo (if any) kept on it. */
+  function showUndoToast(entry: PendingUndo, message: string): void {
     entry.toastId = toast.show({
       message,
       action: { label: 'Undo', onAction: () => void undo(entry) },
       onClose: (reason) => {
-        if (reason !== 'action' && pendingUndo.current === entry) pendingUndo.current = null;
+        // Replacement by another message keeps the Undo; only the 10 s timeout
+        // or a dismissal ends it. A later delete supersedes it in `offerUndo`.
+        if ((reason === 'timeout' || reason === 'dismissed') && pendingUndo.current === entry) {
+          pendingUndo.current = null;
+        }
       },
     });
+  }
+
+  /** A non-delete message: it must not destroy a pending Undo. */
+  function notify(message: string): void {
+    const pending = pendingUndo.current;
+    if (pending === null) toast.show({ message });
+    else showUndoToast(pending, message);
+  }
+
+  /** Offer Undo for a delete that has already happened. One pending Undo at a time. */
+  function offerUndo(snapshot: DeletionSnapshot, message: string): void {
+    // A second delete finalises the earlier one: it is simply superseded.
+    const entry: PendingUndo = { snapshot, toastId: 0, running: false };
+    pendingUndo.current = entry;
+    showUndoToast(entry, message);
   }
 
   /** The index on this page of the first row in `rows`: where focus goes after they leave. */
@@ -458,7 +480,7 @@ export function TransactionsPage({
   async function categorizeSelected(categoryId: string): Promise<void> {
     const plan = planBulkCategorize(resolved.rows);
     if (plan.ids.length === 0) {
-      toast.show({ message: categorizeSummary(0, plan) });
+      notify(categorizeSummary(0, plan));
       return;
     }
     setBulkBusy(true);
@@ -466,7 +488,7 @@ export function TransactionsPage({
     try {
       const count = await categorizeTransactions(store, plan.ids, categoryId);
       await data.reload();
-      toast.show({ message: categorizeSummary(count, plan) });
+      notify(categorizeSummary(count, plan));
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -773,9 +795,14 @@ export function TransactionsPage({
         onConfirm={() => void deleteSelected()}
       >
         <p>
-          {resolved.entries.length - resolved.transfers} {resolved.entries.length - resolved.transfers === 1 ? 'transaction' : 'transactions'}
-          {resolved.transfers > 0 &&
-            ` and ${resolved.transfers} ${resolved.transfers === 1 ? 'transfer' : 'transfers'} (both sides of each)`}
+          {[
+            resolved.entries.length - resolved.transfers > 0 &&
+              `${resolved.entries.length - resolved.transfers} ${resolved.entries.length - resolved.transfers === 1 ? 'transaction' : 'transactions'}`,
+            resolved.transfers > 0 &&
+              `${resolved.transfers} ${resolved.transfers === 1 ? 'transfer' : 'transfers'} (both sides of each)`,
+          ]
+            .filter(Boolean)
+            .join(' and ')}
           {bulkNet !== null && (
             <>
               {' · net '}

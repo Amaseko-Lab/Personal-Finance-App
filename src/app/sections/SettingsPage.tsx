@@ -87,8 +87,8 @@ export function SettingsPage(): ReactElement {
             <TD>{account.name}</TD>
             <TD><Badge>{accountTypeLabel(account.type)}</Badge> {account.archived && <Badge>Archived</Badge>}</TD>
             <TD><span className="settings-actions">
-              <Button size="sm" onClick={() => { setEditingAccount(account); setAccountName(account.name); setAccountType(account.type); }}>{account.archived ? 'View / edit' : 'Edit'}</Button>
-              {account.archived ? <Button size="sm" onClick={() => void run(() => store.accounts.update(restoreAccount(account)), 'Account restored.')}>Restore</Button> : <Button size="sm" onClick={() => void run(() => store.accounts.archive(account.id), 'Account archived.')}>Archive</Button>}
+              <Button size="sm" aria-label={`${account.archived ? 'View / edit' : 'Edit'} ${account.name}`} onClick={() => { setEditingAccount(account); setAccountName(account.name); setAccountType(account.type); }}>{account.archived ? 'View / edit' : 'Edit'}</Button>
+              {account.archived ? <Button size="sm" aria-label={`Restore ${account.name}`} onClick={() => void run(() => store.accounts.update(restoreAccount(account)), 'Account restored.')}>Restore</Button> : <Button size="sm" aria-label={`Archive ${account.name}`} onClick={() => void run(() => store.accounts.archive(account.id), 'Account archived.')}>Archive</Button>}
             </span></TD>
           </TR>)}</TBody>
         </Table>
@@ -113,8 +113,8 @@ export function SettingsPage(): ReactElement {
           <TBody>{categories.map((category) => <TR key={category.id}>
             <TD>{category.name} {category.archived && <Badge>Archived</Badge>}</TD>
             <TD><span className="settings-actions">
-              <Button size="sm" onClick={() => { setEditingCategory(category); setCategoryName(category.name); }}>Edit</Button>
-              {!category.archived && <Button size="sm" onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')}>Archive</Button>}
+              <Button size="sm" aria-label={`Edit ${category.name}`} onClick={() => { setEditingCategory(category); setCategoryName(category.name); }}>Edit</Button>
+              {!category.archived && <Button size="sm" aria-label={`Archive ${category.name}`} onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')}>Archive</Button>}
             </span></TD>
           </TR>)}</TBody>
         </Table>
@@ -161,10 +161,10 @@ export function SettingsPage(): ReactElement {
             <TD>{categoryNameFor(rule.categoryId)}</TD>
             <TD>{rule.enabled ? <Badge>Enabled</Badge> : <Badge>Disabled</Badge>}</TD>
             <TD><span className="settings-actions">
-              <Button size="sm" onClick={() => beginRuleEdit(rule)}>Edit</Button>
-              <Button size="sm" onClick={() => void run(() => store.categorizationRules.update({ ...rule, enabled: !rule.enabled }), rule.enabled ? 'Rule disabled.' : 'Rule enabled.')}>{rule.enabled ? 'Disable' : 'Enable'}</Button>
-              {index > 0 && <Button size="sm" onClick={() => void run(async () => { const next = [...orderedRules]; const above = next[index - 1]!; next[index - 1] = rule; next[index] = above; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move up</Button>}
-              {index < orderedRules.length - 1 && <Button size="sm" onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
+              <Button size="sm" aria-label={`Edit rule ${rule.payeePattern}`} onClick={() => beginRuleEdit(rule)}>Edit</Button>
+              <Button size="sm" aria-label={`${rule.enabled ? 'Disable' : 'Enable'} rule ${rule.payeePattern}`} onClick={() => void run(() => store.categorizationRules.update({ ...rule, enabled: !rule.enabled }), rule.enabled ? 'Rule disabled.' : 'Rule enabled.')}>{rule.enabled ? 'Disable' : 'Enable'}</Button>
+              {index > 0 && <Button size="sm" aria-label={`Move rule ${rule.payeePattern} up`} onClick={() => void run(async () => { const next = [...orderedRules]; const above = next[index - 1]!; next[index - 1] = rule; next[index] = above; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move up</Button>}
+              {index < orderedRules.length - 1 && <Button size="sm" aria-label={`Move rule ${rule.payeePattern} down`} onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
             </span></TD>
           </TR>)}</TBody>
         </Table>

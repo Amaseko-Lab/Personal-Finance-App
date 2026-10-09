@@ -44,7 +44,7 @@ export function BulkBar({ count, rows, categories, busy, onCategorize, onDelete,
 
   return (
     <div className="txn-bulkbar" role="region" aria-label="Bulk actions" aria-describedby={summaryId}>
-      <p id={summaryId} className="txn-bulkbar__summary num">
+      <p id={summaryId} className="txn-bulkbar__summary num" role="status" aria-live="polite" aria-atomic="true">
         {count} selected
         {net !== null ? (
           <>
@@ -61,7 +61,7 @@ export function BulkBar({ count, rows, categories, busy, onCategorize, onDelete,
             className="txn-bulkbar__categorize"
             onSubmit={(event) => {
               event.preventDefault();
-              if (categoryId !== '') onCategorize(categoryId);
+              if (categoryId !== '' && !busy) onCategorize(categoryId);
             }}
           >
             <SelectField
@@ -70,12 +70,20 @@ export function BulkBar({ count, rows, categories, busy, onCategorize, onDelete,
               onChange={(e) => setCategoryId(e.target.value)}
               options={[{ value: '', label: 'Choose…' }, ...active.map((c) => ({ value: c.id, label: c.name }))]}
             />
-            <Button type="submit" size="sm" disabled={busy || categoryId === ''}>
+            {/* aria-disabled, not disabled: a focused button that goes busy must keep focus. */}
+            <Button type="submit" size="sm" aria-disabled={busy || categoryId === '' ? true : undefined}>
               Apply
             </Button>
           </form>
         )}
-        <Button size="sm" variant="destructive" disabled={busy} onClick={onDelete}>
+        <Button
+          size="sm"
+          variant="destructive"
+          aria-disabled={busy ? true : undefined}
+          onClick={() => {
+            if (!busy) onDelete();
+          }}
+        >
           Delete {count}
         </Button>
         <Button size="sm" variant="ghost" onClick={onClear}>
