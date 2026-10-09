@@ -20,12 +20,12 @@ test('Stage 7 production journey manages accounts and applies an inspectable rul
   await expect(page.getByText('Rules applied.')).toBeVisible();
   await expect(page.getByText('0 transactions would change if the current rules are applied.')).toBeVisible();
 
-  const accountRow = page.locator('li').filter({ hasText: 'Checking' }).first();
+  const accountRow = page.getByRole('row').filter({ hasText: 'Checking' }).first();
   await accountRow.getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Account name').fill('Seed Checking Renamed');
   await page.getByRole('button', { name: 'Save account' }).click();
   await expect(page.getByText('Seed Checking Renamed')).toBeVisible();
-  const renamedRow = page.locator('li').filter({ hasText: 'Seed Checking Renamed' }).first();
+  const renamedRow = page.getByRole('row').filter({ hasText: 'Seed Checking Renamed' }).first();
   await renamedRow.getByRole('button', { name: 'Archive' }).click();
   await expect(renamedRow).toContainText('Archived');
   await renamedRow.getByRole('button', { name: 'Restore' }).click();

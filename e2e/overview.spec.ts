@@ -77,7 +77,7 @@ test('seeded overview shows exact net worth, balances, flow and pulses with the 
   const overspent = page.getByText('Overspent categories');
   await expect(overspent).toBeVisible();
   await expect(
-    page.locator('.overview-stat', { hasText: 'Overspent categories' }),
+    page.locator('.meridian-readout', { hasText: 'Overspent categories' }),
   ).toContainText('2');
 
   // Goal & availability pulse (signed value never hidden).
