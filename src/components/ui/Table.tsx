@@ -23,12 +23,15 @@ export interface TableProps {
   readonly children: ReactNode;
   /** Sticky header inside a scroll container. */
   readonly stickyHeader?: boolean;
+  /** Visible caption; also the table's accessible name. */
+  readonly caption?: ReactNode;
 }
 
-export function Table({ children, stickyHeader = false }: TableProps): ReactElement {
+export function Table({ children, stickyHeader = false, caption }: TableProps): ReactElement {
   return (
     <div className={`meridian-table-wrap${stickyHeader ? ' meridian-table-wrap--sticky' : ''}`}>
       <table className="meridian-table">
+        {caption !== undefined && <caption className="meridian-table__caption">{caption}</caption>}
         {children}
       </table>
     </div>

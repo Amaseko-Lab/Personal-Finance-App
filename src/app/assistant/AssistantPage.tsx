@@ -16,12 +16,13 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Checkbox, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, Callout, Checkbox, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CLAUDE_MODELS, SYSTEM_PROMPT, isClaudeModel } from './claude';
 import { dataSliceJson } from './data-slice';
 import { monthName, STARTER_QUESTIONS } from './engine';
 import type { AssistantFact, AssistantMessage } from './types';
 import type { AssistantData } from './useAssistant';
+import { PageHeader } from '../shell/AppShell';
 import './AssistantPage.css';
 
 function FactCard({ fact }: { readonly fact: AssistantFact }): ReactElement {
@@ -50,7 +51,7 @@ function Reply({ message, onAsk, disabled }: { readonly message: AssistantMessag
         <span>{reply.provider.label}</span>
       </header>
       {message.error !== undefined && (
-        <p className="assistant-msg__error" role="alert">Claude could not answer: {message.error} Showing the built-in answer instead.</p>
+        <Callout tone="negative" role="alert">Claude could not answer: {message.error} Showing the built-in answer instead.</Callout>
       )}
       <div className="assistant-msg__text">
         {reply.text.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
@@ -157,26 +158,28 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
   };
 
   const header = (
-    <header className="assistant-page__header">
-      <p className="eyebrow">Assistant</p>
-      <h1>Ask about your money</h1>
-      <p className="assistant-page__intro">
-        Questions about your own numbers, answered from your ledger{data.model !== null ? ` for ${monthName(data.model.month)}` : ''}.
-        Information, not financial advice.
-      </p>
-    </header>
+    <PageHeader
+      title="Ask about your money"
+      description={
+        <>
+          Questions about your own numbers, answered from your ledger{data.model !== null ? ` for ${monthName(data.model.month)}` : ''}.
+          Information, not financial advice.
+        </>
+      }
+    />
   );
 
   if (data.error !== null && data.model === null) {
-    return <div className="assistant-page">{header}<ErrorNote title="Your data could not be loaded" detail={data.error.message} /></div>;
+    return <>{header}<div className="assistant-page"><ErrorNote title="Your data could not be loaded" detail={data.error.message} /></div></>;
   }
   if (data.model === null) {
-    return <div className="assistant-page" aria-busy="true">{header}<Skeleton width="100%" height={240} /></div>;
+    return <>{header}<div className="assistant-page" aria-busy="true"><Skeleton width="100%" height={240} /></div></>;
   }
 
   return (
+    <>
+    {header}
     <div className="assistant-page">
-      {header}
       <div className="assistant-layout">
         <div className="assistant-chat">
           <div ref={logRef} className="assistant-log" role="log" aria-live="polite" aria-label="Conversation">
@@ -217,5 +220,6 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
         <ProviderSettings data={data} />
       </div>
     </div>
+    </>
   );
 }

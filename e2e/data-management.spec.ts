@@ -75,7 +75,7 @@ test('export a populated dataset, replace the current one, then restore it into 
 
   // 5. The settings account list shows the payload's dataset, not the pre-restore history one.
   const accountsSection = page.locator('section.settings-section').filter({ has: page.getByRole('heading', { name: 'Accounts' }) });
-  const accountRows = accountsSection.getByRole('listitem');
+  const accountRows = accountsSection.getByRole('row');
   await expect(accountRows.filter({ hasText: 'Checking' }).first()).toBeVisible();
   await expect(accountRows.filter({ hasText: 'Savings' }).first()).toBeVisible();
   await expect(accountRows.filter({ hasText: 'Credit Card' })).toHaveCount(0);

@@ -8,12 +8,12 @@
 
 .data-management-panel h3 {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .data-management-panel h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
 }
 
@@ -66,26 +66,6 @@
 .data-management__file-label input {
   min-width: 0;
   max-width: 100%;
-}
-
-/* The destructive-replace warning. Never colour alone: it carries the explicit
-   "entire dataset" wording and a left rule + border, not just a tint. */
-.data-management__warning {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--c-border-strong);
-  border-left: 3px solid var(--c-negative);
-  background: color-mix(in srgb, var(--c-negative) 8%, var(--c-surface-raised));
-}
-
-.data-management__warning p {
-  margin: 0;
-  line-height: 1.5;
-}
-
-.data-management__warning strong {
-  color: var(--c-text);
 }
 
 .data-management__summary {
@@ -156,20 +136,6 @@
 .data-management__integrity {
   display: grid;
   gap: var(--space-3);
-}
-
-.data-management__problems {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--c-border-strong);
-  border-left: 3px solid var(--c-attention);
-  background: color-mix(in srgb, var(--c-attention) 8%, var(--c-surface-raised));
-}
-
-.data-management__problems p {
-  margin: 0;
-  line-height: 1.5;
 }
 
 .data-management__problems-report {

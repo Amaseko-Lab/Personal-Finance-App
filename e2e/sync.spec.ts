@@ -54,7 +54,7 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
   await b.getByLabel('Recovery code').fill(code.toLowerCase());
   await b.getByRole('button', { name: 'Join sync' }).click();
   await expect(b.getByTestId('sync-status-line')).toContainText('Up to date');
-  const accountItems = (page: Page) => page.locator('section[aria-labelledby="accounts-title"] > ul > li');
+  const accountItems = (page: Page) => page.locator('section[aria-labelledby="accounts-title"]  tbody tr');
   await expect(accountItems(b)).toContainText(['Checking', 'Savings']);
 
   // A change on A reaches B.

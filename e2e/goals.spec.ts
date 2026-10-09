@@ -60,7 +60,7 @@ test.describe('savings goals', () => {
 
     await expect(page.getByTestId('available-to-budget')).toHaveText(/−\$1,000\.00/);
     await expect(page.getByRole('status')).toContainText('More is set aside than you have.');
-    const capacity = page.locator('.goals-summary__metric').filter({ hasText: 'Available for goals' });
+    const capacity = page.locator('.meridian-readout').filter({ hasText: 'Available for goals' });
     await expect(capacity.getByText('Available for goals', { exact: true })).toBeVisible();
     await expect(capacity.getByText('$0.00', { exact: true })).toBeVisible();
   });
