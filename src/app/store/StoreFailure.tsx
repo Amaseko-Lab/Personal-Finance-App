@@ -22,6 +22,7 @@ import { Button, EmptyState, ErrorNote } from '../../components/ui';
 import {
   isDatabaseInUseError,
   isDatabaseMissingError,
+  isDatabaseTooNewError,
   isDatabaseUnreadableError,
   isStorageUnavailableError,
   type DatabaseInUseReason,
@@ -67,6 +68,29 @@ export function StoreFailure({ error, retry }: StoreFailureProps): ReactElement 
   }
 
   if (isDatabaseMissingError(error)) return <DatabaseMissing error={error} retry={retry} />;
+
+  if (isDatabaseTooNewError(error)) {
+    // Trying again cannot help: only a newer copy of the app can read this data.
+    return (
+      <div className="meridian-store-state" data-testid="store-too-new">
+        <ErrorNote
+          title="Your data was saved by a newer version of Meridian"
+          detail={
+            <>
+              This copy of Meridian is out of date and can’t read it. Nothing has been changed. Reload to get the
+              latest version.
+              <TechnicalDetails error={error} />
+            </>
+          }
+        />
+        <div className="meridian-store-state__actions">
+          <Button variant="primary" onClick={() => window.location.reload()}>
+            Reload
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (isDatabaseUnreadableError(error)) {
     return (

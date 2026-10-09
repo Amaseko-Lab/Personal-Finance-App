@@ -85,6 +85,8 @@ export {
   DatabaseUnreadableError,
   isDatabaseUnreadableError,
   MigrationError,
+  DatabaseTooNewError,
+  isDatabaseTooNewError,
   BackupError,
   ConstraintError as ConstraintViolationError,
   IntegrityError,

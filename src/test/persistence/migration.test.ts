@@ -3,7 +3,7 @@ import { openNodeConnection } from '../../persistence/node/open-node';
 import { openPersistence } from '../../persistence/open';
 import { runMigrations, SCHEMA_VERSION } from '../../persistence/migrations';
 import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS } from '../../persistence/schema';
-import { MigrationError } from '../../persistence/errors';
+import { DatabaseTooNewError, MigrationError, isDatabaseTooNewError } from '../../persistence/errors';
 import { SqlitePersistenceStore } from '../../persistence/sqlite-repos';
 import type { SqliteConnection } from '../../persistence/connection';
 import { acceptanceSeed, seedStore } from './spike-fixtures';
@@ -156,7 +156,10 @@ describe('schema versioning & migration', () => {
     const conn = await openNodeConnection();
     await conn.exec(SCHEMA_V1);
     await conn.setUserVersion(SCHEMA_VERSION + 1);
-    await expect(runMigrations(conn)).rejects.toBeInstanceOf(MigrationError);
+    const refused = await runMigrations(conn).then(() => null, (e: unknown) => e);
+    expect(refused).toBeInstanceOf(MigrationError);
+    expect(refused).toBeInstanceOf(DatabaseTooNewError);
+    expect(isDatabaseTooNewError(refused)).toBe(true);
     expect(await conn.userVersion()).toBe(SCHEMA_VERSION + 1); // untouched
     await conn.close();
   });

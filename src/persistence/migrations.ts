@@ -1,5 +1,5 @@
 import type { SqliteConnection } from './connection';
-import { MigrationError } from './errors';
+import { DatabaseTooNewError, MigrationError } from './errors';
 import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS, SCHEMA_V5_ADDITIONS, SCHEMA_V6_ADDITIONS, SCHEMA_V7_ADDITIONS, SCHEMA_V8_ADDITIONS } from './schema';
 
 /**
@@ -54,7 +54,7 @@ export async function runMigrations(connection: SqliteConnection): Promise<numbe
   const current = await connection.userVersion();
 
   if (current > SCHEMA_VERSION) {
-    throw new MigrationError(
+    throw new DatabaseTooNewError(
       `database schema version ${current} is newer than this build supports (${SCHEMA_VERSION}); ` +
         `refusing to open. Update the app before continuing.`,
     );
