@@ -17,6 +17,7 @@ export {
 } from './Field';
 export {
   MoneyText,
+  formatMoney,
   PercentageText,
   DeltaText,
   type MoneyTextProps,

@@ -12,7 +12,31 @@
   border: 0;
 }
 
-/* ---- Controls ---- */
+/* ---- Search + filters ---- */
+
+.txn-filters {
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.txn-filters__bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.txn-filters__bar > .meridian-field {
+  flex: 0 1 360px;
+}
+
+.txn-filters__panel {
+  margin-top: var(--space-3);
+}
+
+.txn-filters__panel[hidden] {
+  display: none;
+}
 
 .txn-controls {
   display: grid;
@@ -25,9 +49,104 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
+}
+
+.txn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* A removable filter: text + ×, the whole chip is the button. */
+.txn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-inset);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.txn-chip:hover {
+  background: var(--c-surface-hover);
+}
+
+.txn-chip__x {
+  color: var(--c-text-muted);
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* ---- Bulk bar ---- */
+
+.txn-bulkbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-selected);
+}
+
+.txn-bulkbar__summary {
+  margin: 0;
+  align-self: center;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.txn-bulkbar__actions,
+.txn-bulkbar__categorize {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+/* ---- Shortcut sheet ---- */
+
+.txn-shortcuts {
+  margin: 0 0 var(--space-4);
+}
+
+.txn-shortcuts__row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--c-border);
+}
+
+.txn-shortcuts dt,
+.txn-shortcuts dd {
+  margin: 0;
+}
+
+.txn-shortcuts kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-inset);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: center;
 }
 
 /* ---- Form host ---- */
@@ -47,6 +166,42 @@
 
 .txn-ledger {
   min-height: 120px;
+}
+
+/* A row brought into view by j/k clears the sticky header and bulk bar. */
+.txn-ledger tbody tr {
+  scroll-margin-top: calc(var(--row-height) + 56px);
+}
+
+/* The active row is the one holding focus; selected rows keep a tint. */
+.txn-ledger tbody tr:focus-within .meridian-table__td,
+.txn-ledger tbody tr.txn-row--selected .meridian-table__td {
+  background: var(--c-surface-selected);
+}
+
+.txn-ledger tbody tr:focus-within .meridian-table__td:first-child {
+  box-shadow: inset 2px 0 0 var(--c-focus);
+}
+
+.txn-cell--select {
+  width: 36px;
+  padding-right: 0;
+}
+
+.txn-check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--c-accent);
+  vertical-align: middle;
+}
+
+.txn-cell__muted {
+  color: var(--c-text-muted);
+}
+
+.txn-cell__none {
+  color: var(--c-text-faint);
 }
 
 .txn-cell--date {
@@ -113,7 +268,19 @@
 
 .txn-pagination__controls {
   display: flex;
+  align-items: flex-end;
   gap: var(--space-2);
+}
+
+.txn-pagination__controls .meridian-field {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: var(--space-2);
+}
+
+.txn-pagination__controls .meridian-select {
+  width: auto;
 }
 
 /* ---- Responsive: one DOM, two presentations ----
@@ -151,12 +318,12 @@
 
   .txn-ledger .meridian-table tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'payee   amount'
-      'date    account'
-      'type    type'
-      'actions actions';
+      'select payee    amount'
+      '.      date     account'
+      '.      category type'
+      '.      actions  actions';
     align-items: baseline;
     column-gap: var(--space-3);
     row-gap: var(--space-1);
@@ -197,6 +364,34 @@
 
   .txn-cell--type {
     grid-area: type;
+    text-align: right;
+  }
+
+  .txn-cell--select {
+    grid-area: select;
+    width: auto;
+  }
+
+  .txn-cell--category {
+    grid-area: category;
+    font-size: 12px;
+  }
+
+  .txn-filters__bar {
+    flex-wrap: wrap;
+  }
+
+  .txn-filters__bar > .meridian-field {
+    flex: 1 1 100%;
+  }
+
+  .txn-bulkbar {
+    top: var(--topbar-height);
+  }
+
+  .txn-ledger tbody tr {
+    scroll-margin-top: calc(var(--topbar-height) + 96px);
+    scroll-margin-bottom: calc(var(--tap-target) + var(--space-5));
   }
 
   .txn-cell--actions {

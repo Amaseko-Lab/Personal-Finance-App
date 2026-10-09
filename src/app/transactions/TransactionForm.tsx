@@ -13,9 +13,13 @@
  * mounts once per opened editor and focuses its first field; after a failed
  * submit focus moves to the first invalid field, or to the submit error when
  * the failure is not tied to a field.
+ *
+ * "Save and add another" (new entries only) saves, then the page re-mounts the
+ * form keeping account, date, type and status, with focus on Amount — the
+ * fast path for entering a run of receipts.
  */
 
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Money } from '../../domain/money/money';
 import type { Account } from '../../domain/ledger/account';
 import type { Transaction, TransactionKind, TransactionStatus, TransactionSplit } from '../../domain/ledger/transaction';
@@ -36,8 +40,24 @@ export interface TransactionFormProps {
   readonly editing?: Transaction | undefined;
   /** The other leg of the transfer being edited, when applicable. */
   readonly transferPartner?: Transaction | undefined;
+  /**
+   * Starting values for a new entry — what "Save and add another" carries over
+   * (account, date, type and status). With these the form opens on Amount.
+   */
+  readonly carryOver?: FormCarryOver | undefined;
   readonly onCancel: () => void;
-  readonly onSubmit: (values: TransactionFormValues) => Promise<void>;
+  /** `addAnother` is true when "Save and add another" submitted the form. */
+  readonly onSubmit: (values: TransactionFormValues, options: { readonly addAnother: boolean }) => Promise<void>;
+}
+
+/** The fields a follow-up entry keeps from the one just added. */
+export interface FormCarryOver {
+  readonly mode: 'single' | 'transfer';
+  readonly accountId: string;
+  readonly toAccountId: string;
+  readonly date: string;
+  readonly kind: Exclude<TransactionKind, 'transfer'>;
+  readonly status: TransactionStatus;
 }
 
 export type TransactionFormValues =
@@ -145,6 +165,7 @@ export function TransactionForm({
   categories = [],
   editing,
   transferPartner,
+  carryOver,
   onCancel,
   onSubmit,
 }: TransactionFormProps): ReactElement {
@@ -164,20 +185,24 @@ export function TransactionForm({
 
   // Editing a transfer keeps you in transfer mode; editing a single transaction
   // stays single (switching would have to invent or drop a transferId).
-  const [mode, setMode] = useState<'single' | 'transfer'>(isTransfer ? 'transfer' : 'single');
+  // Carried-over values only ever seed a new entry, never an edit.
+  const carried = editing === undefined ? carryOver : undefined;
+
+  const [mode, setMode] = useState<'single' | 'transfer'>(isTransfer ? 'transfer' : (carried?.mode ?? 'single'));
 
   const [accountId, setAccountId] = useState(
-    source?.accountId ?? editing?.accountId ?? accounts[0]?.id ?? '',
+    source?.accountId ?? editing?.accountId ?? carried?.accountId ?? accounts[0]?.id ?? '',
   );
   const [toAccountId, setToAccountId] = useState(
     target?.accountId ??
+      carried?.toAccountId ??
       accounts.find((a) => a.id !== (editing?.accountId ?? ''))?.id ??
       '',
   );
-  const [date, setDate] = useState(editing !== undefined ? String(editing.date) : todayIso());
+  const [date, setDate] = useState(editing !== undefined ? String(editing.date) : (carried?.date ?? todayIso()));
 
   const initialKind: SingleKind =
-    editing !== undefined && editing.kind !== 'transfer' ? editing.kind : 'expense';
+    editing !== undefined && editing.kind !== 'transfer' ? editing.kind : (carried?.kind ?? 'expense');
   const [kind, setKind] = useState<SingleKind>(initialKind);
 
   // The field's text follows the kind's entry model, so an existing negative
@@ -185,7 +210,7 @@ export function TransactionForm({
   const [amount, setAmount] = useState(
     editing === undefined ? '' : amountFieldText(KIND_AMOUNT[initialKind], editing.amount),
   );
-  const [status, setStatus] = useState<TransactionStatus>(editing?.status ?? 'cleared');
+  const [status, setStatus] = useState<TransactionStatus>(editing?.status ?? carried?.status ?? 'cleared');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
   const [splitMode, setSplitMode] = useState((editing?.splits.length ?? 0) > 0);
   const [splitLines, setSplitLines] = useState(() => editing?.splits.map((split) => ({ categoryId: split.categoryId, amount: split.amount.toDecimalString() })) ?? [{ categoryId: '', amount: '' }]);
@@ -195,7 +220,16 @@ export function TransactionForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const submitErrorRef = useRef<HTMLDivElement>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
+  // Which submit button sent the form (Enter in a field clicks the first one).
+  const addAnotherRef = useRef(false);
   useFocusFirstFieldOnMount(formRef);
+  // A carried-over entry already has its account, date and type: start on
+  // Amount. Mount only — the page re-keys the form for each new entry.
+  const startOnAmount = carried !== undefined;
+  useEffect(() => {
+    if (startOnAmount) amountRef.current?.focus();
+  }, [startOnAmount]);
   const reportFailure = useFocusInvalidOnFailure(formRef, submitErrorRef);
 
   // Archived accounts remain in the ledger for history, but cannot receive
@@ -264,6 +298,7 @@ export function TransactionForm({
 
     setSubmitting(true);
     setSubmitError(null);
+    const options = { addAnother: editing === undefined && addAnotherRef.current };
     try {
       if (mode === 'transfer') {
         await onSubmit({
@@ -274,7 +309,7 @@ export function TransactionForm({
           amount: parsed.abs(),
           status,
           memo: memo.trim(),
-        });
+        }, options);
       } else {
         // The kind's entry model decides how the typed value becomes a signed
         // domain amount; see KIND_AMOUNT.
@@ -292,7 +327,7 @@ export function TransactionForm({
             splits: splitLines.map((line) => ({ categoryId: line.categoryId, amount: Money.fromDecimalString(line.amount, parsed.currency) })),
           } : {}),
           memo: memo.trim(),
-        });
+        }, options);
       }
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : String(err));
@@ -361,6 +396,7 @@ export function TransactionForm({
       />
 
       <TextField
+        ref={amountRef}
         label="Amount"
         inputMode="decimal"
         prefix="$"
@@ -449,9 +485,27 @@ export function TransactionForm({
       )}
 
       <div className="txn-form__actions">
-        <Button type="submit" variant="primary" disabled={submitting}>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={submitting}
+          onClick={() => {
+            addAnotherRef.current = false;
+          }}
+        >
           {submitting ? 'Saving…' : editing === undefined ? 'Add transaction' : 'Save changes'}
         </Button>
+        {editing === undefined && (
+          <Button
+            type="submit"
+            disabled={submitting}
+            onClick={() => {
+              addAnotherRef.current = true;
+            }}
+          >
+            Save and add another
+          </Button>
+        )}
         <Button type="button" onClick={onCancel} disabled={submitting}>
           Cancel
         </Button>

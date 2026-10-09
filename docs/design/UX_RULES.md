@@ -31,7 +31,11 @@
 ## 4. Candor & trust (finance-specific)
 
 - **Errors say cause + fix**, in the app's voice, never blame-y, never vague ("Invalid input" is banned; "We couldn't match 3 rows — download the mismatched rows (CSV)" is good).
-- **Destructive actions** (delete transaction/goal/account) confirm up-front; support **Undo** for bulk/destructive matrix (toasts: "Deleted 5 → Undo").
+- **Destructive actions** are proportionate to what they put at risk:
+  - **Single delete is immediate with Undo.** Deleting one ledger entry (a transaction, or a transfer with both its legs) happens at once and a toast offers **Undo** ("Deleted “Whole Foods” (2026-08-02). → Undo"). The delete is real straight away — balances, reports and sync never see a pretend state — and Undo puts back exactly what was removed or, if that is no longer possible, nothing, saying why.
+  - **Bulk delete confirms, then offers Undo.** Two or more entries confirm up-front in a dialog that names the count, the transfers (both sides) and the net, with Cancel as the default; the toast then offers Undo as well.
+  - **A typed word only for restore.** Replacing the whole database from a backup is the one action gated by typing a word (REPLACE); nothing else asks for one.
+  - Other deletes outside the ledger (goal, holding, account) keep their up-front confirmation until they have an Undo path.
 - Empty states encourage action ("Add your bank's export (CSV)" → opens import), never a bare "no data".
 - AI suggestions are shown *as suggestions* with a confidence/reason and an explicit **Accept / Dismiss**; never silently applied. A "why" affordance explains the model that produced it (AI_ARCHITECTURE).
 
