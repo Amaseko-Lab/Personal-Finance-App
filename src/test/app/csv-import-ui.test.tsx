@@ -87,7 +87,7 @@ describe('CSV import journey', () => {
 
   it('keeps the reviewed preview recoverable when commit fails without writing rows', async () => {
     const user = userEvent.setup(); const store = await mount();
-    vi.spyOn(store.importBatches, 'commit').mockRejectedValueOnce(new Error('disk full'));
+    vi.spyOn(store, 'transaction').mockRejectedValueOnce(new Error('disk full'));
     await reachReview(user); await user.click(screen.getByRole('button', { name: 'Preview import' }));
     await user.click(screen.getByRole('button', { name: 'Import 2 transactions' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Import failed: disk full');

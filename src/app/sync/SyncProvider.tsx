@@ -68,9 +68,18 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
 
-  const engine = useMemo(() => {
-    if (store === null || !configured) return null;
-    // `engine` is referenced lazily by the token callback below.
+  // The engine lives exactly as long as the Store is ready. When the Store
+  // leaves `ready` (a handover to another tab, a failure, unmount) the cleanup
+  // aborts it: a sync still in flight there must not write sync state over the
+  // tab that now owns the database (the sync state is shared IndexedDB).
+  const [engine, setEngine] = useState<SyncEngine | null>(null);
+  useEffect(() => {
+    if (store === null || !configured) {
+      setEngine(null);
+      return;
+    }
+    const abort = new AbortController();
+    // `created` is referenced lazily by the token callback below.
     const created: SyncEngine = new SyncEngine({
       source: {
         exportSnapshot: () => store.backup.export(),
@@ -79,10 +88,14 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
       drive: new GoogleDrive({ accessToken: () => created.accessToken() }),
       storage: createSyncStateStorage(),
       onDataReplaced: invalidate,
+      signal: abort.signal,
     });
-    return created;
+    setEngine(created);
+    return () => {
+      abort.abort();
+      setEngine(null);
+    };
   }, [store, configured, invalidate]);
-
   // Status subscription and the startup sign-in result.
   useEffect(() => {
     if (engine === null) return;

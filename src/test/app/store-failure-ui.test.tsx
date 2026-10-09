@@ -11,6 +11,7 @@ import {
   createMemoryStore,
   DatabaseInUseError,
   DatabaseMissingError,
+  DatabaseTooNewError,
   DatabaseUnreadableError,
   OPFS_UNAVAILABLE_MESSAGE,
   StorageUnavailableError,
@@ -125,6 +126,21 @@ describe('store failure surface', () => {
     expect(alert.textContent).toContain(OPFS_UNAVAILABLE_MESSAGE);
     expect(alert.textContent).toContain('Nothing has been written or lost.');
     expect(alert.querySelector('details')).toBeNull();
+    expectRailUnknown();
+  });
+
+  it('a database from a newer app version says so plainly and offers Reload, not Try again', async () => {
+    const raw = 'database schema version 99 is newer than this build supports (8); refusing to open.';
+    renderApp(vi.fn<Boot>().mockRejectedValue(new DatabaseTooNewError(raw)));
+
+    const state = await screen.findByTestId('store-too-new');
+    expect(within(state).getByText('Your data was saved by a newer version of Meridian')).toBeDefined();
+    const visible = state.cloneNode(true) as HTMLElement;
+    visible.querySelector('details')!.remove();
+    expect(visible.textContent).toContain('Reload to get the latest version.');
+    expect(visible.textContent).not.toContain('schema version');
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expectRailUnknown();
   });
 });

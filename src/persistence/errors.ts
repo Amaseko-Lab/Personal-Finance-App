@@ -150,9 +150,28 @@ export function isDatabaseUnreadableError(error: unknown): error is DatabaseUnre
 
 /** Raised when a migration fails; the database should be left openable at its prior version. */
 export class MigrationError extends PersistenceError {
-  constructor(message: string) {
-    super('MIGRATION_FAILED', message);
+  constructor(message: string, code = 'MIGRATION_FAILED') {
+    super(code, message);
   }
+}
+
+/** Stable code of {@link DatabaseTooNewError}; match on it across module graphs. */
+export const DATABASE_TOO_NEW_CODE = 'DATABASE_TOO_NEW';
+
+/**
+ * Raised when the database was written by a newer version of the app than this
+ * build. Refused rather than downgraded; the fix is to load the latest version
+ * of the app, not to retry.
+ */
+export class DatabaseTooNewError extends MigrationError {
+  constructor(message: string) {
+    super(message, DATABASE_TOO_NEW_CODE);
+  }
+}
+
+/** True for a {@link DatabaseTooNewError} (by stable code, not identity). */
+export function isDatabaseTooNewError(error: unknown): error is DatabaseTooNewError {
+  return error instanceof Error && (error as { code?: unknown }).code === DATABASE_TOO_NEW_CODE;
 }
 
 /** Raised when a backup payload is malformed, has an unsupported version, or fails to apply. */

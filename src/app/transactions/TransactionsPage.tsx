@@ -64,14 +64,13 @@ import { ImportStatementPanel } from './ImportStatementPanel';
 import { downloadTextFile, type DownloadAction } from '../settings/download';
 import { ledgerCsvFilename, serializeLedgerCsv } from './export';
 import {
-  addTransaction,
   addTransfer,
   deleteEntries,
   editTransfer,
-  editTransaction,
   restoreEntries,
+  saveTransaction,
 } from './commands';
-import { categorizeTransaction, categorizeTransactions, planBulkCategorize, type CategorizePlan } from './categorization-commands';
+import { categorizeTransactions, planBulkCategorize, type CategorizePlan } from './categorization-commands';
 import { DateText } from '../format/DateText';
 import { formatDate } from '../format/dates';
 import { CLEARED_FILTERS, FiltersBar } from './FiltersBar';
@@ -297,7 +296,6 @@ export function TransactionsPage({
   }
 
   async function handleSubmit(values: TransactionFormValues, submit: { readonly addAnother: boolean }): Promise<void> {
-    let saved: Transaction | undefined;
     if (values.mode === 'transfer') {
       const draft = {
         fromAccountId: values.fromAccountId,
@@ -314,19 +312,9 @@ export function TransactionsPage({
       } else {
         await addTransfer(store, draft);
       }
-    } else if (editing !== null) {
-      saved = await editTransaction(store, editing.id, {
-        accountId: values.accountId,
-        date: values.date,
-        amount: values.amount,
-        kind: values.kind,
-        status: values.status,
-        ...(values.categoryId !== '' ? { categoryId: values.categoryId } : {}),
-        ...(values.memo !== '' ? { memo: values.memo } : {}),
-        ...(values.splits !== undefined ? { splits: values.splits } : {}),
-      });
     } else {
-      saved = await addTransaction(store, {
+      // The row and its categorization record are one write.
+      await saveTransaction(store, editing !== null ? editing.id : null, {
         accountId: values.accountId,
         date: values.date,
         amount: values.amount,
@@ -336,10 +324,6 @@ export function TransactionsPage({
         ...(values.memo !== '' ? { memo: values.memo } : {}),
         ...(values.splits !== undefined ? { splits: values.splits } : {}),
       });
-    }
-    if (saved !== undefined && values.mode === 'single' && saved.splits.length === 0) {
-      if (values.categoryId !== '') await categorizeTransaction(store, saved, values.categoryId);
-      else await store.categorizationProvenance.delete(saved.id);
     }
     await data.reload();
     if (!submit.addAnother) {

@@ -55,4 +55,31 @@ describe('CSV import application commands', () => {
     await expect(commitCsvImport(store, preview, 'bad.csv')).rejects.toThrow(/no accepted rows/i);
     expect(await store.importBatches.list()).toHaveLength(0);
   });
-});
+
+  it('writes the batch and reads it back inside one transaction', async () => {
+    const store = await setup();
+    const preview = await createCsvImportPreview(store, { csv, mapping, accountId: 'checking', orientation: 'positive-is-expense' });
+    let transactions = 0;
+    const counted: Store = Object.create(store, {
+      transaction: { value: <T,>(fn: Parameters<Store['transaction']>[0]): Promise<T> => { transactions += 1; return store.transaction(fn) as Promise<T>; } },
+    });
+    const batch = await commitCsvImport(counted, preview, 'bank.csv');
+    expect(transactions).toBe(1);
+    expect(await store.importBatches.get(batch.id)).toEqual(batch);
+  });
+
+  it('a failed read-back rolls the whole import back and is reported as failed', async () => {
+    const store = await setup();
+    const preview = await createCsvImportPreview(store, { csv, mapping, accountId: 'checking', orientation: 'positive-is-expense' });
+    const unreadable: Store = Object.create(store, {
+      transaction: {
+        value: <T,>(fn: Parameters<Store['transaction']>[0]): Promise<T> =>
+          store.transaction((tx) =>
+            fn(Object.create(tx, { importBatches: { value: Object.create(tx.importBatches, { get: { value: async () => undefined } }) } })),
+          ) as Promise<T>,
+      },
+    });
+    await expect(commitCsvImport(unreadable, preview, 'bank.csv')).rejects.toThrow(/could not be read back/i);
+    expect(await store.importBatches.list()).toHaveLength(0);
+    expect(await store.transactions.list()).toHaveLength(0);
+  });});

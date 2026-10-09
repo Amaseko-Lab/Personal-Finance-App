@@ -92,6 +92,20 @@ export interface SyncEngineOptions {
   /** Called after cloud data replaced the local database. */
   readonly onDataReplaced?: () => void;
   readonly now?: () => Date;
+  /**
+   * Aborted when this engine's Store is no longer the one this tab owns (a
+   * handover to another tab). An aborted engine stops between steps and never
+   * records sync state: the new owner's state in the shared storage stands.
+   */
+  readonly signal?: AbortSignal;
+}
+
+/** Thrown between sync steps once the engine's signal is aborted. */
+class SyncAbortedError extends Error {
+  constructor() {
+    super('sync stopped: this tab no longer owns the database');
+    this.name = 'SyncAbortedError';
+  }
 }
 
 /** Tokens this close to expiry are treated as expired. */
@@ -120,6 +134,7 @@ export class SyncEngine {
   private readonly storage: SyncStateStorage;
   private readonly onDataReplaced: () => void;
   private readonly now: () => Date;
+  private readonly signal: AbortSignal | undefined;
 
   private state: SyncState = EMPTY_SYNC_STATE;
   private keys: VaultKeys | null = null;
@@ -138,6 +153,16 @@ export class SyncEngine {
     this.storage = options.storage;
     this.onDataReplaced = options.onDataReplaced ?? (() => undefined);
     this.now = options.now ?? (() => new Date());
+    this.signal = options.signal;
+  }
+
+  private isAborted(): boolean {
+    return this.signal?.aborted === true;
+  }
+
+  /** Stop a sync run between steps once the signal is aborted. */
+  private checkpoint(): void {
+    if (this.isAborted()) throw new SyncAbortedError();
   }
 
   // ---------------------------------------------------------------- state
@@ -387,7 +412,7 @@ export class SyncEngine {
   }
 
   private async syncOnce(): Promise<void> {
-    if (this.keys === null || this.conflict !== null) return;
+    if (this.keys === null || this.conflict !== null || this.isAborted()) return;
     if (this.accessToken() === null) {
       this.setTransient(null);
       return;
@@ -398,14 +423,18 @@ export class SyncEngine {
     let hash: string;
     try {
       local = await this.source.exportSnapshot();
+      this.checkpoint();
       hash = await backupContentHash(local);
+      this.checkpoint();
       this.pending = hash !== this.state.lastSyncedHash;
 
       const file = await this.currentVaultFile();
+      this.checkpoint();
       if (file === null) {
         // The cloud copy is gone (deleted in Drive): restore it from this device.
         const sequence = this.nextSequence();
         const created = await this.drive.createFile(VAULT_FILE_NAME, await this.seal(keys, local, sequence));
+        this.checkpoint();
         await this.markSynced(created, hash, sequence);
         return;
       }
@@ -417,7 +446,9 @@ export class SyncEngine {
 
       // The cloud changed since this device last synced.
       const remote = await openSnapshot(keys, await this.drive.download(file.id));
+      this.checkpoint();
       const remoteHash = await backupContentHash(remote.backup);
+      this.checkpoint();
       if (remoteHash === hash) {
         await this.markSynced(file, hash, remote.sequence);
         return;
@@ -437,8 +468,10 @@ export class SyncEngine {
       // Re-check just before replacing, so an edit made during the download
       // becomes a conflict instead of being overwritten.
       if (!this.pending && (await backupContentHash(await this.source.exportSnapshot())) !== hash) this.pending = true;
+      this.checkpoint();
       if (!this.pending) {
         await this.source.restoreSnapshot(remote.backup);
+        this.checkpoint();
         await this.markSynced(file, await backupContentHash(await this.source.exportSnapshot()), remote.sequence);
         this.onDataReplaced();
         return;
@@ -452,6 +485,8 @@ export class SyncEngine {
       };
       this.setTransient(null);
     } catch (err) {
+      // An aborted run just ends: no state, no status, no error to show.
+      if (err instanceof SyncAbortedError || this.isAborted()) return;
       await this.fail(err);
     }
   }
@@ -498,6 +533,8 @@ export class SyncEngine {
   }
 
   private async markSynced(file: DriveFile, hash: string, sequence?: number): Promise<void> {
+    // Never record sync state for a database this tab no longer owns.
+    this.checkpoint();
     await this.update({
       vaultFileId: file.id,
       lastRevisionId: file.headRevisionId,
@@ -513,6 +550,7 @@ export class SyncEngine {
     const from = file.headRevisionId;
     const sequence = this.nextSequence();
     const updated = await this.drive.updateFile(file.id, await this.seal(keys, local, sequence));
+    this.checkpoint();
     await this.markSynced(updated, hash, sequence);
     await this.checkForRace(keys, updated, from, hash, local);
   }
@@ -520,6 +558,7 @@ export class SyncEngine {
   /** Best effort: detect another device's upload that landed between ours and the revision we started from. */
   private async checkForRace(keys: VaultKeys, file: DriveFile, from: string, hash: string, local: BackupData): Promise<void> {
     try {
+      this.checkpoint();
       const revisions = await this.drive.listRevisions(file.id);
       const start = revisions.findIndex((r) => r.id === from);
       const ours = revisions.findIndex((r) => r.id === file.headRevisionId);
