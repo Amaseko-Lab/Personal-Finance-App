@@ -51,6 +51,8 @@ are awaiting review.
 
 ### Remaining work and follow-ups
 
+Full brief for the next round: [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
 - The net-worth chart still shows zero months before the first data.
 - Transactions CSS still has hard-coded sizes and a 999px radius.
 - Deferred ledger items: sortable headers, inline category edit, bulk
