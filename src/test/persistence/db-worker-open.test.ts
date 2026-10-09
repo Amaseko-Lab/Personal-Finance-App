@@ -161,4 +161,17 @@ describe('db.worker open', () => {
     expect(await send('open', { allowMissing: true })).toMatchObject({ ok: true });
     expect(await send('markPresent')).toMatchObject({ ok: true });
   });
-});
+
+  it('after close, every op is refused (WORKER_CLOSED) and the pool is never reinstalled', async () => {
+    const { send, install } = await loadWorker(rootWithPool());
+    expect((await send('open')).ok).toBe(true);
+    expect((await send('close')).ok).toBe(true);
+    expect(install).toHaveBeenCalledTimes(1);
+    for (const op of [{ op: 'all', sql: 'SELECT 1' }, { op: 'userVersion' }, { op: 'markPresent' }, { op: 'open' }]) {
+      const { op: name, ...rest } = op;
+      const response = await send(name, rest);
+      expect(response.ok).toBe(false);
+      expect(response.code).toBe('WORKER_CLOSED');
+    }
+    expect(install).toHaveBeenCalledTimes(1);
+  });});

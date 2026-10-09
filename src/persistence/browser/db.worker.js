@@ -51,6 +51,8 @@ import {
 } from './sahpool-open';
 
 let conn = null;
+/** close was handled: the worker is finished and answers no further op. */
+let closed = false;
 let poolUtil = null;
 let opfsBackend = 'unavailable';
 /** The presence marker is written (found at open, or written by `markPresent`). */
@@ -144,6 +146,7 @@ async function release() {
 }
 
 async function requireConn() {
+  if (closed) throw new Error('DB has been closed');
   if (!conn) await init();
   if (!conn) throw new Error(`OPFS persistent backend unavailable (backend='${opfsBackend}')`);
   return conn;
@@ -185,12 +188,15 @@ function classifyError(err) {
 
 async function handle(req) {
   try {
+    // After close the worker never reopens: every op, even open, is refused.
+    if (closed) throw new Error('DB has been closed');
     if (req.op === 'open') {
       await init(req.allowMissing === true);
       return { id: req.id, ok: true, value: { backend: opfsBackend, hasConnection: conn !== null } };
     }
     if (req.op === 'close') {
       await release();
+      closed = true;
       return { id: req.id, ok: true };
     }
     if (req.op === 'markPresent') {
