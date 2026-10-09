@@ -5,11 +5,14 @@
  * URL search params: `accountId`, `kinds` (comma-separated), `status`,
  * `from`/`to` (`YYYY-MM-DD`, inclusive), `search`, `page`. This is the single
  * place the Overview and Net Worth pages build those links, so every drill
- * obeys the same syntax and no param is invented.
+ * obeys the same syntax and no param is invented. The syntax itself lives in
+ * `queryToSearchParams` (transactions/query.ts), which the ledger also uses to
+ * write its own URL — one contract, two callers.
  */
 
 import type { TransactionKind, TransactionStatus } from '../../domain/ledger/transaction';
 import type { CalendarDate } from '../../domain/ledger/calendar-date';
+import { DEFAULT_QUERY, queryToSearchParams } from '../transactions/query';
 
 export interface DrillParams {
   readonly accountId?: string;
@@ -25,19 +28,16 @@ export interface DrillParams {
 
 /** Absolute `href` for a transactions drill, omitting every default param. */
 export function transactionsDrillLink(params: DrillParams): string {
-  const search = new URLSearchParams();
-  if (params.accountId !== undefined) search.set('accountId', params.accountId);
-  if (params.kinds !== undefined && params.kinds.length > 0) {
-    search.set('kinds', params.kinds.join(','));
-  }
-  if (params.status !== undefined) search.set('status', params.status);
-  if (params.from !== undefined) search.set('from', String(params.from));
-  if (params.to !== undefined) search.set('to', String(params.to));
-  if (params.search !== undefined && params.search !== '') {
-    search.set('search', params.search);
-  }
-  if (params.categoryId !== undefined && params.categoryId !== '') search.set('category', params.categoryId);
-  if (params.page !== undefined && params.page > 1) search.set('page', String(params.page));
-  const query = search.toString();
+  const query = queryToSearchParams({
+    ...DEFAULT_QUERY,
+    accountId: params.accountId ?? '',
+    kinds: params.kinds ?? [],
+    status: params.status ?? '',
+    fromDate: params.from !== undefined ? String(params.from) : '',
+    toDate: params.to !== undefined ? String(params.to) : '',
+    search: params.search ?? '',
+    categoryId: params.categoryId ?? '',
+    page: params.page ?? 1,
+  }).toString();
   return query === '' ? '/transactions' : `/transactions?${query}`;
 }

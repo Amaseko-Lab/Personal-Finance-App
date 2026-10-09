@@ -274,6 +274,118 @@ export function queryTransactions(
   };
 }
 
+// --- URL contract --------------------------------------------------------------
+
+/** The rows-per-page choices; anything else in a URL falls back to the default. */
+export const PAGE_SIZES: readonly number[] = [25, 50, 100];
+
+const KIND_SET: ReadonlySet<string> = new Set<TransactionKind>(['income', 'expense', 'transfer', 'openingBalance']);
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The `/transactions` URL params this module owns. Every other param (e.g.
+ * `?seed=1`) belongs to someone else and is left alone.
+ */
+export const QUERY_PARAM_NAMES: readonly string[] = [
+  'accountId',
+  'kinds',
+  'transfer',
+  'direction',
+  'status',
+  'from',
+  'to',
+  'search',
+  'category',
+  'page',
+  'size',
+];
+
+/**
+ * Read a {@link TransactionQuery} from the URL — the one drill-through and
+ * shareable-view contract (Stage 10, Stage 14 `category`, plus `transfer`,
+ * `direction` and `size`). Unknown params are ignored and an invalid value
+ * falls back to the neutral default, so a bad link shows the whole ledger
+ * rather than an error.
+ */
+export function queryFromSearchParams(params: URLSearchParams): TransactionQuery {
+  const kinds = [
+    ...new Set(
+      (params.get('kinds') ?? '')
+        .split(',')
+        .map((k) => k.trim())
+        .filter((k): k is TransactionKind => KIND_SET.has(k)),
+    ),
+  ];
+  const statusRaw = params.get('status');
+  const transferRaw = params.get('transfer');
+  const directionRaw = params.get('direction');
+  const date = (name: string): string => {
+    const value = params.get(name);
+    return value !== null && ISO_DATE_RE.test(value) ? value : '';
+  };
+  const pageRaw = Number(params.get('page'));
+  const sizeRaw = Number(params.get('size'));
+  return {
+    ...DEFAULT_QUERY,
+    accountId: params.get('accountId') ?? '',
+    kinds,
+    transfer: transferRaw === 'only' || transferRaw === 'exclude' ? transferRaw : 'all',
+    direction: directionRaw === 'in' || directionRaw === 'out' ? directionRaw : 'all',
+    status: statusRaw === 'cleared' || statusRaw === 'pending' ? statusRaw : '',
+    fromDate: date('from'),
+    toDate: date('to'),
+    search: params.get('search') ?? '',
+    categoryId: params.get('category') ?? '',
+    page: Number.isInteger(pageRaw) && pageRaw > 0 ? pageRaw : 1,
+    pageSize: PAGE_SIZES.includes(sizeRaw) ? sizeRaw : PAGE_SIZE,
+  };
+}
+
+/**
+ * Write a query as URL params, omitting every default — so the plain ledger is
+ * plain `/transactions` and a drill link names only what it filters. The order
+ * is fixed, so equal queries always produce equal URLs.
+ */
+export function queryToSearchParams(query: TransactionQuery): URLSearchParams {
+  const params = new URLSearchParams();
+  if (query.accountId !== '') params.set('accountId', query.accountId);
+  if (query.kinds.length > 0) params.set('kinds', query.kinds.join(','));
+  if (query.transfer !== 'all') params.set('transfer', query.transfer);
+  if (query.direction !== 'all') params.set('direction', query.direction);
+  if (query.status !== '') params.set('status', query.status);
+  if (query.fromDate !== '') params.set('from', query.fromDate);
+  if (query.toDate !== '') params.set('to', query.toDate);
+  if (query.search !== '') params.set('search', query.search);
+  if ((query.categoryId ?? '') !== '') params.set('category', query.categoryId!);
+  if (query.page > 1) params.set('page', String(query.page));
+  if (query.pageSize !== PAGE_SIZE) params.set('size', String(query.pageSize));
+  return params;
+}
+
+const FILTER_KEYS: readonly (keyof TransactionQuery)[] = [
+  'search',
+  'accountId',
+  'kinds',
+  'transfer',
+  'direction',
+  'fromDate',
+  'toDate',
+  'status',
+  'categoryId',
+  'pageSize',
+];
+
+/**
+ * Apply a change to the query. Any filter or page-size change goes back to
+ * page 1 — staying on page 7 of a filter that now has 2 pages is the classic
+ * empty-page pagination bug (and the category filter is a filter too).
+ */
+export function applyQueryPatch(current: TransactionQuery, patch: Partial<TransactionQuery>): TransactionQuery {
+  const next = { ...current, ...patch };
+  const filterChanged = FILTER_KEYS.some((key) => patch[key] !== undefined);
+  return filterChanged ? { ...next, page: 1 } : next;
+}
+
 /**
  * The filter predicate expressed as "is any filter active?" — used to decide
  * between the "no transactions yet" and "nothing matches" empty states.
