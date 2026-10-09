@@ -17,7 +17,7 @@ afterEach(async () => {
   await Promise.all(opened.splice(0).map((s) => s.close()));
 });
 
-async function setup(abortAfter?: 'export' | 'upload') {
+async function setup(abortAfter?: 'export' | 'upload' | 'create' | 'download') {
   const store = await createMemoryStore();
   opened.push(store);
   const account = new FakeDriveAccount();
@@ -25,6 +25,7 @@ async function setup(abortAfter?: 'export' | 'upload') {
   const abort = new AbortController();
   const drive = account.client();
   let armed = false;
+  let restores = 0;
   const engine = new SyncEngine({
     source: {
       exportSnapshot: async () => {
@@ -32,13 +33,30 @@ async function setup(abortAfter?: 'export' | 'upload') {
         if (armed && abortAfter === 'export') abort.abort();
         return snapshot;
       },
-      restoreSnapshot: (backup) => store.backup.restore(backup),
+      restoreSnapshot: (backup) => {
+        restores += 1;
+        return store.backup.restore(backup);
+      },
     },
     drive: Object.create(drive, {
       updateFile: {
         value: async (...args: Parameters<typeof drive.updateFile>) => {
           const result = await drive.updateFile(...args);
           if (armed && abortAfter === 'upload') abort.abort();
+          return result;
+        },
+      },
+      createFile: {
+        value: async (...args: Parameters<typeof drive.createFile>) => {
+          const result = await drive.createFile(...args);
+          if (armed && abortAfter === 'create') abort.abort();
+          return result;
+        },
+      },
+      download: {
+        value: async (...args: Parameters<typeof drive.download>) => {
+          const result = await drive.download(...args);
+          if (armed && abortAfter === 'download') abort.abort();
           return result;
         },
       },
@@ -53,7 +71,7 @@ async function setup(abortAfter?: 'export' | 'upload') {
   await store.accounts.create(createAccount({ id: 'a2', name: 'Savings', type: 'checking' }));
   const before = await storage.load();
   armed = true;
-  return { engine, storage, account, abort, before };
+  return { engine, storage, account, abort, before, restores: () => restores };
 }
 
 describe('sync engine — abort after a handover', () => {
@@ -88,5 +106,36 @@ describe('sync engine — abort after a handover', () => {
     const { engine, storage, before } = await setup();
     await engine.sync();
     expect((await storage.load()).lastRevisionId).not.toBe(before.lastRevisionId);
+  });
+
+  it('refuses every queued operation once aborted, writing nothing and calling no Drive API', async () => {
+    const { engine, storage, account, abort, before } = await setup();
+    abort.abort();
+    const calls = account.calls.length;
+    const token = { accessToken: 'other', expiresAt: NOW.getTime() + 3_600_000 };
+    await expect(engine.setToken(token)).rejects.toThrow(/no longer owns/);
+    await expect(engine.signOut()).rejects.toThrow(/no longer owns/);
+    await expect(engine.turnOff()).rejects.toThrow(/no longer owns/);
+    await expect(engine.replaceKey()).rejects.toThrow(/no longer owns/);
+    await expect(engine.joinVault(new Uint8Array(32))).rejects.toThrow(/no longer owns/);
+    await expect(engine.deleteConflictCopy('any')).rejects.toThrow(/no longer owns/);
+    expect(account.calls.length).toBe(calls);
+    expect(await storage.load()).toEqual(before);
+  });
+
+  it('replaceKey aborted after creating the new vault keeps the old one and the stored key', async () => {
+    const { engine, storage, account, before } = await setup('create');
+    const oldVault = await account.client().findVault();
+    await expect(engine.replaceKey()).rejects.toThrow(/no longer owns/);
+    expect(await account.client().getFile(oldVault!.id)).toBeDefined();
+    expect(await storage.load()).toEqual(before);
+  });
+
+  it('joinVault aborted after the download never restores over this tab’s data', async () => {
+    const { engine, storage, before, restores } = await setup('download');
+    const key = before.vaultKey!;
+    await expect(engine.joinVault(key)).rejects.toThrow(/no longer owns/);
+    expect(restores()).toBe(0);
+    expect(await storage.load()).toEqual(before);
   });
 });
