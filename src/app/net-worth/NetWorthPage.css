@@ -10,51 +10,6 @@
   overflow-x: clip;
 }
 
-.networth-page__header {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
-
-.networth-page__header h1 {
-  margin: 0;
-}
-
-.networth-page__intro {
-  margin: var(--space-2) 0 0;
-  color: var(--c-text-muted);
-}
-
-.networth-page__header-actions {
-  display: flex;
-  align-items: end;
-  gap: var(--space-3);
-}
-
-.networth-month-control {
-  display: grid;
-  grid-template-columns: auto minmax(9rem, auto) auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.networth-month-control strong {
-  text-align: center;
-  white-space: nowrap;
-}
-
-.networth-month-control__label {
-  grid-column: 1 / -1;
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.networth-month-control input {
-  grid-column: 1 / -1;
-  width: 100%;
-}
-
 /* ---- Lead headline ------------------------------------------------------- */
 
 .networth-page__lead {
@@ -113,20 +68,6 @@
   table-layout: fixed;
 }
 
-.networth-note {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--c-info);
-  background: var(--c-surface-raised);
-  color: var(--c-text);
-  font-size: var(--font-size-sm);
-  line-height: 1.5;
-}
-
-.networth-note--negative {
-  border-left-color: var(--c-negative);
-}
-
 /* ---- Deltas panel ------------------------------------------------------- */
 
 .networth-deltas,
@@ -149,7 +90,8 @@
   align-items: baseline;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--c-accent);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
   background: var(--c-surface-raised);
   font-size: var(--font-size-sm);
 }
@@ -160,7 +102,7 @@
 
 .networth-link {
   color: var(--c-accent-text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   text-decoration: none;
 }
@@ -177,7 +119,7 @@
   border-radius: var(--radius-sm);
   background: var(--c-accent);
   color: var(--c-on-accent);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -209,16 +151,6 @@
 }
 
 @media (max-width: 720px) {
-  .networth-page__header,
-  .networth-page__header-actions {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .networth-month-control {
-    width: 100%;
-  }
-
   .networth-deltas__period {
     grid-template-columns: 1fr;
     gap: var(--space-1);

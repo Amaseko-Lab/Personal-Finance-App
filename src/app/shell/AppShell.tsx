@@ -255,21 +255,31 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   );
 }
 
-/** Page header: quiet title + optional context + optional actions slot. */
+/**
+ * The one page header every page renders first: the page's only `h1` (its
+ * accessible name, which route focus and the browser tests rely on), an
+ * optional metadata line, an optional one-paragraph description and an
+ * optional actions slot (month navigation, the page's primary action).
+ */
 export function PageHeader({
   title,
   context,
+  description,
   actions,
 }: {
   readonly title: string;
-  readonly context?: string;
+  /** Short metadata line (faint, tabular), e.g. what a figure covers. */
+  readonly context?: ReactNode;
+  /** One short paragraph saying what the page is for. */
+  readonly description?: ReactNode;
   readonly actions?: ReactNode;
 }): ReactElement {
   return (
     <div className="meridian-page-header">
-      <div>
+      <div className="meridian-page-header__text">
         <h1 className="meridian-page-header__title">{title}</h1>
         {context !== undefined && <p className="meridian-page-header__context">{context}</p>}
+        {description !== undefined && <p className="meridian-page-header__description">{description}</p>}
       </div>
       {actions !== undefined && <div className="meridian-page-header__actions">{actions}</div>}
     </div>

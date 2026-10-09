@@ -18,7 +18,7 @@
   background: var(--c-accent);
   color: var(--c-on-accent);
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   text-decoration: none;
   transition: top var(--dur-fast) var(--ease-out);
 }
@@ -63,7 +63,7 @@
 }
 
 .meridian-sidebar__name {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -76,7 +76,7 @@
   background: transparent;
   color: var(--c-text-faint);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   padding: var(--space-1);
   border-radius: var(--radius-sm);
 }
@@ -105,7 +105,7 @@
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   color: var(--c-text-muted);
   text-decoration: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   transition: background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
@@ -124,7 +124,7 @@
 }
 
 .meridian-nav__link--secondary {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   height: 28px;
 }
 
@@ -196,7 +196,7 @@
   }
 
   .meridian-mobile-header__name {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -249,7 +249,7 @@
     padding: var(--space-1) var(--space-2);
     border-left: none;
     border-radius: var(--radius-sm);
-    font-size: 10px;
+    font-size: var(--font-size-xs);
     justify-content: center;
   }
 
@@ -271,9 +271,13 @@
   border-bottom: 1px solid var(--c-border);
 }
 
+.meridian-page-header__text {
+  min-width: 0;
+}
+
 .meridian-page-header__title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--font-size-title);
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -282,9 +286,17 @@
 
 .meridian-page-header__context {
   margin: var(--space-1) 0 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--c-text-faint);
   font-variant-numeric: tabular-nums;
+}
+
+.meridian-page-header__description {
+  max-width: 68ch;
+  margin: var(--space-2) 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
 }
 
 .meridian-page-header__actions {
@@ -298,7 +310,7 @@
 
 .meridian-store-state {
   padding: var(--space-5) 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--c-text-muted);
 }
 

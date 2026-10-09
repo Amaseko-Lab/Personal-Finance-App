@@ -85,6 +85,7 @@
   --font-size-sm: 13px;
   --font-size-md: 14px;
   --font-size-lg: 17px;
+  --font-size-title: 20px; /* page titles (PageHeader) and lead readouts */
   --font-size-xl: 28px;
 
   /* ---- Aliases (names some surfaces used before they were defined; they

@@ -6,7 +6,7 @@
   gap: var(--space-1);
   height: 20px;
   padding: 0 var(--space-2);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   letter-spacing: 0.03em;
   border-radius: var(--radius-sm);
@@ -37,7 +37,7 @@
 }
 
 .meridian-badge__glyph {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   line-height: 1;
 }
 
@@ -47,7 +47,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--c-text-muted);
 }
 

@@ -1,0 +1,61 @@
+/* MonthNav — one stepper + jump input, the same on every month page. */
+
+.meridian-month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.meridian-month-nav__stepper {
+  display: inline-grid;
+  grid-template-columns: auto minmax(9rem, auto) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.meridian-month-nav__current {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.meridian-month-nav__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.meridian-month-nav__jump label {
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.meridian-month-nav__jump .meridian-input {
+  width: 10.5rem;
+  height: 26px;
+}
+
+@media (max-width: 720px) {
+  .meridian-month-nav {
+    width: 100%;
+  }
+
+  .meridian-month-nav__stepper {
+    flex: 1 1 100%;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .meridian-month-nav__jump {
+    flex: 1 1 auto;
+  }
+
+  .meridian-month-nav__jump .meridian-input {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+}

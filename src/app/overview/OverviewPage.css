@@ -4,55 +4,10 @@
 .overview-page {
   display: grid;
   gap: var(--space-6);
-  padding: var(--space-6) 0 var(--space-8);
+  padding: 0 0 var(--space-8);
   /* Contain the chart's a11y-option spans (clipped off-flow) so they can never
      widen the document below 1024px and break the no-horizontal-overflow rule. */
   overflow-x: clip;
-}
-
-.overview-page__header {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
-
-.overview-page__header h1 {
-  margin: 0;
-}
-
-.overview-page__intro {
-  margin: var(--space-2) 0 0;
-  color: var(--c-text-muted);
-}
-
-.overview-page__header-actions {
-  display: flex;
-  align-items: end;
-  gap: var(--space-3);
-}
-
-.overview-month-control {
-  display: grid;
-  grid-template-columns: auto minmax(9rem, auto) auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.overview-month-control strong {
-  text-align: center;
-  white-space: nowrap;
-}
-
-.overview-month-control__label {
-  grid-column: 1 / -1;
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.overview-month-control input {
-  grid-column: 1 / -1;
-  width: 100%;
 }
 
 /* ---- Section regions: hairline-separated, one-DOM responsive ------------ */
@@ -104,7 +59,7 @@
 
 .overview-link {
   color: var(--c-accent-text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   text-decoration: none;
 }
@@ -121,7 +76,7 @@
   border-radius: var(--radius-sm);
   background: var(--c-accent);
   color: var(--c-on-accent);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -168,65 +123,6 @@
 .overview-networth__chart {
   display: grid;
   gap: var(--space-4);
-}
-
-/* ---- Notes (signed negative / sparse history) --------------------------- */
-
-.overview-note {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--c-info);
-  background: var(--c-surface-raised);
-  color: var(--c-text);
-  font-size: var(--font-size-sm);
-  line-height: 1.5;
-}
-
-.overview-note--negative {
-  border-left-color: var(--c-negative);
-}
-
-/* ---- Stats rows (flow / budget / goals) --------------------------------- */
-
-.overview-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  /* Each cell draws its own hairline, so a short last row leaves no filled gap. */
-  gap: 0;
-  border-top: 1px solid var(--c-border);
-  border-left: 1px solid var(--c-border);
-}
-
-.overview-stat {
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border-right: 1px solid var(--c-border);
-  border-bottom: 1px solid var(--c-border);
-  background: var(--c-page);
-}
-
-.overview-stat > span {
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.overview-stat > small {
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-  line-height: 1.4;
-}
-
-.overview-stat strong.num {
-  font-size: var(--font-size-lg);
-}
-
-.overview-stat .num {
-  font-size: var(--font-size-lg);
 }
 
 /* ---- Archived marker ---------------------------------------------------- */
@@ -302,16 +198,6 @@
 }
 
 @media (max-width: 720px) {
-  .overview-page__header,
-  .overview-page__header-actions {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .overview-month-control {
-    width: 100%;
-  }
-
   .overview-section__head {
     align-items: flex-start;
     flex-direction: column;
@@ -333,38 +219,8 @@
 }
 /* ---- Roadmap Stage 17 dashboard ----------------------------------------- */
 
-.overview-networth__market {
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: start;
-  align-items: baseline;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  padding-left: var(--space-3);
-  border-left: 3px solid var(--c-series-1);
-}
-
-.overview-networth__market > span {
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.overview-networth__market > .num,
-.overview-networth__market > strong {
-  font-size: var(--font-size-lg);
-}
-
-.overview-networth__market > small {
-  grid-column: 1 / -1;
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-/* Two columns of cards on wide screens, one column below. The cards keep the
-   hairline language: a top rule, no shadow. */
+/* Two columns of sections on wide screens, one column below. Each section is
+   an open region under a top hairline: no frame, no fill, no shadow. */
 .overview-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
