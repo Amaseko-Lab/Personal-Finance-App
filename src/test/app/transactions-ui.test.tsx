@@ -328,6 +328,50 @@ describe('Transactions screen — form behaviour', () => {
     await user.keyboard('{Control>}z{/Control}');
     expect((await store.transactions.list()).map((t) => t.id)).toEqual(['t-salary']);
   });
+
+  it('keeps a pending Undo when a later, non-delete message takes the toast', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await s.categories.create(createCategory({ id: 'cat-food', name: 'Food' }));
+      await wholeFoods(s);
+      await s.transactions.create(
+        createTransaction({ id: 't-salary', accountId: 'acc-checking', date: '2026-08-01', amount: usd('5000.00'), kind: 'income', memo: 'Acme Payroll' }),
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+    await waitFor(() => expect(toastText()).toContain('Deleted “Whole Foods”'));
+
+    // A bulk categorize replaces the toast message, but the Undo must survive.
+    await user.click(screen.getByRole('checkbox', { name: /^Select Acme Payroll/ }));
+    const bar = screen.getByRole('region', { name: 'Bulk actions' });
+    await user.selectOptions(within(bar).getByLabelText('Set category'), 'cat-food');
+    await user.click(within(bar).getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(toastText()).toContain('Categorized 1'));
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(2));
+    expect(toastText()).toBe('Restored 1 record.');
+  });
+
+  it('keeps the snapshot when an Undo fails, so Undo and Ctrl+Z can retry', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(wholeFoods);
+    const restore = vi.spyOn(store.transactions, 'restoreEntries').mockRejectedValueOnce(new Error('store busy'));
+
+    await user.click(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+    await waitFor(() => expect(toastText()).toContain('Deleted'));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(toastText()).toContain('Undo didn’t go through'));
+    expect(await store.transactions.list()).toHaveLength(0);
+    // The Undo is still offered, and Ctrl+Z retries it.
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDefined();
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(1));
+    expect(restore).toHaveBeenCalledTimes(2);
+    expect(toastText()).toBe('Restored 1 record.');
+  });
 });
 
 describe('Transactions screen — transfers', () => {
@@ -1060,6 +1104,21 @@ describe('Transactions screen — selection and bulk actions', () => {
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(async () => expect(await store.transactions.list()).toHaveLength(5));
     expect(toastText()).toBe('Restored 3 records.');
+  });
+
+  it('words a transfers-only bulk delete without a "0 transactions" clause', async () => {
+    const user = userEvent.setup();
+    await renderPage(async (s) => {
+      await addTransfer(s, { fromAccountId: 'acc-checking', toAccountId: 'acc-savings', date: '2026-08-03', amount: usd('1000.00'), status: 'cleared', memo: 'Monthly savings' });
+      await addTransfer(s, { fromAccountId: 'acc-checking', toAccountId: 'acc-savings', date: '2026-08-04', amount: usd('20.00'), status: 'cleared', memo: 'Top-up' });
+    });
+
+    await user.click(screen.getByRole('checkbox', { name: /^Select Monthly savings.*\+/ }));
+    await user.click(screen.getByRole('checkbox', { name: /^Select Top-up.*\+/ }));
+    await user.click(within(screen.getByRole('region', { name: 'Bulk actions' })).getByRole('button', { name: 'Delete 2' }));
+    const text = screen.getByRole('alertdialog').textContent ?? '';
+    expect(text).toContain('2 transfers (both sides of each)');
+    expect(text).not.toContain('0 transactions');
   });
 
   it('bulk-categorizes in one write and reports what it skipped', async () => {

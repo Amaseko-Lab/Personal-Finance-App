@@ -27,15 +27,15 @@ describe('SettingsPage Stage 7 journeys', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     const accountRow = await screen.findByText('Daily');
     const row = accountRow.closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await user.click(within(row).getByRole('button', { name: 'Edit Daily' }));
     await user.clear(screen.getByLabelText('Account name')); await user.type(screen.getByLabelText('Account name'), 'Daily renamed');
     await user.click(screen.getByRole('button', { name: 'Save account' }));
     const renamed = await screen.findByText('Daily renamed');
     const renamedRow = renamed.closest('tr')!;
-    await user.click(within(renamedRow).getByRole('button', { name: 'Archive' }));
+    await user.click(within(renamedRow).getByRole('button', { name: 'Archive Daily renamed' }));
     expect(await s.accounts.get((await s.accounts.list())[0]!.id)).toMatchObject({ name: 'Daily renamed', archived: true });
     expect(screen.getByText('Archived')).toBeTruthy();
-    await user.click(within(screen.getByText('Daily renamed').closest('tr')!).getByRole('button', { name: 'Restore' }));
+    await user.click(within(screen.getByText('Daily renamed').closest('tr')!).getByRole('button', { name: 'Restore Daily renamed' }));
     expect((await s.accounts.list())[0]!.archived).not.toBe(true);
   });
 
@@ -69,7 +69,7 @@ describe('SettingsPage Stage 7 journeys', () => {
     expect((await screen.findAllByText('Cafe')).length).toBeGreaterThan(0);
     expect(screen.getByText('Inspect affected transactions before applying')).toBeTruthy();
     const ruleRow = screen.getByText(/Priority 1/).closest('tr')!;
-    await user.click(within(ruleRow).getByRole('button', { name: 'Disable' }));
+    await user.click(within(ruleRow).getByRole('button', { name: 'Disable rule Cafe' }));
     expect(await screen.findByText('Rule disabled.')).toBeTruthy();
     expect(await s.transactions.get('t')).not.toHaveProperty('categoryId');
   });

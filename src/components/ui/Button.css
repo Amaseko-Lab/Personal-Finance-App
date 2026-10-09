@@ -31,7 +31,8 @@
   width: 100%;
 }
 
-.meridian-btn:disabled {
+.meridian-btn:disabled,
+.meridian-btn[aria-disabled='true'] {
   cursor: default;
   opacity: 0.5;
 }
