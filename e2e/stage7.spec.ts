@@ -33,5 +33,5 @@ test('Stage 7 production journey manages accounts and applies an inspectable rul
 
   await page.goto('/transactions?seed=1');
   await waitForReadyState(page);
-  await expect(page.getByText('Category: groceries').first()).toBeVisible();
+  await expect(page.locator('.txn-cell--category').filter({ hasText: /^groceries$/ }).first()).toBeVisible();
 });

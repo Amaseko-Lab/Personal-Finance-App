@@ -188,7 +188,7 @@ test('add and edit a transaction by keyboard: focus enters the form, lands on th
   await expect(page.getByRole('row', { name: /Keyboard coffee/ })).toContainText('−$42.50');
 });
 
-test('delete confirmation by keyboard: modal, Escape and Cancel keep the row, confirmation deletes exactly one', async ({ page }) => {
+test('single delete by keyboard: immediate, focus moves to the next row, Ctrl+Z restores it exactly', async ({ page }) => {
   await gotoSeededTransactions(page);
   await expect(page.locator(SUMMARY)).toContainText('5 records');
   const nativeDialogs: string[] = [];
@@ -197,16 +197,53 @@ test('delete confirmation by keyboard: modal, Escape and Cancel keep the row, co
     void dialog.dismiss();
   });
 
-  const del = page.getByRole('row', { name: /Seed groceries/ }).getByRole('button', { name: 'Delete' });
+  // UX_RULES §4: one row deletes at once — no confirmation, Undo instead.
+  await activateWithKeyboard(page.getByRole('button', { name: 'Delete Seed groceries 2026-08-02' }));
+  await expect(page.locator(SUMMARY)).toContainText('4 records');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  // The row is gone, so focus moves to the next row's payee.
+  await expect(page.getByRole('button', { name: 'Edit Seed salary' })).toBeFocused();
+  // The toast announces it without taking focus, and offers Undo.
+  await expect(page.getByTestId('toast-message')).toHaveText('Deleted “Seed groceries” (2026-08-02).');
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.locator(SUMMARY)).toContainText('5 records');
+  await expect(page.getByTestId('toast-message')).toHaveText('Restored 1 record.');
+  await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toBeFocused();
+  expect(nativeDialogs).toEqual([]);
+
+  // The restore is on disk, not just on screen.
+  await page.goto('/transactions');
+  expect((await waitForReadyState(page)).transactionCount).toBe(5);
+  await expect(page.getByRole('row', { name: /Seed groceries/ })).toContainText('−$150.00');
+});
+
+test('bulk delete confirmation by keyboard: modal, Escape and Cancel keep the rows, confirmation deletes exactly the selection', async ({ page }) => {
+  await gotoSeededTransactions(page);
+  await expect(page.locator(SUMMARY)).toContainText('5 records');
+
+  // Select two rows with the keyboard: x on a row, j to the next, x again.
+  const groceries = page.getByRole('button', { name: 'Edit Seed groceries' });
+  await groceries.focus();
+  await page.keyboard.press('x');
+  await page.keyboard.press('j');
+  await expect(page.getByRole('button', { name: 'Edit Seed salary' })).toBeFocused();
+  await page.keyboard.press('x');
+  const bar = page.getByRole('region', { name: 'Bulk actions' });
+  await expect(bar).toContainText('2 selected');
+  await expect(bar).toContainText('net +$4,850.00');
+
+  const del = bar.getByRole('button', { name: 'Delete 2' });
   await activateWithKeyboard(del);
-  const dialog = page.getByRole('alertdialog', { name: 'Delete this transaction?' });
+  const dialog = page.getByRole('alertdialog', { name: 'Delete 2 records?' });
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
-  const confirm = dialog.getByRole('button', { name: 'Delete transaction' });
+  const confirm = dialog.getByRole('button', { name: 'Delete 2 records' });
   await expect(dialog).toBeVisible();
-  // Initial focus is the safe choice, and the dialog describes the object.
+  // Initial focus is the safe choice, and the dialog describes what goes.
   await expect(cancel).toBeFocused();
   const description = await dialog.getAttribute('aria-describedby');
-  await expect(page.locator(`[id="${description}"]`)).toContainText('“Seed groceries”');
+  await expect(page.locator(`[id="${description}"]`)).toContainText('2 transactions');
 
   // Modal: Tab stays inside, the background can neither take focus nor be pointed at.
   for (let i = 0; i < 5; i++) {
@@ -217,6 +254,9 @@ test('delete confirmation by keyboard: modal, Escape and Cancel keep the row, co
   await exportCsv.evaluate((element) => (element as HTMLElement).focus());
   await expect(exportCsv).not.toBeFocused();
   expect(await pointerBlockedByDialog(exportCsv)).toBe(true);
+  // Shortcuts are off while a dialog is open.
+  await page.keyboard.press('n');
+  await expect(page.getByRole('form', { name: 'Add transaction' })).toHaveCount(0);
 
   // Escape cancels, writes nothing, and returns focus to the trigger.
   await page.keyboard.press('Escape');
@@ -238,18 +278,18 @@ test('delete confirmation by keyboard: modal, Escape and Cancel keep the row, co
   await page.keyboard.press('Tab');
   await expect(confirm).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.locator(SUMMARY)).toContainText('4 records');
-  // The row is gone, so focus lands on the status that names what was deleted.
-  await expect(page.getByRole('status').filter({ hasText: 'Deleted transaction “Seed groceries”' })).toBeFocused();
-  expect(nativeDialogs).toEqual([]);
+  await expect(page.locator(SUMMARY)).toContainText('3 records');
+  await expect(page.getByTestId('toast-message')).toHaveText('Deleted 2 records.');
+  // The selection was the bottom of the page: focus lands on the row above.
+  await expect(page.locator('tr[data-ledger-row="t-seed-transfer-out"] [data-row-focus]')).toBeFocused();
 
-  // Exactly that row was deleted — every other fact survives a reload.
+  // Exactly those rows were deleted — every other fact survives a reload.
   await page.goto('/transactions');
-  expect((await waitForReadyState(page)).transactionCount).toBe(4);
-  await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(0);
-  for (const memo of ['Seed salary', 'Seed pending']) {
-    await expect(page.getByRole('button', { name: `Edit ${memo}` })).toHaveCount(1);
+  expect((await waitForReadyState(page)).transactionCount).toBe(3);
+  for (const memo of ['Seed groceries', 'Seed salary']) {
+    await expect(page.getByRole('button', { name: `Edit ${memo}` })).toHaveCount(0);
   }
+  await expect(page.getByRole('button', { name: 'Edit Seed pending' })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Edit Seed transfer' })).toHaveCount(2);
 });
 
@@ -378,8 +418,10 @@ test('open dialogs have no serious accessibility violations', async ({ page }) =
     expect(blocking, `${label}: serious/critical axe violations`).toEqual([]);
   };
   await gotoSeededTransactions(page);
-  await page.getByRole('row', { name: /Seed groceries/ }).getByRole('button', { name: 'Delete' }).click();
-  await expect(page.getByRole('alertdialog', { name: 'Delete this transaction?' })).toBeVisible();
+  await page.getByRole('checkbox', { name: /^Select Seed groceries/ }).check();
+  await page.getByRole('checkbox', { name: /^Select Seed salary/ }).check();
+  await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Delete 2' }).click();
+  await expect(page.getByRole('alertdialog', { name: 'Delete 2 records?' })).toBeVisible();
   await audit('confirm-dialog');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Import CSV' }).click();

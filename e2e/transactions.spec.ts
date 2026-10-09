@@ -97,10 +97,10 @@ test('deleting a transaction removes it from disk', async ({ page }) => {
   await gotoSeededTransactions(page);
 
   const row = page.getByRole('row', { name: /Seed groceries/ });
-  await row.getByRole('button', { name: 'Delete' }).click();
-  // Repository Stage 16: an in-app confirmation dialog, never window.confirm.
-  const dialog = page.getByRole('alertdialog', { name: 'Delete this transaction?' });
-  await dialog.getByRole('button', { name: 'Delete transaction' }).click();
+  // One row deletes at once (UX_RULES §4); the toast offers Undo instead of a confirmation.
+  await row.getByRole('button', { name: 'Delete Seed groceries 2026-08-02' }).click();
+  await expect(page.getByTestId('toast-message')).toHaveText('Deleted “Seed groceries” (2026-08-02).');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
 
   await expect(page.locator(SUMMARY)).toContainText('4 records');
   await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(0);
@@ -136,7 +136,7 @@ test('transfers stay a linked pair through edit and delete', async ({ page }) =>
   await form.getByRole('button', { name: 'Save changes' }).click();
 
   // Exactly two cells carry the new amount …
-  const amountCells = page.getByRole('cell', { name: '$1,234.56' });
+  const amountCells = page.locator('.txn-cell--amount').filter({ hasText: '$1,234.56' });
   await expect(amountCells).toHaveCount(2);
   // … and they carry opposite signs, so the pair still nets to zero.
   const texts = await amountCells.allInnerTexts();
@@ -151,10 +151,8 @@ test('transfers stay a linked pair through edit and delete', async ({ page }) =>
 
   // Deleting either leg removes both.
   const transferRow = page.getByRole('row', { name: /Seed transfer/ }).first();
-  await transferRow.getByRole('button', { name: 'Delete' }).click();
-  const confirm = page.getByRole('alertdialog', { name: 'Delete this transfer?' });
-  await expect(confirm).toContainText('Both sides of the movement are removed.');
-  await confirm.getByRole('button', { name: 'Delete transfer' }).click();
+  await transferRow.getByRole('button', { name: /^Delete Seed transfer/ }).click();
+  await expect(page.getByTestId('toast-message')).toHaveText('Deleted transfer “Seed transfer” (2026-08-03), both sides.');
   await expect(page.locator(SUMMARY)).toContainText('3 records');
 
   await page.goto('/transactions');
@@ -185,29 +183,43 @@ test('search and filters refine the ledger', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear all filters' }).click();
   await expect(page.locator(SUMMARY)).toContainText('5 records');
 
+  // The other filters live behind the Filters disclosure.
+  const filters = page.getByRole('button', { name: /^Filters/ });
+  await expect(filters).toHaveAttribute('aria-expanded', 'false');
+  await filters.click();
+  await expect(filters).toHaveAttribute('aria-expanded', 'true');
+  const kinds = page.getByRole('group', { name: 'Transaction kind' });
+
   // Movement: transfers are two of the five rows.
-  await page.getByLabel('Movement').selectOption('exclude');
+  await page.getByLabel('Movement', { exact: true }).selectOption('exclude');
   await expect(page.locator(SUMMARY)).toContainText('3 records');
-  await page.getByLabel('Movement').selectOption('only');
+  await page.getByLabel('Movement', { exact: true }).selectOption('only');
   await expect(page.locator(SUMMARY)).toContainText('2 records');
-  await page.getByLabel('Movement').selectOption('all');
+  await page.getByLabel('Movement', { exact: true }).selectOption('all');
 
   // Status.
-  await page.getByLabel('Status').selectOption('pending');
+  await page.getByLabel('Status', { exact: true }).selectOption('pending');
   await expect(page.locator(SUMMARY)).toContainText('1 record');
-  await page.getByLabel('Status').selectOption('');
+  await page.getByLabel('Status', { exact: true }).selectOption('');
 
-  // Kind chips.
-  await page.getByRole('button', { name: 'Expense', pressed: false }).click();
+  // Kind toggles.
+  await kinds.getByRole('button', { name: 'Expense', pressed: false }).click();
   await expect(page.locator(SUMMARY)).toContainText('2 records');
-  await page.getByRole('button', { name: 'Transfer', pressed: false }).click();
+  await kinds.getByRole('button', { name: 'Transfer', pressed: false }).click();
   await expect(page.locator(SUMMARY)).toContainText('4 records');
+  // Each active filter is a removable chip, and the button counts them.
+  await expect(page.getByRole('button', { name: 'Filters (2)' })).toBeVisible();
+  const chips = page.getByRole('group', { name: 'Active filters' });
+  await expect(chips.getByRole('button', { name: 'Remove filter Type: Expense' })).toBeVisible();
 
   // Date range.
-  await page.getByRole('button', { name: 'Expense', pressed: true }).click();
-  await page.getByRole('button', { name: 'Transfer', pressed: true }).click();
-  await page.getByLabel('From').fill('2026-08-04');
+  await kinds.getByRole('button', { name: 'Expense', pressed: true }).click();
+  await kinds.getByRole('button', { name: 'Transfer', pressed: true }).click();
+  await page.getByLabel('From', { exact: true }).fill('2026-08-04');
   await expect(page.locator(SUMMARY)).toContainText('1 record');
+  await chips.getByRole('button', { name: 'Remove filter From: 2026-08-04' }).click();
+  await expect(page.locator(SUMMARY)).toContainText('5 records');
+  await expect(filters).toBeFocused();
 });
 
 test('first run asks for an account, and the account persists', async ({ page }) => {
