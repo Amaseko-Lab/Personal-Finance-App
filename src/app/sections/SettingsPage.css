@@ -1,12 +1,14 @@
 /* Settings page layout (roadmap Stage 13/19). Tokens only. */
 .settings-section { padding-block: var(--space-6); border-top: 1px solid var(--c-border); }
 .settings-section:first-of-type { border-top: 0; }
-.settings-section > h2 { margin: 0 0 var(--space-3); font-size: 16px; }
+.settings-section > h2 { margin: 0 0 var(--space-3); font-size: var(--font-size-lg); }
+.settings-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
 .settings-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-block: var(--space-3); }
+.settings-section .meridian-table-wrap { margin-block: var(--space-3); }
 .settings-table-wrap { max-width: 100%; overflow-x: auto; }
 .settings-table { width: 100%; border-collapse: collapse; }
 .settings-table th, .settings-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--c-border); text-align: left; vertical-align: middle; }
-.settings-table thead th { color: var(--c-text-muted); font-size: 12px; font-weight: 600; }
+.settings-table thead th { color: var(--c-text-muted); font-size: var(--font-size-xs); font-weight: 600; }
 .settings-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .settings-confirm { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 .settings-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
