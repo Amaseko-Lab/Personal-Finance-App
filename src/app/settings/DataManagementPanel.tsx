@@ -27,6 +27,7 @@ import type { DurabilityState, Store } from '../../store';
 import {
   Badge,
   Button,
+  Callout,
   ErrorNote,
   Skeleton,
   Table,
@@ -211,7 +212,7 @@ export function DataManagementPanel({
 
         {data.restorePhase === 'validated' && data.summary !== null && (
           <>
-            <div className="data-management__warning" role="note">
+            <Callout tone="negative" role="note">
               <p>
                 <strong>Restoring replaces everything.</strong> This restores your{' '}
                 <strong>entire dataset</strong>: everything currently stored — not
@@ -232,7 +233,7 @@ export function DataManagementPanel({
                   categorization rules, no savings goals and no import history.
                 </p>
               )}
-            </div>
+            </Callout>
 
             <div className="data-management__summary">
               <h4>What is in this backup</h4>
@@ -439,7 +440,7 @@ export function DataManagementPanel({
         )}
 
         {data.integrityPhase === 'problems' && data.integrityReport !== null && (
-          <div className="data-management__problems" role="status">
+          <Callout tone="attention" role="status">
             <p>
               <strong>Storage problems found.</strong>
             </p>
@@ -449,7 +450,7 @@ export function DataManagementPanel({
               it after a fresh start. Restoring may help reorganise your data, but
               it is not guaranteed to repair every storage problem.
             </p>
-          </div>
+          </Callout>
         )}
 
         {data.integrityPhase === 'failed' && data.integrityReport !== null && (
