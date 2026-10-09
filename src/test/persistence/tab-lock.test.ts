@@ -5,7 +5,12 @@ import {
   type TabChannel,
   type TabLockEnvironment,
 } from '../../persistence/browser/tab-lock';
-import { DATABASE_IN_USE_CODE, DatabaseOpenError, isDatabaseInUseError } from '../../persistence/errors';
+import {
+  DATABASE_IN_USE_CODE,
+  DatabaseOpenError,
+  isDatabaseInUseError,
+  isStorageUnavailableError,
+} from '../../persistence/errors';
 
 /**
  * One tab at a time (design critique 2026-09-30, P1): a second tab is refused
@@ -147,23 +152,115 @@ describe('acquireDatabaseTabLock', () => {
       asked += 1;
       void holder.release();
     });
+    await tick(); // the holder confirms the request is still pending first
     expect(asked).toBe(1);
     await (await takeover).release();
   });
 
-  it('without Web Locks, grants the lock and still asks other tabs on takeover', async () => {
+  it('without Web Locks, refuses with a storage-unavailable error (never shares the database)', async () => {
+    const hub = new ChannelHub();
+    const noLocks: TabLockEnvironment = { locks: undefined, openChannel: hub.openChannel };
+    for (const takeover of [false, true]) {
+      const refused = await acquireDatabaseTabLock(uniqueName(), { takeover }, noLocks).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(isStorageUnavailableError(refused)).toBe(true);
+    }
+    expect(hub.posted).toEqual([]);
+    expect(hub.openCount()).toBe(0);
+  });
+
+  it('takeover: the request is queued for the lock before release-request is posted', async () => {
     const hub = new ChannelHub();
     const name = uniqueName();
-    const noLocks: TabLockEnvironment = { locks: undefined, openChannel: hub.openChannel };
-    const holder = await acquireDatabaseTabLock(name, {}, noLocks);
-    let asked = false;
-    holder.onReleaseRequested(() => {
-      asked = true;
-    });
-    const taker = await acquireDatabaseTabLock(name, { takeover: true }, noLocks);
-    await tick();
-    expect(asked).toBe(true);
-    holder.release();
+    const holder = await acquireDatabaseTabLock(name, {}, env(hub));
+    let pendingWhenPosted: boolean | null = null;
+    const watching: TabLockEnvironment = {
+      locks: navigator.locks,
+      openChannel: (channelName) => {
+        const channel = hub.openChannel(channelName);
+        const post = channel.postMessage.bind(channel);
+        channel.postMessage = (message) => {
+          void navigator.locks.query().then((s) => {
+            pendingWhenPosted = s.pending?.some((l) => l.name === databaseLockName(name)) === true;
+          });
+          post(message);
+        };
+        return channel;
+      },
+    };
+    holder.onReleaseRequested(() => void holder.release());
+    const taker = await acquireDatabaseTabLock(name, { takeover: true, timeoutMs: 2_000 }, watching);
+    expect(pendingWhenPosted).toBe(true);
     await taker.release();
+  });
+
+  it('holder: listens before it has the lock, so an early request is kept for it', async () => {
+    const hub = new ChannelHub();
+    const name = uniqueName();
+    const first = await acquireDatabaseTabLock(name, {}, env(hub));
+    first.onReleaseRequested(() => void first.release());
+    // The second tab is waiting (takeover); a third tab then asks as well.
+    const second = acquireDatabaseTabLock(name, { takeover: true, timeoutMs: 2_000 }, env(hub));
+    await tick();
+    const third = acquireDatabaseTabLock(name, { takeover: true, timeoutMs: 2_000 }, env(hub));
+    const secondLock = await second;
+    let asked = 0;
+    secondLock.onReleaseRequested(() => {
+      asked += 1;
+      void secondLock.release();
+    });
+    // The third request is still queued, so the second tab's handover is real.
+    await tick();
+    expect(asked).toBe(1);
+    await (await third).release();
+  });
+
+  it('holder: ignores a request when no tab is waiting any more (stale after timeout)', async () => {
+    const hub = new ChannelHub();
+    const name = uniqueName();
+    // Node keeps an aborted request in `query().pending`; a browser drops it.
+    // Report what a browser reports: the timed-out requester is not waiting.
+    let timedOut = false;
+    const locks = {
+      request: navigator.locks.request.bind(navigator.locks),
+      query: async () => {
+        const snapshot = await navigator.locks.query();
+        return timedOut ? { ...snapshot, pending: [] } : snapshot;
+      },
+    } as unknown as LockManager;
+    const holderEnv: TabLockEnvironment = { locks, openChannel: hub.openChannel };
+    const holder = await acquireDatabaseTabLock(name, {}, holderEnv);
+    // No listener yet, so the request is kept; the requester then times out.
+    const refused = await acquireDatabaseTabLock(name, { takeover: true, timeoutMs: 30 }, env(hub)).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect((refused as { reason: string }).reason).toBe('no-response');
+    timedOut = true;
+    let asked = 0;
+    holder.onReleaseRequested(() => {
+      asked += 1;
+    });
+    await tick(20);
+    expect(asked).toBe(0);
+    await holder.release();
+  });
+
+  it('holder: a stale request heard before the registered listener is dropped, not delivered', async () => {
+    const hub = new ChannelHub();
+    const name = uniqueName();
+    const holder = await acquireDatabaseTabLock(name, {}, env(hub));
+    hub.openChannel(databaseLockName(name)).postMessage({ type: 'release-request' });
+    await tick(20);
+    console.log(JSON.stringify(await navigator.locks.query()));
+    let asked = 0;
+    holder.onReleaseRequested(() => {
+      asked += 1;
+    });
+    await tick(20);
+    expect(asked).toBe(0);
+    await holder.release();
   });
 });

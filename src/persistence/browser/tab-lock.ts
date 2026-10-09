@@ -1,4 +1,4 @@
-import { DatabaseInUseError } from '../errors';
+import { DatabaseInUseError, StorageUnavailableError } from '../errors';
 
 /**
  * One tab at a time (design critique 2026-09-30, P1).
@@ -14,19 +14,22 @@ import { DatabaseInUseError } from '../errors';
  *
  *  - {@link acquireDatabaseTabLock} takes the lock if it is free, or refuses
  *    with {@link DatabaseInUseError} (`elsewhere`) without opening anything.
- *  - With `takeover`, it first asks the holder to let go (a `release-request`
- *    on a BroadcastChannel), then waits up to `timeoutMs` for the lock
- *    (`no-response` when it does not come).
- *  - The holder hears the request through `onReleaseRequested`, closes its
- *    Store (in-flight transactions finish first; nothing new is admitted) and
- *    only then calls `release()`. The waiting tab is granted the lock after
- *    that, so two tabs never hold the database at once.
+ *  - With `takeover`, it queues for the lock first and only then posts a
+ *    `release-request` on a BroadcastChannel, then waits up to `timeoutMs`
+ *    (`no-response` when the lock does not come).
+ *  - The holder listens from before it has the lock, so no request is lost. It
+ *    hears a request through `onReleaseRequested`, but acts only if another tab
+ *    is still waiting for the lock (`navigator.locks.query()`): a request from a
+ *    tab that already timed out is ignored. It closes its Store (in-flight
+ *    transactions finish first; nothing new is admitted) and only then calls
+ *    `release()`. The waiting tab is granted the lock after that, so two tabs
+ *    never hold the database at once.
  *
  * Every browser with OPFS sync access handles also has Web Locks. Without them
- * the lock is granted unconditionally and the worker's own access-handle probe
- * (`db.worker.js`) is the only guard; it still refuses rather than share.
+ * the tab is refused with `StorageUnavailableError`: nothing would order two
+ * tabs, and the app never shares the database or falls back to non-durable
+ * storage.
  */
-
 /** The lock (and channel) name for one database file. */
 export function databaseLockName(name: string): string {
   return `meridian-db:${name}`;
@@ -122,54 +125,89 @@ export async function acquireDatabaseTabLock(
 ): Promise<DatabaseTabLock> {
   const lockName = databaseLockName(name);
   const takeover = options.takeover === true;
-
-  let releaseLock: (() => Promise<void>) | null;
-  if (env.locks === undefined) {
-    // No Web Locks: ask anyway, and let the worker's access-handle probe refuse.
-    if (takeover) {
-      const request = env.openChannel(lockName);
-      request?.postMessage({ type: RELEASE_REQUEST });
-      request?.close();
-    }
-    releaseLock = () => Promise.resolve();
-  } else if (!takeover) {
-    releaseLock = await holdLock(env.locks, lockName, { ifAvailable: true });
-    if (releaseLock === null) throw new DatabaseInUseError('elsewhere');
-  } else {
-    const request = env.openChannel(lockName);
-    request?.postMessage({ type: RELEASE_REQUEST });
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), options.timeoutMs ?? TAKEOVER_TIMEOUT_MS);
-    try {
-      releaseLock = await holdLock(env.locks, lockName, { signal: abort.signal });
-    } finally {
-      clearTimeout(timer);
-      request?.close();
-    }
-    if (releaseLock === null) throw new DatabaseInUseError('no-response');
+  const locks = env.locks;
+  if (locks === undefined) {
+    // Never share the database on trust: without Web Locks nothing orders two tabs.
+    throw new StorageUnavailableError(
+      'This browser has no Web Locks, so Meridian cannot be sure the database is open in only one tab.',
+    );
   }
-  const letGo = releaseLock;
 
-  // Listen for other tabs asking for the database while this tab holds it.
+  // One channel, opened before the lock is awaited: it carries this tab's own
+  // takeover request and hears other tabs' requests from the first moment, so
+  // none is lost while this tab is still waiting for the lock. (A channel never
+  // hears its own messages.)
   const channel = env.openChannel(lockName);
+  let holding = false;
   let listener: (() => void) | null = null;
+  /** A request was heard and not yet delivered (or heard before the lock was ours). */
   let requested = false;
+  let delivered = false;
   let released: Promise<void> | null = null;
+
+  /** Is another tab really waiting for this lock right now? */
+  const someoneIsWaiting = async (): Promise<boolean> => {
+    try {
+      const snapshot = await locks.query();
+      return snapshot.pending?.some((entry) => entry.name === lockName) === true;
+    } catch {
+      return false; // cannot tell: keep the database rather than hand it over
+    }
+  };
+  /**
+   * Hand over only for a request that is still outstanding. A requester gives
+   * up after its timeout and leaves no queued claim; its old message must not
+   * make this tab close the database for nobody.
+   */
+  const deliver = async (): Promise<void> => {
+    if (!holding || delivered || released !== null || listener === null) return;
+    if (!(await someoneIsWaiting())) {
+      requested = false;
+      return;
+    }
+    if (delivered || released !== null || listener === null) return;
+    delivered = true;
+    requested = false;
+    listener();
+  };
   if (channel !== null) {
     channel.onmessage = (event: MessageEvent) => {
       if ((event.data as { type?: unknown } | null)?.type !== RELEASE_REQUEST) return;
-      if (listener !== null) listener();
-      else requested = true;
+      requested = true;
+      void deliver();
     };
   }
+
+  let releaseLock: (() => Promise<void>) | null;
+  try {
+    if (!takeover) {
+      releaseLock = await holdLock(locks, lockName, { ifAvailable: true });
+      if (releaseLock === null) throw new DatabaseInUseError('elsewhere');
+    } else {
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), options.timeoutMs ?? TAKEOVER_TIMEOUT_MS);
+      try {
+        // Queue for the lock first, then ask: the holder finds this request
+        // pending when it checks, so it never hands over to a tab not waiting.
+        const pending = holdLock(locks, lockName, { signal: abort.signal });
+        channel?.postMessage({ type: RELEASE_REQUEST });
+        releaseLock = await pending;
+      } finally {
+        clearTimeout(timer);
+      }
+      if (releaseLock === null) throw new DatabaseInUseError('no-response');
+    }
+  } catch (err) {
+    channel?.close();
+    throw err;
+  }
+  const letGo = releaseLock;
+  holding = true;
 
   return {
     onReleaseRequested(next) {
       listener = next;
-      if (requested && released === null) {
-        requested = false;
-        next();
-      }
+      if (requested) void deliver();
     },
     release() {
       if (released === null) {
