@@ -18,7 +18,7 @@ export type { Store } from './store';
 export { createStore } from './store';
 export { SCHEMA_VERSION } from '../persistence/migrations';
 
-export { createMemoryStore, createBrowserStore, OPFS_UNAVAILABLE_MESSAGE } from './factory';
+export { createMemoryStore, createBrowserStore, OPFS_UNAVAILABLE_MESSAGE, type BrowserStoreOptions } from './factory';
 
 export type {
   AccountRepository,
@@ -72,6 +72,11 @@ export {
   PersistenceError,
   MoneyOutOfRangeError,
   DatabaseOpenError,
+  DatabaseInUseError,
+  isDatabaseInUseError,
+  type DatabaseInUseReason,
+  StorageUnavailableError,
+  isStorageUnavailableError,
   MigrationError,
   BackupError,
   ConstraintError as ConstraintViolationError,

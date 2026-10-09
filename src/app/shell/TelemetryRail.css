@@ -33,6 +33,12 @@
   font-weight: 600;
 }
 
+.meridian-telemetry__unknown {
+  /* Contains the visually hidden label, so it scrolls with the rail instead of widening the page. */
+  position: relative;
+  color: var(--c-text-muted);
+}
+
 .meridian-telemetry__note {
   display: flex;
   align-items: center;
