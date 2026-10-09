@@ -108,8 +108,8 @@ function AccountDeltas({
   if (selected === undefined) {
     return (
       <p className="networth-deltas__hint" data-testid="deltas-hint">
-        Select a point on the chart with the arrow keys (or Home / End) to reveal that period's
-        account deltas.
+        Select a month on the chart (or use the arrow keys, Home and End) to see how each account
+        changed.
       </p>
     );
   }
@@ -135,7 +135,7 @@ function AccountDeltas({
             <TH>Account</TH>
             <TH numeric={true}>Opening</TH>
             <TH numeric={true}>Closing</TH>
-            <TH numeric={true}>Delta</TH>
+            <TH numeric={true}>Change</TH>
             <TH>
               <span className="networth-visually-hidden">Drill</span>
             </TH>
@@ -237,7 +237,7 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
       {!model.hasAnyTransaction ? (
         <EmptyState
           title="No net-worth history yet"
-          guidance="Net worth derives from cleared transaction history. Record (or import) your first transaction to see your trajectory."
+          guidance="Net worth is built from your cleared transactions. Record or import your first transaction to see it over time."
           action={<Link className="networth-link-button" to="/transactions">Go to transactions</Link>}
         />
       ) : (
@@ -261,14 +261,13 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
             </div>
             {model.monthEndNetWorth.isNegative() && (
               <p className="networth-note networth-note--negative" role="status">
-                Your net worth is negative — liabilities exceed cleared assets. The signed value is
-                shown honestly, never clamped.
+                Your net worth is negative: your cleared debts are larger than your cleared assets.
               </p>
             )}
             {sparse && (
               <p className="networth-note">
-                History is meaningful only from {dateLabel(model.earliestFactDate!)}, your earliest
-                cleared transaction; earlier months in this range read as $0.00.
+                Your records start on {dateLabel(model.earliestFactDate!)}, your first cleared
+                transaction. Earlier months in this range show zero because nothing was recorded then.
               </p>
             )}
             <FinancialLineChart
@@ -280,7 +279,7 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
             />
           </Section>
 
-          <Section id="networth-deltas" title="Period account deltas" intro="Opening and closing cleared balances per account over the selected point's month.">
+          <Section id="networth-deltas" title="Change by account" intro="Each account's cleared balance at the start and end of the selected month.">
             <AccountDeltas model={model} pointId={selectedPoint} />
           </Section>
         </>

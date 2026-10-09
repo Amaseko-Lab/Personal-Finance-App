@@ -58,10 +58,10 @@ describe('Goals screen', () => {
     });
 
     // Contribution: Cancel keeps it and returns focus to its Delete button.
-    const delContribution = screen.getByRole('button', { name: 'Delete contribution from 2026-08-02' });
+    const delContribution = screen.getByRole('button', { name: 'Delete contribution from Aug 2, 2026' });
     await user.click(delContribution);
     const contributionDialog = screen.getByRole('alertdialog', { name: "Delete this contribution from 'Reserve'?" });
-    expect(contributionDialog.textContent).toContain('+$120.00 on 2026-08-02');
+    expect(contributionDialog.textContent).toContain('+$120.00 on Aug 2, 2026');
     expect(document.activeElement).toBe(within(contributionDialog).getByRole('button', { name: 'Cancel' }));
     await user.click(within(contributionDialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -76,7 +76,7 @@ describe('Goals screen', () => {
     expect(await store.goals.list()).toHaveLength(1);
 
     // Confirmed contribution delete removes exactly that contribution.
-    await user.click(screen.getByRole('button', { name: 'Delete contribution from 2026-08-02' }));
+    await user.click(screen.getByRole('button', { name: 'Delete contribution from Aug 2, 2026' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete contribution' }));
     await waitFor(async () => expect(await store.goalContributions.list('reserve')).toHaveLength(0));
     expect(await store.goals.list()).toHaveLength(1);
@@ -159,9 +159,9 @@ describe('Goals screen', () => {
     });
     const persistedContribution = (await store.goalContributions.list('reserve'))[0]!;
     expect(screen.getAllByText('+$300.00').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Saved/)).toBeDefined();
+    expect(screen.getByText('Saved')).toBeDefined();
 
-    await user.click(screen.getByRole('button', { name: 'Edit contribution from 2026-08-02' }));
+    await user.click(screen.getByRole('button', { name: 'Edit contribution from Aug 2, 2026' }));
     const editForm = screen.getByRole('form', { name: 'Contribution for Reserve' });
     const amount = within(editForm).getByLabelText('Contribution amount');
     await user.clear(amount);
@@ -187,13 +187,15 @@ describe('Goals screen', () => {
     });
 
     expect(screen.getByText('Available to budget')).toBeDefined();
-    expect(screen.getByText(/liquid cleared balances/)).toBeDefined();
-    const warning = screen.getByRole('alert', { name: /deadline/i });
+    expect(screen.getByText(/Cleared checking, savings and cash − budget left − saved for goals = available to budget/)).toBeDefined();
+    // A standing warning is a polite status, not an interrupting alert.
+    expect(screen.queryByRole('alert', { name: /deadline/i })).toBeNull();
+    const warning = screen.getByRole('status', { name: /deadline/i });
     expect(warning).toBeDefined();
-    expect(warning.textContent).toContain('requires');
+    expect(warning.textContent).toContain('a month');
     expect(warning.textContent).toContain('$1,000.00');
-    expect(screen.getByRole('status').textContent).toContain('Reservations exceed cleared liquid funds');
-    expect(screen.getByText('Not enough available capacity')).toBeDefined();
+    expect(screen.getByText('More is set aside than you have.')).toBeDefined();
+    expect(screen.getByText('Not enough available for this deadline')).toBeDefined();
     expect((await store.goals.get('deadline'))?.target.minorUnits).toBe(100000n);
   });
 

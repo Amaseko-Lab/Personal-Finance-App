@@ -48,6 +48,8 @@ import {
   type ReportsModel,
 } from './query';
 import { shareTexts } from './shares';
+import { DateText } from '../format/DateText';
+import { ACCOUNT_TYPE_LABELS } from '../format/account-types';
 import type { ReportsData, ReportView } from './useReports';
 import './ReportsPage.css';
 
@@ -364,7 +366,7 @@ function DrillPanel({
       <ul className="reports-drill__list">
         {contributions.map((contribution) => (
           <li key={contribution.transaction.id} className="reports-drill__item" data-testid="drill-item">
-            <span>{String(contribution.transaction.date)}</span>
+            <DateText value={String(contribution.transaction.date)} />
             <span className="reports-drill__memo">
               {contribution.transaction.memo ?? 'Untitled'}
               {contribution.transaction.splits.length > 0 && <span className="reports-tag"> · split allocation</span>}
@@ -550,7 +552,7 @@ function IncomeDrill({ model, item, onClose }: { readonly model: ReportsModel; r
       <ul className="reports-drill__list">
         {rows.map((row) => (
           <li key={row.transaction.id} className="reports-drill__item" data-testid="income-drill-item">
-            <span>{String(row.transaction.date)}</span>
+            <DateText value={String(row.transaction.date)} />
             <span className="reports-drill__memo">
               {row.transaction.memo ?? 'Untitled'}
               {row.transaction.splits.length > 0 && <span className="reports-tag"> · split allocation</span>}
@@ -574,7 +576,7 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
   const perMonth = summary.monthCount > 1 ? `average per month over ${summary.monthCount} months, rounded to the cent` : undefined;
   return (
     <>
-      <Section id="reports-cashflow-summary" title={`Cash flow · ${name}`} intro="Cleared ordinary income and spending. Transfers, opening balances and pending rows are excluded.">
+      <Section id="reports-cashflow-summary" title={`Cash flow · ${name}`} intro="Cleared income and spending. Transfers between your accounts, opening balances and pending transactions are not counted.">
         <div className="reports-kpis">
           <Kpi label="Income" value={summary.income} testId="cashflow-income" />
           <Kpi label="Spending" value={summary.spending} testId="cashflow-spending" />
@@ -657,7 +659,7 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
       <Section id="reports-networth-types" title="By account type">
         <div className="reports-table-wrap">
           <table className="meridian-chart__table" data-testid="networth-types">
-            <caption>Cleared balance by account type as of {nw.asOf}</caption>
+            <caption>Cleared balance by account type as of <DateText value={String(nw.asOf)} /></caption>
             <thead><tr><th scope="col">Type</th><th scope="col">Class</th><th scope="col" className="meridian-chart__cell--numeric">Accounts</th><th scope="col" className="meridian-chart__cell--numeric">Balance</th></tr></thead>
             <tbody>
               {nw.byType.map((row) => (
@@ -682,7 +684,7 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
               {nw.accounts.map((row) => (
                 <tr key={row.account.id}>
                   <th scope="row">{row.account.name}{row.archived && <span className="reports-tag"> (archived)</span>}</th>
-                  <td>{TYPE_LABELS[row.account.type] ?? row.account.type}</td>
+                  <td>{ACCOUNT_TYPE_LABELS[row.account.type] ?? row.account.type}</td>
                   <td className="meridian-chart__cell--numeric">{exactSignedCellText(row.balance)}</td>
                   <td className="meridian-chart__cell--numeric">{exactSignedCellText(row.change, { showPlus: true })}</td>
                   <td><Link className="reports-link" aria-label={`View ${row.account.name} transactions`} to={transactionsDrillLink({ accountId: row.account.id, status: 'cleared', from: model.range.from, to: model.range.to })}>View</Link></td>
@@ -737,7 +739,7 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
       {!model.hasAnyTransaction ? (
         <EmptyState
           title="No spending to report yet"
-          guidance="Reports derive from cleared transactions in your ledger. Record or import transactions to see where your money goes."
+          guidance="Reports are built from your cleared transactions. Record or import transactions to see where your money goes."
           action={<Link className="reports-link" to="/transactions">Go to transactions</Link>}
         />
       ) : (

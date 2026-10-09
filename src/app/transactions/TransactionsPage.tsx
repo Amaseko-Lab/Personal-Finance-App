@@ -58,6 +58,8 @@ import {
   removeTransfer,
 } from './commands';
 import { categorizeTransaction } from './categorization-commands';
+import { DateText } from '../format/DateText';
+import { formatDate } from '../format/dates';
 import './TransactionsPage.css';
 
 const KIND_FILTERS: readonly { readonly kind: TransactionKind; readonly label: string }[] = [
@@ -267,7 +269,7 @@ export function TransactionsPage({
       await data.reload();
       deletedRef.current = true;
       setDeleteStatus(
-        `Deleted ${transaction.transferId !== undefined ? 'transfer' : 'transaction'} “${payeeOf(transaction)}” (${String(transaction.date)}).`,
+        `Deleted ${transaction.transferId !== undefined ? 'transfer' : 'transaction'} “${payeeOf(transaction)}” (${formatDate(String(transaction.date))}).`,
       );
       setPendingDelete(null);
     } catch (err) {
@@ -328,7 +330,7 @@ export function TransactionsPage({
       return (
         <EmptyState
           title="No transactions yet"
-          guidance="Record your first transaction to start the ledger. Balances and reports derive from these records."
+          guidance="Record your first transaction. Your balances and reports are built from these records."
           action={
             <Button variant="primary" onClick={openAdd}>
               Add your first transaction
@@ -371,7 +373,7 @@ export function TransactionsPage({
               const payee = payeeOf(t);
               return (
                 <TR key={t.id}>
-                  <TD className="txn-cell--date num">{String(t.date)}</TD>
+                  <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>
                   <TD className="txn-cell--payee">
                     <button
                       type="button"
@@ -588,7 +590,7 @@ export function TransactionsPage({
         {pendingDelete !== null && (
           <>
             <p>
-              <strong>“{payeeOf(pendingDelete)}”</strong> · {String(pendingDelete.date)} ·{' '}
+              <strong>“{payeeOf(pendingDelete)}”</strong> · <DateText value={String(pendingDelete.date)} /> ·{' '}
               <MoneyText
                 value={pendingDelete.transferId !== undefined ? pendingDelete.amount.abs() : pendingDelete.amount}
                 sign="auto"

@@ -9,7 +9,7 @@
  * hairline-framed, tabular numerals, muted labels — no cards, no color noise.
  */
 
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Money } from '../../domain/money/money';
 import { DEFAULT_CURRENCY, type CurrencyCode } from '../../domain/money/currency';
 import { MoneyText } from '../../components/ui/MoneyText';
@@ -24,8 +24,8 @@ export interface TelemetryReading {
 
 export interface TelemetryRailProps {
   readonly readings: readonly TelemetryReading[];
-  /** Small analytical metadata line (e.g. "as of 2026-08"). */
-  readonly note?: string;
+  /** Small metadata line, e.g. which month the monthly readings cover. */
+  readonly note?: ReactNode;
 }
 
 /** Placeholder readings — clearly the demo state until the query layer lands. */
@@ -40,7 +40,7 @@ export function placeholderReadings(currency: CurrencyCode = DEFAULT_CURRENCY): 
 export function TelemetryRail({ readings, note }: TelemetryRailProps): ReactElement {
   return (
     // Focusable because it scrolls sideways on narrow screens (keyboard users must be able to scroll it).
-    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Live telemetry" tabIndex={0}>
+    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Key figures" tabIndex={0}>
       {readings.map((r) => (
         <div key={r.id} className="meridian-telemetry__cell">
           <span className="meridian-telemetry__label">{r.label}</span>

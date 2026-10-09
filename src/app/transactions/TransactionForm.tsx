@@ -372,7 +372,7 @@ export function TransactionForm({
             ? 'Moved from the first account to the second.'
             : isSignedEntry(amountEntry)
               ? 'The balance as it stands — negative if the account is overdrawn.'
-              : 'Sign is set by the type above.'
+              : 'Enter the amount without a sign. The type sets whether money comes in or goes out.'
         }
         validation={errors.amount !== undefined ? 'invalid' : 'default'}
         {...(errors.amount !== undefined ? { error: errors.amount } : {})}
@@ -431,7 +431,7 @@ export function TransactionForm({
           { value: 'cleared', label: 'Cleared' },
           { value: 'pending', label: 'Pending' },
         ]}
-        helper="Pending rows are excluded from reporting."
+        helper="Pending transactions are left out of reports until they clear."
       />
 
       <TextArea

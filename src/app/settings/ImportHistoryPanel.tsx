@@ -63,7 +63,7 @@ export function ImportHistoryPanel({ store }: { readonly store: Store }): ReactE
           <table className="settings-table">
             <caption className="settings-visually-hidden">Committed import batches, newest first</caption>
             <thead>
-              <tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Account</th><th scope="col">Imported</th><th scope="col" className="num">Rows</th><th scope="col" className="num">Signed total</th><th scope="col"><span className="settings-visually-hidden">Actions</span></th></tr>
+              <tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Account</th><th scope="col">Imported</th><th scope="col" className="num">Rows</th><th scope="col" className="num">Net total</th><th scope="col"><span className="settings-visually-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
               {items.map((item) => (

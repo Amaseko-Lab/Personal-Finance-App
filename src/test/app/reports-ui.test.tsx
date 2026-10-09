@@ -103,12 +103,12 @@ describe('Reports screen — populated', () => {
     const items = within(panel).getAllByTestId('drill-item').map((li) => li.textContent);
     expect(items).toHaveLength(3);
     // Contributions to net spending (charges +) add up exactly to the $274.00 row.
-    expect(items[0]).toContain('2026-08-31');
+    expect(items[0]).toContain('Aug 31, 2026');
     expect(items[0]).toContain('+$0.55');
-    expect(items[1]).toContain('2026-08-04');
+    expect(items[1]).toContain('Aug 4, 2026');
     expect(items[1]).toContain('split allocation');
     expect(items[1]).toContain('+$150.00');
-    expect(items[2]).toContain('2026-08-02');
+    expect(items[2]).toContain('Aug 2, 2026');
     expect(items[2]).toContain('+$123.45');
     expect(panel.textContent).toContain('Together they add up exactly to the net spending above.');
     expect(panel.textContent).not.toContain('Seed reports pending groceries');

@@ -114,7 +114,7 @@ describe('Investments screen', () => {
     const holdingId = (await store.holdings.list())[0]!.id;
     await waitFor(() => expect(screen.getByTestId(`holding-value-${holdingId}`).textContent).toBe('$185.19'));
     expect(within(screen.getByRole('row', { name: /Total market/ })).getByText('$123.456789')).toBeDefined();
-    expect(screen.getByText('as of 2026-09-02')).toBeDefined();
+    expect(within(screen.getByRole('row', { name: /Total market/ })).getByText('Sep 2, 2026').closest('small')?.textContent).toBe('as of Sep 2, 2026');
     expect(screen.getByTestId('holdings-value-inv').textContent).toBe('$185.19');
     expect(screen.getByTestId('investments-total').textContent).toBe('$185.19');
     // The ledger balance is unchanged and shown separately (never summed).
@@ -155,8 +155,8 @@ describe('Investments screen', () => {
     await user.click(screen.getByRole('button', { name: 'Prices for Fund' }));
     const history = screen.getByRole('list', { name: 'Price history for Fund' });
     expect(within(history).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringContaining('2026-09-01$0.335'),
-      expect.stringContaining('2026-08-01$100.00'),
+      expect.stringContaining('Sep 1, 2026$0.335'),
+      expect.stringContaining('Aug 1, 2026$100.00'),
     ]);
     const priceForm = screen.getByRole('form', { name: 'Record a price for Fund' });
     await user.clear(within(priceForm).getByLabelText('Price date'));
@@ -167,7 +167,7 @@ describe('Investments screen', () => {
     expect((await store.holdingPrices.list('h1')).length).toBe(2);
 
     // Delete the latest price → the older one becomes current (3 × 100 = $300.00).
-    await user.click(screen.getByRole('button', { name: 'Delete price for Fund on 2026-09-01' }));
+    await user.click(screen.getByRole('button', { name: 'Delete price for Fund on Sep 1, 2026' }));
     await waitFor(() => expect(screen.getByTestId('holding-value-h1').textContent).toBe('$300.00'));
 
     // Two-step holding delete, confirmed in a dialog: Keep writes nothing.

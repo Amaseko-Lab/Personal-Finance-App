@@ -10,6 +10,7 @@ import { Button, MoneyText } from '../../components/ui';
 import { excludedRowsReport, isDuplicateRow, isInvalidRow, isPossibleDuplicateRow, type ImportPreviewRow } from '../../import';
 import type { ImportApplicationPreview } from './import-commands';
 import { downloadTextFile } from '../settings/download';
+import { DateText } from '../format/DateText';
 
 export function ReviewCounts({ preview }: { readonly preview: ImportApplicationPreview }): ReactElement {
   return (
@@ -93,7 +94,7 @@ export function PreviewTable({ preview }: { readonly preview: ImportApplicationP
           {preview.groups.accepted.map((row) => (
             <tr key={row.source.record}>
               <td>Record {row.source.record} · line {row.source.line}</td>
-              <td>{String(row.transaction.date)}</td>
+              <td><DateText value={String(row.transaction.date)} /></td>
               <td>{row.transaction.memo}</td>
               <td>{row.transaction.status === 'pending' ? 'Pending' : 'Cleared'}</td>
               <td><MoneyText value={row.transaction.amount} sign="auto" /></td>

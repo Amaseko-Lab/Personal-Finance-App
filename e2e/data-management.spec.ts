@@ -145,7 +145,7 @@ test('storage durability and integrity surfaces render honestly, including compa
   await expect(page.getByRole('cell', { name: 'Storage backend' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Durability' })).toBeVisible();
   await expect(page.getByText(/Durable|Best effort|Unavailable|Unknown/).first()).toBeVisible();
-  await expect(page.getByText(/Durability is reported by your browser/).first()).toBeVisible();
+  await expect(page.getByText(/These details come from your browser/).first()).toBeVisible();
 
   // Integrity is non-destructive and reports clean on a healthy store.
   await page.getByRole('button', { name: 'Run integrity check' }).click();

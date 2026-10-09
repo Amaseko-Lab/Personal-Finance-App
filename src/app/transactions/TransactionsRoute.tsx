@@ -100,7 +100,7 @@ export function TransactionsRoute(): ReactElement {
       <>
         <PageHeader
           title="Transactions"
-          context="Add an account to start the ledger"
+          context="Add an account to start recording transactions"
         />
         <AccountSetup store={store} onCreated={check} />
       </>

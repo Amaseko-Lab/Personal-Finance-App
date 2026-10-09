@@ -29,6 +29,7 @@ import { TelemetryRail, placeholderReadings, type TelemetryReading } from './Tel
 import { useOverviewOptional } from '../overview/OverviewProvider';
 import { PwaStatus } from '../pwa/PwaStatus';
 import { SyncStatusBanner } from '../sync/SyncStatusBanner';
+import { DateText } from '../format/DateText';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -123,7 +124,7 @@ function ShellTelemetry(): ReactElement {
   const overview = useOverviewOptional();
 
   if (overview === null || overview.model === null) {
-    const note = overview !== null ? 'loading the live overview…' : 'overview unavailable';
+    const note = overview !== null ? 'Loading…' : 'Figures unavailable';
     return <TelemetryRail readings={placeholderReadings()} note={note} />;
   }
 
@@ -133,7 +134,12 @@ function ShellTelemetry(): ReactElement {
     { id: 'budget-remaining', label: 'Budget remaining', value: model.budgetPulse.remaining, tone: model.budgetPulse.remaining.isNegative() ? 'negative' : 'neutral' },
     { id: 'month-flow', label: 'Month cash flow', value: model.monthFlow.ordinaryNet, tone: model.monthFlow.ordinaryNet.isNegative() ? 'negative' : model.monthFlow.ordinaryNet.isPositive() ? 'positive' : 'neutral' },
   ];
-  return <TelemetryRail readings={readings} note={`as of ${model.asOfDate} · ${overview.selected}`} />;
+  return (
+    <TelemetryRail
+      readings={readings}
+      note={<>Budget and cash flow for <DateText value={String(model.month)} format="shortMonth" /></>}
+    />
+  );
 }
 
 export function AppShell({ children, hideTelemetry = false }: AppShellProps): ReactElement {

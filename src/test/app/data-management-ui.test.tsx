@@ -235,7 +235,7 @@ describe('DataManagementPanel — restore validation', () => {
     expect(within(summary).getByText('Savings goals')).toBeDefined();
     expect(within(summary).getByText('Categories')).toBeDefined();
     expect(within(summary).getByText('Categorization rules')).toBeDefined();
-    expect(within(summary).getByText('Categorization provenance')).toBeDefined();
+    expect(within(summary).getByText('Category assignment history')).toBeDefined();
     expect(within(summary).getByText('Import batches')).toBeDefined();
     expect(within(summary).getByText('Import rows')).toBeDefined();
     expect(within(summary).getByText('Format version')).toBeDefined();
@@ -421,7 +421,7 @@ describe('DataManagementPanel — durability', () => {
     const store = await newStore();
     renderPanel(withOverride(store, 'status', async () => statusOf('unknown')));
     // Neutral wording — never danger.
-    expect(await screen.findByText(/Durability is reported by your browser/)).toBeDefined();
+    expect(await screen.findByText(/These details come from your browser/)).toBeDefined();
     expect(screen.getAllByText('Not reported by this browser').length).toBeGreaterThanOrEqual(2);
   });
 
@@ -493,7 +493,7 @@ describe('DataManagementPanel — durability', () => {
     renderPanel(withOverride(store, 'status', async () => noApi));
     const button = await screen.findByRole('button', { name: 'Request durable storage' });
     expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/navigator\.storage\.persist is unavailable/)).toBeDefined();
+    expect(screen.getByText(/This browser has no way to ask for persistent storage/)).toBeDefined();
   });
 });
 

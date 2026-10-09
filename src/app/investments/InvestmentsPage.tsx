@@ -21,6 +21,8 @@ import { basisPointsText } from '../../viz/format';
 import { transactionsDrillLink } from '../overview/links';
 import { shareTexts } from '../reports/shares';
 import { ASSET_CLASS_LABELS } from './labels';
+import { DateText } from '../format/DateText';
+import { formatDate } from '../format/dates';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
@@ -187,7 +189,7 @@ function PricePanel({
     setBusy(false);
     if (feedback.apply(result)) {
       setPrice('');
-      onMessage(`Price for ${name} on ${date} saved.`);
+      onMessage(`Price for ${name} on ${formatDate(date)} saved.`);
     }
   };
 
@@ -207,16 +209,16 @@ function PricePanel({
         <ul className="investments-prices__list" aria-label={`Price history for ${name}`}>
           {row.prices.map((p) => (
             <li key={String(p.date)}>
-              <span className="num">{String(p.date)}</span>
+              <DateText className="num" value={String(p.date)} />
               <span className="num">{p.priceText}</span>
               {row.currentPrice?.date === p.date && <Badge tone="info">Current</Badge>}
               {!readOnly && (
                 <Button
                   size="sm"
-                  aria-label={`Delete price for ${name} on ${String(p.date)}`}
+                  aria-label={`Delete price for ${name} on ${formatDate(String(p.date))}`}
                   onClick={() =>
                     void onDeletePrice(row.holding.id, String(p.date)).then((r) => {
-                      if (feedback.apply(r)) onMessage(`Price for ${name} on ${String(p.date)} deleted.`);
+                      if (feedback.apply(r)) onMessage(`Price for ${name} on ${formatDate(String(p.date))} deleted.`);
                     })
                   }
                 >
@@ -282,7 +284,7 @@ function HoldingRow({
         ) : (
           <>
             <span className="num">{row.currentPrice.priceText}</span>
-            <small className="investments-asof">as of {String(row.currentPrice.date)}</small>
+            <small className="investments-asof">as of <DateText value={String(row.currentPrice.date)} /></small>
           </>
         )}
       </td>

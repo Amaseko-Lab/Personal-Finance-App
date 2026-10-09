@@ -29,7 +29,7 @@ test.describe('savings goals', () => {
     await contributionForm.getByRole('button', { name: 'Save contribution' }).click();
 
     await expect(goalCard.getByRole('listitem').getByText('+$250.00')).toBeVisible();
-    await expect(page.getByText('not automatically linked to ledger transactions')).toBeVisible();
+    await expect(page.getByText('Recording a contribution does not add a transaction.')).toBeVisible();
     await expect(page.getByTestId('available-to-budget')).toHaveText(/\+\$4,750\.00/);
 
     await page.goto('/goals');
@@ -59,9 +59,9 @@ test.describe('savings goals', () => {
     await contributionForm.getByRole('button', { name: 'Save contribution' }).click();
 
     await expect(page.getByTestId('available-to-budget')).toHaveText(/−\$1,000\.00/);
-    await expect(page.getByRole('status')).toContainText('Reservations exceed cleared liquid funds');
-    const capacity = page.locator('.goals-summary__metric').filter({ hasText: 'Available capacity' });
-    await expect(capacity.getByText('Available capacity', { exact: true })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('More is set aside than you have.');
+    const capacity = page.locator('.goals-summary__metric').filter({ hasText: 'Available for goals' });
+    await expect(capacity.getByText('Available for goals', { exact: true })).toBeVisible();
     await expect(capacity.getByText('$0.00', { exact: true })).toBeVisible();
   });
 });

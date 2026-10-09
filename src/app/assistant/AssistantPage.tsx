@@ -109,7 +109,7 @@ function ProviderSettings({ data }: { readonly data: AssistantData }): ReactElem
           />
           <Checkbox
             label="Send the data summary below to Anthropic with each question"
-            hint="For this session only. Aggregates only: no account names, payees or transaction details."
+            hint="For this session only. Totals only: no account names, payees or transaction details."
             checked={settings.consent}
             onChange={(e) => data.updateSettings({ consent: e.target.checked })}
           />
@@ -194,7 +194,7 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
                 ? <p key={message.id} className="assistant-msg assistant-msg--user"><span className="assistant-visually-hidden">You asked: </span>{message.question}</p>
                 : <Reply key={message.id} message={message} onAsk={data.ask} disabled={data.busy} />)
             )}
-            {data.busy && <p className="assistant-thinking" role="status">Claude is answering…</p>}
+            {data.busy && <p className="assistant-thinking" role="status">Getting an answer…</p>}
           </div>
           <form className="assistant-composer" onSubmit={submit} aria-label="Ask a question">
             <label htmlFor="assistant-question" className="assistant-visually-hidden">Your question</label>
