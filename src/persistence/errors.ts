@@ -95,6 +95,59 @@ export function isDatabaseInUseError(error: unknown): error is DatabaseInUseErro
   return error instanceof Error && (error as { code?: unknown }).code === DATABASE_IN_USE_CODE;
 }
 
+/** Stable code of {@link DatabaseMissingError}; match on it across module graphs. */
+export const DATABASE_MISSING_CODE = 'DATABASE_MISSING';
+
+/**
+ * Raised when this device recorded a database (after its first successful
+ * open) but its files are now gone or empty. The app refuses to open rather
+ * than create an empty database in its place; starting again empty is a
+ * separate, deliberate choice (`createBrowserStore(name, { startFresh: true })`).
+ */
+export class DatabaseMissingError extends DatabaseOpenError {
+  constructor(
+    message = 'Meridian kept a database on this device, but its files are no longer there. ' +
+      'It has not created a new, empty one in their place.',
+  ) {
+    super(message, DATABASE_MISSING_CODE);
+  }
+}
+
+/** True for a {@link DatabaseMissingError} (by stable code, not identity). */
+export function isDatabaseMissingError(error: unknown): error is DatabaseMissingError {
+  return error instanceof Error && (error as { code?: unknown }).code === DATABASE_MISSING_CODE;
+}
+
+/** Stable code of {@link DatabaseUnreadableError}; match on it across module graphs. */
+export const DATABASE_UNREADABLE_CODE = 'DATABASE_UNREADABLE';
+
+/**
+ * Raised when the database files could not be read: looking them up failed, or
+ * the storage engine failed to open them after the check that no other tab
+ * holds them. Not "in use", so never retried automatically; the files are left
+ * exactly as they were. `filesPresent` says whether they were still there
+ * afterwards (`null`: could not tell).
+ */
+export class DatabaseUnreadableError extends DatabaseOpenError {
+  readonly filesPresent: boolean | null;
+  constructor(filesPresent: boolean | null, message = databaseUnreadableMessage(filesPresent)) {
+    super(message, DATABASE_UNREADABLE_CODE);
+    this.filesPresent = filesPresent;
+  }
+}
+
+function databaseUnreadableMessage(filesPresent: boolean | null): string {
+  if (filesPresent === false) {
+    return 'Meridian could not open its database files on this device, and they can no longer be found.';
+  }
+  return 'Meridian could not read its database files on this device. They have been left exactly as they were.';
+}
+
+/** True for a {@link DatabaseUnreadableError} (by stable code, not identity). */
+export function isDatabaseUnreadableError(error: unknown): error is DatabaseUnreadableError {
+  return error instanceof Error && (error as { code?: unknown }).code === DATABASE_UNREADABLE_CODE;
+}
+
 /** Raised when a migration fails; the database should be left openable at its prior version. */
 export class MigrationError extends PersistenceError {
   constructor(message: string) {
