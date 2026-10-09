@@ -1,5 +1,5 @@
 import DbWorker from './db.worker.js?worker';
-import { WorkerSqliteConnection } from './worker-client';
+import { WorkerSqliteConnection, type WorkerConnectionOptions } from './worker-client';
 
 /**
  * Open an OPFS-backed SQLite connection in the browser by spinning up the
@@ -13,6 +13,7 @@ import { WorkerSqliteConnection } from './worker-client';
  */
 export function openBrowserConnection(
   name = 'meridian.db',
+  options: WorkerConnectionOptions = {},
 ): WorkerSqliteConnection {
-  return new WorkerSqliteConnection(new DbWorker(), name);
+  return new WorkerSqliteConnection(new DbWorker(), name, options);
 }

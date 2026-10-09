@@ -10,6 +10,8 @@ import { StoreFailure } from '../../app/store/StoreFailure';
 import {
   createMemoryStore,
   DatabaseInUseError,
+  DatabaseMissingError,
+  DatabaseUnreadableError,
   OPFS_UNAVAILABLE_MESSAGE,
   StorageUnavailableError,
   type Store,
@@ -124,6 +126,54 @@ describe('store failure surface', () => {
     expect(alert.textContent).toContain('Nothing has been written or lost.');
     expect(alert.querySelector('details')).toBeNull();
     expectRailUnknown();
+  });
+});
+
+describe('store failure surface: data that is missing or unreadable', () => {
+  it('missing data: says so plainly, retries, and starts empty only after a confirmation', async () => {
+    const missing = new DatabaseMissingError();
+    missing.cause = new Error('DatabaseMissingError: Database missing: /meridian.db is empty');
+    const boot = vi.fn<Boot>().mockRejectedValue(missing);
+    renderApp(boot);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('Meridian can’t find your data on this device')).toBeDefined();
+    expect(alert.textContent).toContain('has not created a new, empty one');
+    expect(alert.querySelector('details')!.textContent).toContain('/meridian.db is empty');
+    expect(screen.queryByText('Ledger content')).toBeNull();
+    expectRailUnknown();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(boot.mock.calls[1]![0]).toBeUndefined();
+
+    // Starting again is never one click: it asks first, and can be cancelled.
+    await user.click(await screen.findByRole('button', { name: 'Start again…' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('button', { name: 'Start with an empty database' })).toBeNull();
+    expect(boot).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole('button', { name: 'Start again…' }));
+    expect(screen.getByText(/can’t bring the missing data back/)).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Start with an empty database' }));
+    expect(boot).toHaveBeenCalledTimes(3);
+    expect(boot.mock.calls[2]![0]).toEqual({ startFresh: true });
+  });
+
+  it('unreadable files: left as they were, what to check, and a retry (never a fresh start)', async () => {
+    renderApp(vi.fn<Boot>().mockRejectedValue(new DatabaseUnreadableError(true)));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('They have been left exactly as they were.');
+    expect(alert.textContent).toContain('free storage space');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Start again…' })).toBeNull();
+  });
+
+  it('unreadable files that are gone afterwards do not claim nothing was lost', async () => {
+    renderApp(vi.fn<Boot>().mockRejectedValue(new DatabaseUnreadableError(false)));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('can no longer be found');
+    expect(alert.textContent).not.toContain('Nothing has been written or lost');
   });
 });
 

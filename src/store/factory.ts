@@ -22,6 +22,8 @@ import { createStore, type Store } from './store';
 import { acquireDatabaseTabLock } from '../persistence/browser/tab-lock';
 import {
   DatabaseInUseError,
+  type DatabaseMissingError,
+  type DatabaseUnreadableError,
   StorageUnavailableError,
   isDatabaseInUseError,
   isStorageUnavailableError,
@@ -61,6 +63,12 @@ export interface BrowserStoreOptions {
    * tab once every in-flight transaction has finished.
    */
   readonly onReleaseRequested?: () => void;
+  /**
+   * Start again with a new, empty database although this device recorded one
+   * that is now gone or empty ({@link DatabaseMissingError}). Only ever set by
+   * a deliberate choice of the person; never as an automatic fallback.
+   */
+  readonly startFresh?: boolean;
 }
 
 /** Attempts to open the files while this tab holds the lock but they are still busy. */
@@ -73,7 +81,9 @@ const LOCKED_FILE_RETRY_MS = 250;
  * {@link DatabaseInUseError} when another tab has the database open,
  * {@link StorageUnavailableError} with {@link OPFS_UNAVAILABLE_MESSAGE} if the
  * browser lacks the OPFS APIs; it does not silently degrade to a non-durable
- * backend. Any other open failure propagates as its typed persistence error.
+ * backend. Any other open failure propagates as its typed persistence error;
+ * only {@link DatabaseInUseError} (files still being let go) is retried, never
+ * a {@link DatabaseUnreadableError} or {@link DatabaseMissingError}.
  * Closing the Store releases the lock.
  */
 export async function createBrowserStore(
@@ -87,7 +97,7 @@ export async function createBrowserStore(
     // reporting the database as busy.
     for (let attempt = 1; ; attempt += 1) {
       try {
-        const store = await openBrowserStore(name, () => lock.release());
+        const store = await openBrowserStore(name, options.startFresh === true, () => lock.release());
         if (options.onReleaseRequested !== undefined) lock.onReleaseRequested(options.onReleaseRequested);
         return store;
       } catch (err) {
@@ -103,8 +113,8 @@ export async function createBrowserStore(
   }
 }
 
-async function openBrowserStore(name: string, onClosed: () => Promise<void>): Promise<Store> {
-  const conn = openBrowserConnection(name);
+async function openBrowserStore(name: string, startFresh: boolean, onClosed: () => Promise<void>): Promise<Store> {
+  const conn = openBrowserConnection(name, { allowMissing: startFresh });
   // Any failure to open — a rejected `ready()` (the worker's typed open error),
   // an unavailable backend, or a failed initializer/migration — closes the
   // connection, terminating the worker, so a retry never competes with a
@@ -122,7 +132,11 @@ async function openBrowserStore(name: string, onClosed: () => Promise<void>): Pr
       throw err;
     }
     if (backend === 'unavailable') throw opfsUnavailable();
-    return await createStore({ connection: conn, onClosed });
+    const store = await createStore({ connection: conn, onClosed });
+    // Opened and migrated: from now on, missing files here are refused, not
+    // replaced by an empty database.
+    await conn.markPresent();
+    return store;
   } catch (err) {
     await conn.close().catch(() => undefined);
     throw err;

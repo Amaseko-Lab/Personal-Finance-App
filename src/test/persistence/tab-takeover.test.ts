@@ -21,6 +21,7 @@ interface Req {
   readonly params?: never[];
   readonly rows?: never[][];
   readonly version?: number;
+  readonly allowMissing?: boolean;
 }
 
 type OpenReply = () => Record<string, unknown>;
@@ -36,7 +37,10 @@ class SharedFileWorker {
   ) {}
 
   postMessage(req: Req): void {
-    this.log.push(`${this.label} ${req.op}${req.sql !== undefined && /^(BEGIN|COMMIT|ROLLBACK)/.test(req.sql) ? ` ${req.sql}` : ''}`);
+    this.log.push(
+      `${this.label} ${req.op}${req.sql !== undefined && /^(BEGIN|COMMIT|ROLLBACK)/.test(req.sql) ? ` ${req.sql}` : ''}` +
+        (req.allowMissing === true ? ' allowMissing' : ''),
+    );
     void this.handle(req).then((resp) => {
       setTimeout(() => this.onmessage?.({ data: { id: req.id, ...resp } } as MessageEvent), 0);
     });
@@ -52,6 +56,7 @@ class SharedFileWorker {
       switch (req.op) {
         case 'open': return this.openReply();
         case 'close': return { ok: true }; // the shared "file" outlives each tab
+        case 'markPresent': return { ok: true };
         case 'exec': await db.exec(req.sql!); return { ok: true };
         case 'all': return { ok: true, value: await db.all(req.sql!, req.params) };
         case 'get': return { ok: true, value: (await db.get(req.sql!, req.params)) ?? null };
@@ -96,10 +101,10 @@ async function harness(openReplies: OpenReply[] = []): Promise<Harness> {
   const workers: SharedFileWorker[] = [];
   vi.resetModules();
   vi.doMock('../../persistence/browser/open-browser', () => ({
-    openBrowserConnection: () => {
+    openBrowserConnection: (name: string, options?: { allowMissing?: boolean }) => {
       const worker = new SharedFileWorker(`tab${workers.length + 1}`, file, log, openReplies[workers.length] ?? opened);
       workers.push(worker);
-      return new WorkerSqliteConnection(worker as unknown as Worker);
+      return new WorkerSqliteConnection(worker as unknown as Worker, name, options);
     },
   }));
   const factory = await import('../../store/factory');
@@ -211,6 +216,59 @@ describe('createBrowserStore — one tab at a time', () => {
     expect(workers.every((w) => w.terminated)).toBe(true);
     // The lock was released: a later attempt (files free again) opens.
     const store = await factory.createBrowserStore(name);
+    await store.close();
+  });
+});
+
+const unreadable: OpenReply = () => ({
+  ok: false,
+  code: WORKER_ERROR_CODES.DATABASE_UNREADABLE,
+  error: 'DatabaseUnreadableError: Database files unreadable (opfs-sahpool install failed: NoModificationAllowedError: x)',
+  filesPresent: true,
+});
+const missing: OpenReply = () => ({
+  ok: false,
+  code: WORKER_ERROR_CODES.DATABASE_MISSING,
+  error: 'DatabaseMissingError: Database missing: one was recorded on this device, but /meridian.db is empty',
+});
+
+describe('createBrowserStore — a database that cannot be read or is missing', () => {
+  it('records the database as present only after it has opened and migrated', async () => {
+    const { factory, log } = await harness();
+    const store = await factory.createBrowserStore(uniqueName());
+    const migrated = log.lastIndexOf('tab1 exec COMMIT');
+    expect(migrated).toBeGreaterThan(-1);
+    expect(log.indexOf('tab1 markPresent')).toBeGreaterThan(migrated);
+    expect(log.filter((entry) => entry.endsWith('markPresent'))).toHaveLength(1);
+    await store.close();
+  });
+
+  it('an install failure is DatabaseUnreadableError, never retried, and releases the lock', async () => {
+    const { factory, errors, workers } = await harness([unreadable]);
+    const name = uniqueName();
+    const refused = await factory.createBrowserStore(name).then(() => null, (e: unknown) => e);
+    expect(errors.isDatabaseUnreadableError(refused)).toBe(true);
+    expect(errors.isDatabaseInUseError(refused)).toBe(false);
+    expect((refused as InstanceType<typeof errors.DatabaseUnreadableError>).filesPresent).toBe(true);
+    expect((refused as Error).message).toMatch(/left exactly as they were/);
+    expect(String(((refused as Error).cause as Error).message)).toContain('NoModificationAllowedError');
+    expect(workers).toHaveLength(1);
+    expect(workers[0]!.terminated).toBe(true);
+    const store = await factory.createBrowserStore(name);
+    await store.close();
+  });
+
+  it('a missing database is DatabaseMissingError, never retried; only a fresh start opens it', async () => {
+    const { factory, errors, workers, log } = await harness([missing]);
+    const name = uniqueName();
+    const refused = await factory.createBrowserStore(name).then(() => null, (e: unknown) => e);
+    expect(errors.isDatabaseMissingError(refused)).toBe(true);
+    expect(workers).toHaveLength(1);
+    expect(log).not.toContain('tab1 open allowMissing');
+
+    const store = await factory.createBrowserStore(name, { startFresh: true });
+    expect(log).toContain('tab2 open allowMissing');
+    expect(log).toContain('tab2 markPresent');
     await store.close();
   });
 });

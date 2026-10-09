@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { meridianPwaPlugin } from './src/pwa/vite-plugin';
 import { SECURITY_HEADERS } from './src/security/headers';
+import { sahPoolInstallGuardPlugin } from './src/persistence/browser/sahpool-install-guard';
 
 // Vite SPA. No server runtime. Build output is static (dist/) for Vercel.
 // The persistence spike harness (src/spike/harness.html) is a second,
@@ -13,7 +14,11 @@ import { SECURITY_HEADERS } from './src/security/headers';
 // the simulated Google in `e2e/sync.spec.ts`. Real deployments set
 // VITE_GOOGLE_CLIENT_ID in the host's environment (see docs/SYNC_SETUP.md).
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), meridianPwaPlugin()],
+  // The SQLite engine runs in the DB worker, whose bundle has its own plugin
+  // list: the install guard (a failed install must never delete the database)
+  // is applied to both, and fails the build if sqlite-wasm's code has drifted.
+  plugins: [sahPoolInstallGuardPlugin(), react(), meridianPwaPlugin()],
+  worker: { plugins: () => [sahPoolInstallGuardPlugin()] },
   ...(mode === 'e2e'
     ? { define: { 'import.meta.env.VITE_GOOGLE_CLIENT_ID': JSON.stringify('e2e-placeholder.apps.googleusercontent.com') } }
     : {}),
