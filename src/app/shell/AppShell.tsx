@@ -31,6 +31,7 @@ import { useStoreState } from '../store/StoreProvider';
 import { PwaStatus } from '../pwa/PwaStatus';
 import { SyncStatusBanner } from '../sync/SyncStatusBanner';
 import { DateText } from '../format/DateText';
+import { ToastProvider } from '../../components/ui';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -247,7 +248,8 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         <SyncStatusBanner />
 
         <main id="main-content" className="meridian-content" tabIndex={-1} key={location.pathname}>
-          {children}
+          {/* Per page: a route change drops any toast (and its pending Undo). */}
+          <ToastProvider>{children}</ToastProvider>
         </main>
 
         {/* Mobile bottom tab bar (≤5 items, icon + label) */}

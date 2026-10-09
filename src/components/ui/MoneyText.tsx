@@ -49,6 +49,24 @@ export interface MoneyTextProps {
 }
 
 /**
+ * The same text {@link MoneyText} renders, as a plain string — for accessible
+ * names and messages ("Select Whole Foods, 2026-08-02, −$150.00").
+ */
+export function formatMoney(value: Money, sign: 'auto' | 'signed' = 'auto'): string {
+  const negative = value.minorUnits < 0n;
+  const magnitude = negative ? value.negated() : value;
+  const signGlyph = negative ? '−' : sign === 'signed' ? '+' : '';
+  const formatted = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: value.currency,
+    currencySign: 'standard',
+  }).formatToParts(magnitude.toDecimalString() as unknown as number)
+    .map((p) => p.value)
+    .join('');
+  return `${signGlyph}${formatted}`;
+}
+
+/**
  * The canonical financial value: exact decimal string via Money's own
  * serializer, tabular numerals, controlled sign.
  */

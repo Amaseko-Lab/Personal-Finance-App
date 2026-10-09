@@ -21,6 +21,9 @@
  * - Generic single-record `update`/`delete` **reject** a transfer leg so a
  *   linked transfer can never be silently corrupted; callers must use the
  *   transfer-specific atomic operations.
+ * - `deleteEntries` removes many rows and whole transfers in one write and
+ *   returns a snapshot; `restoreEntries` puts that snapshot back exactly (ids,
+ *   splits, provenance, import ownership) or writes nothing.
  *
  * Exports only interfaces the application needs; the concrete implementations
  * stay internal and are reached via `createSqliteStore()`.
@@ -37,13 +40,18 @@ import type { CategorizationRule } from '../domain/categorization/rule';
 import type { CategorizationProvenance } from '../domain/categorization/provenance';
 import type { CategorizationOrigin } from '../domain/categorization/provenance';
 import { assertHoldingValuable, type Holding, type HoldingPrice } from '../domain/investments';
-import { SqliteImportBatchRepository, type ImportBatchRepository } from './import-repository';
+import {
+  SqliteImportBatchRepository,
+  type ImportBatchRepository,
+  type ImportProvenance,
+} from './import-repository';
 import { SqlitePlanScenarioRepository, type PlanScenarioRepository } from './plan-repository';
 import {
   DuplicateRecordError,
   RecordNotFoundError,
   TransferIntegrityError,
   InvalidStoreStateError,
+  RestoreConflictError,
 } from '../persistence/errors';
 import {
   accountFromRow,
@@ -114,6 +122,52 @@ export interface TransactionRepository {
   deleteTransfer(transferId: string): Promise<void>;
   /** Atomically INSERT a batch (used by seeds/restore). */
   saveMany(transactions: readonly Transaction[]): Promise<void>;
+  /**
+   * DELETE non-transfer transactions (`ids`) and whole transfers
+   * (`transferIds`) in one write, returning everything needed to put them back
+   * exactly: each row with its splits, `import_row_id`, categorization
+   * provenance and import ownership row. All-or-nothing: a missing id, a lone
+   * transfer leg in `ids` or an unknown transfer rejects the whole call and
+   * deletes nothing.
+   */
+  deleteEntries(selection: DeletionSelection): Promise<DeletionSnapshot>;
+  /**
+   * Re-INSERT a {@link deleteEntries} snapshot with the same ids, in one write.
+   * Refuses with {@link RestoreConflictError} — writing nothing — when any id
+   * or import identity is in use again, an account is missing or archived, an
+   * import batch or category is gone. Every check runs inside the write, so a
+   * concurrent change cannot slip between check and insert.
+   */
+  restoreEntries(snapshot: DeletionSnapshot): Promise<void>;
+}
+
+/** What {@link TransactionRepository.deleteEntries} removes. */
+export interface DeletionSelection {
+  /** Non-transfer transaction ids. A transfer leg here is rejected. */
+  readonly ids?: readonly string[];
+  /** Transfers, removed with every leg. */
+  readonly transferIds?: readonly string[];
+}
+
+/** One deleted ledger row and everything that hung off it. */
+export interface DeletedEntry {
+  /** The row as stored, splits included. */
+  readonly transaction: Transaction;
+  /** The persistence-only `import_row_id` marker, when the row carried one. */
+  readonly importRowId?: string;
+  /** Categorization provenance and when it was recorded. */
+  readonly provenance?: { readonly record: CategorizationProvenance; readonly recordedAt: number };
+  /** Import-batch ownership, so the batch can still be undone after a restore. */
+  readonly importRow?: ImportProvenance;
+}
+
+/**
+ * The in-memory record of one deletion. Opaque to the application beyond
+ * reading `entries` for wording; it is only ever handed back to
+ * `restoreEntries`.
+ */
+export interface DeletionSnapshot {
+  readonly entries: readonly DeletedEntry[];
 }
 
 export interface BudgetAssignmentRepository {
@@ -669,6 +723,159 @@ class SqliteTransactionRepository implements TransactionRepository {
     await this.conn.transaction(async (tx) => {
       for (const t of transactions) {
         await this.insertTransaction(tx, t);
+      }
+    });
+  }
+
+  async deleteEntries(selection: DeletionSelection): Promise<DeletionSnapshot> {
+    const ids = [...new Set(selection.ids ?? [])];
+    const transferIds = [...new Set(selection.transferIds ?? [])];
+    if (ids.length === 0 && transferIds.length === 0) return { entries: [] };
+    return this.conn.transaction(async (tx) => {
+      const rows: SqlRow[] = [];
+      for (const id of ids) {
+        const row = await tx.get(`SELECT ${SNAPSHOT_TXN_COLS} FROM transactions WHERE id = ?`, [id]);
+        if (row === undefined) throw new RecordNotFoundError('transaction', id);
+        if (row.transfer_id !== null && row.transfer_id !== undefined) {
+          throw new TransferIntegrityError(
+            `transaction '${id}' is a transfer leg; delete its transfer so both legs are removed together`,
+          );
+        }
+        rows.push(row);
+      }
+      for (const transferId of transferIds) {
+        const legs = await tx.all(
+          `SELECT ${SNAPSHOT_TXN_COLS} FROM transactions WHERE transfer_id = ? ORDER BY rowid`,
+          [transferId],
+        );
+        if (legs.length === 0) throw new RecordNotFoundError('transfer', transferId);
+        rows.push(...legs);
+      }
+
+      const rowIds = rows.map((row) => String(row.id));
+      const splitRows = await selectIn(
+        tx,
+        'SELECT transaction_id, idx, category_id, amount_cents FROM transaction_splits WHERE transaction_id IN (?) ORDER BY transaction_id, idx',
+        rowIds,
+      );
+      const provenanceRows = await selectIn(
+        tx,
+        `SELECT ${PROVENANCE_COLS}, recorded_at FROM categorization_provenance WHERE transaction_id IN (?)`,
+        rowIds,
+      );
+      const importRows = await selectIn(tx, 'SELECT * FROM import_rows WHERE transaction_id IN (?)', rowIds);
+
+      const splitGroups = groupSplitRows(splitRows);
+      const provenanceById = new Map(provenanceRows.map((row) => [String(row.transaction_id), row] as const));
+      const importById = new Map(importRows.map((row) => [String(row.transaction_id), row] as const));
+      const entries: DeletedEntry[] = rows.map((row) => {
+        const id = String(row.id);
+        const provenance = provenanceById.get(id);
+        const importRow = importById.get(id);
+        return {
+          transaction: transactionFromRow(row, splitGroups),
+          ...(row.import_row_id !== null && row.import_row_id !== undefined
+            ? { importRowId: String(row.import_row_id) }
+            : {}),
+          ...(provenance !== undefined
+            ? {
+                provenance: {
+                  record: categorizationProvenanceFromRow(provenance),
+                  recordedAt: Number(provenance.recorded_at),
+                },
+              }
+            : {}),
+          ...(importRow !== undefined ? { importRow: importProvenanceFromRow(importRow) } : {}),
+        };
+      });
+
+      // Splits, provenance and import ownership cascade with the row (FK).
+      for (const chunk of chunks(rowIds)) {
+        await tx.run(`DELETE FROM transactions WHERE id IN (${placeholders(chunk)})`, chunk);
+      }
+      return { entries };
+    });
+  }
+
+  async restoreEntries(snapshot: DeletionSnapshot): Promise<void> {
+    if (snapshot.entries.length === 0) return;
+    await this.conn.transaction(async (tx) => {
+      // Every check first, against the live database inside this write: the
+      // store gate serialises writers, so nothing can change between a check
+      // and the inserts below.
+      const accountIds = [...new Set(snapshot.entries.map((e) => e.transaction.accountId))];
+      for (const accountId of accountIds) {
+        const account = await tx.get('SELECT name, archived FROM accounts WHERE id = ?', [accountId]);
+        if (account === undefined) {
+          throw new RestoreConflictError('the account these records belonged to has been deleted');
+        }
+        if (account.archived === 1 || account.archived === '1') {
+          throw new RestoreConflictError(`the account “${String(account.name)}” is archived`);
+        }
+      }
+      for (const entry of snapshot.entries) {
+        const id = entry.transaction.id;
+        if ((await tx.get('SELECT 1 AS present FROM transactions WHERE id = ?', [id])) !== undefined) {
+          throw new RestoreConflictError('one of these records is already back in the ledger');
+        }
+        const provenance = entry.provenance;
+        if (
+          provenance !== undefined &&
+          (await tx.get('SELECT 1 AS present FROM categories WHERE id = ?', [provenance.record.categoryId])) ===
+            undefined
+        ) {
+          throw new RestoreConflictError('a category these records used no longer exists');
+        }
+        const importRow = entry.importRow;
+        if (importRow === undefined) continue;
+        if ((await tx.get('SELECT 1 AS present FROM import_batches WHERE id = ?', [importRow.batchId])) === undefined) {
+          throw new RestoreConflictError('the import these records came from has been undone');
+        }
+        const taken = await tx.get(
+          'SELECT 1 AS present FROM import_rows WHERE dedupe_key = ? OR (batch_id = ? AND source_record = ?)',
+          [importRow.dedupeKey, importRow.batchId, importRow.sourceRecord],
+        );
+        if (taken !== undefined) {
+          throw new RestoreConflictError('the same bank rows have been imported again since');
+        }
+      }
+
+      for (const entry of snapshot.entries) {
+        await this.insertTransaction(
+          tx,
+          entry.transaction,
+          entry.importRowId !== undefined ? { importRowId: entry.importRowId } : undefined,
+        );
+      }
+      for (const { transaction, provenance, importRow } of snapshot.entries) {
+        if (provenance !== undefined) {
+          const p = provenance.record;
+          await tx.run(
+            `INSERT INTO categorization_provenance
+               (transaction_id, category_id, origin, rule_id, previous_category_id, previous_origin, previous_rule_id, recorded_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              transaction.id,
+              p.categoryId,
+              p.origin,
+              p.ruleId ?? null,
+              p.previous?.categoryId ?? null,
+              p.previous?.origin ?? null,
+              p.previous?.ruleId ?? null,
+              provenance.recordedAt,
+            ],
+          );
+        }
+        if (importRow !== undefined) {
+          await tx.run('INSERT INTO import_rows VALUES (?, ?, ?, ?, ?, ?)', [
+            importRow.batchId,
+            transaction.id,
+            importRow.sourceRecord,
+            importRow.sourceLine,
+            importRow.dedupeKey,
+            importRow.externalId ?? null,
+          ]);
+        }
       }
     });
   }
@@ -1249,4 +1456,44 @@ function transactionsFromRows(
 ): Transaction[] {
   const splitGroups = groupSplitRows(splitRows);
   return txnRows.map((row) => transactionFromRow(row, splitGroups));
+}
+
+/** The transaction columns a deletion snapshot keeps (`import_row_id` included). */
+const SNAPSHOT_TXN_COLS =
+  'id, account_id, date, amount_cents, currency, status, kind, category_id, transfer_id, memo, import_row_id';
+
+const PROVENANCE_COLS =
+  'transaction_id, category_id, origin, rule_id, previous_category_id, previous_origin, previous_rule_id';
+
+/** Bound-parameter batches comfortably under SQLite's variable limit. */
+const IN_CHUNK = 500;
+
+function chunks<T>(values: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < values.length; i += IN_CHUNK) out.push(values.slice(i, i + IN_CHUNK));
+  return out;
+}
+
+function placeholders(values: readonly unknown[]): string {
+  return values.map(() => '?').join(',');
+}
+
+/** Run a `… IN (?)` select over `ids` in chunks; the single `(?)` is expanded. */
+async function selectIn(conn: SqliteConnection, sql: string, ids: readonly string[]): Promise<SqlRow[]> {
+  const rows: SqlRow[] = [];
+  for (const chunk of chunks(ids)) {
+    rows.push(...(await conn.all(sql.replace('IN (?)', `IN (${placeholders(chunk)})`), chunk)));
+  }
+  return rows;
+}
+
+function importProvenanceFromRow(row: SqlRow): ImportProvenance {
+  return {
+    batchId: String(row.batch_id),
+    transactionId: String(row.transaction_id),
+    sourceRecord: Number(row.source_record),
+    sourceLine: Number(row.source_line),
+    dedupeKey: String(row.dedupe_key),
+    ...(row.external_id !== null && row.external_id !== undefined ? { externalId: String(row.external_id) } : {}),
+  };
 }

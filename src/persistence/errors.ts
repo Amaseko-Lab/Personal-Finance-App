@@ -211,3 +211,15 @@ export class InvalidInputError extends PersistenceError {
     super('INVALID_INPUT', message);
   }
 }
+
+/**
+ * Raised when deleted ledger records cannot be put back exactly as they were:
+ * an id or import identity is in use again, the account is gone or archived,
+ * or the import batch was undone. A restore is all-or-nothing, so nothing was
+ * written; the message is plain language a person can act on.
+ */
+export class RestoreConflictError extends PersistenceError {
+  constructor(message: string) {
+    super('RESTORE_CONFLICT', message);
+  }
+}

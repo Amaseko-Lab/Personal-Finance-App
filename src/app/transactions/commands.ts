@@ -21,8 +21,8 @@
 
 import { createTransaction, type Transaction, type TransactionKind, type TransactionStatus } from '../../domain/ledger/transaction';
 import { Money } from '../../domain/money/money';
-import { RecordNotFoundError, TransferIntegrityError } from '../../persistence/errors';
-import type { Store } from '../../store';
+import { RecordNotFoundError, RestoreConflictError, TransferIntegrityError } from '../../persistence/errors';
+import type { DeletionSelection, DeletionSnapshot, Store } from '../../store';
 
 /** A non-transfer transaction as entered in the form. */
 export interface TransactionDraft {
@@ -205,4 +205,31 @@ export async function removeTransaction(store: Store, id: string): Promise<void>
 /** Delete a transfer and both of its legs atomically. */
 export async function removeTransfer(store: Store, transferId: string): Promise<void> {
   await store.transactions.deleteTransfer(transferId);
+}
+
+/**
+ * Delete ledger rows so they can be put back with {@link restoreEntries}.
+ *
+ * The rows are really gone once this resolves — balances, reports and sync see
+ * the truth straight away; the returned snapshot lives only in memory and is
+ * the only way back. Transfers are named by `transferId` so both legs always
+ * go (and come back) together; the whole call is one write.
+ */
+export async function deleteEntries(store: Store, selection: DeletionSelection): Promise<DeletionSnapshot> {
+  return store.transactions.deleteEntries(selection);
+}
+
+/**
+ * Undo a {@link deleteEntries}: everything comes back with the same ids, or —
+ * when that is no longer possible — nothing does, and the error says why in
+ * plain language.
+ */
+export async function restoreEntries(store: Store, snapshot: DeletionSnapshot): Promise<void> {
+  try {
+    await store.transactions.restoreEntries(snapshot);
+  } catch (err) {
+    const reason =
+      err instanceof RestoreConflictError ? err.message : 'the ledger could not take the records back';
+    throw new Error(`Undo didn’t go through: ${reason}. Nothing was restored.`, { cause: err });
+  }
 }

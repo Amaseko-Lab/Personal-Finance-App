@@ -6,61 +6,45 @@
  * Only once at least one account exists does the real transaction screen mount.
  */
 
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { useSearchParams } from 'react-router';
 import { useStore } from '../store/StoreProvider';
 import { PageHeader } from '../shell/AppShell';
 import { TransactionsPage } from './TransactionsPage';
 import { AccountSetup } from './AccountSetup';
 import { ErrorNote } from '../../components/ui';
-import { DEFAULT_QUERY, type TransactionQuery } from './query';
-import type { TransactionKind } from '../../domain/ledger/transaction';
-
-const KIND_SET = new Set<TransactionKind>(['income', 'expense', 'transfer', 'openingBalance']);
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isKind(value: string): value is TransactionKind {
-  return (KIND_SET as ReadonlySet<string>).has(value);
-}
+import { QUERY_PARAM_NAMES, queryFromSearchParams, queryToSearchParams, type TransactionQuery } from './query';
+import type { QueryControl } from './useTransactions';
 
 /**
- * Build the initial {@link TransactionQuery} from the locked drill-through URL
- * contract (`accountId`, `kinds`, `status`, `from`/`to`, `search`, `page`, and
- * the roadmap Stage 14 `category`).
- * Unknown params (e.g. `?seed=1`) are ignored, and invalid values fall back to
- * the neutral default, so a normal load is byte-identical to today. The query
- * is never written back to the URL.
+ * The URL is the ledger's query: filters, search, page and page size are read
+ * from it (`queryFromSearchParams`) and every change is written back
+ * (`queryToSearchParams`), so Back restores the previous view and a view can
+ * be bookmarked. Params this contract does not own (e.g. `?seed=1`) are kept.
  */
-function initialQueryFromSearch(search: string): TransactionQuery {
-  const params = new URLSearchParams(search);
-  const kinds = (params.get('kinds') ?? '')
-    .split(',')
-    .map((k) => k.trim())
-    .filter(isKind);
-  const statusRaw = params.get('status');
-  const status = statusRaw === 'cleared' || statusRaw === 'pending' ? statusRaw : '';
-  const from = params.get('from');
-  const fromDate = from !== null && ISO_DATE_RE.test(from) ? from : '';
-  const to = params.get('to');
-  const toDate = to !== null && ISO_DATE_RE.test(to) ? to : '';
-  const pageRaw = Number(params.get('page'));
-  const page = Number.isInteger(pageRaw) && pageRaw > 0 ? Math.floor(pageRaw) : 1;
-  return {
-    ...DEFAULT_QUERY,
-    accountId: params.get('accountId') ?? '',
-    kinds,
-    status,
-    fromDate,
-    toDate,
-    search: params.get('search') ?? '',
-    categoryId: params.get('category') ?? '',
-    page,
-  };
+function useUrlQuery(): QueryControl {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = useMemo(() => queryFromSearchParams(searchParams), [searchParams]);
+  const onQueryChange = useCallback(
+    (next: TransactionQuery, options: { readonly replace: boolean }) => {
+      setSearchParams(
+        (current) => {
+          const merged = new URLSearchParams(current);
+          for (const name of QUERY_PARAM_NAMES) merged.delete(name);
+          for (const [name, value] of queryToSearchParams(next)) merged.set(name, value);
+          return merged;
+        },
+        { replace: options.replace },
+      );
+    },
+    [setSearchParams],
+  );
+  return useMemo(() => ({ query, onQueryChange }), [query, onQueryChange]);
 }
 
 export function TransactionsRoute(): ReactElement {
   const store = useStore();
-  const [searchParams] = useSearchParams();
+  const control = useUrlQuery();
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
@@ -107,7 +91,5 @@ export function TransactionsRoute(): ReactElement {
     );
   }
 
-  const initialQuery = initialQueryFromSearch(searchParams.toString());
-
-    return <TransactionsPage initialQuery={initialQuery} />;
-  }
+  return <TransactionsPage control={control} />;
+}

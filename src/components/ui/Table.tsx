@@ -7,7 +7,14 @@
  * future feature screens (no transaction table is built in this stage).
  */
 
-import type { ReactElement, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from 'react';
+import {
+  forwardRef,
+  type HTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+  type TdHTMLAttributes,
+  type ThHTMLAttributes,
+} from 'react';
 import './Table.css';
 
 export type NumericAlign = 'left' | 'right';
@@ -36,15 +43,24 @@ export function TBody({ children }: { readonly children: ReactNode }): ReactElem
   return <tbody>{children}</tbody>;
 }
 
-export function TR({
-  children,
-  clickable = false,
-}: {
+export interface TRProps extends HTMLAttributes<HTMLTableRowElement> {
   readonly children: ReactNode;
   readonly clickable?: boolean;
-}): ReactElement {
-  return <tr className={clickable ? 'meridian-table__row--clickable' : undefined}>{children}</tr>;
 }
+
+export const TR = forwardRef<HTMLTableRowElement, TRProps>(function TR(
+  { children, clickable = false, className, ...rest },
+  ref,
+): ReactElement {
+  const classes: string[] = [];
+  if (clickable) classes.push('meridian-table__row--clickable');
+  if (className !== undefined) classes.push(className);
+  return (
+    <tr ref={ref} className={classes.length > 0 ? classes.join(' ') : undefined} {...rest}>
+      {children}
+    </tr>
+  );
+});
 
 export interface THProps extends ThHTMLAttributes<HTMLTableCellElement> {
   readonly numeric?: boolean;

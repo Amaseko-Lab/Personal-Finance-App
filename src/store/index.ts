@@ -33,6 +33,9 @@ export type {
   HoldingPriceRepository,
   TransactionFilter,
   PersistedTransactionMeta,
+  DeletionSelection,
+  DeletionSnapshot,
+  DeletedEntry,
 } from './repositories';
 export type { ImportBatch, ImportProvenance, ImportCommitInput, ImportBatchRepository } from './import-repository';
 export type { PlanScenarioRepository } from './plan-repository';
@@ -89,5 +92,6 @@ export {
   InvalidStoredValueError,
   InvalidInputError,
   StorageBackendError,
+  RestoreConflictError,
 } from '../persistence/errors';
 export { assertStorableMinorUnits, INT64_MIN, INT64_MAX } from '../persistence/int64';

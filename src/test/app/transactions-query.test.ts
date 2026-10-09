@@ -4,11 +4,15 @@ import { createTransaction, type Transaction } from '../../domain/ledger/transac
 import { Money } from '../../domain/money/money';
 import {
   DEFAULT_QUERY,
+  applyQueryPatch,
   compareTransactions,
   hasActiveFilters,
+  queryFromSearchParams,
+  queryToSearchParams,
   queryTransactions,
   type TransactionQuery,
 } from '../../app/transactions/query';
+import { transactionsDrillLink } from '../../app/overview/links';
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
 
@@ -229,5 +233,75 @@ describe('transaction query — transfer presentation', () => {
     const result = queryTransactions([...txns, split], accounts, q({ search: 'dinner' }));
     expect(result.total).toBe(1);
     expect(result.items[0]!.isSplit).toBe(true);
+  });
+});
+
+describe('transaction query — URL contract', () => {
+  const fromUrl = (search: string): TransactionQuery => queryFromSearchParams(new URLSearchParams(search));
+
+  it('round-trips every filter, the page and the page size', () => {
+    const query = q({
+      search: 'coffee & co',
+      accountId: 'acc-checking',
+      kinds: ['expense', 'transfer'],
+      transfer: 'exclude',
+      direction: 'out',
+      fromDate: '2026-08-01',
+      toDate: '2026-08-31',
+      status: 'pending',
+      categoryId: 'none',
+      page: 3,
+      pageSize: 50,
+    });
+    const params = queryToSearchParams(query);
+    expect(params.toString()).toBe(
+      'accountId=acc-checking&kinds=expense%2Ctransfer&transfer=exclude&direction=out&status=pending&from=2026-08-01&to=2026-08-31&search=coffee+%26+co&category=none&page=3&size=50',
+    );
+    expect(fromUrl(params.toString())).toEqual(query);
+  });
+
+  it('writes the default query as no params at all', () => {
+    expect(queryToSearchParams(DEFAULT_QUERY).toString()).toBe('');
+    expect(fromUrl('')).toEqual({ ...DEFAULT_QUERY, categoryId: '' });
+  });
+
+  it('ignores unknown params and falls back on invalid values', () => {
+    const query = fromUrl(
+      'seed=1&kinds=expense,bogus,expense&status=void&transfer=sideways&direction=up&from=2026-13&to=yesterday&page=-2&size=30',
+    );
+    expect(query).toEqual({ ...DEFAULT_QUERY, kinds: ['expense'], categoryId: '' });
+    expect(fromUrl('page=2.5').page).toBe(1);
+    expect(fromUrl('size=100').pageSize).toBe(100);
+  });
+
+  it('is the same contract the drill links use', () => {
+    const link = transactionsDrillLink({ accountId: 'acc-savings', kinds: ['income'], from: '2026-08-01', to: '2026-08-31', categoryId: 'none', page: 2 });
+    expect(link).toBe('/transactions?accountId=acc-savings&kinds=income&from=2026-08-01&to=2026-08-31&category=none&page=2');
+    expect(fromUrl(link.split('?')[1]!)).toMatchObject({ accountId: 'acc-savings', kinds: ['income'], categoryId: 'none', page: 2 });
+    expect(transactionsDrillLink({})).toBe('/transactions');
+  });
+});
+
+describe('transaction query — applyQueryPatch', () => {
+  it('goes back to page 1 on any filter or page-size change, the category filter included', () => {
+    const onPage4 = q({ page: 4 });
+    for (const patch of [
+      { search: 'x' },
+      { accountId: 'acc-checking' },
+      { kinds: ['income' as const] },
+      { transfer: 'only' as const },
+      { direction: 'in' as const },
+      { fromDate: '2026-08-01' },
+      { toDate: '2026-08-01' },
+      { status: 'cleared' as const },
+      { categoryId: 'cat-groceries' },
+      { pageSize: 100 },
+    ]) {
+      expect(applyQueryPatch(onPage4, patch).page, JSON.stringify(patch)).toBe(1);
+    }
+  });
+
+  it('keeps an explicit page change', () => {
+    expect(applyQueryPatch(q({ page: 2, search: 'a' }), { page: 3 })).toEqual(q({ page: 3, search: 'a' }));
   });
 });
