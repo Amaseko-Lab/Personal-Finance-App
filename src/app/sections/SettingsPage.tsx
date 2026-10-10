@@ -7,6 +7,7 @@ import { createCategorizationRule, previewRuleImpact, type CategorizationRule } 
 import type { Store } from '../../store';
 import { useStore } from '../store/StoreProvider';
 import { applyCategorizationRules } from '../transactions/categorization-commands';
+import { AiProvidersPanel } from '../settings/AiProvidersPanel';
 import { DataManagementPanel } from '../settings/DataManagementPanel';
 import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
 import { AppearancePanel } from '../theme/AppearancePanel';
@@ -174,6 +175,8 @@ export function SettingsPage(): ReactElement {
     <ImportHistoryPanel store={store} />
 
     <SyncPanel />
+
+    <AiProvidersPanel />
 
     <DataManagementPanel store={store} />
 

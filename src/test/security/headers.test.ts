@@ -22,7 +22,7 @@ describe('security headers (roadmap Stage 20)', () => {
     }));
     expect(directives.get('script-src')).toEqual(["'self'", "'wasm-unsafe-eval'"]);
     expect(directives.get('style-src')).toEqual(["'self'"]);
-    expect(directives.get('connect-src')).toEqual(["'self'", 'https://api.anthropic.com', 'https://www.googleapis.com']);
+    expect(directives.get('connect-src')).toEqual(["'self'", 'https://api.anthropic.com', 'https://openrouter.ai', 'https://www.googleapis.com']);
     expect(directives.get('object-src')).toEqual(["'none'"]);
     expect(directives.get('frame-ancestors')).toEqual(["'none'"]);
     expect(CONTENT_SECURITY_POLICY).not.toContain("'unsafe-eval'");
