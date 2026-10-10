@@ -56,6 +56,12 @@
 - Just before deleting the old vault the head is read again; if another device
   uploaded meanwhile, or any write fails before that delete, the files just
   created are removed (best effort) so no vault under an unseen key is left.
+- Old conflict copies (encrypted under the revoked key) are listed in the new
+  device-local `pendingDeletes` sync-state field (stateVersion stays 1; not the
+  ledger DB or backup format) in the same save as the new key, deleted one by
+  one, and retried at engine load and at the start of every sync until Drive
+  confirms (not-found counts). `SyncStatus.oldCopiesPending` drives a note in
+  the Sync panel.
 - Tests: `src/test/sync/engine-replace-key.test.ts`. No schema or backup change.
 - Not touched (other bug-hunt findings): `resolveConflict` sequence,
   `checkForRace`, midway-delete state write.

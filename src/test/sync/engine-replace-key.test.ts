@@ -2,10 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createMemoryStore, type Store } from '../../store';
 import { createAccount } from '../../domain/ledger/account';
 import { SyncEngine } from '../../sync/engine';
-import { CONFLICT_FILE_PREFIX, type DriveApi } from '../../sync/drive';
+import { CONFLICT_FILE_PREFIX, DriveError, type DriveApi } from '../../sync/drive';
 import { deriveVaultKeys, openSnapshot, sealSnapshot } from '../../sync/envelope';
-import { generateVaultKey } from '../../sync/recovery-code';
-import { parseRecoveryCode } from '../../sync/recovery-code';
+import { generateVaultKey, parseRecoveryCode } from '../../sync/recovery-code';
 import { MemorySyncStateStorage } from '../../sync/state';
 import { FakeDriveAccount } from './fake-drive';
 
@@ -14,6 +13,7 @@ const NOW = new Date('2026-10-08T09:00:00.000Z');
 interface Device {
   readonly store: Store;
   readonly engine: SyncEngine;
+  readonly storage: MemorySyncStateStorage;
 }
 
 const opened: Store[] = [];
@@ -24,14 +24,15 @@ afterEach(async () => {
 async function device(account: FakeDriveAccount, wrap: (drive: DriveApi) => DriveApi = (d) => d): Promise<Device> {
   const store = await createMemoryStore();
   opened.push(store);
+  const storage = new MemorySyncStateStorage();
   const engine = new SyncEngine({
     source: { exportSnapshot: () => store.backup.export(), restoreSnapshot: (backup) => store.backup.restore(backup) },
     drive: wrap(account.client()),
-    storage: new MemorySyncStateStorage(),
+    storage,
     now: () => NOW,
   });
   await engine.setToken({ accessToken: 'token', expiresAt: NOW.getTime() + 3_600_000 }, 'me@example.com');
-  return { store, engine };
+  return { store, engine, storage };
 }
 
 async function addAccount(d: Device, id: string, name: string): Promise<void> {
@@ -221,5 +222,77 @@ describe('replaceKey safety', () => {
     await expect(a.engine.replaceKey()).rejects.toThrow(/disk full/);
     expect(snapshot(account)).toEqual(before);
     expect(await a.engine.recoveryCode()).toBe(code);
+  });
+
+  describe('old conflict copies under the revoked key', () => {
+    /** A drive whose deletes fail offline for any id in `failing`. */
+    function failingDeletes(failing: Set<string>): (drive: DriveApi) => DriveApi {
+      return (drive) => ({
+        findVault: () => drive.findVault(),
+        getFile: (id) => drive.getFile(id),
+        download: (id) => drive.download(id),
+        createFile: (...args) => drive.createFile(...args),
+        updateFile: (id, bytes) => drive.updateFile(id, bytes),
+        listRevisions: (id) => drive.listRevisions(id),
+        downloadRevision: (id, rev) => drive.downloadRevision(id, rev),
+        listConflictCopies: () => drive.listConflictCopies(),
+        deleteFile: async (id) => {
+          if (failing.has(id)) throw new DriveError('offline', 'delete failed');
+          return drive.deleteFile(id);
+        },
+      });
+    }
+
+    it('keeps the ids when a delete fails, still returns the code, and removes them on the next sync', async () => {
+      const failing = new Set<string>();
+      const { account, a } = await conflicted(failingDeletes(failing));
+      await a.engine.resolveConflict('this-device');
+      const oldCopy = account.conflictCopies()[0]!.id;
+      failing.add(oldCopy);
+
+      const fresh = await a.engine.replaceKey();
+
+      expect(fresh).toBeTypeOf('string');
+      expect(account.files.has(oldCopy)).toBe(true);
+      expect(a.engine.status().oldCopiesPending).toBe(true);
+      expect((await a.storage.load()).pendingDeletes).toEqual([oldCopy]);
+
+      failing.clear();
+      await a.engine.sync();
+
+      expect(account.files.has(oldCopy)).toBe(false);
+      expect(a.engine.status().oldCopiesPending).toBe(false);
+      expect((await a.storage.load()).pendingDeletes).toBeUndefined();
+    });
+
+    it('treats a not-found answer as done', async () => {
+      const failing = new Set<string>();
+      const { account, a } = await conflicted(failingDeletes(failing));
+      await a.engine.resolveConflict('this-device');
+      const oldCopy = account.conflictCopies()[0]!.id;
+      failing.add(oldCopy);
+      await a.engine.replaceKey();
+      expect((await a.storage.load()).pendingDeletes).toEqual([oldCopy]);
+
+      // Another device (or Drive) already removed it; the next delete says not-found.
+      account.files.delete(oldCopy);
+      failing.clear();
+      await a.engine.sync();
+
+      expect(a.engine.status().oldCopiesPending).toBe(false);
+      expect((await a.storage.load()).pendingDeletes).toBeUndefined();
+    });
+
+    it('keeps an id that still fails on retry', async () => {
+      const failing = new Set<string>();
+      const { account, a } = await conflicted(failingDeletes(failing));
+      await a.engine.resolveConflict('this-device');
+      const oldCopy = account.conflictCopies()[0]!.id;
+      failing.add(oldCopy);
+      await a.engine.replaceKey();
+      await a.engine.sync();
+      expect(a.engine.status().oldCopiesPending).toBe(true);
+      expect((await a.storage.load()).pendingDeletes).toEqual([oldCopy]);
+    });
   });
 });

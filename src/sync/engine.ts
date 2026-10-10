@@ -83,6 +83,8 @@ export interface SyncStatus {
   readonly pendingChanges: boolean;
   readonly message: string | null;
   readonly conflict: SyncConflict | null;
+  /** True while conflict copies from before a recovery-code change are still being removed from Drive. */
+  readonly oldCopiesPending: boolean;
 }
 
 export interface SyncEngineOptions {
@@ -177,6 +179,14 @@ export class SyncEngine {
       this.state = await this.storage.load();
       this.keys = this.state.vaultKey !== undefined ? await deriveVaultKeys(this.state.vaultKey) : null;
       this.emit();
+      // Finish removing copies left under a replaced key; never blocks loading.
+      if (this.accessToken() !== null) {
+        try {
+          await this.removePendingDeletes();
+        } catch {
+          // Retried at the start of the next sync.
+        }
+      }
     })();
     return this.loaded;
   }
@@ -228,6 +238,7 @@ export class SyncEngine {
       googleEmail: this.state.googleEmail ?? null,
       pendingChanges: this.pending,
       conflict: this.conflict?.info ?? null,
+      oldCopiesPending: (this.state.pendingDeletes?.length ?? 0) > 0,
     };
     if (this.conflict !== null) return { ...base, phase: 'conflict', message: null };
     if (this.state.vaultKey === undefined) {
@@ -365,6 +376,11 @@ export class SyncEngine {
    * conflict copy is re-encrypted under the new key before the old files are
    * deleted. Other devices must enter the new code. Returns it.
    *
+   * The old copies are encrypted under the revoked key, so their ids are saved
+   * with the new key (`pendingDeletes`) and deleted afterwards. Any delete that
+   * fails is retried at the start of each sync until Drive confirms it, and
+   * {@link SyncStatus.oldCopiesPending} says so meanwhile.
+   *
    * Refuses, changing nothing, while a conflict is open or when the cloud copy
    * has changed since this device last synced: replacing would delete the
    * other device's newer data. Conflict copies that cannot be opened with the
@@ -432,20 +448,43 @@ export class SyncEngine {
         lastSyncedHash: await backupContentHash(local),
         lastSyncedAt: this.now().toISOString(),
         lastSequence: sequence,
+        ...(copies.length > 0 || (this.state.pendingDeletes?.length ?? 0) > 0
+          ? { pendingDeletes: [...(this.state.pendingDeletes ?? []), ...copies.map((c) => c.file.id)] }
+          : {}),
       });
-      // The new key is recorded; old copies that fail to delete are only clutter.
-      for (const copy of copies) {
-        try {
-          await this.drive.deleteFile(copy.file.id);
-        } catch {
-          // Best effort.
-        }
+      // The new key is recorded; copies under the old key are removed now, or on a later sync.
+      try {
+        await this.removePendingDeletes();
+      } catch (err) {
+        if (err instanceof SyncAbortedError) throw err;
       }
       this.pending = false;
       this.transient = null;
       this.emit();
       return formatRecoveryCode(key);
     });
+  }
+
+  /**
+   * Delete the Drive files in `pendingDeletes`, forgetting each id once it is
+   * gone (a not-found answer counts). Ids whose delete fails are kept.
+   */
+  private async removePendingDeletes(): Promise<void> {
+    const ids = this.state.pendingDeletes ?? [];
+    if (ids.length === 0) return;
+    const remaining: string[] = [];
+    for (const id of ids) {
+      this.checkpoint();
+      try {
+        await this.drive.deleteFile(id);
+      } catch (err) {
+        if (!(err instanceof DriveError) || err.kind !== 'not-found') remaining.push(id);
+      }
+    }
+    if (remaining.length === ids.length) return;
+    if (remaining.length === 0) await this.update({}, ['pendingDeletes']);
+    else await this.update({ pendingDeletes: remaining });
+    this.emit();
   }
 
   private staleHeadError(): Error {
@@ -487,7 +526,9 @@ export class SyncEngine {
   }
 
   private async syncOnce(): Promise<void> {
-    if (this.keys === null || this.conflict !== null || this.isAborted()) return;
+    if (this.keys === null || this.isAborted()) return;
+    if (this.accessToken() !== null) await this.removePendingDeletes();
+    if (this.conflict !== null) return;
     if (this.accessToken() === null) {
       this.setTransient(null);
       return;

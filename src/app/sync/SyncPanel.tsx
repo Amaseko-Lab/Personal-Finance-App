@@ -269,6 +269,11 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
         {statusLine(status)}
       </p>
       {status.googleEmail !== null && <p className="settings-help">Google account: {status.googleEmail}</p>}
+      {status.oldCopiesPending && (
+        <p className="settings-help" data-testid="sync-old-copies-note">
+          Some old copies are still being removed from Google Drive; this finishes on the next sync.
+        </p>
+      )}
 
       {status.phase === 'key-changed' ? (
         <JoinForm engine={engine} intro="Enter the new recovery code from the device where it was changed." />
