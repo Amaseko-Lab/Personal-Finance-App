@@ -45,6 +45,18 @@
 
 ---
 
+# Sync: replacing the recovery code is safe (2026-10-10, branch `fix-replacekey-conflict`, issue #18)
+
+- `SyncEngine.replaceKey` refuses, changing nothing, while a conflict is
+  pending or when the cloud head differs from `lastRevisionId`. The Sync panel
+  shows the message in the confirm dialog.
+- Conflict copies are re-encrypted under the new key (same name and
+  properties) before the old vault and old copies are deleted. Copies that
+  cannot be opened with the current key are left in place.
+- Tests: `src/test/sync/engine-replace-key.test.ts`. No schema or backup change.
+- Not touched (other bug-hunt findings): `resolveConflict` sequence,
+  `checkForRace`, midway-delete state write.
+
 # Month navigation announcements (2026-10-10, branch `monthnav-live-region`)
 
 - The shared `MonthNav` announces the selected month through a polite,

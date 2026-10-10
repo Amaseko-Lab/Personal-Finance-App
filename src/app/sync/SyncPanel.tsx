@@ -331,8 +331,8 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
       >
         <p>
           Use this if a device was lost or the code may have been seen. The synced data is re-encrypted from this device’s
-          data with a new code, and saved conflict copies are deleted. Your other devices stop syncing until you enter the
-          new code on them.
+          data with a new code, and saved conflict copies are kept under the new code. If another device has newer changes or
+          a conflict is waiting, sync first. Your other devices stop syncing until you enter the new code on them.
         </p>
       </ConfirmDialog>
       <ConfirmDialog

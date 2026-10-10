@@ -361,28 +361,57 @@ export class SyncEngine {
 
   /**
    * Replace the vault key (for a lost device or a leaked recovery code): the
-   * cloud copy and conflict copies are re-created under a new key from this
-   * device's data. Other devices must enter the new code. Returns it.
+   * cloud copy is re-created under a new key from this device's data, and each
+   * conflict copy is re-encrypted under the new key before the old files are
+   * deleted. Other devices must enter the new code. Returns it.
+   *
+   * Refuses, changing nothing, while a conflict is open or when the cloud copy
+   * has changed since this device last synced: replacing would delete the
+   * other device's newer data. Conflict copies that cannot be opened with the
+   * current key are left in place.
    */
   replaceKey(): Promise<string> {
     return this.exclusive(async () => {
-      this.requireVault();
+      const oldKeys = this.requireVault();
+      if (this.conflict !== null) {
+        throw new Error('Sync has a conflict waiting. Choose which copy to keep first, then replace the recovery code.');
+      }
+      const old = await this.currentVaultFile();
+      if (old !== null && old.headRevisionId !== this.state.lastRevisionId) {
+        throw new Error(
+          'Another device has changed the synced data since this one last synced. Sync first and resolve anything that comes up, then replace the recovery code.',
+        );
+      }
       const key = generateVaultKey();
       const keys = await deriveVaultKeys(key);
       const local = await this.source.exportSnapshot();
-      const old = await this.drive.findVault();
       const sequence = this.nextSequence();
       const sealed = await this.seal(keys, local, sequence);
+      // Read every conflict copy with the old key before anything is written.
+      const copies: { file: DriveFile; backup: BackupData }[] = [];
+      for (const file of await this.drive.listConflictCopies()) {
+        this.checkpoint();
+        try {
+          copies.push({ file, backup: (await openSnapshot(oldKeys, await this.drive.download(file.id))).backup });
+        } catch (err) {
+          if (!(err instanceof EnvelopeError)) throw err;
+        }
+      }
       this.checkpoint();
       const file = await this.drive.createFile(VAULT_FILE_NAME, sealed);
-      this.checkpoint();
-      if (old !== null) await this.drive.deleteFile(old.id);
-      for (const copy of await this.drive.listConflictCopies()) {
+      for (const copy of copies) {
         this.checkpoint();
-        await this.drive.deleteFile(copy.id);
+        await this.drive.createFile(copy.file.name, await this.seal(keys, copy.backup, 0), copy.file.appProperties);
+      }
+      if (old !== null) {
+        this.checkpoint();
+        await this.drive.deleteFile(old.id);
+      }
+      for (const copy of copies) {
+        this.checkpoint();
+        await this.drive.deleteFile(copy.file.id);
       }
       this.keys = keys;
-      this.conflict = null;
       await this.update({
         vaultKey: key,
         vaultFileId: file.id,
