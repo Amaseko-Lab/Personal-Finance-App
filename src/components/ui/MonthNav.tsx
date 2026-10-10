@@ -45,7 +45,7 @@ export function MonthNav({ id, label, value, display, onPrevious, onNext, onSele
         <Button size="sm" aria-label="Previous month" onClick={onPrevious}>
           ‹
         </Button>
-        <strong className="meridian-month-nav__current">{display}</strong>
+        <strong className="meridian-month-nav__current" aria-live="polite" aria-atomic="true">{display}</strong>
         <Button size="sm" aria-label="Next month" onClick={onNext}>
           ›
         </Button>

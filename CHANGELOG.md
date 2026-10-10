@@ -44,6 +44,8 @@
   database" after a confirmation.
 
 ### Changed
+- Month navigation announces the selected month politely to screen readers
+  while keeping focus on the navigation buttons.
 - **Plain-language copy.** Engine terms such as "clamped", "provenance" and
   "liquid" are replaced with everyday words. Dates read as dates, not as
   `2026-10-09` keys, and account types have readable labels. "Available
