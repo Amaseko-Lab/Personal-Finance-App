@@ -91,6 +91,21 @@ describe('statement import commands', () => {
     expect(preview.excludedCount).toBe(1);
   });
 
+  it('matches a typed or scanned purchase the bank posted up to three days later, but not an earlier import', async () => {
+    const mapping = { date: 'Date', memo: 'Memo', amount: 'Amount' };
+    const first = await createCsvImportPreview(store, {
+      csv: 'Date,Memo,Amount\n2026-01-05,Coffee,-3.00\n', mapping, accountId: 'checking', orientation: 'positive-is-income',
+    });
+    await commitImport(store, first, 'january.csv', providers);
+    await store.transactions.create(createTransaction({ id: 'receipt', accountId: 'checking', date: '2026-01-02', amount: usd('-40.00'), kind: 'expense', memo: 'Grocer' }));
+    const preview = await createCsvImportPreview(store, {
+      csv: 'Date,Memo,Amount\n2026-01-05,CARD GROCER,-40.00\n2026-01-06,Coffee,-3.00\n', mapping, accountId: 'checking', orientation: 'positive-is-income',
+    });
+    expect(preview.groups.possibleDuplicate?.map((r) => [r.matchedTransactionId, r.matchedDate])).toEqual([['receipt', '2026-01-02']]);
+    // The previously imported coffee is a day away, but imports need the exact date.
+    expect(preview.acceptedCount).toBe(1);
+  });
+
   it('imports a QIF register with the chosen date order', async () => {
     const preview = await createQifImportPreview(store, { parsed: parseQif(fixture('register.qif')), accountId: 'checking', dateOrder: 'month-first' });
     expect(preview.acceptedCount).toBe(3);

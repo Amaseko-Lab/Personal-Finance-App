@@ -2,7 +2,7 @@
 
 Date: 2026-10-03. [Design](SECURE_SYNC_PHASE0_DESIGN.md),
 [protocol](SECURE_SYNC_PROTOCOL.md), [inventory](SECURE_SYNC_STATE_INVENTORY.md).
-The [original matrix](../roadmap/SECURE_SYNC_PLAN.md) supplies the test families.
+The [original matrix](SECURE_SYNC_PLAN.md) supplies the test families.
 **These are future fixtures/oracles, not tests reported passing.** Only isolated
 browser capability probes have run; no production code/schema/dependency change.
 

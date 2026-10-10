@@ -3,6 +3,15 @@
 ## Unreleased
 
 ### Added
+- **Scan receipts into transactions.** Transactions → Scan receipt takes a
+  phone photo, an image or a PDF. With an AI provider set up in Settings → AI
+  providers (Anthropic or OpenRouter, with your own key), the merchant, date,
+  total and currency are read for you after you agree, once per session, to
+  send the receipt to the named provider and model; without one, you type the
+  details in. Nothing is saved until you check the form. The category comes
+  from your own rules. If the receipt matches a transaction already in the
+  account (same amount, within 3 days), you choose: don't add, fill in only
+  its empty memo and category, or add anyway. Receipt images are never stored.
 - **Sync between devices through Google Drive.** Sign in with Google in
   Settings → Sync, start syncing on one device and join on others with a
   recovery code or QR code. Data is encrypted on the device before upload
@@ -52,7 +61,16 @@
 - The telemetry rail shows "—" when a figure is unavailable instead of $0.00,
   and fits 375px-wide screens.
 
+### Changed
+- Statement and CSV imports now also flag a possible duplicate when a
+  transaction you typed or scanned has the same amount and is dated up to 3
+  days from the bank's line (banks post purchases a day or more later).
+  Imported transactions still need the exact date.
+
 ### Security
+- CSP `connect-src` now also allows `https://openrouter.ai` (receipt scanning
+  with an OpenRouter key only). API keys are kept for the browser session
+  unless you choose "Remember on this device".
 - CSP `connect-src` now also allows `https://www.googleapis.com` (sync only);
   `Permissions-Policy` allows the camera for this origin, used only by
   "Scan QR code".

@@ -1,13 +1,17 @@
 # Next Stages Plan
 
-## Status (2026-10-08)
+## Status (2026-10-10)
 
 Version 1.0.0 is released and verified in production. Repository Stages 5–15
 and the owner's roadmap Stages 13–20 are complete (see
 [`CURRENT_STATE.md`](../CURRENT_STATE.md) and [`docs/roadmap/`](roadmap/README.md)).
-The current plan is [`roadmap/POST_1.0_REMAINING_WORK.md`](roadmap/POST_1.0_REMAINING_WORK.md).
-Encrypted Google Drive sync is implemented
-([decision](security/SYNC_DECISION.md), [setup](SYNC_SETUP.md)).
+Since 1.0.0, `main` has gained encrypted Google Drive sync (set up and working;
+[decision](security/SYNC_DECISION.md), [setup](SYNC_SETUP.md)), design round 1
+(PR #6) and [receipt scanning](roadmap/RECEIPT_SCANNING_REPORT.md).
+The table below is the live list of candidate next work; the UI brief is
+[DESIGN_ROUND_2_CONTINUATION.md](roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+The earlier multi-phase Secure Sync plan was superseded by the Drive sync
+decision and is archived in [archive/secure-sync/](archive/secure-sync/).
 The historical plan below is kept for its reasoning; it no longer describes
 what is next.
 
@@ -29,7 +33,9 @@ what is next.
 | Recurring transactions and upcoming bills | A standard card in Monarch-style dashboards; enables in-month forecasting | Stage 17 deferred |
 | Cross-browser E2E (Firefox, WebKit OPFS) | Only Chromium is exercised | Stage 20 deferred |
 | AI categorization suggestions with an `ai_log` audit trail | First AI output that lands on data; needs the audit log | AI_ARCHITECTURE, Stage 18 |
-| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models | Owner request (2026-10-03); Stage 18 assistant |
+| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models. Partly done 2026-10-10: Settings → AI providers (Anthropic, OpenRouter, model choice, session or remembered keys) exists for receipt scanning; the assistant still has its own Claude key entry and should move onto it | Owner request (2026-10-03); Stage 18 assistant; [receipt scanning](roadmap/RECEIPT_SCANNING_REPORT.md) |
+| Custom OpenAI-compatible provider address (e.g. a local Ollama model) | Lets receipts be read entirely on the person's machine; needs the CSP to allow `localhost` | Receipt scanning follow-up |
+| Receipt scanning follow-ups | Several receipts at once; keeping receipt images (schema, backup and sync size); line items as category splits | Receipt scanning, out of scope for v1 |
 | Monte Carlo / sequence-of-returns risk in Plan | Deterministic runs only today | Stage 15 deferred |
 | Lots, realized gains and trade history | Quantity is authoritative today | Stage 16 deferred |
 | Local model server or on-device model for the assistant | Needs an explicit provider decision | Stage 18 decisions |

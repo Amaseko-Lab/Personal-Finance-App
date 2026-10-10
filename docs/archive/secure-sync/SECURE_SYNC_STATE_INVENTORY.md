@@ -6,13 +6,13 @@ and [candidate apply contract](SECURE_SYNC_PROTOCOL.md) qualify this inventory.
 
 ## Authority and coverage
 
-Authoritative current DDL: [schema](../../src/persistence/schema.ts), migrations
-v1–v8. Application Store: [store](../../src/store/store.ts),
-[repositories](../../src/store/repositories.ts),
-[import repository](../../src/store/import-repository.ts),
-[plan repository](../../src/store/plan-repository.ts),
-[row mapping](../../src/store/row-mapping.ts),
-[backup](../../src/store/backup.ts). These are the **15 fact tables** below.
+Authoritative current DDL: [schema](../../../src/persistence/schema.ts), migrations
+v1–v8. Application Store: [store](../../../src/store/store.ts),
+[repositories](../../../src/store/repositories.ts),
+[import repository](../../../src/store/import-repository.ts),
+[plan repository](../../../src/store/plan-repository.ts),
+[row mapping](../../../src/store/row-mapping.ts),
+[backup](../../../src/store/backup.ts). These are the **15 fact tables** below.
 Opening balances are transactions; transfers are two linked transactions, not a
 separate table. Budget policy is on monthly assignments, not a global table.
 Plans/scenarios are assumptions, not entries in historical ledger facts.

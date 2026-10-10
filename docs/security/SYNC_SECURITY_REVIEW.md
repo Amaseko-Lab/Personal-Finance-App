@@ -122,7 +122,7 @@ Do not rerun or broaden application gates just to imply this design is verified.
 - [Key management](E2EE_KEY_MANAGEMENT.md): hierarchy, enrollment, rotation, recovery.
 - [Conflict model](SYNC_CONFLICT_MODEL.md): financial correctness and hostile delivery.
 - [Architecture options](SYNC_ARCHITECTURE_OPTIONS.md): backend classes and Tailscale.
-- [Delivery plan](../roadmap/SECURE_SYNC_PLAN.md): phases, adversarial tests, decision gates.
+- [Delivery plan](../archive/secure-sync/SECURE_SYNC_PLAN.md): phases, adversarial tests, decision gates.
 
 ## Research basis and verification limits
 

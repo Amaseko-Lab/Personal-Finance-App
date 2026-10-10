@@ -38,6 +38,8 @@ export interface ImportBatchRepository {
   findExistingDedupeKeys(keys: readonly string[]): Promise<Set<string>>;
   /** For each persisted dedupe key among `keys`, the ledger transaction that owns it. */
   findTransactionIdsByDedupeKeys(keys: readonly string[]): Promise<Map<string, string>>;
+  /** Every ledger transaction that was written by an import batch. */
+  listImportedTransactionIds(): Promise<Set<string>>;
   commit(input: ImportCommitInput): Promise<void>;
   undo(id: string): Promise<void>;
 }
@@ -96,6 +98,11 @@ export class SqliteImportBatchRepository implements ImportBatchRepository {
       uniqueKeys,
     );
     return new Map(rows.map((row) => [String(row.dedupe_key), String(row.transaction_id)] as const));
+  }
+
+  async listImportedTransactionIds(): Promise<Set<string>> {
+    const rows = await this.connection.all('SELECT transaction_id FROM import_rows');
+    return new Set(rows.map((row) => String(row.transaction_id)));
   }
 
   async commit({ batch, rows }: ImportCommitInput): Promise<void> {

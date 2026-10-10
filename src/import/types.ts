@@ -63,6 +63,8 @@ export interface DuplicateImportRow extends AcceptedImportRow {
  */
 export interface PossibleDuplicateImportRow extends AcceptedImportRow {
   readonly matchedTransactionId: string;
+  /** The matched ledger transaction's date (it can differ from the row's within the near-date window). */
+  readonly matchedDate: CalendarDate;
   readonly included: boolean;
 }
 

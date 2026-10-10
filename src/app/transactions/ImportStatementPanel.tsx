@@ -317,7 +317,7 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
         <Button disabled={busy || (destination === NEW_ACCOUNT && accountId === null && newName.trim() === '')} onClick={() => void validate()}>Validate statement</Button>
       </div>}
       {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Review</h3><ReviewCounts preview={preview} />
-        <p>Invalid and duplicate rows are excluded and cannot be included. Possible duplicates match a transaction already in {destinationAccount?.name ?? 'this account'} (same date and amount); they are excluded unless you choose to import them.</p>
+        <p>Invalid and duplicate rows are excluded and cannot be included. Possible duplicates match a transaction already in {destinationAccount?.name ?? 'this account'} with the same amount, on the same date or, for one you typed or scanned from a receipt, up to 3 days earlier or later; they are excluded unless you choose to import them.</p>
         <ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} />
         <div className="csv-import__actions"><Button onClick={() => setStep('preview')}>Preview statement import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
       {step === 'preview' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>4. Preview</h3>
