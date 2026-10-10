@@ -179,14 +179,6 @@ export class SyncEngine {
       this.state = await this.storage.load();
       this.keys = this.state.vaultKey !== undefined ? await deriveVaultKeys(this.state.vaultKey) : null;
       this.emit();
-      // Finish removing copies left under a replaced key; never blocks loading.
-      if (this.accessToken() !== null) {
-        try {
-          await this.removePendingDeletes();
-        } catch {
-          // Retried at the start of the next sync.
-        }
-      }
     })();
     return this.loaded;
   }
