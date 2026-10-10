@@ -12,6 +12,8 @@
 }
 
 .meridian-empty__title {
+  margin: 0;
+  line-height: inherit;
   font-size: var(--font-size-md);
   font-weight: 500;
   color: var(--c-text);
@@ -86,6 +88,9 @@
 }
 
 .meridian-callout__title {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
   color: var(--callout-tone);
   font-weight: 600;
 }

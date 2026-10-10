@@ -44,6 +44,21 @@
 
 ---
 
+# Headings on loading and failure screens (2026-10-10, branch `loading-failure-h1`, issue #11)
+
+- `EmptyState`, `Callout` and `ErrorNote` take `headingLevel` (`EmptyState`
+  titles default to `h2`; `Callout`/`ErrorNote` stay plain text unless set).
+  New `LoadingState` (`src/components/ui/States.tsx`) renders the one `h1` of a
+  whole-page loading screen.
+- `StoreFailure` (all cases), the store-open and route loading screens, and the
+  Transactions loading and "couldn't read your accounts" states each render
+  exactly one `h1`. Pages with a `PageHeader` keep that as their only `h1`.
+- Tests: `src/test/ui/state-headings.test.tsx`. No schema or data change.
+- Gates (Node 22 here): typecheck passes; full `vitest` run fails only the
+  Web Locks persistence files, which need Node 24; E2E not run.
+
+---
+
 # Receipt scanning (2026-10-10, branch `feature/receipt-scanning`, merged to `main`)
 
 - **Transactions → Scan receipt:** photo, image or PDF; read by the person's

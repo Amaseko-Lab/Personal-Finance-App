@@ -12,7 +12,7 @@ import { useStore } from '../store/StoreProvider';
 import { PageHeader } from '../shell/AppShell';
 import { TransactionsPage } from './TransactionsPage';
 import { AccountSetup } from './AccountSetup';
-import { ErrorNote } from '../../components/ui';
+import { ErrorNote, LoadingState } from '../../components/ui';
 import { QUERY_PARAM_NAMES, queryFromSearchParams, queryToSearchParams, type TransactionQuery } from './query';
 import type { QueryControl } from './useTransactions';
 
@@ -66,17 +66,14 @@ export function TransactionsRoute(): ReactElement {
     return (
       <ErrorNote
         title="We couldn't read your accounts"
+        headingLevel="h1"
         detail={`${error.message} Reload to try again.`}
       />
     );
   }
 
   if (hasAccount === null) {
-    return (
-      <div className="meridian-store-state" aria-busy="true" aria-live="polite">
-        Loading…
-      </div>
-    );
+    return <LoadingState title="Loading transactions…" />;
   }
 
   if (!hasAccount) {
