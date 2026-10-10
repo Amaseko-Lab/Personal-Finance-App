@@ -131,4 +131,55 @@ describe('TransactionForm split amounts', () => {
     expect(saved).toHaveLength(0);
     expect((await screen.findByRole('alert')).textContent).toMatch(/does not reconcile to the parent amount/);
   });
+
+  it('round-trips a stored mixed-sign split exactly', async () => {
+    const user = userEvent.setup();
+    const { saved, onSubmit } = harness();
+    const editing = createTransaction({
+      id: 't-1',
+      accountId: 'acc-checking',
+      date: '2026-08-02',
+      amount: usd('-50.00'),
+      kind: 'expense',
+      splits: [
+        { categoryId: 'cat-food', amount: usd('-60.00') },
+        { categoryId: 'cat-home', amount: usd('10.00') },
+      ],
+    });
+    render(<TransactionForm accounts={accounts} categories={categories} editing={editing} onCancel={() => undefined} onSubmit={onSubmit} />);
+
+    expect(screen.getByLabelText('Split 1 amount')).toHaveProperty('value', '60.00');
+    expect(screen.getByLabelText('Split 2 amount')).toHaveProperty('value', '-10.00');
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.amount.equals(editing.amount)).toBe(true);
+    expect(saved[0]!.splits.map((s) => s.amount.toDecimalString())).toEqual(['-60.00', '10.00']);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('stores a minus-prefixed line on a new expense as the opposite direction', async () => {
+    const user = userEvent.setup();
+    const { saved, onSubmit } = harness();
+    render(<TransactionForm accounts={accounts} categories={categories} onCancel={() => undefined} onSubmit={onSubmit} />);
+
+    await fillSplitExpense(user, '50', ['60', '-10']);
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+
+    expect(saved[0]!.amount.toDecimalString()).toBe('-50.00');
+    expect(saved[0]!.splits.map((s) => s.amount.toDecimalString())).toEqual(['-60.00', '10.00']);
+  });
+
+  it('stores a minus-prefixed line on a new income as negative', async () => {
+    const user = userEvent.setup();
+    const { saved, onSubmit } = harness();
+    render(<TransactionForm accounts={accounts} categories={categories} onCancel={() => undefined} onSubmit={onSubmit} />);
+
+    await user.selectOptions(screen.getByLabelText('Type'), 'income');
+    await fillSplitExpense(user, '50', ['60', '-10']);
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+
+    expect(saved[0]!.splits.map((s) => s.amount.toDecimalString())).toEqual(['60.00', '-10.00']);
+  });
 });
