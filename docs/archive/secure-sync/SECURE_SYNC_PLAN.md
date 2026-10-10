@@ -1,20 +1,20 @@
 > **Superseded as the active direction (2026-10-08).** The owner chose a
 > simple encrypted Google Drive sync instead: one encrypted whole-database
 > snapshot, no merging, T1 threat model. It is implemented; see
-> [SYNC_DECISION.md](../security/SYNC_DECISION.md) and [SYNC_SETUP.md](../SYNC_SETUP.md). This document
+> [SYNC_DECISION.md](../../security/SYNC_DECISION.md) and [SYNC_SETUP.md](../../SYNC_SETUP.md). This document
 > remains the record of the larger multi-writer design that was considered.
 
 # Secure sync security-first delivery plan
 
 2026-10-03 follow-up: [Phase 0 candidate design, source inventory, protocol,
-browser evidence and decision gates](../security/SECURE_SYNC_PHASE0_DESIGN.md).
+browser evidence and decision gates](SECURE_SYNC_PHASE0_DESIGN.md).
 Phase 0 exit remains **unsatisfied**; Phase 1 is **not authorized**. The baseline
 and review history below describe the earlier investigation.
 
 Status: **investigation complete only; implementation not started or authorized
 by this plan**. Baseline `main` at
 `c5fc2618d239c931c301550dbfe85a1bfac7a910`, version 1.0.0, schema 8,
-backup format 4. See [review/index](../security/SYNC_SECURITY_REVIEW.md).
+backup format 4. See [review/index](../../security/SYNC_SECURITY_REVIEW.md).
 Current local production behavior is unchanged.
 
 ## Proposed direction

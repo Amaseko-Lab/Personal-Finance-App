@@ -1,7 +1,7 @@
 # Sync decision: simple encrypted Google Drive sync (2026-10-08)
 
 **Decided by the owner, 2026-10-08.** This replaces the multi-phase Secure Sync
-programme ([plan](../roadmap/SECURE_SYNC_PLAN.md), [Phase 0 design](SECURE_SYNC_PHASE0_DESIGN.md))
+programme ([plan](../archive/secure-sync/SECURE_SYNC_PLAN.md), [Phase 0 design](../archive/secure-sync/SECURE_SYNC_PHASE0_DESIGN.md))
 as the active direction. Those documents stay as the record of the larger
 design that was considered; their gates G2–G6 apply to that design, not to this one.
 

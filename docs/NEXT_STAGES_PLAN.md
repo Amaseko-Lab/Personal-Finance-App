@@ -1,13 +1,17 @@
 # Next Stages Plan
 
-## Status (2026-10-08)
+## Status (2026-10-10)
 
 Version 1.0.0 is released and verified in production. Repository Stages 5–15
 and the owner's roadmap Stages 13–20 are complete (see
 [`CURRENT_STATE.md`](../CURRENT_STATE.md) and [`docs/roadmap/`](roadmap/README.md)).
-The current plan is [`roadmap/POST_1.0_REMAINING_WORK.md`](roadmap/POST_1.0_REMAINING_WORK.md).
-Encrypted Google Drive sync is implemented
-([decision](security/SYNC_DECISION.md), [setup](SYNC_SETUP.md)).
+Since 1.0.0, `main` has gained encrypted Google Drive sync (set up and working;
+[decision](security/SYNC_DECISION.md), [setup](SYNC_SETUP.md)), design round 1
+(PR #6) and [receipt scanning](roadmap/RECEIPT_SCANNING_REPORT.md).
+The table below is the live list of candidate next work; the UI brief is
+[DESIGN_ROUND_2_CONTINUATION.md](roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+The earlier multi-phase Secure Sync plan was superseded by the Drive sync
+decision and is archived in [archive/secure-sync/](archive/secure-sync/).
 The historical plan below is kept for its reasoning; it no longer describes
 what is next.
 

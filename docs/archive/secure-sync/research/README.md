@@ -1,8 +1,8 @@
 # Phase 0 browser capability evidence
 
 Research only; no app imports, production dependencies, application database,
-authentication or transport. [Design gates](../../security/SECURE_SYNC_PHASE0_DESIGN.md)
-remain controlling. Reproduce: `node docs/research/secure-sync-phase0/capabilities.cjs`
+authentication or transport. [Design gates](../SECURE_SYNC_PHASE0_DESIGN.md)
+remain controlling. Reproduce: `node docs/archive/secure-sync/research/capabilities.cjs`
 using the already installed Playwright dependency/browser. No installation was
 performed. Source: [probe](capabilities.cjs); [raw results](capabilities.results.json).
 The probe launches its own loopback HTTP server, synthetic-only disposable
@@ -83,6 +83,6 @@ user clearing. [Chrome lifecycle guidance](https://developer.chrome.com/docs/web
 describes suspension/discard limits; design foreground retry and durable state,
 not reliable background sync. [SQLite persistence guidance](https://sqlite.org/wasm/doc/trunk/persistence.md)
 requires attention to VFS/worker ownership; native OPFS API success does not prove
-that integration. Source [capability.ts](../../../src/store/capability.ts) and
-[db.worker.js](../../../src/persistence/browser/db.worker.js) already distinguish
+that integration. Source [capability.ts](../../../../src/store/capability.ts) and
+[db.worker.js](../../../../src/persistence/browser/db.worker.js) already distinguish
 these boundaries. No production support claim or Phase 0 exit from this probe.

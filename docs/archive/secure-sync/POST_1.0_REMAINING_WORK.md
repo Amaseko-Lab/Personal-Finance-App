@@ -1,17 +1,23 @@
 # Personal Finance App — Remaining Work Plan (Post-v1.0.0)
 
+> **Archived 2026-10-10.** Superseded by the simple encrypted Google Drive sync
+> ([decision](../../security/SYNC_DECISION.md)), which is implemented, set up
+> and working. The product candidates in section 16 are tracked in
+> [NEXT_STAGES_PLAN.md](../../NEXT_STAGES_PLAN.md). Kept for reference if
+> multi-writer merging is ever wanted.
+
 > **Update 2026-10-08 — sync direction changed.** The owner asked for "a really
 > simple and safe sync" and chose **T1** plus a simple design: one encrypted
 > snapshot of the whole database in their Google Drive app folder, synced
 > automatically, with a conflict choice instead of merging. It is implemented
 > on branch `feature/drive-sync`
-> ([decision and construction](../security/SYNC_DECISION.md),
-> [setup](../SYNC_SETUP.md)). Sections 1–15 below (Phase 0 gates and Phases
+> ([decision and construction](../../security/SYNC_DECISION.md),
+> [setup](../../SYNC_SETUP.md)). Sections 1–15 below (Phase 0 gates and Phases
 > 1–8) describe the larger multi-writer design and are **no longer the active
 > plan**; keep them for reference if real merging is ever wanted.
 >
 > **Current next steps:** create the Google client ID and deploy
-> ([SYNC_SETUP.md](../SYNC_SETUP.md)); run the on-device checks listed there;
+> ([SYNC_SETUP.md](../../SYNC_SETUP.md)); run the on-device checks listed there;
 > then the independent product work in section 16.
 
 > ~~**Current next milestone:** Secure Sync Phase 0 closure — not Phase 1 implementation.~~
@@ -35,12 +41,12 @@
 
 Related documents:
 
-- [`CURRENT_STATE.md`](../../CURRENT_STATE.md)
+- [`CURRENT_STATE.md`](../../../CURRENT_STATE.md)
 - [Secure sync plan](SECURE_SYNC_PLAN.md)
-- [Phase 0 design and decision gates](../security/SECURE_SYNC_PHASE0_DESIGN.md)
-- [Protocol state machines](../security/SECURE_SYNC_PROTOCOL.md)
-- [State inventory](../security/SECURE_SYNC_STATE_INVENTORY.md)
-- [Phase 0 verification record](../security/SECURE_SYNC_PHASE0_VERIFICATION.md)
+- [Phase 0 design and decision gates](SECURE_SYNC_PHASE0_DESIGN.md)
+- [Protocol state machines](SECURE_SYNC_PROTOCOL.md)
+- [State inventory](SECURE_SYNC_STATE_INVENTORY.md)
+- [Phase 0 verification record](SECURE_SYNC_PHASE0_VERIFICATION.md)
 
 ---
 
@@ -981,7 +987,7 @@ Eventually remove reliance on `style-src 'unsafe-inline'` where practical. Audit
 
 There is a documentation inconsistency that should be cleaned up before more implementation work.
 
-`CURRENT_STATE.md` correctly represents the post-release state. However, the top of [`docs/NEXT_STAGES_PLAN.md`](../NEXT_STAGES_PLAN.md) still contains historical pre-release wording such as the "Before promoting to 1.0.0" section and an item implying deployment/header verification remains open. That is stale because v1.0.0 has already been released and production verification was completed.
+`CURRENT_STATE.md` correctly represents the post-release state. However, the top of [`docs/NEXT_STAGES_PLAN.md`](../../NEXT_STAGES_PLAN.md) still contains historical pre-release wording such as the "Before promoting to 1.0.0" section and an item implying deployment/header verification remains open. That is stale because v1.0.0 has already been released and production verification was completed.
 
 ### Recommended cleanup
 

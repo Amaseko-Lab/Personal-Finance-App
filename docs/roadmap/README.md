@@ -27,9 +27,10 @@ holdings).
 
 ## After 1.0.0
 
-The remaining post-v1.0.0 work — Secure Sync Phase 0 gates, the staged
-Secure Sync phases and other product work — is planned in
-[POST_1.0_REMAINING_WORK.md](POST_1.0_REMAINING_WORK.md).
+Candidate next work is listed in [../NEXT_STAGES_PLAN.md](../NEXT_STAGES_PLAN.md).
+The earlier multi-phase Secure Sync plan (POST_1.0_REMAINING_WORK.md) was
+superseded by the simple Google Drive sync and is archived in
+[../archive/secure-sync/](../archive/secure-sync/).
 
 Design round 2 (the next UI work after the 2026-10-09 critique, 30/40) is
 briefed in [DESIGN_ROUND_2_CONTINUATION.md](DESIGN_ROUND_2_CONTINUATION.md).
