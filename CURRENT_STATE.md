@@ -53,6 +53,9 @@
 - Conflict copies are re-encrypted under the new key (same name and
   properties) before the old vault and old copies are deleted. Copies that
   cannot be opened with the current key are left in place.
+- Just before deleting the old vault the head is read again; if another device
+  uploaded meanwhile, or any write fails before that delete, the files just
+  created are removed (best effort) so no vault under an unseen key is left.
 - Tests: `src/test/sync/engine-replace-key.test.ts`. No schema or backup change.
 - Not touched (other bug-hunt findings): `resolveConflict` sequence,
   `checkForRace`, midway-delete state write.

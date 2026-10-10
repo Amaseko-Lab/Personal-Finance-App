@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createMemoryStore, type Store } from '../../store';
 import { createAccount } from '../../domain/ledger/account';
 import { SyncEngine } from '../../sync/engine';
-import { deriveVaultKeys, openSnapshot } from '../../sync/envelope';
+import { CONFLICT_FILE_PREFIX, type DriveApi } from '../../sync/drive';
+import { deriveVaultKeys, openSnapshot, sealSnapshot } from '../../sync/envelope';
+import { generateVaultKey } from '../../sync/recovery-code';
 import { parseRecoveryCode } from '../../sync/recovery-code';
 import { MemorySyncStateStorage } from '../../sync/state';
 import { FakeDriveAccount } from './fake-drive';
@@ -19,12 +21,12 @@ afterEach(async () => {
   await Promise.all(opened.splice(0).map((s) => s.close()));
 });
 
-async function device(account: FakeDriveAccount): Promise<Device> {
+async function device(account: FakeDriveAccount, wrap: (drive: DriveApi) => DriveApi = (d) => d): Promise<Device> {
   const store = await createMemoryStore();
   opened.push(store);
   const engine = new SyncEngine({
     source: { exportSnapshot: () => store.backup.export(), restoreSnapshot: (backup) => store.backup.restore(backup) },
-    drive: account.client(),
+    drive: wrap(account.client()),
     storage: new MemorySyncStateStorage(),
     now: () => NOW,
   });
@@ -40,9 +42,9 @@ async function names(d: Device): Promise<string[]> {
   return (await d.store.accounts.list()).map((a) => a.name);
 }
 
-async function pair(): Promise<{ account: FakeDriveAccount; a: Device; b: Device }> {
+async function pair(wrap?: (drive: DriveApi) => DriveApi): Promise<{ account: FakeDriveAccount; a: Device; b: Device }> {
   const account = new FakeDriveAccount();
-  const a = await device(account);
+  const a = await device(account, wrap);
   await addAccount(a, 'acc-1', 'Checking');
   const code = await a.engine.createVault();
   const b = await device(account);
@@ -51,8 +53,8 @@ async function pair(): Promise<{ account: FakeDriveAccount; a: Device; b: Device
 }
 
 /** Both devices change data; B syncs first, then A syncs and meets a conflict. */
-async function conflicted(): Promise<{ account: FakeDriveAccount; a: Device; b: Device }> {
-  const p = await pair();
+async function conflicted(wrap?: (drive: DriveApi) => DriveApi): Promise<{ account: FakeDriveAccount; a: Device; b: Device }> {
+  const p = await pair(wrap);
   await addAccount(p.a, 'acc-a', 'From A');
   await addAccount(p.b, 'acc-b', 'From B');
   await p.b.engine.sync();
@@ -98,7 +100,12 @@ describe('replaceKey safety', () => {
     expect(oldIds).toHaveLength(1);
     const props = { ...account.conflictCopies()[0]!.appProperties };
 
+    const callsBefore = account.calls.length;
     const fresh = await a.engine.replaceKey();
+
+    // Everything is created under the new key before anything is deleted.
+    const writes = account.calls.slice(callsBefore).filter((c) => c === 'createFile' || c === 'deleteFile');
+    expect(writes).toEqual(['createFile', 'createFile', 'deleteFile', 'deleteFile']);
 
     const copies = account.conflictCopies();
     expect(copies).toHaveLength(1);
@@ -118,5 +125,101 @@ describe('replaceKey safety', () => {
     expect(await a.engine.recoveryCode()).toBe(fresh);
     await b.engine.joinVault(await parseRecoveryCode(fresh));
     expect(await names(b)).toEqual(['Checking']);
+  });
+
+  it('leaves a conflict copy that cannot be opened with the current key in place', async () => {
+    const { account, a } = await conflicted();
+    await a.engine.resolveConflict('this-device');
+    const foreign = await deriveVaultKeys(generateVaultKey());
+    const bytes = await sealSnapshot(foreign, {
+      kind: 'meridian-sync-snapshot',
+      payloadVersion: 1,
+      createdAt: NOW.toISOString(),
+      sequence: 0,
+      backup: await a.store.backup.export(),
+    });
+    const alien = await account.client().createFile(`${CONFLICT_FILE_PREFIX}alien.msync`, bytes, { savedAt: NOW.toISOString(), source: 'this-device' });
+
+    await a.engine.replaceKey();
+
+    const ids = account.conflictCopies().map((f) => f.id);
+    expect(ids).toContain(alien.id);
+    expect(ids).toHaveLength(2);
+  });
+
+  it('removes what it created and keeps the old vault when another device uploads mid-replace', async () => {
+    let armed = false;
+    let created = false;
+    let late: (() => Promise<void>) | null = null;
+    const wrap = (drive: DriveApi): DriveApi => ({
+      findVault: () => drive.findVault(),
+      download: (id) => drive.download(id),
+      updateFile: (id, bytes) => drive.updateFile(id, bytes),
+      listRevisions: (id) => drive.listRevisions(id),
+      downloadRevision: (id, rev) => drive.downloadRevision(id, rev),
+      listConflictCopies: () => drive.listConflictCopies(),
+      deleteFile: (id) => drive.deleteFile(id),
+      createFile: async (...args) => {
+        const file = await drive.createFile(...args);
+        if (armed) created = true;
+        return file;
+      },
+      // The first head read after replaceKey created its files is the re-check before deleting.
+      getFile: async (id) => {
+        if (created && late !== null) {
+          const run = late;
+          late = null;
+          await run();
+        }
+        return drive.getFile(id);
+      },
+    });
+    const { account, a, b } = await conflicted(wrap);
+    await a.engine.resolveConflict('this-device');
+    await a.engine.sync();
+    await b.engine.sync(); // B catches up, so its next sync is a plain upload
+    const filesBefore = [...account.files.keys()].sort();
+    const code = await a.engine.recoveryCode();
+    late = async () => {
+      await addAccount(b, 'acc-late', 'Late from B');
+      await b.engine.sync();
+    };
+    armed = true;
+
+    await expect(a.engine.replaceKey()).rejects.toThrow(/Sync first/);
+
+    expect([...account.files.keys()].sort()).toEqual(filesBefore);
+    expect(account.vault()!.revisions.length).toBeGreaterThan(1);
+    expect(await a.engine.recoveryCode()).toBe(code);
+  });
+
+  it('removes what it created when a write fails before the old files are deleted', async () => {
+    let fail = false;
+    let creates = 0;
+    const wrap = (drive: DriveApi): DriveApi => ({
+      findVault: () => drive.findVault(),
+      getFile: (id) => drive.getFile(id),
+      download: (id) => drive.download(id),
+      updateFile: (id, bytes) => drive.updateFile(id, bytes),
+      listRevisions: (id) => drive.listRevisions(id),
+      downloadRevision: (id, rev) => drive.downloadRevision(id, rev),
+      listConflictCopies: () => drive.listConflictCopies(),
+      deleteFile: (id) => drive.deleteFile(id),
+      createFile: async (...args) => {
+        if (fail) {
+          creates += 1;
+          if (creates === 2) throw new Error('disk full');
+        }
+        return drive.createFile(...args);
+      },
+    });
+    const { account, a } = await conflicted(wrap);
+    await a.engine.resolveConflict('this-device');
+    const before = snapshot(account);
+    const code = await a.engine.recoveryCode();
+    fail = true;
+    await expect(a.engine.replaceKey()).rejects.toThrow(/disk full/);
+    expect(snapshot(account)).toEqual(before);
+    expect(await a.engine.recoveryCode()).toBe(code);
   });
 });

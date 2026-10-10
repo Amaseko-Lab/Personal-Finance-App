@@ -377,11 +377,7 @@ export class SyncEngine {
         throw new Error('Sync has a conflict waiting. Choose which copy to keep first, then replace the recovery code.');
       }
       const old = await this.currentVaultFile();
-      if (old !== null && old.headRevisionId !== this.state.lastRevisionId) {
-        throw new Error(
-          'Another device has changed the synced data since this one last synced. Sync first and resolve anything that comes up, then replace the recovery code.',
-        );
-      }
+      if (old !== null && old.headRevisionId !== this.state.lastRevisionId) throw this.staleHeadError();
       const key = generateVaultKey();
       const keys = await deriveVaultKeys(key);
       const local = await this.source.exportSnapshot();
@@ -397,19 +393,36 @@ export class SyncEngine {
           if (!(err instanceof EnvelopeError)) throw err;
         }
       }
-      this.checkpoint();
-      const file = await this.drive.createFile(VAULT_FILE_NAME, sealed);
-      for (const copy of copies) {
+      // Files created under the new key. Until the old vault is deleted, any
+      // failure removes them again so no vault under an unseen key is left.
+      const created: string[] = [];
+      let file: DriveFile;
+      try {
         this.checkpoint();
-        await this.drive.createFile(copy.file.name, await this.seal(keys, copy.backup, 0), copy.file.appProperties);
-      }
-      if (old !== null) {
-        this.checkpoint();
-        await this.drive.deleteFile(old.id);
-      }
-      for (const copy of copies) {
-        this.checkpoint();
-        await this.drive.deleteFile(copy.file.id);
+        file = await this.drive.createFile(VAULT_FILE_NAME, sealed);
+        created.push(file.id);
+        for (const copy of copies) {
+          this.checkpoint();
+          const made = await this.drive.createFile(copy.file.name, await this.seal(keys, copy.backup, 0), copy.file.appProperties);
+          created.push(made.id);
+        }
+        if (old !== null) {
+          // Another device may have uploaded while this ran; its data is in the file about to be deleted.
+          this.checkpoint();
+          const head = await this.currentVaultFile();
+          if (head !== null && head.id === old.id && head.headRevisionId !== old.headRevisionId) throw this.staleHeadError();
+          this.checkpoint();
+          await this.drive.deleteFile(old.id);
+        }
+      } catch (err) {
+        for (const id of created) {
+          try {
+            await this.drive.deleteFile(id);
+          } catch {
+            // Best effort: the original error is what the person needs to see.
+          }
+        }
+        throw err;
       }
       this.keys = keys;
       await this.update({
@@ -420,11 +433,25 @@ export class SyncEngine {
         lastSyncedAt: this.now().toISOString(),
         lastSequence: sequence,
       });
+      // The new key is recorded; old copies that fail to delete are only clutter.
+      for (const copy of copies) {
+        try {
+          await this.drive.deleteFile(copy.file.id);
+        } catch {
+          // Best effort.
+        }
+      }
       this.pending = false;
       this.transient = null;
       this.emit();
       return formatRecoveryCode(key);
     });
+  }
+
+  private staleHeadError(): Error {
+    return new Error(
+      'Another device has changed the synced data since this one last synced. Sync first and resolve anything that comes up, then replace the recovery code.',
+    );
   }
 
   // ---------------------------------------------------------------- sync
