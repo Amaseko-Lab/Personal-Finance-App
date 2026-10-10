@@ -33,3 +33,7 @@ Secure Sync phases and other product work — is planned in
 
 Design round 2 (the next UI work after the 2026-10-09 critique, 30/40) is
 briefed in [DESIGN_ROUND_2_CONTINUATION.md](DESIGN_ROUND_2_CONTINUATION.md).
+
+Post-1.0 features:
+
+- [Receipt scanning](RECEIPT_SCANNING_REPORT.md) (2026-10-10).

@@ -86,5 +86,37 @@ The conversational assistant shipped on the principles above, with this shape:
   or institution names, payees, memos or individual transactions.
 - **Nothing is written.** The assistant never writes to the ledger and does not
   store conversations, so no `ai_log` is needed yet. It is required once AI
-  output can land on data (for example categorization suggestions).
+  output can land on data without a person reviewing each item (for example
+  categorization suggestions applied in bulk).
 - **Deferred:** an on-device model (WebGPU) and a local model server adapter.
+
+## Receipt scanning (shipped 2026-10-10)
+
+The first feature where AI output can reach the ledger. Shape:
+
+- **Shared providers.** `src/ai/` holds the provider seam used by receipt
+  scanning: Anthropic (official SDK, loaded lazily) and OpenRouter (plain
+  `fetch`; it allows cross-origin requests), each with the person's own key.
+  Settings → AI providers chooses the provider and model. The assistant still
+  has its own Claude key entry and moves onto this seam later.
+- **Keys.** `sessionStorage` by default; `localStorage` (unencrypted) only when
+  the person ticks "Remember on this device". Never in the database, backups,
+  sync or logs.
+- **Consent per session, per provider and model.** The scan screen names where
+  the image goes before anything is sent, including that OpenRouter passes it
+  on to the model's own company.
+- **Minimal input.** One receipt image (shrunk and re-encoded on the device,
+  which drops EXIF location) or PDF, plus fixed instructions. The category
+  list is never sent: the category comes from the person's own rules on this
+  device. A PDF goes to OpenRouter only for a model that reads PDFs itself,
+  with the `native` file engine pinned, so no conversion service sees it.
+- **Untrusted output.** The reply is constrained to a strict JSON schema where
+  the provider supports one, then checked field by field
+  (`src/receipts/reading.ts`); anything malformed is dropped, not repaired.
+- **Review is the gate (decision, 2026-10-10).** The reading only pre-fills a
+  form; nothing is written until the person checks and submits it, and a
+  possible duplicate (same account, exact amount, within 3 days) needs their
+  decision. Because a person confirms every value, no `ai_log` is kept for
+  receipts; categorization provenance still records whether a rule or the
+  person chose the category. `ai_log` remains required for any feature where
+  AI output lands on data without a per-item review.

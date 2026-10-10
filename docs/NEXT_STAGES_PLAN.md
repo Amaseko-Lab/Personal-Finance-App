@@ -29,7 +29,9 @@ what is next.
 | Recurring transactions and upcoming bills | A standard card in Monarch-style dashboards; enables in-month forecasting | Stage 17 deferred |
 | Cross-browser E2E (Firefox, WebKit OPFS) | Only Chromium is exercised | Stage 20 deferred |
 | AI categorization suggestions with an `ai_log` audit trail | First AI output that lands on data; needs the audit log | AI_ARCHITECTURE, Stage 18 |
-| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models | Owner request (2026-10-03); Stage 18 assistant |
+| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models. Partly done 2026-10-10: Settings → AI providers (Anthropic, OpenRouter, model choice, session or remembered keys) exists for receipt scanning; the assistant still has its own Claude key entry and should move onto it | Owner request (2026-10-03); Stage 18 assistant; [receipt scanning](roadmap/RECEIPT_SCANNING_REPORT.md) |
+| Custom OpenAI-compatible provider address (e.g. a local Ollama model) | Lets receipts be read entirely on the person's machine; needs the CSP to allow `localhost` | Receipt scanning follow-up |
+| Receipt scanning follow-ups | Several receipts at once; keeping receipt images (schema, backup and sync size); line items as category splits | Receipt scanning, out of scope for v1 |
 | Monte Carlo / sequence-of-returns risk in Plan | Deterministic runs only today | Stage 15 deferred |
 | Lots, realized gains and trade history | Quantity is authoritative today | Stage 16 deferred |
 | Local model server or on-device model for the assistant | Needs an explicit provider decision | Stage 18 decisions |

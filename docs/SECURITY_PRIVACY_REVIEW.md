@@ -12,21 +12,27 @@ served with the production headers.
 | Ledger, budgets, goals, holdings, plans | SQLite-WASM database in the browser's origin-private file system (OPFS) | Never, except in a backup file the person exports, or as the assistant's aggregate data slice when they opt in (§4) |
 | Backup files | Wherever the person saves them (plain JSON) | Only as the person moves them |
 | Anthropic API key (optional) | `sessionStorage` for the browser session | Only to `api.anthropic.com`, as the request credential |
+| AI provider keys for receipt scanning (optional, Anthropic or OpenRouter) | `sessionStorage` by default; `localStorage`, unencrypted, only when the person ticks "Remember on this device". Never in the database, backups or sync | Only to the provider it belongs to, as the request credential |
+| Receipt photo or PDF being scanned | Memory, while the scan dialog is open; never stored. Photos are re-encoded on the device first, which drops EXIF metadata including location | Only after per-session consent naming the provider and model, to `api.anthropic.com` or `openrouter.ai` (which passes it to the model's company) |
 | Preferences (theme, CSV column mappings, assistant provider/model) | `localStorage` | Never |
 | In-progress import batch ids (recovery) | `sessionStorage` / `localStorage` | Never |
 | Application files | Service worker cache (app shell only) | n/a, no financial data is cached |
 
-There is no server, no account system, no sync, no analytics and no telemetry.
+There is no server, no account system, no analytics and no telemetry. Sync is
+optional and encrypted on the device ([decision](security/SYNC_DECISION.md)).
 
 ## 2. Network boundary
 
 The Content Security Policy (`src/security/headers.ts`, served by
 `vercel.json` in production and by `vite preview` in every E2E run) allows
-connections only to the app's own origin and `https://api.anthropic.com`:
+connections only to the app's own origin, the optional AI providers
+(`https://api.anthropic.com`, `https://openrouter.ai`) and the optional Drive
+sync (`https://www.googleapis.com`):
 
 ```
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self';
-img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com;
+img-src 'self' data: blob:; font-src 'self';
+connect-src 'self' https://api.anthropic.com https://openrouter.ai https://www.googleapis.com;
 worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self';
 form-action 'self'; frame-ancestors 'none'
 ```

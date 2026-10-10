@@ -1,3 +1,34 @@
+# Receipt scanning (2026-10-10, branch `feature/receipt-scanning`, not merged)
+
+- **Transactions → Scan receipt:** photo, image or PDF; read by the person's
+  chosen AI provider after per-session consent naming provider and model, or
+  typed in by hand; reviewed in a form before anything is saved; category from
+  the person's own rules; possible duplicates (same account, exact amount,
+  within 3 days) ask: don't add (default), fill in empty memo/category, or add
+  anyway. Images are never stored; photos are re-encoded on the device (EXIF
+  and location dropped).
+- **Settings → AI providers** (`src/ai/`): Anthropic or OpenRouter with the
+  person's own key; session-only by default, opt-in "Remember on this device"
+  (unencrypted `localStorage`); never in the database, backups or sync.
+  OpenRouter PDFs only to models that read them natively (`native` engine
+  pinned). The assistant keeps its own Claude key entry for now.
+- **Imports:** typed or scanned transactions now match statement/CSV rows
+  within 3 days; imported ones keep the exact-date rule. No schema change.
+- **CSP:** `connect-src` adds `https://openrouter.ai`.
+- **Decision:** review is the gate, so no `ai_log` for receipts
+  (`AI_ARCHITECTURE.md` updated). Security review table and CSP block brought
+  up to date (it also lacked the Drive sync host).
+- **Gates (2026-10-10):** typecheck and build pass; E2E **94/94** (new
+  `e2e/receipts.spec.ts` against a simulated OpenRouter, receipt dialog added
+  to the keyboard and axe checks); `npm test --maxWorkers=6` **1,224 / 1,225**
+  in 134 files, the one failure being the known load-sensitive
+  `sync-ui` "typo" lookup (F1), which passes alone (6/6) and touches no
+  changed code; `git diff --check` clean.
+- Not verified: a real Anthropic/OpenRouter call; phone camera capture.
+  [Report](docs/roadmap/RECEIPT_SCANNING_REPORT.md).
+
+---
+
 # Plain-language UI, second tab, data safety and ledger (2026-10-09, branch `feature/impeccable-round-1`)
 
 Branch `feature/impeccable-round-1` is not yet merged to `main`; the commits
