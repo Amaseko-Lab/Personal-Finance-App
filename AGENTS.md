@@ -18,6 +18,8 @@ Drive sync (encrypted) or send something to an AI provider they chose.
    [docs/design/UX_RULES.md](docs/design/UX_RULES.md) for any UI.
 4. [docs/AGENT_RUNBOOK.md](docs/AGENT_RUNBOOK.md) for the full stage
    procedure. Its "Permanent controls" apply to every change.
+5. [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md): how tasks reach you
+   (GitHub issue, Orca worktree, review, PR, CI and Codex review).
 
 ## Commands
 
