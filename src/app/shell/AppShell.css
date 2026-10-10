@@ -314,6 +314,13 @@
   color: var(--c-text-muted);
 }
 
+.meridian-store-state__title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
 .meridian-store-state__actions {
   margin-top: var(--space-3);
 }

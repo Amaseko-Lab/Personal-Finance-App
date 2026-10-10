@@ -91,6 +91,13 @@
 - The bulk action bar and Settings lists have accessibility fixes from review.
 
 ### Fixed
+- **Loading and failure screens now have a real page heading.** The "Opening
+  your local database…" and Transactions loading screens, the storage failure
+  screens ("open in another tab", missing, unreadable, too new) and the
+  Transactions "couldn't read your accounts" error each have exactly one
+  top-level heading, so screen readers and keyboard users land on a named
+  page. Empty-state titles elsewhere are now headings too. Nothing looks
+  different.
 - **Net worth matches its date.** The Dashboard and Net Worth headlines say
   "As of {month-end}"; they now show net worth through that date. When later
   cleared activity exists, today's figure is shown beside it, labelled

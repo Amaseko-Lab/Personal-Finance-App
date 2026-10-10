@@ -37,11 +37,14 @@ export {
   Callout,
   EmptyState,
   ErrorNote,
+  LoadingState,
   Skeleton,
   type CalloutProps,
   type CalloutTone,
   type EmptyStateProps,
   type ErrorNoteProps,
+  type LoadingStateProps,
+  type StateHeadingLevel,
 } from './States';
 export { Readout, ReadoutRow, type ReadoutProps, type ReadoutRowProps } from './Readout';
 export { MonthNav, type MonthNavProps } from './MonthNav';
