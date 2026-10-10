@@ -19,7 +19,7 @@ import { StoreProvider, StoreReady } from './store/StoreProvider';
 import { DataRevisionProvider } from './store/data-revision';
 import { bootStore, onStoreHandedOver } from './store/boot';
 import { StoreFailure } from './store/StoreFailure';
-import { Skeleton } from '../components/ui';
+import { LoadingState, Skeleton } from '../components/ui';
 import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
 import { SyncProvider } from './sync/SyncProvider';
@@ -40,11 +40,10 @@ const DesignSystemPage = lazy(() => import('./sections/DesignSystemPage').then((
 
 function RouteLoading(): ReactElement {
   return (
-    <div className="meridian-store-state" aria-busy="true" aria-live="polite">
-      <span className="meridian-visually-hidden">Loading…</span>
+    <LoadingState title="Loading…" hideTitle={true}>
       <Skeleton width="40%" height={28} />
       <Skeleton width="100%" height={200} />
-    </div>
+    </LoadingState>
   );
 }
 
@@ -52,11 +51,7 @@ function RouteLoading(): ReactElement {
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
   return (
     <StoreReady
-      loading={
-        <div className="meridian-store-state" aria-busy="true" aria-live="polite">
-          Opening your local database…
-        </div>
-      }
+      loading={<LoadingState title="Opening your local database…" />}
       failed={(error, retry) => <StoreFailure error={error} retry={retry} />}
     >
       {children}

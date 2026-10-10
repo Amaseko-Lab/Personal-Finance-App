@@ -56,6 +56,7 @@ export function StoreFailure({ error, retry }: StoreFailureProps): ReactElement 
       <div className="meridian-store-state" role="status" data-testid="store-in-use">
         <EmptyState
           title={copy.title}
+          headingLevel="h1"
           guidance={copy.guidance}
           action={
             <Button variant="primary" onClick={() => retry({ takeover: true })}>
@@ -75,6 +76,7 @@ export function StoreFailure({ error, retry }: StoreFailureProps): ReactElement 
       <div className="meridian-store-state" data-testid="store-too-new">
         <ErrorNote
           title="Your data was saved by a newer version of Meridian"
+          headingLevel="h1"
           detail={
             <>
               This copy of Meridian is out of date and can’t read it. Nothing has been changed. Reload to get the
@@ -97,6 +99,7 @@ export function StoreFailure({ error, retry }: StoreFailureProps): ReactElement 
       <div className="meridian-store-state" data-testid="store-unreadable">
         <ErrorNote
           title="Your local database could not be opened"
+          headingLevel="h1"
           detail={
             <>
               {error.message} Close any other Meridian tabs or windows, then try again. If this keeps happening,
@@ -119,6 +122,7 @@ export function StoreFailure({ error, retry }: StoreFailureProps): ReactElement 
     <div className="meridian-store-state">
       <ErrorNote
         title="Your local database could not be opened"
+          headingLevel="h1"
         detail={
           storageUnavailable ? (
             `${error.message} Nothing has been written or lost.`
@@ -150,6 +154,7 @@ function DatabaseMissing({ error, retry }: StoreFailureProps): ReactElement {
     <div className="meridian-store-state" data-testid="store-missing">
       <ErrorNote
         title="Meridian can’t find your data on this device"
+          headingLevel="h1"
         detail={
           <>
             {error.message} If this site’s data was cleared, or this is a different browser or profile, your data
