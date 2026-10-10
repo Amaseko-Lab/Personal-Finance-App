@@ -6,6 +6,8 @@ Execute exactly one approved Meridian stage with minimal human supervision while
 
 Use this runbook only after a human authorizes a specific stage, for example: “Execute the next approved stage according to `docs/AGENT_RUNBOOK.md`.” That instruction authorizes one stage only. It does not authorize the following stage, a push, unrelated repairs, or speculative architecture changes.
 
+A whole-codebase review is a separate, read-only procedure. See [Codebase bug hunt](#codebase-bug-hunt).
+
 ## Permanent controls
 
 1. Repository implementation and current completed-stage documents are the source of truth.
@@ -26,7 +28,7 @@ Use this runbook only after a human authorizes a specific stage, for example: �
 - mechanical documentation and path-reference checks;
 - formatting, `git diff --check`, and repeated gate execution.
 
-Candidates include Luna, Terra, DeepSeek V4.1, or another inexpensive capable model when available. Choose by capability, not name alone.
+Candidates include Claude Haiku 5.5 (cheapest, for reading-heavy sweeps and inventories), Claude Sonnet 5.5 (for checking findings and routine builds), or another inexpensive capable model when available. Choose by capability, not name alone.
 
 ### Escalate to stronger reasoning for
 
@@ -38,7 +40,7 @@ Candidates include Luna, Terra, DeepSeek V4.1, or another inexpensive capable mo
 - conflicting reviewer findings;
 - final stage synthesis and closure.
 
-Do not use multiple expensive agents to inspect the entire repository. Default to at most five concurrent inexpensive agents and one focused strong reviewer per stage; the lead must record a reason before exceeding either budget. One focused stronger review is preferable to redundant broad reviews. If model selection is unavailable, say so in the closeout; never misreport the model used.
+Do not use multiple expensive agents to inspect the entire repository. Default to at most five concurrent inexpensive agents and one focused strong reviewer per stage; the lead must record a reason before exceeding either budget. A codebase bug hunt has its own budget (see below). One focused stronger review is preferable to redundant broad reviews. If model selection is unavailable, say so in the closeout; never misreport the model used.
 
 ## One-stage execution procedure
 
@@ -214,3 +216,99 @@ The lead's final closeout must state:
 9. explicit confirmation that the next stage was not started.
 
 If the stage fails, replace completion claims with the exact blocker, dirty-file state, repair attempts used, and human decision required.
+
+## Codebase bug hunt
+
+A read-only review of the whole codebase that ends in a verified findings report. It is separate from stage execution. It changes no repository files, and it does not authorize fixes. Each fix goes through the normal stage or PR flow afterwards.
+
+### When to run one
+
+- before a release, or after several stages land without a whole-codebase review;
+- after a change to money, transfer, sync, backup or migration code that touched many modules;
+- when the human asks for one.
+
+### Shape: sweep, verify, merge
+
+One agent reviewing everything misses most bugs: its context fills up and it reports done early. Instead, many cheap agents each read one area in full. A stronger agent then checks every finding against the code, because sweepers over-report. The lead merges the results.
+
+| Phase | Model | Count | Job |
+|---|---|---|---|
+| Sweep | Haiku 5.5 | one per area (about 10) | Read every non-test file in the area and report suspected bugs with a concrete trigger. |
+| Verify | Sonnet 5.5 | one per sweep report | Check each finding against code, tests and docs, and give it a verdict. Reproduce cheaply where possible. |
+| Merge | lead (Opus 5.5) | 1 | De-duplicate, check against `CURRENT_STATE.md` known issues, re-read the code behind every P1, and write the report. |
+
+Budget: this procedure may exceed the five-concurrent-agent default in [Model-cost policy](#model-cost-policy). Run all sweepers in parallel. Start each verifier as soon as its sweep report arrives, so verifiers overlap the remaining sweeps. Skip verifying a finding another verifier already holds, and record the duplicate. A full pass over about 37k lines of `src/` used about 2.2M Haiku tokens and 1.2M Sonnet tokens (2026-10-10). Locally these run on the Claude Code subscription. Claude Managed Agents dynamic workflows can run the same shape on API credits, but need a session budget cap and send the code to Anthropic's sandbox. Use them only when the human chooses that.
+
+### Step 1: split into areas
+
+Size areas from current line counts, about 2–5k lines each, and keep tightly coupled modules together:
+
+```bash
+git ls-files 'src/*' | grep -E '\.(ts|tsx)$' | grep -v '^src/test/' | awk -F/ '{print $2"/"$3}' | sort -u
+```
+
+The 2026-10-10 split, to reuse unless the tree has changed:
+
+1. `src/domain/money/`, `src/domain/ledger/`
+2. the other `src/domain/` folders
+3. `src/store/` except `backup.ts`
+4. `src/store/backup.ts`, `src/persistence/`
+5. `src/import/`, `src/receipts/`, `src/ai/`
+6. `src/sync/`, `src/app/sync/`
+7. `src/app/transactions/`
+8. `src/app/{overview,reports,net-worth}/`, `src/viz/`, `src/components/charts/`
+9. `src/app/{budget,goals,plan,investments,settings,assistant}/`
+10. `src/app/{store,shell,sections,pwa}/`, `src/app/App.tsx`, `src/components/ui/`, `src/security/`
+
+Give each sweeper a focus line naming the risks particular to its area (for example "encryption envelope, conflict overwrite, partial restore" for sync).
+
+### Step 2: sweep brief
+
+Write the brief once to a scratch file. Each sweeper prompt is then "read the brief, then your area is X". It must say:
+
+- **Read-only.** Edit nothing, make no state-changing git calls, and stay in the area except to trace a call. Do not report bugs in tests.
+- **What counts as a bug.** A wrong result, a crash, data loss or corruption, a leak, or a broken invariant, each for a concrete input or state. List this project's invariants from [AGENTS.md](../AGENTS.md) Rules and Review guidelines.
+- **What not to report.** Style, refactors, missing features, and anything without a concrete trigger.
+- **Report format**, one block per finding, most severe first:
+
+  ```
+  ### F<n>: <title>
+  - File: <path>:<line>
+  - Severity: P0 (data loss/corruption, money wrong, leak) | P1 (wrong result/crash in normal use) | P2 (edge case)
+  - Confidence: high | medium | low
+  - Trigger: <concrete input/state>
+  - Wrong outcome: <what happens vs what should happen>
+  - Evidence: <short code quote and related code checked>
+  ```
+
+  End with a coverage note listing the files read in full and any skipped, with reasons.
+
+### Step 3: verify brief
+
+The verifier gets the sweeper's findings verbatim, plus the specific questions the lead wants answered. It must:
+
+- read the cited code and its surroundings, the tests under `src/test/`, `CURRENT_STATE.md` and the relevant `docs/architecture/*.md`;
+- check **intent**: a documented, test-locked behaviour is not a bug unless it breaks an AGENTS.md or FINANCIAL_ENGINE.md invariant;
+- check **reachability**: find a real UI, import, restore, sync or seed path that produces the trigger;
+- stay read-only in the repo. Throwaway reproduction tests go in the session scratch directory only.
+
+Verdicts:
+
+- **CONFIRMED**: real, reachable, wrong as described
+- **PLAUSIBLE**: likely real, but reachability or intent is unconfirmed
+- **INTENDED**: documented or deliberate
+- **UNREACHABLE**: no real path produces the trigger; note it as optional hardening
+- **WRONG**: the code doesn't do what was claimed
+
+Each verdict carries the verifier's own severity, a 2–5 sentence reason and, for CONFIRMED or PLAUSIBLE, a one-line fix sketch. A clearly real bug found nearby is added as `NEW-<n>`.
+
+### Step 4: merge and report
+
+The lead keeps a running results log as verdicts arrive, then:
+
+1. re-reads the code behind every P1 itself before reporting it;
+2. folds duplicates into one entry and leaves out known issues already listed in `CURRENT_STATE.md`;
+3. separates **decisions for the human** from bugs. These are items that change money, budget, transfer, split or dedupe semantics, need a schema or backup-format change, or are product calls (see [AGENTS.md](../AGENTS.md) "When to stop and ask"). Give each a recommended answer;
+4. checks `git status --short` matches the starting state, and removes scratch files. If a verifier linked `node_modules` into the scratch directory, remove only the link (`cmd /c rmdir <link>` on Windows), never recursively.
+
+The report gives the method, counts (reported / confirmed / plausible / ruled out), P1s with file:line, trigger and fix, confirmed P2s grouped by area, plausible items, decisions, and a short ruled-out list with the reason for each. Do not commit the report unless asked. Fixes follow as separate test-first changes.
