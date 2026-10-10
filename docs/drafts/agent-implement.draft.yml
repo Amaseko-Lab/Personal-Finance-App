@@ -1,0 +1,136 @@
+# DRAFT - NOT ACTIVE. Kept outside .github/workflows on purpose.
+# Incomplete: it picks an issue and creates the branch, but the step that runs
+# Claude (anthropics/claude-code-action) and the step that commits and opens the
+# PR with the AGENT_PAT secret are missing (auto mode refused to write the
+# unattended Claude step on 2026-10-10). Moving it into .github/workflows as is
+# would run daily and label issues agent:working with nothing doing the work.
+# See docs/AGENT_WORKFLOW.md.
+#
+# Claude implements a GitHub issue and opens a pull request.
+#
+# Starts when:
+#   - you add the `agent` label to an issue (start now);
+#   - every day at 09:00 (UTC+8), taking the oldest open issue labelled
+#     `agent:queue`, unless MAX_OPEN_AGENT_PRS agent PRs are already waiting;
+#   - you run it by hand (Actions -> this workflow -> Run workflow).
+#
+# Claude only edits files. This workflow commits, pushes and opens the PR with
+# the AGENT_PAT secret, so CI and Codex review run on it (pushes made with the
+# built-in GITHUB_TOKEN do not start other workflows).
+#
+# Labels: agent (start now), agent:queue (daily backlog), agent:working,
+# agent:needs-human (blocked: questions or a failed run), agent-pr (on PRs).
+name: Agent - implement an issue
+
+on:
+  issues:
+    types: [labeled]
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number to implement now
+        required: true
+
+concurrency:
+  group: agent-implement
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+env:
+  MAX_OPEN_AGENT_PRS: 2
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  pick:
+    if: github.event_name != 'issues' || github.event.label.name == 'agent'
+    runs-on: ubuntu-latest
+    outputs:
+      issue: ${{ steps.pick.outputs.issue }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          LABELED_ISSUE: ${{ github.event.issue.number }}
+          INPUT_ISSUE: ${{ inputs.issue }}
+        run: |
+          set -euo pipefail
+          issue=""
+          case "$EVENT" in
+            issues) issue="$LABELED_ISSUE" ;;
+            workflow_dispatch) issue="$INPUT_ISSUE" ;;
+            schedule)
+              open=$(gh pr list --state open --label agent-pr --json number --jq 'length')
+              if [ "$open" -ge "$MAX_OPEN_AGENT_PRS" ]; then
+                echo "$open agent PRs are waiting for review; not starting another."
+                exit 0
+              fi
+              issue=$(gh issue list --state open --label 'agent:queue' --limit 200 --json number,labels --jq '
+                [.[] | select([.labels[].name] | (index("agent:working") == null and index("agent:needs-human") == null))]
+                | sort_by(.number) | .[0].number // empty')
+              ;;
+          esac
+          if [ -z "$issue" ]; then echo "Nothing to start."; exit 0; fi
+          info=$(gh issue view "$issue" --json state,labels --jq '[.state] + [.labels[].name] | join(" ")')
+          case " $info " in
+            *" CLOSED "*) echo "#$issue is closed."; exit 0 ;;
+            *" agent:working "*) echo "#$issue is already being worked on."; exit 0 ;;
+          esac
+          gh issue edit "$issue" --add-label 'agent:working'
+          for label in agent agent:queue agent:needs-human; do
+            gh issue edit "$issue" --remove-label "$label" >/dev/null 2>&1 || true
+          done
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+
+  implement:
+    needs: pick
+    if: needs.pick.outputs.issue != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      ISSUE: ${{ needs.pick.outputs.issue }}
+      BRANCH: agent/issue-${{ needs.pick.outputs.issue }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # Claude gets no push credentials; the PR step pushes with AGENT_PAT.
+          persist-credentials: false
+
+      - name: Start or resume the branch
+        env:
+          AGENT_PAT: ${{ secrets.AGENT_PAT }}
+        run: |
+          set -euo pipefail
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$AGENT_PAT" | base64 -w0)"
+          if git -c http.https://github.com/.extraheader="$auth" ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git -c http.https://github.com/.extraheader="$auth" fetch --quiet origin "$BRANCH"
+            git switch --quiet -c "$BRANCH" FETCH_HEAD
+            echo "Resuming the existing $BRANCH."
+          else
+            git switch --quiet -c "$BRANCH"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Collect the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p .agent
+          gh issue view "$ISSUE" --json number,title,body,comments --jq '
+            "# #\(.number): \(.title)\n\n\(.body)\n\n## Comments\n\n"
+            + ([.comments[] | "**\(.author.login)** (\(.createdAt)):\n\n\(.body)\n"] | join("\n---\n\n"))' > .agent/issue.md
+
