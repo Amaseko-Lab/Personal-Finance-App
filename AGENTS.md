@@ -1,0 +1,101 @@
+# AGENTS.md
+
+Instructions for coding agents (Claude Code, Codex, Hermes and others)
+working on Meridian, a local-first personal finance web app: React +
+TypeScript + Vite, SQLite-WASM on OPFS in the browser, deployed to Vercel.
+Everything a person enters stays on their device unless they turn on Google
+Drive sync (encrypted) or send something to an AI provider they chose.
+
+## Read first
+
+1. [CURRENT_STATE.md](CURRENT_STATE.md): what is on `main`, what is verified,
+   known issues.
+2. [docs/NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md): candidate work.
+   [docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md):
+   the current UI brief.
+3. The architecture doc for the area you touch, in `docs/architecture/`
+   (`FINANCIAL_ENGINE.md`, `DATABASE.md`, `AI_ARCHITECTURE.md`, ...), and
+   [docs/design/UX_RULES.md](docs/design/UX_RULES.md) for any UI.
+4. [docs/AGENT_RUNBOOK.md](docs/AGENT_RUNBOOK.md) for the full stage
+   procedure. Its "Permanent controls" apply to every change.
+
+## Commands
+
+Use Node 24 or later (the Web Locks unit tests need `navigator.locks`).
+
+```bash
+npm ci                            # install
+npm run typecheck                 # app, node and e2e projects
+npx vitest run                    # unit tests
+npx vitest run src/test/receipts  # one folder
+npm run build                     # typecheck + production build
+npm run test:e2e                  # Chromium E2E (needs `npx playwright install chromium`)
+```
+
+Some UI tests are load-sensitive under a full parallel run (see
+CURRENT_STATE); re-run a single failing file alone before calling it a
+regression.
+
+## Rules
+
+- **Money is exact.** Amounts are integer minor units through `Money`
+  (`src/domain/money/`). Never use floating point for money, never round
+  silently, never mix currencies.
+- **Balances are derived** from transactions. Do not store or patch derived
+  figures.
+- **Transfers, splits, pending status, provenance and import dedupe** are
+  tested invariants. Change them only on purpose, with tests.
+- **Schema or backup-format changes** need a migration in
+  `src/persistence/migrations.ts`, a backup-format decision, tests for
+  migrating from every older version, and a note in CURRENT_STATE. Ask
+  first (see "When to stop").
+- **No new network destinations** without adding them to the CSP in
+  `src/security/headers.ts` (and `vercel.json`) and to
+  `docs/SECURITY_PRIVACY_REVIEW.md`. Never send ledger data anywhere the
+  person did not choose.
+- **AI output never lands on data unreviewed.** Either the person reviews
+  each item before it is saved, or the change is recorded in `ai_log`
+  (see `docs/architecture/AI_ARCHITECTURE.md`). API keys never go into the
+  database, backups, sync or logs.
+- **UI:** use the shared components in `src/components/ui/` (`Readout`,
+  `Callout`, `Table`, `Field`, `Dialog`, `MonthNav`, `Toast`, ...) and
+  `PageHeader` from `src/app/shell/AppShell.tsx`, with the design tokens; plain language, no engine jargon; WCAG 2.2 AA (keyboard,
+  focus, labels, contrast). Keep the 375px layout working.
+- **Tests:** add or strengthen tests for every behaviour change. Never weaken
+  or delete a valid test to make it pass.
+- **Docs:** for a user-visible change, add an entry under "Unreleased" in
+  `CHANGELOG.md` and a short dated section at the top of the history in
+  `CURRENT_STATE.md` (below "Where things live"). Keep the summary at the
+  top of CURRENT_STATE accurate.
+- **Scope:** do only what the task asks. Note anything else you find as a
+  follow-up in the PR description instead of fixing it.
+- **Git:** never push to `main`, never merge, never force-push, never edit
+  `.github/workflows/`. Never commit secrets, `.env*` files or `dist/`.
+
+## When to stop and ask
+
+Stop and ask (in the issue or PR) instead of guessing when the task needs:
+a schema or backup-format change; a new dependency; a new network host; a
+change to money, transfer, split or dedupe semantics; deleting user data; or
+a product decision the task and docs do not settle. Ask a short, specific
+question and offer a recommended answer.
+
+## Review guidelines
+
+For reviewers (Codex code review reads this section). Report only issues
+that matter (P0/P1):
+
+- Money handled with floating point, lost precision, mixed currencies, or a
+  wrong sign on a debit, credit, refund or transfer leg.
+- Ledger data, keys or personal data sent to a network destination the
+  person did not choose, logged, or written into backups or sync where it
+  should not be; a CSP widened without need.
+- AI output saved to the ledger without a per-item review or an `ai_log`
+  record.
+- A schema change without a migration, or a migration that can lose or
+  corrupt existing data; restore or import paths that can partially write.
+- Anything that can delete or overwrite the person's local database.
+- Tests weakened, skipped or deleted to make a change pass.
+- Accessibility regressions: unlabeled controls, keyboard traps, lost focus
+  management in dialogs.
+- Changes outside the task's scope.

@@ -1,0 +1,25 @@
+name: Agent task
+description: A piece of work for the coding agent. One clear outcome per issue.
+labels: ["agent:queue"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should change
+      description: The outcome, in a sentence or two. Link the doc or brief if there is one.
+      placeholder: Move the assistant onto Settings -> AI providers and remove its own Claude key entry.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How you will know it is finished (optional; the agent will propose criteria if empty).
+      placeholder: |
+        - The assistant uses the provider and model chosen in Settings.
+        - Existing assistant E2E tests pass.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Decisions and limits
+      description: Anything already decided, or out of scope (optional).
