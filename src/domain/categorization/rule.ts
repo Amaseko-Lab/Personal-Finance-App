@@ -101,6 +101,19 @@ export function ruleMatches(rule: CategorizationRule, transaction: Transaction):
 }
 
 /**
+ * The winning rule for payee text that is not a saved transaction yet (the
+ * merchant read from a scanned receipt), under the same order and the same
+ * literal, case-insensitive match as {@link matchTransaction}.
+ */
+export function matchPayeeText(
+  orderedRules: readonly CategorizationRule[],
+  text: string,
+): CategorizationRule | undefined {
+  const lower = text.toLowerCase();
+  return orderedRules.find((rule) => rule.enabled && lower.includes(rule.payeePattern.toLowerCase()));
+}
+
+/**
  * The winning rule for `transaction` under the authoritative order — the
  * *first* matching enabled rule (lower `order` first, id as tie-break).
  * Returns `undefined` when nothing matches.

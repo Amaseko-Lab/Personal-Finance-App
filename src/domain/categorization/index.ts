@@ -4,6 +4,7 @@ export {
   orderRules,
   ruleMatches,
   matchTransaction,
+  matchPayeeText,
   previewRuleImpact,
   applyProposals,
   type CategorizationRule,

@@ -64,7 +64,7 @@ export function newTransferId(): string {
   return `tr-${newTransactionId()}`;
 }
 
-function draftToTransaction(id: string, draft: TransactionDraft): Transaction {
+export function draftToTransaction(id: string, draft: TransactionDraft): Transaction {
   return createTransaction({
     id,
     accountId: draft.accountId,

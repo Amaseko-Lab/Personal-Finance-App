@@ -1,0 +1,40 @@
+/* Scan a receipt: a modal dialog with the receipt beside the review form. */
+
+.receipt-scan { display: contents; }
+dialog.receipt-scan__panel {
+  width: min(840px, calc(100vw - 2 * var(--space-4)));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  box-shadow: var(--elev-3);
+}
+.receipt-scan__panel::backdrop { background: var(--c-backdrop, rgb(30 28 24 / 0.32)); }
+.receipt-scan__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.receipt-scan__panel h2 { margin: 0; font-size: 16px; }
+.receipt-scan__panel h3 { margin: var(--space-3) 0; font-size: 14px; }
+.receipt-scan__body { display: grid; gap: var(--space-4); }
+.receipt-scan__body--with-image { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.receipt-scan__image { width: 100%; max-height: 70dvh; object-fit: contain; border: 1px solid var(--c-border); border-radius: var(--radius-md); background: var(--c-surface-subtle); }
+.receipt-scan__file { display: grid; gap: var(--space-2); margin-block: var(--space-3); font-weight: 600; }
+.receipt-scan__file input { min-height: var(--tap-target); }
+.receipt-scan__hint, .receipt-scan__note { color: var(--c-text-muted); font-size: var(--font-size-sm); }
+.receipt-scan__consent { display: flex; gap: var(--space-2); align-items: flex-start; margin-block: var(--space-3); }
+.receipt-scan__consent input { margin-top: 3px; }
+.receipt-scan__warning, .receipt-scan__error { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--c-negative); background: var(--c-negative-soft); }
+.receipt-scan__matches { margin: var(--space-3) 0; padding-left: var(--space-4); }
+.receipt-scan__matches li { margin-block: var(--space-1); font-variant-numeric: tabular-nums; }
+.receipt-scan__choice { display: grid; gap: var(--space-2); margin-block: var(--space-3); padding: var(--space-3); border: 1px solid var(--c-border); border-radius: var(--radius-md); }
+.receipt-scan__choice label { display: flex; gap: var(--space-2); align-items: flex-start; min-height: var(--tap-target); }
+.receipt-scan__target { display: grid !important; gap: var(--space-1); margin-left: var(--space-5); }
+.receipt-scan__target select { min-height: var(--tap-target); }
+
+@media (max-width: 640px) {
+  dialog.receipt-scan__panel { padding: var(--space-3); }
+  .receipt-scan__body--with-image { grid-template-columns: 1fr; }
+  .receipt-scan__image { max-height: 40dvh; }
+}

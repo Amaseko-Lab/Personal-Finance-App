@@ -404,6 +404,14 @@ test('the import dialogs: focus starts inside, Escape closes them, focus returns
   await page.keyboard.press('Escape');
   await expect(statement).toBeHidden();
   await expect(statementTrigger).toBeFocused();
+
+  const receiptTrigger = page.getByRole('button', { name: 'Scan receipt' });
+  await activateWithKeyboard(receiptTrigger);
+  const receipt = page.getByRole('dialog', { name: 'Scan a receipt' });
+  await expect(receipt.getByLabel('Take a photo')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(receipt).toBeHidden();
+  await expect(receiptTrigger).toBeFocused();
   await expect(page.locator(SUMMARY)).toContainText('5 records');
 });
 
@@ -427,4 +435,11 @@ test('open dialogs have no serious accessibility violations', async ({ page }) =
   await page.getByRole('button', { name: 'Import CSV' }).click();
   await expect(page.getByRole('dialog', { name: 'Import transactions from CSV' })).toBeVisible();
   await audit('import-dialog');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Scan receipt' }).click();
+  const receipt = page.getByRole('dialog', { name: 'Scan a receipt' });
+  await receipt.getByLabel('Or choose a photo or PDF').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+  await receipt.getByRole('button', { name: 'Enter details myself' }).click();
+  await expect(receipt.getByRole('form', { name: 'Receipt details' })).toBeVisible();
+  await audit('receipt-dialog');
 });
