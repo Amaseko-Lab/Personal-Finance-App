@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+- Budget assignments now use the ledger's currency. Saving an assignment in a
+  EUR or other non-USD ledger no longer prevents Budget, Goals, Plan and
+  Overview from loading. Assignment saves reject a mismatched currency before
+  writing (issue #19).
+
 ### Added
 - **Scan receipts into transactions.** Transactions → Scan receipt takes a
   phone photo, an image or a PDF. With an AI provider set up in Settings → AI

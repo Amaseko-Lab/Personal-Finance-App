@@ -8,6 +8,9 @@
   working, confirmed by the owner on 2026-10-10), and receipt scanning with
   Settings → AI providers.
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
+- **Budget currency (issue #19):** assignment editing uses the ledger currency;
+  saves reject mismatches before writing. Existing wrong-currency assignments
+  are not repaired by this change.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
   (top table); the UI brief in
   [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md);
@@ -42,6 +45,24 @@
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
+---
+
+# Budget assignment currency (2026-10-10, branch `Amaseko-Lab/fix-budget-currency`, issue #19)
+
+- Budget's inline validation and save parser both use `model.currency`.
+  `saveAssignment` checks against the ledger currency before persisting,
+  rejecting mismatched inserts and updates with a clear error.
+- Regression coverage saves an exact EUR amount through the Budget page,
+  remounts over persisted facts, and loads Budget, Goals, Plan and Overview
+  queries with the same EUR amount. Guard tests verify rejection leaves both
+  an empty assignment set and an existing EUR assignment unchanged.
+- Verification on Node 24.19.0: `npm run typecheck` passes;
+  `npx vitest run src/test/app` passes (**52 files / 459 tests**).
+  The new page test and both guard cases failed for the reported bug before
+  the fix. Money, currency semantics, schema and backup format are unchanged.
+- Not verified: browser E2E, production build and deployment. Repairing
+  assignments already saved with the wrong currency remains out of scope.
 
 ---
 

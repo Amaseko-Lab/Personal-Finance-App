@@ -9,6 +9,23 @@ import { Money } from '../../domain/money/money';
 let store: Store | undefined;
 afterEach(async () => { await store?.close(); });
 
+it.each([false, true])('rejects a mismatched assignment currency without writing (existing assignment: %s)', async (existing) => {
+  store = await createMemoryStore();
+  await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking', currency: 'EUR' }));
+  await store.categories.create(createCategory({ id: 'food', name: 'Food' }));
+  if (existing) {
+    await saveAssignment(store, { categoryId: 'food', month: '2026-02', assigned: Money.fromDecimalString('80.25', 'EUR'), rollover: 'full' });
+  }
+  const before = await store.budgetAssignments.list();
+
+  await expect(saveAssignment(store, {
+    categoryId: 'food', month: '2026-02', assigned: Money.fromDecimalString('120.50', 'USD'), rollover: 'none',
+  })).rejects.toThrow('Assignment currency USD does not match ledger currency EUR.');
+
+  expect(await store.budgetAssignments.list()).toEqual(before);
+  expect((await loadBudgetMonth(store, '2026-02')).currency).toBe('EUR');
+});
+
 it('saves an assignment for the selected month and reloads it authoritatively', async () => {
   store = await createMemoryStore();
   await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking' }));

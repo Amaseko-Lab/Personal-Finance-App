@@ -34,12 +34,14 @@ const POLICY_LABELS: Readonly<Record<RolloverPolicy, string>> = {
 /** Per-category inline editor: amount (exact decimal) + rollover policy. */
 function RowEditor({
   row,
+  currency,
   busy,
   error,
   onSave,
   onClear,
 }: {
   readonly row: BudgetRow;
+  readonly currency: string;
   readonly busy: boolean;
   readonly error: string | undefined;
   readonly onSave: (assigned: string, rollover: RolloverPolicy) => void;
@@ -53,7 +55,7 @@ function RowEditor({
     const trimmed = amount.trim();
     if (trimmed === '') return;
     try {
-      const parsed = Money.fromDecimalString(trimmed);
+      const parsed = Money.fromDecimalString(trimmed, currency);
       if (parsed.minorUnits < 0n) {
         setValidation('Assignments cannot be negative.');
         return;
@@ -202,10 +204,11 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                 </TD>
                 <RowEditor
                   row={row}
+                  currency={model.currency}
                   busy={false}
                   error={rowError}
                   onSave={(amount, rollover) => {
-                    void setAssignment(row.categoryId, Money.fromDecimalString(amount), rollover);
+                    void setAssignment(row.categoryId, Money.fromDecimalString(amount, model.currency), rollover);
                   }}
                   onClear={() => {
                     void clearAssignment(row.categoryId);
