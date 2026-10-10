@@ -59,9 +59,10 @@
 - Old conflict copies (encrypted under the revoked key) are listed in the new
   device-local `pendingDeletes` sync-state field (stateVersion stays 1; not the
   ledger DB or backup format) in the same save as the new key, deleted one by
-  one, and retried at engine load and at the start of every sync until Drive
-  confirms (not-found counts). `SyncStatus.oldCopiesPending` drives a note in
-  the Sync panel.
+  one, and retried at the start of every sync until Drive confirms (not-found
+  counts). `SyncStatus.oldCopiesPending` drives a note in the Sync panel.
+  "Turn off sync" first retries them and refuses while any remain, so the list
+  is never forgotten while revoked-key copies are still in Drive.
 - Tests: `src/test/sync/engine-replace-key.test.ts`. No schema or backup change.
 - Not touched (other bug-hunt findings): `resolveConflict` sequence,
   `checkForRace`, midway-delete state write.

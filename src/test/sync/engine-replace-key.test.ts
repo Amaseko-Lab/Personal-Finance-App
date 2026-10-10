@@ -294,5 +294,36 @@ describe('replaceKey safety', () => {
       expect(a.engine.status().oldCopiesPending).toBe(true);
       expect((await a.storage.load()).pendingDeletes).toEqual([oldCopy]);
     });
+
+    it('refuses to turn off sync while an old copy still fails to delete, and keeps its id', async () => {
+      const failing = new Set<string>();
+      const { account, a } = await conflicted(failingDeletes(failing));
+      await a.engine.resolveConflict('this-device');
+      const oldCopy = account.conflictCopies()[0]!.id;
+      failing.add(oldCopy);
+      await a.engine.replaceKey();
+
+      await expect(a.engine.turnOff()).rejects.toThrow(/still being removed/);
+
+      expect((await a.storage.load()).pendingDeletes).toEqual([oldCopy]);
+      expect((await a.storage.load()).vaultKey).toBeDefined();
+      expect(a.engine.status().oldCopiesPending).toBe(true);
+    });
+
+    it('finishes the pending deletes when turning off sync, then turns off', async () => {
+      const failing = new Set<string>();
+      const { account, a } = await conflicted(failingDeletes(failing));
+      await a.engine.resolveConflict('this-device');
+      const oldCopy = account.conflictCopies()[0]!.id;
+      failing.add(oldCopy);
+      await a.engine.replaceKey();
+      failing.clear();
+
+      await a.engine.turnOff();
+
+      expect(account.files.has(oldCopy)).toBe(false);
+      expect((await a.storage.load()).vaultKey).toBeUndefined();
+      expect((await a.storage.load()).pendingDeletes).toBeUndefined();
+    });
   });
 });

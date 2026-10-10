@@ -265,9 +265,21 @@ export class SyncEngine {
     });
   }
 
-  /** Stop syncing on this device. Local data and the cloud copy are kept. */
+  /**
+   * Stop syncing on this device. Local data and the cloud copy are kept.
+   *
+   * Refuses while copies under a replaced recovery code are still waiting to
+   * be deleted ({@link SyncStatus.oldCopiesPending}): forgetting them would
+   * leave data in Drive that the revoked code can still open.
+   */
   turnOff(): Promise<void> {
     return this.exclusive(async () => {
+      if (this.accessToken() !== null) await this.removePendingDeletes();
+      if ((this.state.pendingDeletes?.length ?? 0) > 0) {
+        throw new Error(
+          'Old copies under the replaced recovery code are still being removed from Google Drive. Sign in to Google and sync once, then turn off sync.',
+        );
+      }
       this.checkpoint();
       await this.storage.save(EMPTY_SYNC_STATE);
       this.state = EMPTY_SYNC_STATE;
