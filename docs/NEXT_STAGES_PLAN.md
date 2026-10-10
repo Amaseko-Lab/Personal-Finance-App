@@ -40,6 +40,7 @@ what is next.
 | Lots, realized gains and trade history | Quantity is authoritative today | Stage 16 deferred |
 | Local model server or on-device model for the assistant | Needs an explicit provider decision | Stage 18 decisions |
 | ~~Drop `style-src 'unsafe-inline'`~~ | Done 2026-10-08: CSP is `style-src 'self'` | Security review §7 |
+| Android app that captures bank alerts into transactions | Turns the DBS app, SMS (Google Messages), Google Wallet and Gmail alerts on the phone into transactions to confirm, without typing; see [below](#android-app-capturing-bank-alerts) | Owner request (2026-10-10) |
 
 ### AI assistant chat UI/UX and provider connections
 
@@ -58,6 +59,90 @@ Requested by the owner on 2026-10-03; recorded as future work, not implemented.
   model-selection behavior, key-storage policy and browser connection approach.
   Build on the existing Claude integration described in
   [the Stage 18 report](roadmap/STAGE18_ASSISTANT_REPORT.md).
+
+### Android app capturing bank alerts
+
+Requested by the owner on 2026-10-10; recorded as future work, not
+implemented. The owner has DBS set to send several alerts per card
+transaction: the DBS app's own notification, an SMS to Google Messages, a
+Google Wallet notification when paying with Google Pay, and an email to Gmail.
+
+A web app cannot read other apps' notifications or SMS, so this needs a
+native Android app. Lighter options considered and set aside by the owner:
+sharing an alert into the PWA (Web Share Target), reading DBS alert emails
+through the Gmail API when the app opens, and bridging through MacroDroid or
+Tasker.
+
+Shape of the work:
+
+- **Native shell.** Package the existing app in an Android wrapper (for
+  example Capacitor) with a small native plugin built on Android's
+  `NotificationListenerService`. The person grants notification access once
+  in Android settings. Reading notifications avoids the `READ_SMS`
+  permission, which Google Play restricts.
+- **Capture only what was chosen.** The listener keeps notifications only
+  from an allowlist of apps the person turns on (DBS digibank, Google
+  Messages filtered to DBS senders, Google Wallet, Gmail filtered to DBS
+  senders). Everything else is dropped immediately, never stored or logged.
+  Captured text stays on the device: no network access is involved.
+- **Queue, then hand over.** The native side writes each kept alert to a
+  small app-private queue, so alerts are not lost while the app is closed.
+  When the app opens, the web layer reads the queue and turns each alert
+  into a transaction to confirm.
+- **Exact parsers, not AI.** Each alert format gets its own tested parser
+  that reads the amount (as `Money`, never a float), currency, merchant,
+  card or account last four digits and time. Text that no parser recognises
+  is shown as-is for the person to complete or dismiss, never guessed at.
+- **One purchase, one transaction.** The 3–4 alerts for the same purchase
+  are merged: same amount and currency, same card or account, times a few
+  minutes apart. Each source contributes what it does best (Google Wallet
+  for the merchant name, DBS for the exact amount and account). Merged
+  captures must also match against existing transactions, so a later CSV
+  import of the same statement does not create a duplicate.
+- **Review before saving.** Captures land in a "to confirm" list, and
+  nothing is added to the ledger until the person accepts it. Each saved
+  transaction records where it came from (provenance: which alerts).
+- **Settings.** A per-source on/off switch, a status line showing whether
+  notification access is granted, and a way to clear the queue.
+
+Facts that shape the design:
+
+- **Separate storage on the phone.** The Android app's WebView has its own
+  storage, separate from the PWA installed in Chrome. Its ledger is a second
+  copy that stays in step through Google Drive sync, as the desktop does
+  today. Expect to use the Android app instead of the phone PWA, not
+  alongside it.
+- **Android only.** iOS has no equivalent of the notification listener.
+- **Installing outside the Play Store.** On Android 13 and later, a
+  sideloaded app cannot be granted notification access until the person
+  allows "restricted settings" for it in App info. The setup guide must
+  cover this.
+- **Background reliability.** Some phone makers' battery optimisation stops
+  the listener. The setup guide needs an "exclude from battery optimisation"
+  step, and the app should show when the listener last ran.
+
+Decisions needed before implementation (each is an "ask first" item under
+AGENTS.md):
+
+1. **New dependencies and tooling:** the wrapper (e.g. Capacitor), the
+   Android SDK and Gradle, and how the APK is built and signed. CI changes
+   are made by the owner, not by agents.
+2. **Schema and backup format:** a table for captures waiting to be
+   confirmed, plus a migration. Do unconfirmed captures go into backups and
+   sync, or stay on the phone? Recommended: they stay on the phone, and only
+   confirmed transactions sync.
+3. **Dedupe semantics:** the merge rule for alerts (including the time
+   window) and how it combines with the existing import dedupe.
+4. **Distribution:** sideloaded APK only, or Google Play as well. Play
+   reviews apps that use notification access, which needs a stated use.
+5. **Sample alerts:** one real example of each format (DBS app, SMS, Google
+   Wallet, email) with card digits and balances masked, to build parsers and
+   test fixtures from.
+
+Recommended first step: a spike that proves (a) SQLite-WASM on OPFS and the
+service worker run inside the Android WebView, and (b) the listener receives
+the full text of DBS, Google Messages and Google Wallet notifications on the
+owner's phone, before any of the parsing or review UI is built.
 
 Each should follow the same pattern as the roadmap stages: a report under
 `docs/roadmap/` (or a new series), tests first-class, all gates green.
