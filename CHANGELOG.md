@@ -91,6 +91,10 @@
 - The bulk action bar and Settings lists have accessibility fixes from review.
 
 ### Fixed
+- **Saving an open edit form no longer undoes a bulk categorisation.** If you
+  open a transaction to edit it, then bulk-apply a category to that same row,
+  the open form reloads from the saved row and a message says so, so Save
+  changes keeps the new category. Unsaved edits to that row are discarded.
 - **Loading and failure screens now have a real page heading.** The "Opening
   your local database…" and Transactions loading screens, the storage failure
   screens ("open in another tab", missing, unreadable, too new) and the

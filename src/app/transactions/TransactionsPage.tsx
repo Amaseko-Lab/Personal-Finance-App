@@ -172,6 +172,8 @@ export function TransactionsPage({
   // re-mounts the form for it.
   const [carryOver, setCarryOver] = useState<FormCarryOver | undefined>(undefined);
   const [entryCount, setEntryCount] = useState(0);
+  // Bumped when the open form is rebuilt from the stored row (see categorizeSelected).
+  const [reloadCount, setReloadCount] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmingBulk, setConfirmingBulk] = useState(false);
@@ -473,7 +475,18 @@ export function TransactionsPage({
     try {
       const count = await categorizeTransactions(store, plan.ids, categoryId);
       await data.reload();
-      notify(categorizeSummary(count, plan));
+      // The open form was built from the row as it was; saving it would write
+      // those old values back over the new category. Rebuild it from storage.
+      let message = categorizeSummary(count, plan);
+      if (formOpen && editing !== null && plan.ids.includes(editing.id)) {
+        const fresh = await store.transactions.get(editing.id);
+        if (fresh !== undefined) {
+          setEditing(fresh);
+          setReloadCount((n) => n + 1);
+          message += ' The row you were editing was reloaded with the new category; any unsaved edits to it were discarded.';
+        }
+      }
+      notify(message);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -730,7 +743,7 @@ export function TransactionsPage({
                 : 'Edit transaction'}
           </h2>
           <TransactionForm
-            key={editing?.id ?? `new-${entryCount}`}
+            key={`${editing?.id ?? `new-${entryCount}`}:${reloadCount}`}
             accounts={data.accounts}
             categories={data.categories}
             {...(editing !== null ? { editing } : {})}

@@ -1146,6 +1146,39 @@ describe('Transactions screen — selection and bulk actions', () => {
     expect(within(screen.getByRole('table')).getAllByText('Food')).toHaveLength(3);
   });
 
+  it('reloads the open editor when a bulk categorize touches its row, keeping the category and provenance', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await s.categories.create(createCategory({ id: 'cat-food', name: 'Food' }));
+      await wholeFoods(s);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+    const form = screen.getByRole('form', { name: 'Edit transaction' });
+    expect((within(form).getByLabelText('Category') as HTMLSelectElement).value).toBe('');
+
+    await user.click(screen.getByRole('checkbox', { name: /^Select Whole Foods/ }));
+    const bar = screen.getByRole('region', { name: 'Bulk actions' });
+    await user.selectOptions(within(bar).getByLabelText('Set category'), 'cat-food');
+    await user.click(within(bar).getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(toastText()).toContain('Categorized 1'));
+    expect(toastText()).toContain('reloaded');
+
+    // The form now shows the stored row, so saving cannot undo the category.
+    const reopened = screen.getByRole('form', { name: 'Edit transaction' });
+    await waitFor(() =>
+      expect((within(reopened).getByLabelText('Category') as HTMLSelectElement).value).toBe('cat-food'),
+    );
+    await user.click(within(reopened).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).toBeNull());
+
+    const stored = (await store.transactions.list()).find((t) => t.id === 't-groceries')!;
+    expect(stored.categoryId).toBe('cat-food');
+    const provenance = await store.categorizationProvenance.get('t-groceries');
+    expect(provenance?.origin).toBe('manual');
+    expect(provenance?.categoryId).toBe('cat-food');
+  });
+
   it('prunes a deleted row from the selection, and a filter change clears it', async () => {
     const user = userEvent.setup();
     await renderPage(threeRows);
