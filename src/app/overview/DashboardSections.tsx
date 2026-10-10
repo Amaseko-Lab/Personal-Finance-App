@@ -10,7 +10,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { monthEndDate, monthStartDate, type Month } from '../../domain/budget/month';
-import { Meter, MoneyText, type MeterTone } from '../../components/ui';
+import { Meter, MoneyText, Readout, ReadoutRow, type MeterTone } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { basisPointsText } from '../../viz/format';
 import { shareTexts } from '../reports/shares';
@@ -192,25 +192,26 @@ export function InvestmentsSection({ model }: { readonly model: OverviewModel })
       intro="Holdings at your latest manual prices; accounts without full prices count at book value."
       footer={<Link className="overview-link" to="/investments">Open investments →</Link>}
     >
-      <div className="overview-stats">
-        <div className="overview-stat">
-          <span>Value</span>
-          <MoneyText value={inv.marketValue} sign="auto" testId="dashboard-investments-value" />
-        </div>
-        <div className="overview-stat">
-          <span>Gain vs. contributed</span>
-          <MoneyText
-            value={inv.gain}
-            sign="signed"
-            tone={inv.gain.isNegative() ? 'negative' : inv.gain.isPositive() ? 'positive' : 'neutral'}
-            testId="dashboard-investments-gain"
-          />
-          <small>
-            {inv.gainBp === null ? 'No net contributions to compare' : `${basisPointsText(inv.gainBp, { showPlus: true })} on `}
-            {inv.gainBp !== null && <MoneyText value={inv.netContributions} />}
-          </small>
-        </div>
-      </div>
+      <ReadoutRow minWidth="9rem">
+        <Readout label="Value" value={<MoneyText value={inv.marketValue} sign="auto" testId="dashboard-investments-value" />} />
+        <Readout
+          label="Gain vs. contributed"
+          value={
+            <MoneyText
+              value={inv.gain}
+              sign="signed"
+              tone={inv.gain.isNegative() ? 'negative' : inv.gain.isPositive() ? 'positive' : 'neutral'}
+              testId="dashboard-investments-gain"
+            />
+          }
+          note={
+            <>
+              {inv.gainBp === null ? 'No net contributions to compare' : `${basisPointsText(inv.gainBp, { showPlus: true })} on `}
+              {inv.gainBp !== null && <MoneyText value={inv.netContributions} />}
+            </>
+          }
+        />
+      </ReadoutRow>
       {allocationItems.length > 0 && (
         <CompositionBar
           title="Allocation by asset class"
@@ -244,22 +245,22 @@ export function PlanSnapshotSection({ model }: { readonly model: OverviewModel }
       intro={`“${plan.name}”, projected from the current month's figures, as on the Plan page.${plan.scenarioCount > 1 ? ` ${plan.scenarioCount} scenarios saved.` : ''}`}
       footer={<Link className="overview-link" to={`/plan?scenario=${encodeURIComponent(plan.scenarioId)}`}>Open the plan →</Link>}
     >
-      <div className="overview-stats">
-        <div className="overview-stat">
-          <span>In {plan.horizonYears} years · {shortMonthLabel(plan.finalMonth)}</span>
-          <MoneyText value={plan.finalNetWorth} sign="auto" testId="dashboard-plan-final" />
-          <small>
-            <MoneyText value={plan.finalRealNetWorth} sign="auto" /> in today&apos;s money
-          </small>
-        </div>
-        <div className="overview-stat">
-          <span>Financial independence</span>
-          <strong className="num" data-testid="dashboard-plan-fi">
-            {plan.fiMonth === null ? `Not within ${plan.horizonYears} years` : shortMonthLabel(plan.fiMonth)}
-          </strong>
-          <small>When investments could cover yearly spending at your withdrawal rate.</small>
-        </div>
-      </div>
+      <ReadoutRow minWidth="9rem">
+        <Readout
+          label={`In ${plan.horizonYears} years · ${shortMonthLabel(plan.finalMonth)}`}
+          value={<MoneyText value={plan.finalNetWorth} sign="auto" testId="dashboard-plan-final" />}
+          note={<><MoneyText value={plan.finalRealNetWorth} sign="auto" /> in today&apos;s money</>}
+        />
+        <Readout
+          label="Financial independence"
+          value={
+            <span className="num" data-testid="dashboard-plan-fi">
+              {plan.fiMonth === null ? `Not within ${plan.horizonYears} years` : shortMonthLabel(plan.fiMonth)}
+            </span>
+          }
+          note="When investments could cover yearly spending at your withdrawal rate."
+        />
+      </ReadoutRow>
     </DashboardCard>
   );
 }

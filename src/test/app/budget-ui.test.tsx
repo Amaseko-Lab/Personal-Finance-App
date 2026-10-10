@@ -195,10 +195,10 @@ describe('Budget screen — structure', () => {
     });
     await user.click(screen.getByRole('button', { name: /View .* spent on Food/ }));
     const panel = screen.getByLabelText(/Transactions behind Food/);
-    expect(within(panel).getByText('2026-03-02')).toBeDefined();
-    expect(within(panel).getByText('2026-03-03')).toBeDefined();
+    expect(within(panel).getByText('Mar 2, 2026').getAttribute('datetime')).toBe('2026-03-02');
+    expect(within(panel).getByText('Mar 3, 2026')).toBeDefined();
     // February spending does not leak into the March drill.
-    expect(within(panel).queryByText('2026-02-01')).toBeNull();
+    expect(within(panel).queryByText('Feb 1, 2026')).toBeNull();
   });
 });
 

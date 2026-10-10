@@ -11,15 +11,7 @@ import { useState, type ReactElement } from 'react';
 import { createAccount, type AccountType } from '../../domain/ledger/account';
 import { Button, EmptyState, SelectField, TextField } from '../../components/ui';
 import type { Store } from '../../store';
-
-const ACCOUNT_TYPES: readonly { readonly value: AccountType; readonly label: string }[] = [
-  { value: 'checking', label: 'Checking' },
-  { value: 'savings', label: 'Savings' },
-  { value: 'credit', label: 'Credit card' },
-  { value: 'cash', label: 'Cash' },
-  { value: 'investment', label: 'Investment' },
-  { value: 'liability', label: 'Liability' },
-];
+import { ACCOUNT_TYPE_OPTIONS } from '../format/account-types';
 
 function newAccountId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -87,13 +79,13 @@ export function AccountSetup({
             label="Type"
             value={type}
             onChange={(e) => setType(e.target.value as AccountType)}
-            options={ACCOUNT_TYPES}
+            options={ACCOUNT_TYPE_OPTIONS}
           />
           <TextField
             label="Currency"
             value={currency}
             onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-            helper="ISO 4217 code. The MVP ledger is single-currency."
+            helper="Three-letter code, such as USD, EUR or GBP. All your accounts use this currency."
           />
           {error !== null && (
             <div className="txn-form__error" role="alert">

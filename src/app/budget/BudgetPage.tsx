@@ -1,8 +1,10 @@
 import { useState, useMemo, type ReactElement } from 'react';
+import { Link } from 'react-router';
 import { Money } from '../../domain/money/money';
 import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
 import type { BudgetRow } from './query';
 import { formatMonthLabel } from './month-label';
+import { DateText } from '../format/DateText';
 import { categorySpendingTransactions } from './spending-query';
 import type { BudgetData } from './useBudget';
 import {
@@ -169,7 +171,8 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     return (
       <EmptyState
         title="No budget categories yet"
-        guidance="Create a category in Settings, then set an amount here to start a monthly envelope."
+        guidance="Budgets are set per category. Add your categories in Settings, then come back here to give each one a monthly amount."
+        action={<Link to="/settings">Add categories in Settings</Link>}
       />
     );
   }
@@ -254,7 +257,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
             <ul className="meridian-budget__drill-list">
               {drillContributions.map((contribution) => (
                 <li key={contribution.transaction.id} className="meridian-budget__drill-item">
-                  <span>{String(contribution.transaction.date)}</span>
+                  <DateText value={String(contribution.transaction.date)} />
                   <span className="meridian-budget__drill-memo">
                     {contribution.transaction.memo ?? 'Untitled'}
                   </span>

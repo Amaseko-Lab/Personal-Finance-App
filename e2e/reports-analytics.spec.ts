@@ -40,7 +40,7 @@ test('a category drill opens the filtered ledger with exactly its transactions',
   await page.getByRole('button', { name: 'View transactions for Groceries' }).click();
   await page.getByTestId('drill-ledger-link').click();
   await expect(page).toHaveURL(/\/transactions\?.*category=groceries/);
-  await expect(page.getByLabel('Category')).toHaveValue('groceries');
+  await expect(page.getByLabel('Category', { exact: true })).toHaveValue('groceries');
   await expect(page.locator('.txn-pagination__summary')).toContainText('3 records');
   await expect(page.getByText('Seed reports groceries', { exact: true })).toBeVisible();
   await expect(page.getByText('Seed reports warehouse split')).toBeVisible();

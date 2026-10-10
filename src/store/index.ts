@@ -18,7 +18,7 @@ export type { Store } from './store';
 export { createStore } from './store';
 export { SCHEMA_VERSION } from '../persistence/migrations';
 
-export { createMemoryStore, createBrowserStore, OPFS_UNAVAILABLE_MESSAGE } from './factory';
+export { createMemoryStore, createBrowserStore, OPFS_UNAVAILABLE_MESSAGE, type BrowserStoreOptions } from './factory';
 
 export type {
   AccountRepository,
@@ -33,6 +33,9 @@ export type {
   HoldingPriceRepository,
   TransactionFilter,
   PersistedTransactionMeta,
+  DeletionSelection,
+  DeletionSnapshot,
+  DeletedEntry,
 } from './repositories';
 export type { ImportBatch, ImportProvenance, ImportCommitInput, ImportBatchRepository } from './import-repository';
 export type { PlanScenarioRepository } from './plan-repository';
@@ -72,7 +75,18 @@ export {
   PersistenceError,
   MoneyOutOfRangeError,
   DatabaseOpenError,
+  DatabaseInUseError,
+  isDatabaseInUseError,
+  type DatabaseInUseReason,
+  StorageUnavailableError,
+  isStorageUnavailableError,
+  DatabaseMissingError,
+  isDatabaseMissingError,
+  DatabaseUnreadableError,
+  isDatabaseUnreadableError,
   MigrationError,
+  DatabaseTooNewError,
+  isDatabaseTooNewError,
   BackupError,
   ConstraintError as ConstraintViolationError,
   IntegrityError,
@@ -84,5 +98,6 @@ export {
   InvalidStoredValueError,
   InvalidInputError,
   StorageBackendError,
+  RestoreConflictError,
 } from '../persistence/errors';
 export { assertStorableMinorUnits, INT64_MIN, INT64_MAX } from '../persistence/int64';

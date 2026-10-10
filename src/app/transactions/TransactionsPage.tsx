@@ -2,7 +2,8 @@
  * Transactions — the first real screen over the production Store.
  *
  * Hierarchy: page header (title + primary "Add transaction") → form (when
- * open) → filter bar → the ledger.
+ * open) → search and filters (FiltersBar) → bulk bar (while rows are
+ * selected) → the ledger → pagination.
  *
  * The ledger is rendered **once**. Desktop shows a dense table; below 1024px
  * the same markup reflows into stacked records via CSS grid. Rendering the rows
@@ -10,17 +11,26 @@
  * every cell, button and amount in the accessibility tree twice, so the
  * presentation changes here and the DOM does not.
  *
- * All money is exact `Money`; nothing here does money math. Filtering, ordering
- * and pagination come from the pure `query` layer; writes go through `commands`
- * and then reload from the Store, so what is on screen is what is persisted.
+ * All money is exact `Money`; nothing here does money math beyond the bulk
+ * bar's same-currency net. Filtering, ordering and pagination come from the
+ * pure `query` layer; writes go through `commands` and then reload from the
+ * Store, so what is on screen is what is persisted.
  *
- * Deleting confirms up-front in a `ConfirmDialog` (Cancel is the default; the
- * wording is the long-standing confirmation text) and then runs the existing
- * command unchanged, exactly once. Opening the editor moves focus into it;
- * closing it returns focus to the control that opened it (repository Stage 16).
+ * Deleting (UX_RULES §4): one row — a transaction, or a transfer with both its
+ * legs — is deleted at once and offered back with Undo in a toast; two or more
+ * selected entries confirm first, then offer Undo too. The delete is real the
+ * moment it happens (balances, reports and sync are never told a fiction); the
+ * Undo snapshot lives in memory until the toast leaves, another delete
+ * replaces it, the page unmounts or a restore replaces the database. After a
+ * delete focus moves to the next row (else the previous, else `main`); after
+ * Undo, to the first restored row on the page.
+ *
+ * Opening the editor moves focus into it; closing it returns focus to the
+ * control that opened it (repository Stage 16). Keyboard shortcuts are in
+ * `useLedgerShortcuts` and listed in the `?` sheet.
  */
 
-import { useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { PageHeader } from '../shell/AppShell';
 import {
   Badge,
@@ -37,47 +47,39 @@ import {
   TH,
   THead,
   TR,
-  TextField,
+  formatMoney,
+  mainContent,
   useReturnFocus,
+  useToast,
 } from '../../components/ui';
-import { type Transaction, type TransactionKind } from '../../domain/ledger/transaction';
+import { type Transaction } from '../../domain/ledger/transaction';
+import type { Category } from '../../domain/categorization/category';
+import type { DeletionSelection, DeletionSnapshot } from '../../store';
 import { useStore } from '../store/StoreProvider';
-import { useTransactions } from './useTransactions';
-import { hasActiveFilters, UNCATEGORIZED_FILTER, type TransactionQuery } from './query';
-import { TransactionForm, type TransactionFormValues } from './TransactionForm';
+import { useTransactions, type QueryControl } from './useTransactions';
+import { hasActiveFilters, PAGE_SIZES, type TransactionQuery } from './query';
+import { TransactionForm, type FormCarryOver, type TransactionFormValues } from './TransactionForm';
 import { ImportCsvPanel } from './ImportCsvPanel';
 import { ImportStatementPanel } from './ImportStatementPanel';
 import { downloadTextFile, type DownloadAction } from '../settings/download';
 import { ledgerCsvFilename, serializeLedgerCsv } from './export';
 import {
-  addTransaction,
   addTransfer,
+  deleteEntries,
   editTransfer,
-  editTransaction,
-  removeTransaction,
-  removeTransfer,
+  restoreEntries,
+  saveTransaction,
 } from './commands';
-import { categorizeTransaction } from './categorization-commands';
+import { categorizeTransactions, planBulkCategorize, type CategorizePlan } from './categorization-commands';
+import { DateText } from '../format/DateText';
+import { formatDate } from '../format/dates';
+import { CLEARED_FILTERS, FiltersBar } from './FiltersBar';
+import { BulkBar, selectionNet } from './BulkBar';
+import { ShortcutSheet } from './ShortcutSheet';
+import { useLedgerShortcuts } from './useLedgerShortcuts';
+import { resolveSelection, useSelection } from './useSelection';
+import { loadSingleKeyShortcuts, saveSingleKeyShortcuts } from './ledger-preferences';
 import './TransactionsPage.css';
-
-const KIND_FILTERS: readonly { readonly kind: TransactionKind; readonly label: string }[] = [
-  { kind: 'expense', label: 'Expense' },
-  { kind: 'income', label: 'Income' },
-  { kind: 'transfer', label: 'Transfer' },
-  { kind: 'openingBalance', label: 'Opening' },
-];
-
-const CLEARED_FILTERS = {
-  search: '',
-  accountId: '',
-  kinds: [],
-  transfer: 'all',
-  direction: 'all',
-  fromDate: '',
-  toDate: '',
-  status: '',
-  categoryId: '',
-} as const;
 
 function KindBadge({ transaction }: { readonly transaction: Transaction }): ReactElement {
   switch (transaction.kind) {
@@ -92,10 +94,54 @@ function KindBadge({ transaction }: { readonly transaction: Transaction }): Reac
   }
 }
 
+/** The row's category, as the Category column shows it. */
+function CategoryCell({
+  transaction,
+  categories,
+}: {
+  readonly transaction: Transaction;
+  readonly categories: readonly Category[];
+}): ReactElement {
+  if (transaction.transferId !== undefined || transaction.kind === 'openingBalance') {
+    return <span className="txn-cell__none">—</span>;
+  }
+  if (transaction.splits.length > 0) return <>Split ({transaction.splits.length})</>;
+  if (transaction.categoryId === undefined) return <span className="txn-cell__muted">Uncategorized</span>;
+  return <>{categories.find((c) => c.id === transaction.categoryId)?.name ?? transaction.categoryId}</>;
+}
+
 /** The row's primary text: the memo when there is one, else what the row is. */
 function payeeOf(transaction: Transaction): string {
   if (transaction.memo !== undefined && transaction.memo !== '') return transaction.memo;
   return transaction.transferId !== undefined ? 'Transfer' : '—';
+}
+
+function records(count: number): string {
+  return `${count} ${count === 1 ? 'record' : 'records'}`;
+}
+
+/** "Categorized 12; skipped 2 transfers, 1 split (edit splits individually)." */
+function categorizeSummary(count: number, plan: CategorizePlan): string {
+  const skipped: string[] = [];
+  if (plan.transfers > 0) skipped.push(`${plan.transfers} ${plan.transfers === 1 ? 'transfer' : 'transfers'}`);
+  if (plan.splits > 0) skipped.push(`${plan.splits} ${plan.splits === 1 ? 'split' : 'splits'} (edit splits individually)`);
+  if (plan.openingBalances > 0) {
+    skipped.push(`${plan.openingBalances} ${plan.openingBalances === 1 ? 'opening balance' : 'opening balances'}`);
+  }
+  const head = count > 0 ? `Categorized ${count}` : 'Nothing was categorized';
+  return skipped.length > 0 ? `${head}; skipped ${skipped.join(', ')}.` : `${head}.`;
+}
+
+/** Where focus goes once the rows on screen have caught up with a write. */
+type FocusRequest =
+  | { readonly kind: 'index'; readonly index: number }
+  | { readonly kind: 'ids'; readonly ids: ReadonlySet<string> };
+
+interface PendingUndo {
+  readonly snapshot: DeletionSnapshot;
+  toastId: number;
+  /** A restore is in flight; guards against a double Undo. */
+  running: boolean;
 }
 
 export interface TransactionsPageOptions {
@@ -105,26 +151,38 @@ export interface TransactionsPageOptions {
 
 export function TransactionsPage({
   initialQuery,
+  control,
   options,
 }: {
   readonly initialQuery?: TransactionQuery;
+  /** The route passes the URL-backed query; without it the query is local. */
+  readonly control?: QueryControl;
   readonly options?: TransactionsPageOptions;
 }): ReactElement {
   const store = useStore();
-  const data = useTransactions(store, initialQuery);
+  const data = useTransactions(store, initialQuery, control);
   const { result, query, patchQuery } = data;
+  const toast = useToast();
+  const selection = useSelection();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
+  // "Save and add another": the next entry's starting values, and a key that
+  // re-mounts the form for it.
+  const [carryOver, setCarryOver] = useState<FormCarryOver | undefined>(undefined);
+  const [entryCount, setEntryCount] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
-  const [deleteBusy, setDeleteBusy] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleteStatus, setDeleteStatus] = useState<string | null>(null);
-  const deleteStatusRef = useRef<HTMLParagraphElement>(null);
-  // Set by a confirmed deletion: the row (and its Delete button) is gone.
-  const deletedRef = useRef(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmingBulk, setConfirmingBulk] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [singleKey, setSingleKey] = useState(loadSingleKeyShortcuts);
+  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const pendingUndo = useRef<PendingUndo | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const ledgerRef = useRef<HTMLDivElement>(null);
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const editorFocus = useReturnFocus();
   const [exporting, setExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
@@ -146,29 +204,68 @@ export function TransactionsPage({
     [editing, data.transactions],
   );
 
-  const accountOptions = useMemo(
-    () => [
-      { value: '', label: 'All accounts' },
-      ...data.accounts.map((a) => ({ value: a.id, label: a.archived ? `${a.name} (Archived)` : a.name })),
-    ],
-    [data.accounts],
+  const pageRows = useMemo(() => result.items.map((item) => item.transaction), [result.items]);
+  const resolved = useMemo(
+    () => resolveSelection(selection.keys, data.transactions),
+    [selection.keys, data.transactions],
   );
 
-  const categoryOptions = useMemo(() => {
-    const known = new Set(data.categories.map((c) => c.id));
-    const current = query.categoryId ?? '';
-    return [
-      { value: '', label: 'All categories' },
-      { value: UNCATEGORIZED_FILTER, label: 'No category' },
-      ...data.categories.map((c) => ({ value: c.id, label: c.archived ? `${c.name} (Archived)` : c.name })),
-      // A drill link may name a category id with no Category entity; keep it selectable.
-      ...(current !== '' && current !== UNCATEGORIZED_FILTER && !known.has(current) ? [{ value: current, label: current }] : []),
-    ];
-  }, [data.categories, query.categoryId]);
+  // A selection belongs to one view: a new query, page or page size clears it,
+  // and a reload drops entries whose rows are gone.
+  const { clear: clearSelection, prune: pruneSelection } = selection;
+  useEffect(() => clearSelection(), [query, clearSelection]);
+  useEffect(() => pruneSelection(data.transactions), [data.transactions, pruneSelection]);
+
+  // A restore replaced the database: any pending Undo is void.
+  const seenRevision = useRef(data.revision);
+  useEffect(() => {
+    if (seenRevision.current === data.revision) return;
+    seenRevision.current = data.revision;
+    const pending = pendingUndo.current;
+    pendingUndo.current = null;
+    if (pending !== null) toast.dismiss(pending.toastId);
+  }, [data.revision, toast]);
+
+  // Move focus once the rows on screen reflect the write that asked for it.
+  useEffect(() => {
+    if (focusRequest === null || data.loading) return;
+    setFocusRequest(null);
+    const rows = [...(ledgerRef.current?.querySelectorAll<HTMLElement>('tr[data-ledger-row]') ?? [])];
+    let row: HTMLElement | undefined;
+    if (focusRequest.kind === 'index') {
+      row = rows[Math.min(focusRequest.index, rows.length - 1)];
+    } else {
+      row = rows.find((r) => focusRequest.ids.has(r.dataset.ledgerRow ?? ''));
+      // The restored rows are not in this view: leave focus where it is, unless
+      // it was on the toast's Undo button, which has gone.
+      if (row === undefined && document.activeElement !== document.body && document.activeElement !== null) return;
+    }
+    const target = row?.querySelector<HTMLElement>('[data-row-focus]') ?? mainContent();
+    target?.focus();
+  }, [focusRequest, data.loading, result]);
+
+  // Header checkbox: indeterminate when only some rows on the page are selected.
+  const selectedOnPage = pageRows.filter((t) => selection.has(t)).length;
+  useEffect(() => {
+    if (selectAllRef.current !== null) {
+      selectAllRef.current.indeterminate = selectedOnPage > 0 && selectedOnPage < pageRows.length;
+    }
+  }, [selectedOnPage, pageRows.length]);
+
+  // When the bulk bar leaves while it held focus, land on the header checkbox.
+  const hadSelection = useRef(false);
+  useEffect(() => {
+    const has = selection.keys.size > 0;
+    if (hadSelection.current && !has && (document.activeElement === document.body || document.activeElement === null)) {
+      (selectAllRef.current ?? mainContent())?.focus();
+    }
+    hadSelection.current = has;
+  }, [selection.keys]);
 
   function openAdd(): void {
     editorFocus.capture();
     setEditing(null);
+    setCarryOver(undefined);
     setActionError(null);
     setFormOpen(true);
   }
@@ -185,6 +282,7 @@ export function TransactionsPage({
     }
     editorFocus.capture();
     setEditing(transaction);
+    setCarryOver(undefined);
     setActionError(null);
     setFormOpen(true);
   }
@@ -193,11 +291,11 @@ export function TransactionsPage({
   function closeForm(): void {
     setFormOpen(false);
     setEditing(null);
+    setCarryOver(undefined);
     editorFocus.restore(() => addButtonRef.current);
   }
 
-  async function handleSubmit(values: TransactionFormValues): Promise<void> {
-    let saved: Transaction | undefined;
+  async function handleSubmit(values: TransactionFormValues, submit: { readonly addAnother: boolean }): Promise<void> {
     if (values.mode === 'transfer') {
       const draft = {
         fromAccountId: values.fromAccountId,
@@ -214,19 +312,9 @@ export function TransactionsPage({
       } else {
         await addTransfer(store, draft);
       }
-    } else if (editing !== null) {
-    saved = await editTransaction(store, editing.id, {
-        accountId: values.accountId,
-        date: values.date,
-        amount: values.amount,
-        kind: values.kind,
-        status: values.status,
-        ...(values.categoryId !== '' ? { categoryId: values.categoryId } : {}),
-        ...(values.memo !== '' ? { memo: values.memo } : {}),
-        ...(values.splits !== undefined ? { splits: values.splits } : {}),
-      });
     } else {
-      saved = await addTransaction(store, {
+      // The row and its categorization record are one write.
+      await saveTransaction(store, editing !== null ? editing.id : null, {
         accountId: values.accountId,
         date: values.date,
         amount: values.amount,
@@ -236,46 +324,199 @@ export function TransactionsPage({
         ...(values.memo !== '' ? { memo: values.memo } : {}),
         ...(values.splits !== undefined ? { splits: values.splits } : {}),
       });
-    }
-    if (saved !== undefined && values.mode === 'single' && saved.splits.length === 0) {
-      if (values.categoryId !== '') await categorizeTransaction(store, saved, values.categoryId);
-      else await store.categorizationProvenance.delete(saved.id);
     }
     await data.reload();
-    closeForm();
+    if (!submit.addAnother) {
+      closeForm();
+      return;
+    }
+    // Keep the editor open for the next entry with the same account, date,
+    // type and status; announce the save without moving focus off the form.
+    setCarryOver(
+      values.mode === 'transfer'
+        ? { mode: 'transfer', accountId: values.fromAccountId, toAccountId: values.toAccountId, date: values.date, kind: 'expense', status: values.status }
+        : { mode: 'single', accountId: values.accountId, toAccountId: '', date: values.date, kind: values.kind, status: values.status },
+    );
+    setEntryCount((count) => count + 1);
+    notify(values.memo !== '' ? `Added “${values.memo}”. Ready for the next one.` : 'Added. Ready for the next one.');
   }
 
-  /** Open the confirmation — nothing is deleted from this click alone. */
-  function requestDelete(transaction: Transaction): void {
-    setDeleteError(null);
-    setDeleteStatus(null);
-    setPendingDelete(transaction);
-  }
-
-  /** The confirmed deletion: the existing command, run once. */
-  async function confirmDelete(): Promise<void> {
-    const transaction = pendingDelete;
-    if (transaction === null) return;
-    setDeleteBusy(true);
-    setDeleteError(null);
+  /** Put a deleted set back; focus the first restored row. */
+  async function undo(entry: PendingUndo): Promise<void> {
+    if (pendingUndo.current !== entry || entry.running) return;
+    entry.running = true;
     try {
-      if (transaction.transferId !== undefined) {
-        await removeTransfer(store, transaction.transferId);
-      } else {
-        await removeTransaction(store, transaction.id);
-      }
+      await restoreEntries(store, entry.snapshot);
+      // Only a successful restore spends the snapshot; a failure keeps it so
+      // Undo (or Ctrl/Cmd+Z) can try again.
+      pendingUndo.current = null;
+      toast.dismiss(entry.toastId);
       await data.reload();
-      deletedRef.current = true;
-      setDeleteStatus(
-        `Deleted ${transaction.transferId !== undefined ? 'transfer' : 'transaction'} “${payeeOf(transaction)}” (${String(transaction.date)}).`,
-      );
-      setPendingDelete(null);
+      setFocusRequest({ kind: 'ids', ids: new Set(entry.snapshot.entries.map((e) => e.transaction.id)) });
+      toast.show({ message: `Restored ${records(entry.snapshot.entries.length)}.` });
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setDeleteBusy(false);
+      entry.running = false;
+      notify(err instanceof Error ? err.message : String(err));
+      if (document.activeElement === document.body || document.activeElement === null) mainContent()?.focus();
     }
   }
+
+  /** Show `message` on the toast, with the pending Undo (if any) kept on it. */
+  function showUndoToast(entry: PendingUndo, message: string): void {
+    entry.toastId = toast.show({
+      message,
+      action: { label: 'Undo', onAction: () => void undo(entry) },
+      onClose: (reason) => {
+        // Replacement by another message keeps the Undo; only the 10 s timeout
+        // or a dismissal ends it. A later delete supersedes it in `offerUndo`.
+        if ((reason === 'timeout' || reason === 'dismissed') && pendingUndo.current === entry) {
+          pendingUndo.current = null;
+        }
+      },
+    });
+  }
+
+  /** A non-delete message: it must not destroy a pending Undo. */
+  function notify(message: string): void {
+    const pending = pendingUndo.current;
+    if (pending === null) toast.show({ message });
+    else showUndoToast(pending, message);
+  }
+
+  /** Offer Undo for a delete that has already happened. One pending Undo at a time. */
+  function offerUndo(snapshot: DeletionSnapshot, message: string): void {
+    // A second delete finalises the earlier one: it is simply superseded.
+    const entry: PendingUndo = { snapshot, toastId: 0, running: false };
+    pendingUndo.current = entry;
+    showUndoToast(entry, message);
+  }
+
+  /** The index on this page of the first row in `rows`: where focus goes after they leave. */
+  function anchorIndexOf(rows: readonly Transaction[]): number {
+    const ids = new Set(rows.map((t) => t.id));
+    const index = pageRows.findIndex((t) => ids.has(t.id));
+    return index < 0 ? 0 : index;
+  }
+
+  function deletedMessage(snapshot: DeletionSnapshot): string {
+    const rows = snapshot.entries.map((e) => e.transaction);
+    const first = rows[0];
+    const isOneTransfer = first?.transferId !== undefined && rows.every((t) => t.transferId === first.transferId);
+    if (first !== undefined && (rows.length === 1 || isOneTransfer)) {
+      return isOneTransfer
+        ? `Deleted transfer “${payeeOf(first)}” (${formatDate(String(first.date))}), both sides.`
+        : `Deleted “${payeeOf(first)}” (${formatDate(String(first.date))}).`;
+    }
+    return `Deleted ${records(rows.length)}.`;
+  }
+
+  /** Delete now (one entry, or a confirmed bulk set) and offer Undo. */
+  async function deleteNow(target: DeletionSelection, rows: readonly Transaction[]): Promise<boolean> {
+    const anchor = anchorIndexOf(rows);
+    const snapshot = await deleteEntries(store, target);
+    await data.reload();
+    setFocusRequest({ kind: 'index', index: anchor });
+    offerUndo(snapshot, deletedMessage(snapshot));
+    return true;
+  }
+
+  /** A row's Delete: no confirmation — Undo is the safety net. */
+  async function deleteRow(transaction: Transaction): Promise<void> {
+    setActionError(null);
+    const partner = partnerOf(transaction);
+    const rows = partner !== undefined ? [transaction, partner] : [transaction];
+    try {
+      await deleteNow(
+        transaction.transferId !== undefined ? { transferIds: [transaction.transferId] } : { ids: [transaction.id] },
+        rows,
+      );
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function requestBulkDelete(): void {
+    if (resolved.entries.length === 0) return;
+    if (resolved.entries.length === 1) {
+      void deleteSelected();
+      return;
+    }
+    setBulkError(null);
+    setConfirmingBulk(true);
+  }
+
+  async function deleteSelected(): Promise<void> {
+    setBulkBusy(true);
+    setBulkError(null);
+    try {
+      await deleteNow(resolved.deletion, resolved.rows);
+      clearSelection();
+      setConfirmingBulk(false);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (confirmingBulk) setBulkError(message);
+      else setActionError(message);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function categorizeSelected(categoryId: string): Promise<void> {
+    const plan = planBulkCategorize(resolved.rows);
+    if (plan.ids.length === 0) {
+      notify(categorizeSummary(0, plan));
+      return;
+    }
+    setBulkBusy(true);
+    setActionError(null);
+    try {
+      const count = await categorizeTransactions(store, plan.ids, categoryId);
+      await data.reload();
+      notify(categorizeSummary(count, plan));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  function changeSingleKey(enabled: boolean): void {
+    setSingleKey(enabled);
+    saveSingleKeyShortcuts(enabled);
+  }
+
+  const findTransaction = (id: string): Transaction | undefined => data.transactions.find((t) => t.id === id);
+
+  useLedgerShortcuts(
+    {
+      focusSearch: () => {
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      },
+      addTransaction: openAdd,
+      toggleRow: (id) => {
+        const t = findTransaction(id);
+        if (t !== undefined) selection.toggle(t);
+      },
+      editRow: (id) => {
+        const t = findTransaction(id);
+        if (t !== undefined) openEdit(t);
+      },
+      escape: () => {
+        if (selection.keys.size === 0) return false;
+        clearSelection();
+        return true;
+      },
+      undo: () => {
+        const pending = pendingUndo.current;
+        if (pending === null) return false;
+        void undo(pending);
+        return true;
+      },
+      openHelp: () => setHelpOpen(true),
+    },
+    { singleKey, blocked: formOpen, rows: () => ledgerRef.current },
+  );
 
   function exportCsv(): void {
     setExporting(true);
@@ -301,6 +542,7 @@ export function TransactionsPage({
   }
 
   const filtersActive = hasActiveFilters(query);
+  const allOnPageSelected = pageRows.length > 0 && selectedOnPage === pageRows.length;
 
   /** Loading / error / empty / rows — exactly one of these renders. */
   function renderBody(): ReactElement {
@@ -328,7 +570,7 @@ export function TransactionsPage({
       return (
         <EmptyState
           title="No transactions yet"
-          guidance="Record your first transaction to start the ledger. Balances and reports derive from these records."
+          guidance="Record your first transaction. Your balances and reports are built from these records."
           action={
             <Button variant="primary" onClick={openAdd}>
               Add your first transaction
@@ -349,18 +591,29 @@ export function TransactionsPage({
     }
 
     return (
-      <div className="txn-ledger">
+      <div className="txn-ledger" ref={ledgerRef}>
         <Table stickyHeader={true}>
           <THead>
             <tr>
-              <TH width="110px">Date</TH>
-              <TH width="32%">Payee / memo</TH>
-              <TH width="150px">Type</TH>
-              <TH width="16%">Account</TH>
-              <TH numeric={true} width="140px">
+              <TH className="txn-cell--select" width="36px">
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  className="txn-check"
+                  aria-label="Select all on this page"
+                  checked={allOnPageSelected}
+                  onChange={() => selection.setMany(pageRows, !allOnPageSelected)}
+                />
+              </TH>
+              <TH width="104px">Date</TH>
+              <TH width="26%">Payee / memo</TH>
+              <TH width="14%">Category</TH>
+              <TH width="160px">Type</TH>
+              <TH width="13%">Account</TH>
+              <TH numeric={true} width="130px">
                 Amount
               </TH>
-              <TH width="150px">
+              <TH width="90px">
                 <span className="txn-visually-hidden">Actions</span>
               </TH>
             </tr>
@@ -369,13 +622,24 @@ export function TransactionsPage({
             {result.items.map((item) => {
               const t = item.transaction;
               const payee = payeeOf(t);
+              const selected = selection.has(t);
               return (
-                <TR key={t.id}>
-                  <TD className="txn-cell--date num">{String(t.date)}</TD>
+                <TR key={t.id} data-ledger-row={t.id} className={selected ? 'txn-row--selected' : undefined}>
+                  <TD className="txn-cell--select">
+                    <input
+                      type="checkbox"
+                      className="txn-check"
+                      aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
+                      checked={selected}
+                      onChange={() => selection.toggle(t)}
+                    />
+                  </TD>
+                  <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>
                   <TD className="txn-cell--payee">
                     <button
                       type="button"
                       className="txn-cell__link"
+                      data-row-focus=""
                       onClick={() => openEdit(t)}
                       aria-label={`Edit ${payee}`}
                     >
@@ -386,11 +650,9 @@ export function TransactionsPage({
                         {item.account?.name ?? '—'} → {item.counterpartyAccount.name}
                       </div>
                     )}
-                    {t.categoryId !== undefined && (
-                      <div className="txn-cell__sub">
-                        Category: {data.categories.find((category) => category.id === t.categoryId)?.name ?? t.categoryId}
-                      </div>
-                    )}
+                  </TD>
+                  <TD className="txn-cell--category">
+                    <CategoryCell transaction={t} categories={data.categories} />
                   </TD>
                   <TD className="txn-cell--type">
                     <KindBadge transaction={t} />
@@ -403,13 +665,15 @@ export function TransactionsPage({
                   </TD>
                   <TD className="txn-cell--account">{item.account?.name ?? '—'}</TD>
                   <TD className="txn-cell--amount" numeric={true}>
-                    <MoneyText value={t.amount} sign="auto" align="right" />
+                    <MoneyText value={t.amount} sign="signed" align="right" />
                   </TD>
                   <TD className="txn-cell--actions">
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(t)}>
-                      Edit
-                    </Button>
-                    <Button size="sm" variant="destructive" onClick={() => requestDelete(t)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Delete ${payee} ${formatDate(String(t.date))}`}
+                      onClick={() => void deleteRow(t)}
+                    >
                       Delete
                     </Button>
                   </TD>
@@ -421,6 +685,8 @@ export function TransactionsPage({
       </div>
     );
   }
+
+  const bulkNet = selectionNet(resolved.rows);
 
   return (
     <>
@@ -434,7 +700,15 @@ export function TransactionsPage({
             <Button disabled={data.loading || data.error !== null || exporting} onClick={exportCsv}>
               {exporting ? 'Preparing CSV…' : 'Export CSV'}
             </Button>
-            <Button ref={addButtonRef} variant="primary" onClick={openAdd}>
+            <Button variant="ghost" aria-keyshortcuts={singleKey ? '?' : undefined} onClick={() => setHelpOpen(true)}>
+              Shortcuts
+            </Button>
+            <Button
+              ref={addButtonRef}
+              variant="primary"
+              aria-keyshortcuts={singleKey ? 'n' : undefined}
+              onClick={openAdd}
+            >
               Add transaction
             </Button>
           </>
@@ -442,11 +716,6 @@ export function TransactionsPage({
       />
 
       {exportStatus !== null && <p role="status">{exportStatus}</p>}
-      {deleteStatus !== null && (
-        <p ref={deleteStatusRef} role="status" tabIndex={-1}>
-          {deleteStatus}
-        </p>
-      )}
       {exportError !== null && <ErrorNote title="CSV export failed" detail={exportError} />}
 
       {formOpen && (
@@ -459,11 +728,12 @@ export function TransactionsPage({
                 : 'Edit transaction'}
           </h2>
           <TransactionForm
-            key={editing?.id ?? 'new'}
+            key={editing?.id ?? `new-${entryCount}`}
             accounts={data.accounts}
             categories={data.categories}
             {...(editing !== null ? { editing } : {})}
             {...(transferPartner !== undefined ? { transferPartner } : {})}
+            {...(carryOver !== undefined ? { carryOver } : {})}
             onCancel={closeForm}
             onSubmit={handleSubmit}
           />
@@ -474,131 +744,65 @@ export function TransactionsPage({
         <ErrorNote title="That change didn't save" detail={actionError} />
       )}
 
-      <div className="txn-controls">
-        <TextField
-          label="Search"
-          type="search"
-          value={query.search}
-          onChange={(e) => patchQuery({ search: e.target.value })}
-          placeholder="Payee, memo, account, amount…"
-          autoComplete="off"
-        />
-        <SelectField
-          label="Account"
-          value={query.accountId}
-          onChange={(e) => patchQuery({ accountId: e.target.value })}
-          options={accountOptions}
-        />
-        <SelectField
-          label="Movement"
-          value={query.transfer}
-          onChange={(e) => patchQuery({ transfer: e.target.value as 'all' | 'only' | 'exclude' })}
-          options={[
-            { value: 'all', label: 'All movements' },
-            { value: 'exclude', label: 'Exclude transfers' },
-            { value: 'only', label: 'Transfers only' },
-          ]}
-        />
-        <SelectField
-          label="Direction"
-          value={query.direction}
-          onChange={(e) => patchQuery({ direction: e.target.value as 'all' | 'in' | 'out' })}
-          options={[
-            { value: 'all', label: 'In and out' },
-            { value: 'in', label: 'Money in' },
-            { value: 'out', label: 'Money out' },
-          ]}
-        />
-        <SelectField
-          label="Status"
-          value={query.status}
-          onChange={(e) =>
-            patchQuery({ status: e.target.value as '' | 'cleared' | 'pending' })
-          }
-          options={[
-            { value: '', label: 'Any status' },
-            { value: 'cleared', label: 'Cleared' },
-            { value: 'pending', label: 'Pending' },
-          ]}
-        />
-        <SelectField
-          label="Category"
-          value={query.categoryId ?? ''}
-          onChange={(e) => patchQuery({ categoryId: e.target.value })}
-          options={categoryOptions}
-        />
-        <TextField
-          label="From"
-          type="date"
-          value={query.fromDate}
-          onChange={(e) => patchQuery({ fromDate: e.target.value })}
-        />
-        <TextField
-          label="To"
-          type="date"
-          value={query.toDate}
-          onChange={(e) => patchQuery({ toDate: e.target.value })}
-        />
-      </div>
+      <FiltersBar
+        ref={searchRef}
+        query={query}
+        patchQuery={patchQuery}
+        accounts={data.accounts}
+        categories={data.categories}
+      />
 
-      <div className="txn-kindfilters" role="group" aria-label="Transaction kind">
-        {KIND_FILTERS.map(({ kind, label }) => {
-          const active = query.kinds.includes(kind);
-          return (
-            <Button
-              key={kind}
-              size="sm"
-              variant={active ? 'primary' : 'secondary'}
-              aria-pressed={active}
-              onClick={() =>
-                patchQuery({
-                  kinds: active
-                    ? query.kinds.filter((k) => k !== kind)
-                    : [...query.kinds, kind],
-                })
-              }
-            >
-              {label}
-            </Button>
-          );
-        })}
-        {filtersActive && (
-          <Button size="sm" variant="ghost" onClick={() => patchQuery(CLEARED_FILTERS)}>
-            Clear filters
-          </Button>
-        )}
-      </div>
+      {selection.keys.size > 0 && (
+        <BulkBar
+          count={resolved.entries.length}
+          rows={resolved.rows}
+          categories={data.categories}
+          busy={bulkBusy}
+          onCategorize={(categoryId) => void categorizeSelected(categoryId)}
+          onDelete={requestBulkDelete}
+          onClear={() => {
+            clearSelection();
+            selectAllRef.current?.focus();
+          }}
+        />
+      )}
 
       {renderBody()}
 
       <ConfirmDialog
-        open={pendingDelete !== null}
-        title={pendingDelete?.transferId !== undefined ? 'Delete this transfer?' : 'Delete this transaction?'}
-        confirmLabel={pendingDelete?.transferId !== undefined ? 'Delete transfer' : 'Delete transaction'}
-        busy={deleteBusy}
-        error={deleteError}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => void confirmDelete()}
-        finalFocus={() => {
-          const target = deletedRef.current ? deleteStatusRef.current : null;
-          deletedRef.current = false;
-          return target;
-        }}
+        open={confirmingBulk}
+        title={`Delete ${records(resolved.rows.length)}?`}
+        confirmLabel={`Delete ${records(resolved.rows.length)}`}
+        busy={bulkBusy}
+        error={bulkError}
+        onCancel={() => setConfirmingBulk(false)}
+        onConfirm={() => void deleteSelected()}
       >
-        {pendingDelete !== null && (
-          <>
-            <p>
-              <strong>“{payeeOf(pendingDelete)}”</strong> · {String(pendingDelete.date)} ·{' '}
-              <MoneyText
-                value={pendingDelete.transferId !== undefined ? pendingDelete.amount.abs() : pendingDelete.amount}
-                sign="auto"
-              />{' '}
-              · {data.accounts.find((a) => a.id === pendingDelete.accountId)?.name ?? pendingDelete.accountId}
-            </p>
-            {pendingDelete.transferId !== undefined && <p>Both sides of the movement are removed.</p>}
-          </>
-        )}
+        <p>
+          {[
+            resolved.entries.length - resolved.transfers > 0 &&
+              `${resolved.entries.length - resolved.transfers} ${resolved.entries.length - resolved.transfers === 1 ? 'transaction' : 'transactions'}`,
+            resolved.transfers > 0 &&
+              `${resolved.transfers} ${resolved.transfers === 1 ? 'transfer' : 'transfers'} (both sides of each)`,
+          ]
+            .filter(Boolean)
+            .join(' and ')}
+          {bulkNet !== null && (
+            <>
+              {' · net '}
+              <MoneyText value={bulkNet} sign="signed" />
+            </>
+          )}
+        </p>
+        <p>You can undo this straight after.</p>
       </ConfirmDialog>
+
+      <ShortcutSheet
+        open={helpOpen}
+        singleKey={singleKey}
+        onSingleKeyChange={changeSingleKey}
+        onClose={() => setHelpOpen(false)}
+      />
 
       {!data.loading && data.error === null && result.total > 0 && (
         <div className="txn-pagination">
@@ -607,6 +811,12 @@ export function TransactionsPage({
             {result.pageCount}
           </span>
           <div className="txn-pagination__controls">
+            <SelectField
+              label="Rows per page"
+              value={String(query.pageSize)}
+              onChange={(e) => patchQuery({ pageSize: Number(e.target.value) })}
+              options={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
+            />
             <Button
               size="sm"
               disabled={!result.hasPrev}

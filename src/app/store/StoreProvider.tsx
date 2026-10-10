@@ -57,27 +57,53 @@ export function useStore(): Store {
   return state.store;
 }
 
+/** How a (re-)attempt opens the Store. */
+export interface StoreBootOptions {
+  /** Ask the tab that has the database open to hand it to this tab. */
+  readonly takeover?: boolean;
+  /** The person chose to start with an empty database after theirs went missing. */
+  readonly startFresh?: boolean;
+}
+
 export interface StoreProviderProps {
   /**
    * Opens the Store. MUST be referentially stable (module scope, not an inline
    * arrow) — a new identity would re-run initialization on every render.
    */
-  readonly boot: () => Promise<Store>;
+  readonly boot: (options?: StoreBootOptions) => Promise<Store>;
+  /**
+   * Subscribes to the Store being handed to another tab (referentially
+   * stable, like `boot`). The listener's error becomes the `error` state, so
+   * nothing below keeps using a Store that is closing.
+   */
+  readonly onHandOver?: (listener: (error: Error) => void) => () => void;
   readonly children: ReactNode;
 }
 
+interface Attempt {
+  readonly n: number;
+  readonly options?: StoreBootOptions | undefined;
+}
+
 /** Provides the Store boot state to the tree. Renders children in every state. */
-export function StoreProvider({ boot, children }: StoreProviderProps): ReactElement {
+export function StoreProvider({ boot, onHandOver, children }: StoreProviderProps): ReactElement {
   const [state, setState] = useState<StoreBootState>(LOADING);
-  // Bumped to force a real re-attempt after a failure.
-  const [attempt, setAttempt] = useState(0);
+  // Replaced to force a real re-attempt after a failure.
+  const [attempt, setAttempt] = useState<Attempt>({ n: 0 });
   const mounted = useRef(true);
+
+  useEffect(() => {
+    if (onHandOver === undefined) return undefined;
+    return onHandOver((error) => {
+      if (mounted.current) setState({ status: 'error', error });
+    });
+  }, [onHandOver]);
 
   useEffect(() => {
     mounted.current = true;
     let cancelled = false;
     setState(LOADING);
-    boot().then(
+    boot(attempt.options).then(
       (store) => {
         if (!cancelled && mounted.current) setState({ status: 'ready', store });
       },
@@ -96,7 +122,10 @@ export function StoreProvider({ boot, children }: StoreProviderProps): ReactElem
     };
   }, [boot, attempt]);
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const retry = useCallback(
+    (options?: StoreBootOptions) => setAttempt((previous) => ({ n: previous.n + 1, options })),
+    [],
+  );
 
   return (
     <StoreStateContext.Provider value={state}>
@@ -105,10 +134,13 @@ export function StoreProvider({ boot, children }: StoreProviderProps): ReactElem
   );
 }
 
-const RetryContext = createContext<() => void>(() => undefined);
+/** Re-attempts Store initialization; `{ takeover: true }` asks another tab to hand it over. */
+export type StoreRetry = (options?: StoreBootOptions) => void;
+
+const RetryContext = createContext<StoreRetry>(() => undefined);
 
 /** Re-attempt Store initialization (only meaningful after a failure). */
-export function useStoreRetry(): () => void {
+export function useStoreRetry(): StoreRetry {
   return useContext(RetryContext);
 }
 
@@ -119,7 +151,7 @@ export function StoreReady({
   children,
 }: {
   readonly loading: ReactNode;
-  readonly failed: (error: Error, retry: () => void) => ReactNode;
+  readonly failed: (error: Error, retry: StoreRetry) => ReactNode;
   readonly children: ReactNode;
 }): ReactElement {
   const state = useStoreState();

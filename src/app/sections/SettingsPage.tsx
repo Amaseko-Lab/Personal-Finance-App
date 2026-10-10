@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { PageHeader } from '../shell/AppShell';
-import { Button, SelectField, TextField, Badge, ErrorNote } from '../../components/ui';
+import { Button, SelectField, TextField, Badge, Callout, ErrorNote, Table, THead, TBody, TR, TH, TD } from '../../components/ui';
 import { createAccount, type Account, type AccountType, restoreAccount } from '../../domain/ledger/account';
 import { createCategory, archiveCategory, type Category } from '../../domain/categorization/category';
 import { createCategorizationRule, previewRuleImpact, type CategorizationRule } from '../../domain/categorization/rule';
@@ -12,13 +12,9 @@ import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
 import { AppearancePanel } from '../theme/AppearancePanel';
 import { SyncPanel } from '../sync/SyncPanel';
 import { useDataRevision } from '../store/data-revision';
+import { ACCOUNT_TYPE_OPTIONS, accountTypeLabel } from '../format/account-types';
+import { formatDate } from '../format/dates';
 import './SettingsPage.css';
-
-const TYPES: readonly { value: AccountType; label: string }[] = [
-  { value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' },
-  { value: 'credit', label: 'Credit' }, { value: 'cash', label: 'Cash' },
-  { value: 'investment', label: 'Investment' }, { value: 'liability', label: 'Liability' },
-];
 
 function newId(prefix: string): string {
   return `${prefix}-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
@@ -67,15 +63,15 @@ export function SettingsPage(): ReactElement {
   function cancelRuleEdit(): void { setEditingRule(null); setPattern(''); setRuleCategory(''); }
 
   return <>
-    <PageHeader title="Accounts & categories" context="Maintain the facts used by your daily ledger" />
+    <PageHeader title="Accounts & categories" context="The accounts, categories and rules your transactions use" />
     {error !== null && <ErrorNote title="That change did not save" detail={error} />}
-    {message !== null && <p role="status">{message}</p>}
+    {message !== null && <Callout tone="info" role="status">{message}</Callout>}
 
     <section className="settings-section" aria-labelledby="accounts-title">
       <h2 id="accounts-title">Accounts</h2>
       <div className="settings-form">
         <TextField label="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
-        <SelectField label="Type" value={accountType} onChange={(e) => setAccountType(e.target.value as AccountType)} options={TYPES} />
+        <SelectField label="Type" value={accountType} onChange={(e) => setAccountType(e.target.value as AccountType)} options={ACCOUNT_TYPE_OPTIONS} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!accountName.trim()) throw new Error('Give the account a name.');
           if (editingAccount === null) await store.accounts.create(createAccount({ id: newId('account'), name: accountName.trim(), type: accountType, ...(accounts[0] !== undefined ? { currency: accounts[0].currency } : {}) }));
@@ -84,11 +80,19 @@ export function SettingsPage(): ReactElement {
         }, editingAccount === null ? 'Account created.' : 'Account updated.')}>{editingAccount === null ? 'Create account' : 'Save account'}</Button>
         {editingAccount !== null && <Button onClick={() => { setEditingAccount(null); setAccountName(''); }}>Cancel</Button>}
       </div>
-      <ul>{accounts.map((account) => <li key={account.id}>
-        {account.name} <Badge>{account.type}</Badge> {account.archived && <Badge>Archived</Badge>}
-        <Button size="sm" onClick={() => { setEditingAccount(account); setAccountName(account.name); setAccountType(account.type); }}>{account.archived ? 'View / edit' : 'Edit'}</Button>
-        {account.archived ? <Button size="sm" onClick={() => void run(() => store.accounts.update(restoreAccount(account)), 'Account restored.')}>Restore</Button> : <Button size="sm" onClick={() => void run(() => store.accounts.archive(account.id), 'Account archived.')}>Archive</Button>}
-      </li>)}</ul>
+      {accounts.length > 0 && (
+        <Table caption="Accounts">
+          <THead><TR><TH scope="col">Name</TH><TH scope="col">Type</TH><TH scope="col">Actions</TH></TR></THead>
+          <TBody>{accounts.map((account) => <TR key={account.id}>
+            <TD>{account.name}</TD>
+            <TD><Badge>{accountTypeLabel(account.type)}</Badge> {account.archived && <Badge>Archived</Badge>}</TD>
+            <TD><span className="settings-actions">
+              <Button size="sm" aria-label={`${account.archived ? 'View / edit' : 'Edit'} ${account.name}`} onClick={() => { setEditingAccount(account); setAccountName(account.name); setAccountType(account.type); }}>{account.archived ? 'View / edit' : 'Edit'}</Button>
+              {account.archived ? <Button size="sm" aria-label={`Restore ${account.name}`} onClick={() => void run(() => store.accounts.update(restoreAccount(account)), 'Account restored.')}>Restore</Button> : <Button size="sm" aria-label={`Archive ${account.name}`} onClick={() => void run(() => store.accounts.archive(account.id), 'Account archived.')}>Archive</Button>}
+            </span></TD>
+          </TR>)}</TBody>
+        </Table>
+      )}
     </section>
 
     <section className="settings-section" aria-labelledby="categories-title">
@@ -103,10 +107,18 @@ export function SettingsPage(): ReactElement {
         }, editingCategory === null ? 'Category created.' : 'Category updated.')}>{editingCategory === null ? 'Create category' : 'Save category'}</Button>
         {editingCategory !== null && <Button onClick={() => { setEditingCategory(null); setCategoryName(''); }}>Cancel</Button>}
       </div>
-      <ul>{categories.map((category) => <li key={category.id}>{category.name} {category.archived && <Badge>Archived</Badge>}
-        <Button size="sm" onClick={() => { setEditingCategory(category); setCategoryName(category.name); }}>Edit</Button>
-        {!category.archived && <Button size="sm" onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')}>Archive</Button>}
-      </li>)}</ul>
+      {categories.length > 0 && (
+        <Table caption="Categories">
+          <THead><TR><TH scope="col">Name</TH><TH scope="col">Actions</TH></TR></THead>
+          <TBody>{categories.map((category) => <TR key={category.id}>
+            <TD>{category.name} {category.archived && <Badge>Archived</Badge>}</TD>
+            <TD><span className="settings-actions">
+              <Button size="sm" aria-label={`Edit ${category.name}`} onClick={() => { setEditingCategory(category); setCategoryName(category.name); }}>Edit</Button>
+              {!category.archived && <Button size="sm" aria-label={`Archive ${category.name}`} onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')}>Archive</Button>}
+            </span></TD>
+          </TR>)}</TBody>
+        </Table>
+      )}
     </section>
 
     <section className="settings-section" aria-labelledby="rules-title">
@@ -123,14 +135,40 @@ export function SettingsPage(): ReactElement {
         {editingRule !== null && <Button onClick={cancelRuleEdit}>Cancel</Button>}
       </div>
       <p>{preview.length} transaction{preview.length === 1 ? '' : 's'} would change if the current rules are applied.</p>
-      {preview.length > 0 && <table><caption>Inspect affected transactions before applying</caption><thead><tr><th>Date</th><th>Payee / memo</th><th>Current category</th><th>New category</th><th>Rule</th></tr></thead><tbody>{preview.map((item) => { const txn = transactions.find((t) => t.id === item.transactionId); const rule = rules.find((r) => r.id === item.ruleId); return <tr key={item.transactionId}><td>{txn === undefined ? '—' : String(txn.date)}</td><td>{txn?.memo ?? '—'}</td><td>{item.previousCategoryId === undefined ? 'Uncategorized' : categoryNameFor(item.previousCategoryId)}</td><td>{categoryNameFor(item.categoryId)}</td><td>{rule?.payeePattern ?? item.ruleId}</td></tr>; })}</tbody></table>}
+      {preview.length > 0 && (
+        <Table caption="Inspect affected transactions before applying">
+          <THead><TR><TH scope="col">Date</TH><TH scope="col">Payee / memo</TH><TH scope="col">Current category</TH><TH scope="col">New category</TH><TH scope="col">Rule</TH></TR></THead>
+          <TBody>{preview.map((item) => {
+            const txn = transactions.find((t) => t.id === item.transactionId);
+            const rule = rules.find((r) => r.id === item.ruleId);
+            return <TR key={item.transactionId}>
+              <TD>{txn === undefined ? '—' : formatDate(String(txn.date))}</TD>
+              <TD>{txn?.memo ?? '—'}</TD>
+              <TD>{item.previousCategoryId === undefined ? 'Uncategorized' : categoryNameFor(item.previousCategoryId)}</TD>
+              <TD>{categoryNameFor(item.categoryId)}</TD>
+              <TD>{rule?.payeePattern ?? item.ruleId}</TD>
+            </TR>;
+          })}</TBody>
+        </Table>
+      )}
       <Button disabled={preview.length === 0} onClick={() => void run(async () => { await applyCategorizationRules(store, rules, transactions); }, 'Rules applied.')}>Apply inspected changes</Button>
-      <ol>{orderedRules.map((rule, index) => <li key={rule.id}><strong>Priority {index + 1}</strong>: {rule.payeePattern} → {categoryNameFor(rule.categoryId)} {rule.enabled ? <Badge>Enabled</Badge> : <Badge>Disabled</Badge>}
-        <Button size="sm" onClick={() => beginRuleEdit(rule)}>Edit</Button>
-        <Button size="sm" onClick={() => void run(() => store.categorizationRules.update({ ...rule, enabled: !rule.enabled }), rule.enabled ? 'Rule disabled.' : 'Rule enabled.')}>{rule.enabled ? 'Disable' : 'Enable'}</Button>
-        {index > 0 && <Button size="sm" onClick={() => void run(async () => { const next = [...orderedRules]; const above = next[index - 1]!; next[index - 1] = rule; next[index] = above; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move up</Button>}
-        {index < orderedRules.length - 1 && <Button size="sm" onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
-      </li>)}</ol>
+      {orderedRules.length > 0 && (
+        <Table caption="Rules, in the order they are tried">
+          <THead><TR><TH scope="col">Order</TH><TH scope="col">Payee pattern</TH><TH scope="col">Category</TH><TH scope="col">Status</TH><TH scope="col">Actions</TH></TR></THead>
+          <TBody>{orderedRules.map((rule, index) => <TR key={rule.id}>
+            <TD><strong>Priority {index + 1}</strong></TD>
+            <TD>{rule.payeePattern}</TD>
+            <TD>{categoryNameFor(rule.categoryId)}</TD>
+            <TD>{rule.enabled ? <Badge>Enabled</Badge> : <Badge>Disabled</Badge>}</TD>
+            <TD><span className="settings-actions">
+              <Button size="sm" aria-label={`Edit rule ${rule.payeePattern}`} onClick={() => beginRuleEdit(rule)}>Edit</Button>
+              <Button size="sm" aria-label={`${rule.enabled ? 'Disable' : 'Enable'} rule ${rule.payeePattern}`} onClick={() => void run(() => store.categorizationRules.update({ ...rule, enabled: !rule.enabled }), rule.enabled ? 'Rule disabled.' : 'Rule enabled.')}>{rule.enabled ? 'Disable' : 'Enable'}</Button>
+              {index > 0 && <Button size="sm" aria-label={`Move rule ${rule.payeePattern} up`} onClick={() => void run(async () => { const next = [...orderedRules]; const above = next[index - 1]!; next[index - 1] = rule; next[index] = above; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move up</Button>}
+              {index < orderedRules.length - 1 && <Button size="sm" aria-label={`Move rule ${rule.payeePattern} down`} onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
+            </span></TD>
+          </TR>)}</TBody>
+        </Table>
+      )}
     </section>
 
     <ImportHistoryPanel store={store} />

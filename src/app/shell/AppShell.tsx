@@ -27,8 +27,11 @@ import { NavLink, useLocation } from 'react-router';
 import { PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
 import { useOverviewOptional } from '../overview/OverviewProvider';
+import { useStoreState } from '../store/StoreProvider';
 import { PwaStatus } from '../pwa/PwaStatus';
 import { SyncStatusBanner } from '../sync/SyncStatusBanner';
+import { DateText } from '../format/DateText';
+import { ToastProvider } from '../../components/ui';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -116,14 +119,17 @@ function MobileMore(): ReactElement {
  * The telemetry rail, wired to the ONE Overview model shared by the whole app.
  *
  * It never issues a second query: it reads the {@link OverviewProvider} context
- * via `useOverviewOptional`, so the rail and the Overview page always agree. It
- * degrades to clearly-labelled placeholders while the Store is still booting.
+ * via `useOverviewOptional`, so the rail and the Overview page always agree.
+ * Without a model it shows em dashes — while the Store is booting, and when it
+ * failed to open or is open in another tab — never a fabricated $0.00.
  */
 function ShellTelemetry(): ReactElement {
   const overview = useOverviewOptional();
+  const storeState = useStoreState();
 
   if (overview === null || overview.model === null) {
-    const note = overview !== null ? 'loading the live overview…' : 'overview unavailable';
+    const unavailable = overview === null || storeState.status === 'error' || overview.error !== null;
+    const note = unavailable ? 'Figures unavailable' : 'Loading…';
     return <TelemetryRail readings={placeholderReadings()} note={note} />;
   }
 
@@ -133,7 +139,12 @@ function ShellTelemetry(): ReactElement {
     { id: 'budget-remaining', label: 'Budget remaining', value: model.budgetPulse.remaining, tone: model.budgetPulse.remaining.isNegative() ? 'negative' : 'neutral' },
     { id: 'month-flow', label: 'Month cash flow', value: model.monthFlow.ordinaryNet, tone: model.monthFlow.ordinaryNet.isNegative() ? 'negative' : model.monthFlow.ordinaryNet.isPositive() ? 'positive' : 'neutral' },
   ];
-  return <TelemetryRail readings={readings} note={`as of ${model.asOfDate} · ${overview.selected}`} />;
+  return (
+    <TelemetryRail
+      readings={readings}
+      note={<>Budget and cash flow for <DateText value={String(model.month)} format="shortMonth" /></>}
+    />
+  );
 }
 
 export function AppShell({ children, hideTelemetry = false }: AppShellProps): ReactElement {
@@ -237,7 +248,8 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         <SyncStatusBanner />
 
         <main id="main-content" className="meridian-content" tabIndex={-1} key={location.pathname}>
-          {children}
+          {/* Per page: a route change drops any toast (and its pending Undo). */}
+          <ToastProvider>{children}</ToastProvider>
         </main>
 
         {/* Mobile bottom tab bar (≤5 items, icon + label) */}
@@ -249,21 +261,31 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   );
 }
 
-/** Page header: quiet title + optional context + optional actions slot. */
+/**
+ * The one page header every page renders first: the page's only `h1` (its
+ * accessible name, which route focus and the browser tests rely on), an
+ * optional metadata line, an optional one-paragraph description and an
+ * optional actions slot (month navigation, the page's primary action).
+ */
 export function PageHeader({
   title,
   context,
+  description,
   actions,
 }: {
   readonly title: string;
-  readonly context?: string;
+  /** Short metadata line (faint, tabular), e.g. what a figure covers. */
+  readonly context?: ReactNode;
+  /** One short paragraph saying what the page is for. */
+  readonly description?: ReactNode;
   readonly actions?: ReactNode;
 }): ReactElement {
   return (
     <div className="meridian-page-header">
-      <div>
+      <div className="meridian-page-header__text">
         <h1 className="meridian-page-header__title">{title}</h1>
         {context !== undefined && <p className="meridian-page-header__context">{context}</p>}
+        {description !== undefined && <p className="meridian-page-header__description">{description}</p>}
       </div>
       {actions !== undefined && <div className="meridian-page-header__actions">{actions}</div>}
     </div>

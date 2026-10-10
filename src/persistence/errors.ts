@@ -64,11 +64,114 @@ export function isStorageUnavailableError(error: unknown): boolean {
   return error instanceof Error && (error as { code?: unknown }).code === STORAGE_UNAVAILABLE_CODE;
 }
 
+/** Stable code of {@link DatabaseInUseError}; match on it across module graphs. */
+export const DATABASE_IN_USE_CODE = 'DATABASE_IN_USE';
+
+/**
+ * Why the database is not available to this tab:
+ *  - `elsewhere`: another tab had it open when this one tried to open it;
+ *  - `handed-over`: this tab had it, and gave it to another tab that asked;
+ *  - `no-response`: this tab asked for it, and the tab holding it did not let go.
+ */
+export type DatabaseInUseReason = 'elsewhere' | 'handed-over' | 'no-response';
+
+/**
+ * Raised when the database is open in another tab of this browser. The
+ * on-device database has exactly one writer at a time, so a second tab is
+ * refused (never given a second handle) until the first one lets go. A
+ * {@link DatabaseOpenError} with its own stable code, so callers can offer to
+ * move the app to this tab instead of reporting a failure.
+ */
+export class DatabaseInUseError extends DatabaseOpenError {
+  readonly reason: DatabaseInUseReason;
+  constructor(reason: DatabaseInUseReason, message = `the database is open in another tab (${reason})`) {
+    super(message, DATABASE_IN_USE_CODE);
+    this.reason = reason;
+  }
+}
+
+/** True for a {@link DatabaseInUseError} (by stable code, not identity). */
+export function isDatabaseInUseError(error: unknown): error is DatabaseInUseError {
+  return error instanceof Error && (error as { code?: unknown }).code === DATABASE_IN_USE_CODE;
+}
+
+/** Stable code of {@link DatabaseMissingError}; match on it across module graphs. */
+export const DATABASE_MISSING_CODE = 'DATABASE_MISSING';
+
+/**
+ * Raised when this device recorded a database (after its first successful
+ * open) but its files are now gone or empty. The app refuses to open rather
+ * than create an empty database in its place; starting again empty is a
+ * separate, deliberate choice (`createBrowserStore(name, { startFresh: true })`).
+ */
+export class DatabaseMissingError extends DatabaseOpenError {
+  constructor(
+    message = 'Meridian kept a database on this device, but its files are no longer there. ' +
+      'It has not created a new, empty one in their place.',
+  ) {
+    super(message, DATABASE_MISSING_CODE);
+  }
+}
+
+/** True for a {@link DatabaseMissingError} (by stable code, not identity). */
+export function isDatabaseMissingError(error: unknown): error is DatabaseMissingError {
+  return error instanceof Error && (error as { code?: unknown }).code === DATABASE_MISSING_CODE;
+}
+
+/** Stable code of {@link DatabaseUnreadableError}; match on it across module graphs. */
+export const DATABASE_UNREADABLE_CODE = 'DATABASE_UNREADABLE';
+
+/**
+ * Raised when the database files could not be read: looking them up failed, or
+ * the storage engine failed to open them after the check that no other tab
+ * holds them. Not "in use", so never retried automatically; the files are left
+ * exactly as they were. `filesPresent` says whether they were still there
+ * afterwards (`null`: could not tell).
+ */
+export class DatabaseUnreadableError extends DatabaseOpenError {
+  readonly filesPresent: boolean | null;
+  constructor(filesPresent: boolean | null, message = databaseUnreadableMessage(filesPresent)) {
+    super(message, DATABASE_UNREADABLE_CODE);
+    this.filesPresent = filesPresent;
+  }
+}
+
+function databaseUnreadableMessage(filesPresent: boolean | null): string {
+  if (filesPresent === false) {
+    return 'Meridian could not open its database files on this device, and they can no longer be found.';
+  }
+  return 'Meridian could not read its database files on this device. They have been left exactly as they were.';
+}
+
+/** True for a {@link DatabaseUnreadableError} (by stable code, not identity). */
+export function isDatabaseUnreadableError(error: unknown): error is DatabaseUnreadableError {
+  return error instanceof Error && (error as { code?: unknown }).code === DATABASE_UNREADABLE_CODE;
+}
+
 /** Raised when a migration fails; the database should be left openable at its prior version. */
 export class MigrationError extends PersistenceError {
-  constructor(message: string) {
-    super('MIGRATION_FAILED', message);
+  constructor(message: string, code = 'MIGRATION_FAILED') {
+    super(code, message);
   }
+}
+
+/** Stable code of {@link DatabaseTooNewError}; match on it across module graphs. */
+export const DATABASE_TOO_NEW_CODE = 'DATABASE_TOO_NEW';
+
+/**
+ * Raised when the database was written by a newer version of the app than this
+ * build. Refused rather than downgraded; the fix is to load the latest version
+ * of the app, not to retry.
+ */
+export class DatabaseTooNewError extends MigrationError {
+  constructor(message: string) {
+    super(message, DATABASE_TOO_NEW_CODE);
+  }
+}
+
+/** True for a {@link DatabaseTooNewError} (by stable code, not identity). */
+export function isDatabaseTooNewError(error: unknown): error is DatabaseTooNewError {
+  return error instanceof Error && (error as { code?: unknown }).code === DATABASE_TOO_NEW_CODE;
 }
 
 /** Raised when a backup payload is malformed, has an unsupported version, or fails to apply. */
@@ -178,5 +281,17 @@ export class StorageBackendError extends PersistenceError {
 export class InvalidInputError extends PersistenceError {
   constructor(message: string) {
     super('INVALID_INPUT', message);
+  }
+}
+
+/**
+ * Raised when deleted ledger records cannot be put back exactly as they were:
+ * an id or import identity is in use again, the account is gone or archived,
+ * or the import batch was undone. A restore is all-or-nothing, so nothing was
+ * written; the message is plain language a person can act on.
+ */
+export class RestoreConflictError extends PersistenceError {
+  constructor(message: string) {
+    super('RESTORE_CONFLICT', message);
   }
 }

@@ -23,11 +23,27 @@
  * (`FinancialLineChart`), so the SVG is never the sole representation.
  */
 
-import type { ChangeEvent, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router';
-import { month, monthEndDate, monthStartDate, type Month } from '../../domain/budget/month';
+import { monthEndDate, monthStartDate, type Month } from '../../domain/budget/month';
 import type { CalendarDate } from '../../domain/ledger/calendar-date';
-import { Button, EmptyState, ErrorNote, MoneyText, Skeleton, Table, TBody, TD, TH, THead, TR } from '../../components/ui';
+import {
+  Callout,
+  EmptyState,
+  ErrorNote,
+  MonthNav,
+  MoneyText,
+  Readout,
+  ReadoutRow,
+  Skeleton,
+  Table,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+} from '../../components/ui';
+import { PageHeader } from '../shell/AppShell';
 import { CashFlowChart, FinancialLineChart } from '../../components/charts';
 import { basisPointsText } from '../../viz/format';
 import {
@@ -40,6 +56,8 @@ import {
 import type { OverviewModel } from './query';
 import type { OverviewData } from './OverviewProvider';
 import { transactionsDrillLink } from './links';
+import { accountTypeLabel } from '../format/account-types';
+import { DateText } from '../format/DateText';
 import './OverviewPage.css';
 
 const MONTH_NAMES: readonly string[] = [
@@ -92,34 +110,27 @@ function Section({
 }
 
 function MonthControl({ data }: { readonly data: OverviewData }): ReactElement {
-  const selectMonth = (event: ChangeEvent<HTMLInputElement>): void => {
-    if (event.target.value === '') return;
-    try {
-      data.gotoMonth(month(event.target.value));
-    } catch {
-      // The native month input already constrains the value; stay on the current month.
-    }
-  };
   return (
-    <div className="overview-month-control" aria-label="Overview month controls">
-      <Button size="sm" aria-label="Previous month" onClick={data.gotoPreviousMonth}>
-        ‹
-      </Button>
-      <strong>{monthLabel(data.selected)}</strong>
-      <Button size="sm" aria-label="Next month" onClick={data.gotoNextMonth}>
-        ›
-      </Button>
-      <label className="overview-month-control__label" htmlFor="overview-month">
-        Jump to month
-      </label>
-      <input
-        id="overview-month"
-        className="meridian-input"
-        type="month"
-        value={String(data.selected)}
-        onChange={selectMonth}
-      />
-    </div>
+    <MonthNav
+      id="overview-month"
+      label="Overview month controls"
+      value={String(data.selected)}
+      display={monthLabel(data.selected)}
+      onPrevious={data.gotoPreviousMonth}
+      onNext={data.gotoNextMonth}
+      onSelect={data.gotoMonth}
+    />
+  );
+}
+
+/** The one Overview header, shared by the error, loading and loaded states. */
+function OverviewHeader({ data, intro = false }: { readonly data: OverviewData; readonly intro?: boolean }): ReactElement {
+  return (
+    <PageHeader
+      title="Overview"
+      {...(intro ? { description: 'Your balances, spending, budget and goals at a glance.' } : {})}
+      {...(data.error === null ? { actions: <MonthControl data={data} /> } : {})}
+    />
   );
 }
 
@@ -147,26 +158,31 @@ function NetWorthHeadline({ model }: { readonly model: OverviewModel }): ReactEl
         )}
       </div>
       {model.investments !== null && model.market.marketAccountCount > 0 && (
-        <div className="overview-networth__market">
-          <span>Today at market value</span>
-          <MoneyText
-            value={model.market.marketNetWorth}
-            sign="auto"
-            tone={model.market.marketNetWorth.isNegative() ? 'negative' : 'neutral'}
-            testId="net-worth-market"
+        <ReadoutRow minWidth="18rem">
+          <Readout
+            label="Today at market value"
+            value={
+              <MoneyText
+                value={model.market.marketNetWorth}
+                sign="auto"
+                tone={model.market.marketNetWorth.isNegative() ? 'negative' : 'neutral'}
+                testId="net-worth-market"
+              />
+            }
+            note={
+              <>
+                Today&apos;s book value plus <MoneyText value={model.market.marketAdjustment} sign="signed" testId="net-worth-market-adjustment" /> from
+                investments at their latest prices
+                {model.market.partialAccountCount > 0 && ' (accounts missing a price stay at book value)'}.
+              </>
+            }
           />
-          <small>
-            Today&apos;s book value plus <MoneyText value={model.market.marketAdjustment} sign="signed" testId="net-worth-market-adjustment" /> from
-            investments at their latest prices
-            {model.market.partialAccountCount > 0 && ' (accounts missing a price stay at book value)'}.
-          </small>
-        </div>
+        </ReadoutRow>
       )}
       {negative && (
-        <p className="overview-note overview-note--negative" role="status">
-          Your net worth is negative: the cleared liabilities exceed your cleared assets. The
-          signed value is shown honestly — it is not clamped or hidden.
-        </p>
+        <Callout tone="negative" role="status">
+          Your net worth is negative: your cleared debts are larger than your cleared assets.
+        </Callout>
       )}
       <Link className="overview-link" to="/net-worth">
         Open the net-worth history →
@@ -194,11 +210,11 @@ function NetWorthSection({ model }: { readonly model: OverviewModel }): ReactEle
           tableMaxHeight={264}
         />
         {sparse && (
-          <p className="overview-note">
-            Net worth is only meaningful from {dateLabel(model.history.earliestFactDate!)}, your
-            earliest cleared transaction. Earlier months in this {model.history.months}-month range
-            read as $0.00 — your ledger simply has no recorded activity there yet.
-          </p>
+          <Callout tone="info">
+            Your records start on {dateLabel(model.history.earliestFactDate!)}, your first cleared
+            transaction. Earlier months in this {model.history.months}-month chart show zero because
+            nothing was recorded then.
+          </Callout>
         )}
       </div>
     </Section>
@@ -207,7 +223,7 @@ function NetWorthSection({ model }: { readonly model: OverviewModel }): ReactEle
 
 function AccountsSection({ model }: { readonly model: OverviewModel }): ReactElement {
   return (
-    <Section id="account-balances" title="Account balances" intro="Current includes pending; cleared is authoritative for reporting.">
+    <Section id="account-balances" title="Account balances" intro="Current includes pending transactions. Cleared counts only settled ones and is what reports use.">
       {model.accounts.length === 0 ? (
         <p className="overview-section__empty">No accounts yet — add one to start the ledger.</p>
       ) : (
@@ -230,7 +246,7 @@ function AccountsSection({ model }: { readonly model: OverviewModel }): ReactEle
                   {row.account.name}
                   {row.archived && <span className="overview-archived">Archived</span>}
                 </TD>
-                <TD>{row.account.type}</TD>
+                <TD>{accountTypeLabel(row.account.type)}</TD>
                 <TD numeric={true}>
                   <MoneyText
                     value={row.currentBalance}
@@ -274,12 +290,12 @@ function FlowSection({ model, onSelectMonth }: { readonly model: OverviewModel; 
   const from = monthStartDate(model.month);
   const to = monthEndDate(model.month);
   const rows = [
-    { label: 'Income', value: model.monthFlow.income, href: transactionsDrillLink({ kinds: ['income'], status: 'cleared', from, to }) },
-    { label: 'Spending', value: model.monthFlow.spending, href: transactionsDrillLink({ kinds: ['expense'], status: 'cleared', from, to }) },
-    { label: 'Ordinary net', value: model.monthFlow.ordinaryNet, href: transactionsDrillLink({ kinds: ['income', 'expense'], status: 'cleared', from, to }) },
+    { label: 'Income', testId: 'flow-income', value: model.monthFlow.income, href: transactionsDrillLink({ kinds: ['income'], status: 'cleared', from, to }) },
+    { label: 'Spending', testId: 'flow-spending', value: model.monthFlow.spending, href: transactionsDrillLink({ kinds: ['expense'], status: 'cleared', from, to }) },
+    { label: 'Net cash flow', testId: 'flow-ordinary-net', value: model.monthFlow.ordinaryNet, href: transactionsDrillLink({ kinds: ['income', 'expense'], status: 'cleared', from, to }) },
   ];
   return (
-    <Section id="month-flow" title="Current-month flow" intro={`Cleared ordinary income, spending and signed net for ${monthLabel(model.month)}.`}>
+    <Section id="month-flow" title="Current-month flow" intro={`Cleared income and spending for ${monthLabel(model.month)}, and the difference between them. Transfers between your accounts are not counted.`}>
       <CashFlowChart
         series={model.recentFlow}
         title={`Income and spending, last ${model.recentFlow.periods.length} months`}
@@ -289,29 +305,36 @@ function FlowSection({ model, onSelectMonth }: { readonly model: OverviewModel; 
         height={140}
         tableHidden={true}
       />
-      <div className="overview-stats">
+      <ReadoutRow minWidth="8.5rem">
         {rows.map((row) => (
-          <div key={row.label} className="overview-stat">
-            <span>{row.label}</span>
-            <MoneyText
-              value={row.value}
-              sign="auto"
-              tone={row.value.isNegative() ? 'negative' : row.value.isPositive() ? 'positive' : 'neutral'}
-              testId={`flow-${row.label.toLowerCase().replace(' ', '-')}`}
-            />
-            <Link className="overview-link" to={row.href}>
-              View {row.label.toLowerCase()}
-            </Link>
-          </div>
+          <Readout
+            key={row.label}
+            label={row.label}
+            value={
+              <MoneyText
+                value={row.value}
+                sign="auto"
+                tone={row.value.isNegative() ? 'negative' : row.value.isPositive() ? 'positive' : 'neutral'}
+                testId={row.testId}
+              />
+            }
+            action={
+              <Link className="overview-link" to={row.href}>
+                View {row.label.toLowerCase()}
+              </Link>
+            }
+          />
         ))}
-        <div className="overview-stat">
-          <span>Savings rate</span>
-          <strong className="num" data-testid="flow-savings-rate">
-            {model.savingsRateBp === null ? '—' : basisPointsText(model.savingsRateBp)}
-          </strong>
-          <small>{model.savingsRateBp === null ? 'No cleared income this month' : 'Ordinary net ÷ income'}</small>
-        </div>
-      </div>
+        <Readout
+          label="Savings rate"
+          value={
+            <span className="num" data-testid="flow-savings-rate">
+              {model.savingsRateBp === null ? '—' : basisPointsText(model.savingsRateBp)}
+            </span>
+          }
+          note={model.savingsRateBp === null ? 'No cleared income this month' : 'Net cash flow ÷ income'}
+        />
+      </ReadoutRow>
       <Link className="overview-link" to={`/reports?month=${model.month}`}>
         Open the spending report for {monthLabel(model.month)}
       </Link>
@@ -321,30 +344,23 @@ function FlowSection({ model, onSelectMonth }: { readonly model: OverviewModel; 
 
 function BudgetSection({ model, selected }: { readonly model: OverviewModel; readonly selected: Month }): ReactElement {
   return (
-    <Section id="budget-pulse" title="Budget pulse" intro="Assigned, cleared spending, and the signed remaining for the selected month.">
-      <div className="overview-stats">
-        <div className="overview-stat">
-          <span>Assigned</span>
-          <MoneyText value={model.budgetPulse.assigned} testId="budget-assigned" />
-        </div>
-        <div className="overview-stat">
-          <span>Spent</span>
-          <MoneyText value={model.budgetPulse.spent} testId="budget-spent" />
-        </div>
-        <div className="overview-stat">
-          <span>Remaining</span>
-          <MoneyText
-            value={model.budgetPulse.remaining}
-            sign="auto"
-            tone={model.budgetPulse.remaining.isNegative() ? 'negative' : 'neutral'}
-            testId="budget-remaining"
-          />
-        </div>
-        <div className="overview-stat">
-          <span>Overspent categories</span>
-          <strong className="num">{model.budgetPulse.overspentCount}</strong>
-        </div>
-      </div>
+    <Section id="budget-pulse" title="Budget pulse" intro="What you assigned, what you spent (cleared), and what is left for the selected month.">
+      <ReadoutRow minWidth="8.5rem">
+        <Readout label="Assigned" value={<MoneyText value={model.budgetPulse.assigned} testId="budget-assigned" />} />
+        <Readout label="Spent" value={<MoneyText value={model.budgetPulse.spent} testId="budget-spent" />} />
+        <Readout
+          label="Remaining"
+          value={
+            <MoneyText
+              value={model.budgetPulse.remaining}
+              sign="auto"
+              tone={model.budgetPulse.remaining.isNegative() ? 'negative' : 'neutral'}
+              testId="budget-remaining"
+            />
+          }
+        />
+        <Readout label="Overspent categories" value={<span className="num">{model.budgetPulse.overspentCount}</span>} />
+      </ReadoutRow>
       <BudgetMeters model={model} />
       <Link className="overview-link" to={`/budget?month=${selected}`}>
         Open the budget for {monthLabel(selected)}
@@ -356,28 +372,31 @@ function BudgetSection({ model, selected }: { readonly model: OverviewModel; rea
 function GoalSection({ model, selected }: { readonly model: OverviewModel; readonly selected: Month }): ReactElement {
   const availableNegative = model.goalPulse.availableToBudget.isNegative();
   return (
-    <Section id="goal-pulse" title="Goals & availability" intro="The signed value is never hidden; capacity is the guidance figure, clamped at zero.">
-      <div className="overview-stats">
-        <div className="overview-stat">
-          <span>Available to budget</span>
-          <MoneyText
-            value={model.goalPulse.availableToBudget}
-            sign="auto"
-            tone={availableNegative ? 'negative' : 'positive'}
-            testId="available-to-budget"
-          />
-          <small>liquid cleared − budget remaining − goal allocations</small>
-        </div>
-        <div className="overview-stat">
-          <span>Available capacity</span>
-          <MoneyText value={model.goalPulse.availableCapacity} testId="available-capacity" />
-        </div>
-      </div>
+    <Section id="goal-pulse" title="Goals & availability" intro="Money in checking, savings and cash that is not yet set aside for this month's budget or your goals.">
+      <ReadoutRow minWidth="12rem">
+        <Readout
+          label="Available to budget"
+          value={
+            <MoneyText
+              value={model.goalPulse.availableToBudget}
+              sign="auto"
+              tone={availableNegative ? 'negative' : 'positive'}
+              testId="available-to-budget"
+            />
+          }
+          note="Cleared checking, savings and cash − budget left − saved for goals"
+        />
+        <Readout
+          label="Available for goals"
+          value={<MoneyText value={model.goalPulse.availableCapacity} testId="available-capacity" />}
+          note="Available to budget, or zero when that is negative. Goal suggestions use this."
+        />
+      </ReadoutRow>
       {availableNegative && (
-        <p className="overview-note overview-note--negative" role="status">
-          Reservations exceed cleared liquid funds. The signed availability stays visible;
-          capacity is zero for guidance.
-        </p>
+        <Callout tone="negative" role="status">
+          Your budget and goals have set aside more than the cleared money in checking, savings
+          and cash, so nothing is available for goals.
+        </Callout>
       )}
       <GoalMeters model={model} />
       <Link className="overview-link" to={`/goals?month=${selected}`}>
@@ -397,11 +416,11 @@ function RecentSection({ model }: { readonly model: OverviewModel }): ReactEleme
         <ul className="overview-recent">
           {items.map((item) => {
             const tx = item.transaction;
-            const payee = tx.memo !== undefined && tx.memo !== '' ? tx.memo : 'Ledger row';
+            const payee = tx.memo !== undefined && tx.memo !== '' ? tx.memo : 'No description';
             return (
               <li key={tx.id}>
                 <div className="overview-recent__facts">
-                  <span className="overview-recent__date num">{String(tx.date)}</span>
+                  <DateText className="overview-recent__date num" value={String(tx.date)} />
                   <span className="overview-recent__payee">{payee}</span>
                   <span className="overview-recent__account">
                     {item.account?.name ?? '—'}
@@ -437,41 +456,32 @@ function RecentSection({ model }: { readonly model: OverviewModel }): ReactEleme
 export function OverviewPage({ data }: { readonly data: OverviewData }): ReactElement {
   if (data.error !== null) {
     return (
-      <div className="overview-page">
-        <header className="overview-page__header">
-          <div>
-            <p className="eyebrow">The Instrument</p>
-            <h1>Overview</h1>
-          </div>
-        </header>
-        <ErrorNote
-          title="We couldn't load your overview"
-          detail={`${data.error.message} Reload the page to try again.`}
-        />
-      </div>
+      <>
+        <OverviewHeader data={data} />
+        <div className="overview-page">
+          <ErrorNote
+            title="We couldn't load your overview"
+            detail={`${data.error.message} Reload the page to try again.`}
+          />
+        </div>
+      </>
     );
   }
 
   if (data.loading || data.model === null) {
     return (
-      <div className="overview-page" aria-busy="true" aria-live="polite">
-        <header className="overview-page__header">
-          <div>
-            <p className="eyebrow">The Instrument</p>
-            <h1>Overview</h1>
+      <>
+        <OverviewHeader data={data} />
+        <div className="overview-page" aria-busy="true" aria-live="polite">
+          <div className="overview-loading">
+            <span className="overview-visually-hidden">Loading your overview…</span>
+            <Skeleton width="30%" height={30} />
+            <Skeleton width="100%" height={220} />
+            <Skeleton width="100%" height={120} />
+            <Skeleton width="100%" height={120} />
           </div>
-          <div className="overview-page__header-actions">
-            <MonthControl data={data} />
-          </div>
-        </header>
-        <div className="overview-loading">
-          <span className="overview-visually-hidden">Loading your overview…</span>
-          <Skeleton width="30%" height={30} />
-          <Skeleton width="100%" height={220} />
-          <Skeleton width="100%" height={120} />
-          <Skeleton width="100%" height={120} />
         </div>
-      </div>
+      </>
     );
   }
 
@@ -479,25 +489,14 @@ export function OverviewPage({ data }: { readonly data: OverviewData }): ReactEl
   const brandNew = model.accounts.length === 0 && !model.history.hasAnyTransaction;
 
   return (
+    <>
+    <OverviewHeader data={data} intro={true} />
     <div className="overview-page">
-      <header className="overview-page__header">
-        <div>
-          <p className="eyebrow">The Instrument</p>
-          <h1>Overview</h1>
-          <p className="overview-page__intro">
-            One snapshot of where you stand — cleared, signed and never hidden.
-          </p>
-        </div>
-        <div className="overview-page__header-actions">
-          <MonthControl data={data} />
-        </div>
-      </header>
-
       {brandNew ? (
         <EmptyState
           title="No accounts yet"
-          guidance="Balances, net worth and every report derive from your ledger. Add (or import) your first account to begin."
-          action={<Link className="overview-link-button" to="/transactions">Create or import accounts</Link>}
+          guidance="Add an account, then record or import its transactions. Balances, net worth and reports are all built from them."
+          action={<Link className="overview-link-button" to="/transactions">Add your first account</Link>}
         />
       ) : (
         <>
@@ -515,5 +514,6 @@ export function OverviewPage({ data }: { readonly data: OverviewData }): ReactEl
         </>
       )}
     </div>
+    </>
   );
 }

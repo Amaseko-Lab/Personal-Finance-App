@@ -11,15 +11,16 @@
  * No financial arithmetic happens here: every value is the model's `Money`.
  */
 
-import { useState, type ChangeEvent, type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { month, type Month } from '../../domain/budget/month';
+import type { Month } from '../../domain/budget/month';
 import type { CalendarDate } from '../../domain/ledger/calendar-date';
-import { Button, EmptyState, ErrorNote, MoneyText, Skeleton, Table, TBody, TD, TH, THead, TR } from '../../components/ui';
+import { Callout, EmptyState, ErrorNote, MoneyText, MonthNav, Skeleton, Table, TBody, TD, TH, THead, TR } from '../../components/ui';
 import { FinancialLineChart } from '../../components/charts';
 import type { NetWorthData } from './useNetWorth';
 import type { NetWorthModel } from './query';
 import { transactionsDrillLink } from '../overview/links';
+import { PageHeader } from '../shell/AppShell';
 import './NetWorthPage.css';
 
 const MONTH_NAMES: readonly string[] = [
@@ -41,35 +42,30 @@ function dateLabel(value: CalendarDate): string {
   return `${abbr} ${day}, ${year}`;
 }
 
-function MonthControl({ data }: { readonly data: NetWorthData }): ReactElement {
-  const selectMonth = (event: ChangeEvent<HTMLInputElement>): void => {
-    if (event.target.value === '') return;
-    try {
-      data.gotoMonth(month(event.target.value));
-    } catch {
-      // The native month input already constrains the value.
-    }
-  };
+/** The one Net worth header, shared by the error, loading and loaded states. */
+function NetWorthHeader({ data, intro = false }: { readonly data: NetWorthData; readonly intro?: boolean }): ReactElement {
   return (
-    <div className="networth-month-control" aria-label="Net worth month controls">
-      <Button size="sm" aria-label="Previous month" onClick={data.gotoPreviousMonth}>
-        ‹
-      </Button>
-      <strong>{monthLabel(data.selected)}</strong>
-      <Button size="sm" aria-label="Next month" onClick={data.gotoNextMonth}>
-        ›
-      </Button>
-      <label className="networth-month-control__label" htmlFor="networth-month">
-        Jump to month
-      </label>
-      <input
-        id="networth-month"
-        className="meridian-input"
-        type="month"
-        value={String(data.selected)}
-        onChange={selectMonth}
-      />
-    </div>
+    <PageHeader
+      title="Net worth"
+      {...(intro
+        ? { description: 'Month-by-month cleared net worth across every account, including liabilities and archived accounts.' }
+        : {})}
+      {...(data.error === null
+        ? {
+            actions: (
+              <MonthNav
+                id="networth-month"
+                label="Net worth month controls"
+                value={String(data.selected)}
+                display={monthLabel(data.selected)}
+                onPrevious={data.gotoPreviousMonth}
+                onNext={data.gotoNextMonth}
+                onSelect={data.gotoMonth}
+              />
+            ),
+          }
+        : {})}
+    />
   );
 }
 
@@ -108,8 +104,8 @@ function AccountDeltas({
   if (selected === undefined) {
     return (
       <p className="networth-deltas__hint" data-testid="deltas-hint">
-        Select a point on the chart with the arrow keys (or Home / End) to reveal that period's
-        account deltas.
+        Select a month on the chart (or use the arrow keys, Home and End) to see how each account
+        changed.
       </p>
     );
   }
@@ -135,7 +131,7 @@ function AccountDeltas({
             <TH>Account</TH>
             <TH numeric={true}>Opening</TH>
             <TH numeric={true}>Closing</TH>
-            <TH numeric={true}>Delta</TH>
+            <TH numeric={true}>Change</TH>
             <TH>
               <span className="networth-visually-hidden">Drill</span>
             </TH>
@@ -179,39 +175,30 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
 
   if (data.error !== null) {
     return (
-      <div className="networth-page">
-        <header className="networth-page__header">
-          <div>
-            <p className="eyebrow">History</p>
-            <h1>Net worth</h1>
-          </div>
-        </header>
-        <ErrorNote
-          title="We couldn't load your net worth"
-          detail={`${data.error.message} Reload the page to try again.`}
-        />
-      </div>
+      <>
+        <NetWorthHeader data={data} />
+        <div className="networth-page">
+          <ErrorNote
+            title="We couldn't load your net worth"
+            detail={`${data.error.message} Reload the page to try again.`}
+          />
+        </div>
+      </>
     );
   }
 
   if (data.loading || data.model === null) {
     return (
-      <div className="networth-page" aria-busy="true" aria-live="polite">
-        <header className="networth-page__header">
-          <div>
-            <p className="eyebrow">History</p>
-            <h1>Net worth</h1>
+      <>
+        <NetWorthHeader data={data} />
+        <div className="networth-page" aria-busy="true" aria-live="polite">
+          <div className="networth-loading">
+            <span className="networth-visually-hidden">Loading net worth…</span>
+            <Skeleton width="100%" height={240} />
+            <Skeleton width="100%" height={160} />
           </div>
-          <div className="networth-page__header-actions">
-            <MonthControl data={data} />
-          </div>
-        </header>
-        <div className="networth-loading">
-          <span className="networth-visually-hidden">Loading net worth…</span>
-          <Skeleton width="100%" height={240} />
-          <Skeleton width="100%" height={160} />
         </div>
-      </div>
+      </>
     );
   }
 
@@ -219,25 +206,13 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
   const sparse = model.earliestFactDate !== undefined && model.earliestFactDate > `${model.range.from}-01`;
 
   return (
+    <>
+    <NetWorthHeader data={data} intro={true} />
     <div className="networth-page">
-      <header className="networth-page__header">
-        <div>
-          <p className="eyebrow">History</p>
-          <h1>Net worth</h1>
-          <p className="networth-page__intro">
-            Month-by-month cleared net worth across every account, including liabilities and
-            archived accounts.
-          </p>
-        </div>
-        <div className="networth-page__header-actions">
-          <MonthControl data={data} />
-        </div>
-      </header>
-
       {!model.hasAnyTransaction ? (
         <EmptyState
           title="No net-worth history yet"
-          guidance="Net worth derives from cleared transaction history. Record (or import) your first transaction to see your trajectory."
+          guidance="Net worth is built from your cleared transactions. Record or import your first transaction to see it over time."
           action={<Link className="networth-link-button" to="/transactions">Go to transactions</Link>}
         />
       ) : (
@@ -260,16 +235,15 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
               )}
             </div>
             {model.monthEndNetWorth.isNegative() && (
-              <p className="networth-note networth-note--negative" role="status">
-                Your net worth is negative — liabilities exceed cleared assets. The signed value is
-                shown honestly, never clamped.
-              </p>
+              <Callout tone="negative" role="status">
+                Your net worth is negative: your cleared debts are larger than your cleared assets.
+              </Callout>
             )}
             {sparse && (
-              <p className="networth-note">
-                History is meaningful only from {dateLabel(model.earliestFactDate!)}, your earliest
-                cleared transaction; earlier months in this range read as $0.00.
-              </p>
+              <Callout tone="info">
+                Your records start on {dateLabel(model.earliestFactDate!)}, your first cleared
+                transaction. Earlier months in this range show zero because nothing was recorded then.
+              </Callout>
             )}
             <FinancialLineChart
               series={model.history}
@@ -280,11 +254,12 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
             />
           </Section>
 
-          <Section id="networth-deltas" title="Period account deltas" intro="Opening and closing cleared balances per account over the selected point's month.">
+          <Section id="networth-deltas" title="Change by account" intro="Each account's cleared balance at the start and end of the selected month.">
             <AccountDeltas model={model} pointId={selectedPoint} />
           </Section>
         </>
       )}
     </div>
+    </>
   );
 }

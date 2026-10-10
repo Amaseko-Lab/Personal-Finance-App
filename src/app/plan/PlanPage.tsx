@@ -18,7 +18,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { Link } from 'react-router';
 import type { Month } from '../../domain/budget/month';
 import type { PlanScenario } from '../../domain/planning';
-import { Badge, Button, EmptyState, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, Callout, EmptyState, ErrorNote, MoneyText, Readout, ReadoutRow, SelectField, Skeleton, TextField } from '../../components/ui';
+import { PageHeader } from '../shell/AppShell';
 import { ProjectionChart, type ProjectionPoint } from '../../components/charts';
 import { formatMonthLabel } from '../budget/month-label';
 import { basisPointsText } from '../../viz/format';
@@ -206,11 +207,12 @@ function AssumptionsForm({ form, setForm, errors, baseline }: {
 
 function Kpi({ label, children, sub, testId }: { readonly label: string; readonly children: ReactNode; readonly sub?: ReactNode; readonly testId?: string }): ReactElement {
   return (
-    <div className="plan-kpi" data-testid={testId}>
-      <span className="plan-kpi__label">{label}</span>
-      <strong className="plan-kpi__value">{children}</strong>
-      {sub !== undefined && <small className="plan-kpi__sub">{sub}</small>}
-    </div>
+    <Readout
+      label={label}
+      value={children}
+      {...(sub !== undefined ? { note: sub } : {})}
+      {...(testId !== undefined ? { testId } : {})}
+    />
   );
 }
 
@@ -229,7 +231,7 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
   })), [result]);
   return (
     <div className="plan-results">
-      <div className="plan-kpis">
+      <ReadoutRow minWidth="13rem" emphasis={true}>
         <Kpi label="Net worth today" sub="cash + investments at market value + debt" testId="plan-start">
           <MoneyText value={baseline.netWorth} sign="auto" />
         </Kpi>
@@ -246,7 +248,7 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
             <MoneyText value={firstMonth.surplus} sign="signed" tone={firstMonth.surplus.isNegative() ? 'negative' : 'neutral'} />
           </Kpi>
         )}
-      </div>
+      </ReadoutRow>
 
       <ProjectionChart points={points} currency={result.currency} title={`Projected net worth — ${scenario.name}`} tableId="plan-projection-table" />
 
@@ -393,9 +395,9 @@ function Workspace({ model, data, status, run }: {
       {message !== null && <p role="status" className="plan-status">{message}</p>}
       {failure !== null && <ErrorNote title="That change did not save" detail={failure} />}
       {model.isDraft && (
-        <p className="plan-callout" role="note">
+        <Callout tone="info" role="note">
           You&apos;re previewing sensible default assumptions over your real numbers. Adjust anything, then <strong>save it as your plan</strong>.
-        </p>
+        </Callout>
       )}
       <div className="plan-layout">
         <aside className="plan-layout__assumptions" aria-label="Assumptions">
@@ -404,7 +406,7 @@ function Workspace({ model, data, status, run }: {
             {dirty && <Badge tone="attention">Unsaved</Badge>}
           </div>
           <AssumptionsForm form={form} setForm={(next) => { setForm(next); setDirty(true); }} errors={draft.errors} baseline={model.baseline} />
-          {draft.general !== null && <p role="alert" className="plan-error">{draft.general}</p>}
+          {draft.general !== null && <Callout tone="negative" role="alert">{draft.general}</Callout>}
           <EventsEditor
             scenario={draft.scenario ?? { ...active, events }}
             onChange={(next) => { setEvents(next.events); setDirty(true); }}
@@ -427,37 +429,38 @@ function Workspace({ model, data, status, run }: {
 export function PlanPage({ data }: { readonly data: PlanData }): ReactElement {
   const { status, run } = useRunStatus();
   const header = (
-    <header className="plan-page__header">
-      <p className="eyebrow">Plan</p>
-      <h1>Plan</h1>
-      <p className="plan-page__intro">
-        Long-term projections from your real starting point. A projection is arithmetic on the assumptions you choose —
-        not a prediction, and not financial advice.
-      </p>
-    </header>
+    <PageHeader
+      title="Plan"
+      description="Long-term projections from your real starting point. A projection is arithmetic on the assumptions you choose — not a prediction, and not financial advice."
+    />
   );
   if (data.error !== null && data.model === null) {
     return (
-      <div className="plan-page">
+      <>
         {header}
+        <div className="plan-page">
         <ErrorNote title="Your plan could not be loaded" detail={data.error.message} />
         <div><Button onClick={data.retry}>Try again</Button></div>
-      </div>
+        </div>
+      </>
     );
   }
   if (data.model === null) {
     return (
-      <div className="plan-page" aria-busy="true">
+      <>
         {header}
-        <Skeleton width="100%" height={280} />
-        <Skeleton width="100%" height={160} />
-      </div>
+        <div className="plan-page" aria-busy="true">
+          <Skeleton width="100%" height={280} />
+          <Skeleton width="100%" height={160} />
+        </div>
+      </>
     );
   }
   const model = data.model;
   return (
+    <>
+    {header}
     <div className="plan-page">
-      {header}
       {!model.baseline.hasAnyFacts && model.scenarios.length === 0 ? (
         <EmptyState
           title="Nothing to project from yet"
@@ -468,5 +471,6 @@ export function PlanPage({ data }: { readonly data: PlanData }): ReactElement {
         <Workspace key={`${model.active.scenario.id}:${model.isDraft ? 'draft' : 'saved'}`} model={model} data={data} status={status} run={run} />
       )}
     </div>
+    </>
   );
 }

@@ -20,19 +20,43 @@
  *  - if OPFS itself is unavailable (`Missing required OPFS APIs`), `open`
  *    fails with code `WORKER_UNSUPPORTED_ENVIRONMENT` and the app must refuse
  *    non-durable storage.
+ *  - if another tab or worker holds the pool's files, `open` fails with code
+ *    `WORKER_DATABASE_LOCKED` before the pool is installed (see
+ *    `assertSahPoolFree`); `close` releases the files before replying.
+ *  - if the files cannot be read, or the install fails after that check,
+ *    `open` fails with `WORKER_DATABASE_UNREADABLE` and the files are left
+ *    as they are (the build-time `sahpool-install-guard` keeps sqlite-wasm
+ *    from deleting them).
+ *  - if a database was recorded here (the presence marker, written by the
+ *    `markPresent` op after the first successful open and migration) but is
+ *    gone or empty, `open` fails with `WORKER_DATABASE_MISSING` instead of
+ *    creating an empty one, unless the request says `allowMissing`.
+ *    See `sahpool-open.ts`.
  *
  * RPC: one message = one op, executed strictly in order over a FIFO queue so a
  * client's `BEGIN → writes → COMMIT` sequence runs on the single DB handle in
  * exactly that order.
- *   req  { id, op, sql?, params?, rows?, version? }
+ *   req  { id, op, sql?, params?, rows?, version?, allowMissing? }
  *   resp { id, ok:true, value? } | { id, ok:false, error }
  */
 import sqlite3Init from '@sqlite.org/sqlite-wasm';
 import wasmUrl from '@sqlite.org/sqlite-wasm/sqlite3.wasm?url';
 import { Oo1SqliteConnection } from '../sqlite/oo1-connection';
+import {
+  DatabaseMissingError,
+  hasPresenceMarker,
+  openSahPool,
+  releasePool,
+  writePresenceMarker,
+} from './sahpool-open';
 
 let conn = null;
+/** close was handled: the worker is finished and answers no further op. */
+let closed = false;
+let poolUtil = null;
 let opfsBackend = 'unavailable';
+/** The presence marker is written (found at open, or written by `markPresent`). */
+let recorded = false;
 const filename = '/meridian.db';
 
 /**
@@ -54,7 +78,7 @@ function missingOpfsApis() {
   return missing;
 }
 
-async function init() {
+async function init(allowMissing = false) {
   const missing = missingOpfsApis();
   if (missing.length > 0) {
     // Classified as WORKER_UNSUPPORTED_ENVIRONMENT; the app refuses to open.
@@ -64,20 +88,65 @@ async function init() {
     locateFile: (path) => (path === 'sqlite3.wasm' ? wasmUrl : path),
   });
 
+  const root = await navigator.storage.getDirectory();
+
   // The default `opfs` VFS needs SharedArrayBuffer (cross-origin isolation).
   if (globalThis.crossOriginIsolated === true && sqlite3.oo1.OpfsDb) {
+    recorded = await hasPresenceMarker(root, filename);
+    if (recorded && !allowMissing && !(await rootFileExists(root, filename))) {
+      throw new DatabaseMissingError(`${filename} is gone`);
+    }
     conn = new Oo1SqliteConnection(new sqlite3.oo1.OpfsDb(filename), 'opfs', filename);
     opfsBackend = 'opfs';
+    await refuseEmpty(recorded && !allowMissing);
     return;
   }
   // `opfs-sahpool`: no headers, no SharedArrayBuffer, no async-proxy worker.
-  // It must be installed explicitly; a rejection means OPFS is unavailable.
-  const poolUtil = await sqlite3.installOpfsSAHPoolVfs({});
+  // It must be installed explicitly; see `openSahPool` for what it refuses.
+  const opened = await openSahPool({
+    root,
+    install: () => sqlite3.installOpfsSAHPoolVfs({}),
+    filename,
+    allowMissing,
+  });
+  poolUtil = opened.pool;
+  recorded = opened.recorded;
   conn = new Oo1SqliteConnection(new poolUtil.OpfsSAHPoolDb(filename), 'opfs-sahpool', filename);
   opfsBackend = 'opfs-sahpool';
+  await refuseEmpty(opened.expectExisting);
+}
+
+/** A recorded database that opens empty (never migrated) is missing, not new. */
+async function refuseEmpty(expectExisting) {
+  if (!expectExisting || (await conn.userVersion()) > 0) return;
+  await release();
+  throw new DatabaseMissingError(`${filename} is empty`);
+}
+
+async function rootFileExists(root, name) {
+  try {
+    await root.getFileHandle(name.replace(/^\/+/, ''));
+    return true;
+  } catch (err) {
+    if (err && err.name === 'NotFoundError') return false;
+    throw err;
+  }
+}
+
+/** Close the database and hand the pool's access handles back. */
+async function release() {
+  if (conn) await conn.close();
+  conn = null;
+  // Now, not whenever the terminated worker is torn down, so the tab that
+  // takes over can open the files at once.
+  if (poolUtil) {
+    releasePool(poolUtil);
+    poolUtil = null;
+  }
 }
 
 async function requireConn() {
+  if (closed) throw new Error('DB has been closed');
   if (!conn) await init();
   if (!conn) throw new Error(`OPFS persistent backend unavailable (backend='${opfsBackend}')`);
   return conn;
@@ -88,6 +157,15 @@ async function requireConn() {
 // failure, migration failure, constraint violation, or generic persistence.
 function classifyError(err) {
   const msg = err && err.message ? `${err.name}: ${err.message}` : String(err);
+  // The open refusals come first: their messages also name OPFS, and an
+  // unreadable one may quote a busy-handle error from inside the install.
+  if (err && err.name === 'DatabaseMissingError') return { error: msg, code: 'WORKER_DATABASE_MISSING' };
+  if (err && err.name === 'DatabaseUnreadableError') {
+    return { error: msg, code: 'WORKER_DATABASE_UNREADABLE', filesPresent: err.filesPresent };
+  }
+  // Another tab holds the files: found by the check before the install, so
+  // the pool was never touched and a retry is safe.
+  if (err && err.name === 'DatabaseLockedError') return { error: msg, code: 'WORKER_DATABASE_LOCKED' };
   if (reqIsUnsupported(msg) || msg.includes('OPFS persistent backend unavailable')) {
     return { error: msg, code: 'WORKER_UNSUPPORTED_ENVIRONMENT' };
   }
@@ -110,13 +188,23 @@ function classifyError(err) {
 
 async function handle(req) {
   try {
+    // After close the worker never reopens: every op, even open, is refused.
+    if (closed) throw new Error('DB has been closed');
     if (req.op === 'open') {
-      await init();
+      await init(req.allowMissing === true);
       return { id: req.id, ok: true, value: { backend: opfsBackend, hasConnection: conn !== null } };
     }
     if (req.op === 'close') {
-      if (conn) await conn.close();
-      conn = null;
+      await release();
+      closed = true;
+      return { id: req.id, ok: true };
+    }
+    if (req.op === 'markPresent') {
+      // After the first successful open and migration: from now on a missing
+      // or empty database here is refused, never silently recreated.
+      await requireConn();
+      if (!recorded) await writePresenceMarker(await navigator.storage.getDirectory(), filename);
+      recorded = true;
       return { id: req.id, ok: true };
     }
     const c = await requireConn();
@@ -132,8 +220,7 @@ async function handle(req) {
       default: return { id: req.id, ok: false, code: 'WORKER_INVALID_INPUT', error: `unknown op '${req.op}'` };
     }
   } catch (err) {
-    const { error, code } = classifyError(err);
-    return { id: req.id, ok: false, error, code };
+    return { id: req.id, ok: false, ...classifyError(err) };
   }
 }
 

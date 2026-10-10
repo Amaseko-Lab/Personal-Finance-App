@@ -75,7 +75,7 @@ test('export a populated dataset, replace the current one, then restore it into 
 
   // 5. The settings account list shows the payload's dataset, not the pre-restore history one.
   const accountsSection = page.locator('section.settings-section').filter({ has: page.getByRole('heading', { name: 'Accounts' }) });
-  const accountRows = accountsSection.getByRole('listitem');
+  const accountRows = accountsSection.getByRole('row');
   await expect(accountRows.filter({ hasText: 'Checking' }).first()).toBeVisible();
   await expect(accountRows.filter({ hasText: 'Savings' }).first()).toBeVisible();
   await expect(accountRows.filter({ hasText: 'Credit Card' })).toHaveCount(0);
@@ -145,7 +145,7 @@ test('storage durability and integrity surfaces render honestly, including compa
   await expect(page.getByRole('cell', { name: 'Storage backend' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Durability' })).toBeVisible();
   await expect(page.getByText(/Durable|Best effort|Unavailable|Unknown/).first()).toBeVisible();
-  await expect(page.getByText(/Durability is reported by your browser/).first()).toBeVisible();
+  await expect(page.getByText(/These details come from your browser/).first()).toBeVisible();
 
   // Integrity is non-destructive and reports clean on a healthy store.
   await page.getByRole('button', { name: 'Run integrity check' }).click();

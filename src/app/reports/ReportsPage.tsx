@@ -17,11 +17,12 @@
  * re-classifies money.
  */
 
-import { useMemo, useState, type ChangeEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useMemo, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { month, type Month } from '../../domain/budget/month';
+import type { Month } from '../../domain/budget/month';
 import type { Money } from '../../domain/money/money';
-import { Button, EmptyState, ErrorNote, MoneyText, Skeleton } from '../../components/ui';
+import { Button, EmptyState, ErrorNote, MoneyText, MonthNav, Readout, ReadoutRow, Skeleton } from '../../components/ui';
+import { PageHeader } from '../shell/AppShell';
 import { CashFlowChart, ChartDataTable, CompositionBar, MoneyBar } from '../../components/charts';
 import {
   spendingDirectionOf,
@@ -48,6 +49,8 @@ import {
   type ReportsModel,
 } from './query';
 import { shareTexts } from './shares';
+import { DateText } from '../format/DateText';
+import { ACCOUNT_TYPE_LABELS } from '../format/account-types';
 import type { ReportsData, ReportView } from './useReports';
 import './ReportsPage.css';
 
@@ -78,34 +81,16 @@ function periodName(model: ReportsModel): string {
 }
 
 function MonthControl({ data }: { readonly data: ReportsData }): ReactElement {
-  const selectMonth = (event: ChangeEvent<HTMLInputElement>): void => {
-    if (event.target.value === '') return;
-    try {
-      data.gotoMonth(month(event.target.value));
-    } catch {
-      // The native month input already constrains the value.
-    }
-  };
   return (
-    <div className="reports-month-control" role="group" aria-label="Reports month controls">
-      <Button size="sm" aria-label="Previous month" onClick={data.gotoPreviousMonth}>
-        ‹
-      </Button>
-      <strong>{formatMonthLabel(data.selected)}</strong>
-      <Button size="sm" aria-label="Next month" onClick={data.gotoNextMonth}>
-        ›
-      </Button>
-      <label className="reports-month-control__label" htmlFor="reports-month">
-        Jump to month
-      </label>
-      <input
-        id="reports-month"
-        className="meridian-input"
-        type="month"
-        value={String(data.selected)}
-        onChange={selectMonth}
-      />
-    </div>
+    <MonthNav
+      id="reports-month"
+      label="Reports month controls"
+      value={String(data.selected)}
+      display={formatMonthLabel(data.selected)}
+      onPrevious={data.gotoPreviousMonth}
+      onNext={data.gotoNextMonth}
+      onSelect={data.gotoMonth}
+    />
   );
 }
 
@@ -131,17 +116,16 @@ function PeriodControl({ data }: { readonly data: ReportsData }): ReactElement |
 
 function Header({ data, intro }: { readonly data: ReportsData; readonly intro?: string }): ReactElement {
   return (
-    <header className="reports-page__header">
-      <div>
-        <p className="eyebrow">Reports</p>
-        <h1>Reports</h1>
-        {intro !== undefined && <p className="reports-page__intro">{intro}</p>}
-      </div>
-      <div className="reports-page__controls">
-        <MonthControl data={data} />
-        <PeriodControl data={data} />
-      </div>
-    </header>
+    <PageHeader
+      title="Reports"
+      {...(intro !== undefined ? { description: intro } : {})}
+      actions={
+        <div className="reports-page__controls">
+          <MonthControl data={data} />
+          <PeriodControl data={data} />
+        </div>
+      }
+    />
   );
 }
 
@@ -210,13 +194,13 @@ function Kpi({ label, value, hint, testId, tone = 'neutral', signed = false }: {
   readonly signed?: boolean;
 }): ReactElement {
   return (
-    <div className="reports-kpi">
-      <span className="reports-kpi__label">{label}</span>
-      {typeof value === 'string'
-        ? <strong className="reports-kpi__value" data-testid={testId}>{value}</strong>
-        : <strong className="reports-kpi__value"><MoneyText value={value} sign={signed ? 'signed' : 'auto'} tone={tone} {...(testId !== undefined ? { testId } : {})} /></strong>}
-      {hint !== undefined && <small className="reports-kpi__hint">{hint}</small>}
-    </div>
+    <Readout
+      label={label}
+      value={typeof value === 'string'
+        ? <span data-testid={testId}>{value}</span>
+        : <MoneyText value={value} sign={signed ? 'signed' : 'auto'} tone={tone} {...(testId !== undefined ? { testId } : {})} />}
+      {...(hint !== undefined ? { note: hint } : {})}
+    />
   );
 }
 
@@ -364,7 +348,7 @@ function DrillPanel({
       <ul className="reports-drill__list">
         {contributions.map((contribution) => (
           <li key={contribution.transaction.id} className="reports-drill__item" data-testid="drill-item">
-            <span>{String(contribution.transaction.date)}</span>
+            <DateText value={String(contribution.transaction.date)} />
             <span className="reports-drill__memo">
               {contribution.transaction.memo ?? 'Untitled'}
               {contribution.transaction.splits.length > 0 && <span className="reports-tag"> · split allocation</span>}
@@ -550,7 +534,7 @@ function IncomeDrill({ model, item, onClose }: { readonly model: ReportsModel; r
       <ul className="reports-drill__list">
         {rows.map((row) => (
           <li key={row.transaction.id} className="reports-drill__item" data-testid="income-drill-item">
-            <span>{String(row.transaction.date)}</span>
+            <DateText value={String(row.transaction.date)} />
             <span className="reports-drill__memo">
               {row.transaction.memo ?? 'Untitled'}
               {row.transaction.splits.length > 0 && <span className="reports-tag"> · split allocation</span>}
@@ -574,8 +558,8 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
   const perMonth = summary.monthCount > 1 ? `average per month over ${summary.monthCount} months, rounded to the cent` : undefined;
   return (
     <>
-      <Section id="reports-cashflow-summary" title={`Cash flow · ${name}`} intro="Cleared ordinary income and spending. Transfers, opening balances and pending rows are excluded.">
-        <div className="reports-kpis">
+      <Section id="reports-cashflow-summary" title={`Cash flow · ${name}`} intro="Cleared income and spending. Transfers between your accounts, opening balances and pending transactions are not counted.">
+        <ReadoutRow minWidth="10rem" emphasis={true}>
           <Kpi label="Income" value={summary.income} testId="cashflow-income" />
           <Kpi label="Spending" value={summary.spending} testId="cashflow-spending" />
           <Kpi label="Net" value={summary.net} signed={true} tone={toneOfMoney(summary.net)} testId="cashflow-net" hint="income − spending" />
@@ -586,7 +570,7 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
             hint={summary.savingsRateBp === null ? 'no income in this period' : 'net ÷ income'}
           />
           {summary.monthCount > 1 && <Kpi label="Avg. monthly spending" value={summary.averageSpending} testId="cashflow-avg-spending" {...(perMonth !== undefined ? { hint: perMonth } : {})} />}
-        </div>
+        </ReadoutRow>
         <div className="reports-links">
           <Link className="reports-link" to={transactionsDrillLink({ kinds: ['income'], status: 'cleared', from: model.range.from, to: model.range.to })}>Income transactions in {name}</Link>
           <Link className="reports-link" to={monthExpensesLink(model.categoryMix.period)}>Spending transactions in {name}</Link>
@@ -646,18 +630,18 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
   return (
     <>
       <Section id="reports-networth" title={`Net worth · end of ${periodName(model)}`} intro="Cleared balances of every account, including archived ones. Credit cards and liabilities are liabilities; every other type is an asset.">
-        <div className="reports-kpis">
+        <ReadoutRow minWidth="10rem" emphasis={true}>
           <Kpi label="Assets" value={nw.assets} testId="networth-assets" />
           <Kpi label="Liabilities" value={nw.liabilities} tone={nw.liabilities.isNegative() ? 'negative' : 'neutral'} testId="networth-liabilities" />
           <Kpi label="Net worth" value={nw.netWorth} tone={toneOfMoney(nw.netWorth)} testId="networth-total" />
           <Kpi label={`Change in ${periodName(model)}`} value={nw.change} signed={true} tone={toneOfMoney(nw.change)} testId="networth-change" />
-        </div>
+        </ReadoutRow>
         <Link className="reports-link" to={`/net-worth?month=${model.month}`}>Open the net-worth history</Link>
       </Section>
       <Section id="reports-networth-types" title="By account type">
         <div className="reports-table-wrap">
           <table className="meridian-chart__table" data-testid="networth-types">
-            <caption>Cleared balance by account type as of {nw.asOf}</caption>
+            <caption>Cleared balance by account type as of <DateText value={String(nw.asOf)} /></caption>
             <thead><tr><th scope="col">Type</th><th scope="col">Class</th><th scope="col" className="meridian-chart__cell--numeric">Accounts</th><th scope="col" className="meridian-chart__cell--numeric">Balance</th></tr></thead>
             <tbody>
               {nw.byType.map((row) => (
@@ -682,7 +666,7 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
               {nw.accounts.map((row) => (
                 <tr key={row.account.id}>
                   <th scope="row">{row.account.name}{row.archived && <span className="reports-tag"> (archived)</span>}</th>
-                  <td>{TYPE_LABELS[row.account.type] ?? row.account.type}</td>
+                  <td>{ACCOUNT_TYPE_LABELS[row.account.type] ?? row.account.type}</td>
                   <td className="meridian-chart__cell--numeric">{exactSignedCellText(row.balance)}</td>
                   <td className="meridian-chart__cell--numeric">{exactSignedCellText(row.change, { showPlus: true })}</td>
                   <td><Link className="reports-link" aria-label={`View ${row.account.name} transactions`} to={transactionsDrillLink({ accountId: row.account.id, status: 'cleared', from: model.range.from, to: model.range.to })}>View</Link></td>
@@ -699,28 +683,32 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
 export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElement {
   if (data.error !== null) {
     return (
-      <div className="reports-page">
+      <>
         <Header data={data} />
-        <ErrorNote title="We couldn't load your reports" detail={data.error.message} />
-        <div>
-          <Button variant="secondary" onClick={data.retry}>
-            Try again
-          </Button>
+        <div className="reports-page">
+          <ErrorNote title="We couldn't load your reports" detail={data.error.message} />
+          <div>
+            <Button variant="secondary" onClick={data.retry}>
+              Try again
+            </Button>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   if (data.loading || data.model === null) {
     return (
-      <div className="reports-page" aria-busy="true" aria-live="polite">
+      <>
         <Header data={data} />
-        <div className="reports-loading">
-          <span className="reports-visually-hidden">Loading reports…</span>
-          <Skeleton width="100%" height={200} />
-          <Skeleton width="100%" height={140} />
+        <div className="reports-page" aria-busy="true" aria-live="polite">
+          <div className="reports-loading">
+            <span className="reports-visually-hidden">Loading reports…</span>
+            <Skeleton width="100%" height={200} />
+            <Skeleton width="100%" height={140} />
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
@@ -728,16 +716,17 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
   const view = data.view ?? 'spending';
 
   return (
+    <>
+    <Header
+      data={data}
+      intro="Where cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded."
+    />
     <div className="reports-page">
-      <Header
-        data={data}
-        intro="Where cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded."
-      />
 
       {!model.hasAnyTransaction ? (
         <EmptyState
           title="No spending to report yet"
-          guidance="Reports derive from cleared transactions in your ledger. Record or import transactions to see where your money goes."
+          guidance="Reports are built from your cleared transactions. Record or import transactions to see where your money goes."
           action={<Link className="reports-link" to="/transactions">Go to transactions</Link>}
         />
       ) : (
@@ -755,5 +744,6 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
         </>
       )}
     </div>
+    </>
   );
 }

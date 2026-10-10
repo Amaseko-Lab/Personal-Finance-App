@@ -4,8 +4,10 @@
  *
  * These are the component-level guarantees the browser suite would only catch
  * slowly: exactly one row per transaction, labelled controls, announced field
- * errors, a delete that requires confirmation in a dialog, and a transfer whose two legs
- * are edited as one — and which can never be converted into an ordinary row.
+ * errors, a delete that happens at once and can be undone (bulk deletes confirm
+ * first), keyboard shortcuts that never fire while typing or in a dialog, and a
+ * transfer whose two legs are edited, deleted and restored as one — and which
+ * can never be converted into an ordinary row.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, within, cleanup, waitFor } from '@testing-library/react';
@@ -17,10 +19,15 @@ import { addTransfer } from '../../app/transactions/commands';
 import { createMemoryStore, type Store } from '../../store';
 import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
+import { createCategory } from '../../domain/categorization/category';
 import { Ledger } from '../../domain/ledger/ledger';
 import { Money } from '../../domain/money/money';
+import { ToastProvider } from '../../components/ui';
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
+
+/** The toast's live region (always present under a ToastProvider). */
+const toastText = (): string => document.querySelector('[data-testid="toast-message"]')?.textContent ?? '';
 
 /**
  * The ledger derived from what is actually persisted. Balances are never
@@ -63,7 +70,9 @@ async function renderPage(seed?: (store: Store) => Promise<void>): Promise<Store
     <StoreProvider boot={() => Promise.resolve(store)}>
       <MemoryRouter initialEntries={['/transactions']}>
         <StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}>
-          <TransactionsPage />
+          <ToastProvider>
+            <TransactionsPage />
+          </ToastProvider>
         </StoreReady>
       </MemoryRouter>
     </StoreProvider>,
@@ -204,8 +213,8 @@ describe('Transactions screen — form behaviour', () => {
     await user.click(within(form).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(document.activeElement).toBe(add));
 
-    // Editing a row: Cancel returns focus to that row's Edit control.
-    const edit = screen.getAllByRole('button', { name: 'Edit' })[0]!;
+    // Editing a row: Cancel returns focus to that row's Edit control (the payee).
+    const edit = screen.getByRole('button', { name: 'Edit Whole Foods' });
     await user.click(edit);
     const editForm = screen.getByRole('form', { name: 'Edit transaction' });
     await waitFor(() => expect(document.activeElement).toBe(within(editForm).getByLabelText('Account')));
@@ -272,39 +281,96 @@ describe('Transactions screen — form behaviour', () => {
     expect(await store.transactions.list()).toHaveLength(0);
   });
 
-  it('deletes only after the user confirms in the dialog', async () => {
+  it('deletes one row at once, offers Undo, and keeps focus on the ledger', async () => {
     const user = userEvent.setup();
-    const store = await renderPage(wholeFoods);
+    const store = await renderPage(async (s) => {
+      await wholeFoods(s);
+      await s.transactions.create(
+        createTransaction({ id: 't-salary', accountId: 'acc-checking', date: '2026-08-01', amount: usd('5000.00'), kind: 'income', memo: 'Acme Payroll' }),
+      );
+    });
     const confirm = vi.spyOn(window, 'confirm');
 
-    const del = screen.getByRole('button', { name: 'Delete' });
-    await user.click(del);
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete this transaction?' });
-    // Cancel is the default: Enter straight after opening keeps the row.
-    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(1));
+    // No confirmation: Undo is the safety net (UX_RULES §4).
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(document.activeElement).toBe(del);
-    expect(await store.transactions.list()).toHaveLength(1);
-
-    // Escape also cancels.
-    await user.click(del);
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(await store.transactions.list()).toHaveLength(1);
-
-    await user.click(del);
-    await user.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete transaction' }),
-    );
-    await waitFor(async () => {
-      expect(await store.transactions.list()).toHaveLength(0);
-    });
-    // The row is gone, so focus lands on the status that names what was deleted.
-    await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('status'));
-    expect(document.activeElement?.textContent).toMatch(/^Deleted transaction “/);
-    // The native browser confirm is never used.
     expect(confirm).not.toHaveBeenCalled();
+    // The row is gone, so focus moves to the next row.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Acme Payroll' })));
+    expect(toastText()).toBe('Deleted “Whole Foods” (Aug 2, 2026).');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(2));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Whole Foods' })));
+    expect(toastText()).toBe('Restored 1 record.');
+    const restored = await store.transactions.get('t-groceries');
+    expect(restored?.amount.minorUnits).toBe(-15000n);
+  });
+
+  it('Ctrl+Z undoes the last delete; a second delete makes the first one final', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await wholeFoods(s);
+      await s.transactions.create(
+        createTransaction({ id: 't-salary', accountId: 'acc-checking', date: '2026-08-01', amount: usd('5000.00'), kind: 'income', memo: 'Acme Payroll' }),
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+    await waitFor(() => expect(toastText()).toContain('Whole Foods'));
+    await user.click(screen.getByRole('button', { name: 'Delete Acme Payroll Aug 1, 2026' }));
+    await waitFor(() => expect(toastText()).toContain('Acme Payroll'));
+    expect(await store.transactions.list()).toHaveLength(0);
+    // Focus fell back to main (no rows left); Ctrl+Z restores only the latest.
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(async () => expect((await store.transactions.list()).map((t) => t.id)).toEqual(['t-salary']));
+    await user.keyboard('{Control>}z{/Control}');
+    expect((await store.transactions.list()).map((t) => t.id)).toEqual(['t-salary']);
+  });
+
+  it('keeps a pending Undo when a later, non-delete message takes the toast', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await s.categories.create(createCategory({ id: 'cat-food', name: 'Food' }));
+      await wholeFoods(s);
+      await s.transactions.create(
+        createTransaction({ id: 't-salary', accountId: 'acc-checking', date: '2026-08-01', amount: usd('5000.00'), kind: 'income', memo: 'Acme Payroll' }),
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+    await waitFor(() => expect(toastText()).toContain('Deleted “Whole Foods”'));
+
+    // A bulk categorize replaces the toast message, but the Undo must survive.
+    await user.click(screen.getByRole('checkbox', { name: /^Select Acme Payroll/ }));
+    const bar = screen.getByRole('region', { name: 'Bulk actions' });
+    await user.selectOptions(within(bar).getByLabelText('Set category'), 'cat-food');
+    await user.click(within(bar).getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(toastText()).toContain('Categorized 1'));
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(2));
+    expect(toastText()).toBe('Restored 1 record.');
+  });
+
+  it('keeps the snapshot when an Undo fails, so Undo and Ctrl+Z can retry', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(wholeFoods);
+    const restore = vi.spyOn(store.transactions, 'restoreEntries').mockRejectedValueOnce(new Error('store busy'));
+
+    await user.click(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+    await waitFor(() => expect(toastText()).toContain('Deleted'));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(toastText()).toContain('Undo didn’t go through'));
+    expect(await store.transactions.list()).toHaveLength(0);
+    // The Undo is still offered, and Ctrl+Z retries it.
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDefined();
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(1));
+    expect(restore).toHaveBeenCalledTimes(2);
+    expect(toastText()).toBe('Restored 1 record.');
   });
 });
 
@@ -381,19 +447,24 @@ describe('Transactions screen — transfers', () => {
     });
   });
 
-  it('deletes both legs together, never one', async () => {
+  it('deletes both legs together, never one — and Undo brings both back exactly', async () => {
     const user = userEvent.setup();
     const store = await renderTransfer();
+    const before = await store.transactions.list();
 
     const row = screen.getByText('Savings → Checking').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Delete' }));
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete this transfer?' });
-    expect(dialog.textContent).toContain('Both sides of the movement are removed.');
-    await user.click(within(dialog).getByRole('button', { name: 'Delete transfer' }));
-
+    await user.click(within(row).getByRole('button', { name: /^Delete Monthly savings/ }));
     await waitFor(async () => {
       expect(await store.transactions.list()).toHaveLength(0);
     });
+    expect(toastText()).toBe('Deleted transfer “Monthly savings” (Aug 3, 2026), both sides.');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(2));
+    const legs = await store.transactions.list();
+    expect(legs.map((t) => t.id).sort()).toEqual(before.map((t) => t.id).sort());
+    expect(legs.reduce((sum, t) => sum + t.amount.minorUnits, 0n)).toBe(0n);
+    expect(new Set(legs.map((t) => t.transferId)).size).toBe(1);
   });
 });
 
@@ -893,5 +964,308 @@ describe('Transactions screen — switching the editor between records', () => {
     expect(stored[0]!.memo).toBe('Whole Foods');
     expect(stored[0]!.accountId).toBe('acc-checking');
     expect(String(stored[0]!.date)).toBe('2026-08-02');
+  });
+});
+
+/** Three plain rows (newest first: Corner Cafe, Whole Foods, Acme Payroll). */
+const threeRows = async (store: Store): Promise<void> => {
+  await wholeFoods(store);
+  await store.transactions.create(
+    createTransaction({ id: 't-salary', accountId: 'acc-checking', date: '2026-08-01', amount: usd('5000.00'), kind: 'income', memo: 'Acme Payroll' }),
+  );
+  await store.transactions.create(
+    createTransaction({ id: 't-cafe', accountId: 'acc-checking', date: '2026-08-05', amount: usd('-4.50'), kind: 'expense', memo: 'Corner Cafe' }),
+  );
+};
+
+describe('Transactions screen — keyboard shortcuts', () => {
+  afterEach(() => localStorage.clear());
+
+  it('moves between rows with j/k, selects with x and clears with Escape', async () => {
+    const user = userEvent.setup();
+    await renderPage(threeRows);
+
+    await user.keyboard('j');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Corner Cafe' }));
+    await user.keyboard('j');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+    await user.keyboard('jj');
+    // Clamped at the last row.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Acme Payroll' }));
+    await user.keyboard('k');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+
+    await user.keyboard('x');
+    const box = screen.getByRole('checkbox', { name: 'Select Whole Foods, Aug 2, 2026, −$150.00' }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    const bar = screen.getByRole('region', { name: 'Bulk actions' });
+    expect(bar.textContent).toContain('1 selected');
+    expect(bar.textContent).toContain('−$150.00');
+    // The header checkbox reports a partial page selection.
+    expect((screen.getByRole('checkbox', { name: 'Select all on this page' }) as HTMLInputElement).indeterminate).toBe(true);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+  });
+
+  it('n opens the editor, / focuses search, e edits the focused row', async () => {
+    const user = userEvent.setup();
+    await renderPage(threeRows);
+
+    await user.keyboard('/');
+    expect(document.activeElement).toBe(screen.getByLabelText('Search'));
+    // Typing in a field is typing, never a shortcut.
+    await user.keyboard('nj');
+    expect((screen.getByLabelText('Search') as HTMLInputElement).value).toBe('nj');
+    expect(screen.queryByRole('form')).toBeNull();
+    await user.clear(screen.getByLabelText('Search'));
+
+    screen.getByRole('button', { name: 'Edit Whole Foods' }).focus();
+    await user.keyboard('e');
+    expect(screen.getByRole('form', { name: 'Edit transaction' })).toBeDefined();
+    // With the editor open, single keys do nothing.
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Cancel' }));
+
+    await user.keyboard('n');
+    expect(screen.getByRole('form', { name: 'Add transaction' })).toBeDefined();
+  });
+
+  it('does nothing while a dialog is open, and the sheet can turn single keys off', async () => {
+    const user = userEvent.setup();
+    await renderPage(threeRows);
+
+    await user.keyboard('?');
+    const sheet = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await user.keyboard('n');
+    expect(screen.queryByRole('form')).toBeNull();
+
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Single-key shortcuts' }));
+    expect(localStorage.getItem('meridian.ledger.singleKeyShortcuts.v1')).toBe('off');
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.keyboard('nj?');
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Escape is not a character key: it still clears a selection.
+    await user.click(screen.getByRole('checkbox', { name: /^Select Corner Cafe/ }));
+    expect(screen.getByRole('region', { name: 'Bulk actions' })).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
+  });
+
+  it('remembers the off switch across visits', async () => {
+    localStorage.setItem('meridian.ledger.singleKeyShortcuts.v1', 'off');
+    const user = userEvent.setup();
+    await renderPage(threeRows);
+    await user.keyboard('n');
+    expect(screen.queryByRole('form')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Shortcuts' }));
+    expect((screen.getByRole('checkbox', { name: 'Single-key shortcuts' }) as HTMLInputElement).checked).toBe(false);
+  });
+});
+
+describe('Transactions screen — selection and bulk actions', () => {
+  it('bulk-deletes after a confirmation, then Undo restores every row', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await threeRows(s);
+      await addTransfer(s, {
+        fromAccountId: 'acc-checking', toAccountId: 'acc-savings', date: '2026-08-03', amount: usd('1000.00'), status: 'cleared', memo: 'Monthly savings',
+      });
+    });
+
+    await user.click(screen.getByRole('checkbox', { name: /^Select Whole Foods/ }));
+    // Either leg selects the whole transfer: both legs read as selected.
+    await user.click(screen.getByRole('checkbox', { name: 'Select Monthly savings, Aug 3, 2026, +$1,000.00' }));
+    expect((screen.getByRole('checkbox', { name: 'Select Monthly savings, Aug 3, 2026, −$1,000.00' }) as HTMLInputElement).checked).toBe(true);
+    const bar = screen.getByRole('region', { name: 'Bulk actions' });
+    expect(bar.textContent).toContain('2 selected');
+    // The transfer nets to zero, so the selection's net is the expense alone.
+    expect(bar.textContent).toContain('net −$150.00');
+
+    await user.click(within(bar).getByRole('button', { name: 'Delete 2' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete 3 records?' });
+    expect(dialog.textContent).toContain('1 transaction and 1 transfer (both sides of each)');
+    // Cancel keeps everything.
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(await store.transactions.list()).toHaveLength(5);
+
+    await user.click(within(screen.getByRole('region', { name: 'Bulk actions' })).getByRole('button', { name: 'Delete 2' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete 3 records' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(2));
+    expect(toastText()).toBe('Deleted 3 records.');
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
+    // Focus lands on the row that took the first deleted row's place.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Acme Payroll' })));
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(5));
+    expect(toastText()).toBe('Restored 3 records.');
+  });
+
+  it('words a transfers-only bulk delete without a "0 transactions" clause', async () => {
+    const user = userEvent.setup();
+    await renderPage(async (s) => {
+      await addTransfer(s, { fromAccountId: 'acc-checking', toAccountId: 'acc-savings', date: '2026-08-03', amount: usd('1000.00'), status: 'cleared', memo: 'Monthly savings' });
+      await addTransfer(s, { fromAccountId: 'acc-checking', toAccountId: 'acc-savings', date: '2026-08-04', amount: usd('20.00'), status: 'cleared', memo: 'Top-up' });
+    });
+
+    await user.click(screen.getByRole('checkbox', { name: /^Select Monthly savings.*\+/ }));
+    await user.click(screen.getByRole('checkbox', { name: /^Select Top-up.*\+/ }));
+    await user.click(within(screen.getByRole('region', { name: 'Bulk actions' })).getByRole('button', { name: 'Delete 2' }));
+    const text = screen.getByRole('alertdialog').textContent ?? '';
+    expect(text).toContain('2 transfers (both sides of each)');
+    expect(text).not.toContain('0 transactions');
+  });
+
+  it('bulk-categorizes in one write and reports what it skipped', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(async (s) => {
+      await s.categories.create(createCategory({ id: 'cat-food', name: 'Food' }));
+      await threeRows(s);
+      await addTransfer(s, {
+        fromAccountId: 'acc-checking', toAccountId: 'acc-savings', date: '2026-08-03', amount: usd('1000.00'), status: 'cleared', memo: 'Monthly savings',
+      });
+    });
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select all on this page' }));
+    const bar = screen.getByRole('region', { name: 'Bulk actions' });
+    expect(bar.textContent).toContain('4 selected');
+    await user.selectOptions(within(bar).getByLabelText('Set category'), 'cat-food');
+    await user.click(within(bar).getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() => expect(toastText()).toBe('Categorized 3; skipped 1 transfer.'));
+    const stored = await store.transactions.list();
+    expect(stored.filter((t) => t.categoryId === 'cat-food').map((t) => t.id).sort()).toEqual(['t-cafe', 't-groceries', 't-salary']);
+    expect(stored.filter((t) => t.kind === 'transfer').every((t) => t.categoryId === undefined)).toBe(true);
+    expect((await store.categorizationProvenance.list()).every((p) => p.origin === 'manual')).toBe(true);
+    // The Category column shows the result.
+    expect(within(screen.getByRole('table')).getAllByText('Food')).toHaveLength(3);
+  });
+
+  it('prunes a deleted row from the selection, and a filter change clears it', async () => {
+    const user = userEvent.setup();
+    await renderPage(threeRows);
+
+    await user.click(screen.getByRole('checkbox', { name: /^Select Whole Foods/ }));
+    await user.click(screen.getByRole('checkbox', { name: /^Select Corner Cafe/ }));
+    expect(screen.getByRole('region', { name: 'Bulk actions' }).textContent).toContain('2 selected');
+    await user.click(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Bulk actions' }).textContent).toContain('1 selected'),
+    );
+
+    await user.type(screen.getByLabelText('Search'), 'a');
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
+  });
+});
+
+describe('Transactions screen — columns, filters and quick entry', () => {
+  it('shows a Category column: name, split count, dash for transfers, Uncategorized', async () => {
+    await renderPage(async (s) => {
+      await s.categories.create(createCategory({ id: 'cat-food', name: 'Food' }));
+      await s.transactions.create(
+        createTransaction({ id: 't-a', accountId: 'acc-checking', date: '2026-08-02', amount: usd('-10.00'), kind: 'expense', categoryId: 'cat-food', memo: 'Lunch' }),
+      );
+      await s.transactions.create(
+        createTransaction({
+          id: 't-b', accountId: 'acc-checking', date: '2026-08-03', amount: usd('-30.00'), kind: 'expense', memo: 'Market',
+          splits: [
+            { categoryId: 'cat-food', amount: usd('-10.00') },
+            { categoryId: 'cat-food', amount: usd('-15.00') },
+            { categoryId: 'cat-food', amount: usd('-5.00') },
+          ],
+        }),
+      );
+      await s.transactions.create(
+        createTransaction({ id: 't-c', accountId: 'acc-checking', date: '2026-08-04', amount: usd('-1.00'), kind: 'expense', memo: 'Gum' }),
+      );
+      await addTransfer(s, { fromAccountId: 'acc-checking', toAccountId: 'acc-savings', date: '2026-08-05', amount: usd('5.00'), status: 'cleared', memo: 'Move' });
+    });
+    const row = (memo: string): HTMLElement => screen.getAllByRole('button', { name: `Edit ${memo}` })[0]!.closest('tr')!;
+    const cell = (memo: string): string => row(memo).querySelector('.txn-cell--category')!.textContent ?? '';
+    expect(cell('Lunch')).toBe('Food');
+    expect(cell('Market')).toBe('Split (3)');
+    expect(cell('Gum')).toBe('Uncategorized');
+    expect(cell('Move')).toBe('—');
+    // Amounts are signed both ways: outflows −, inflows an explicit +.
+    expect(row('Lunch').textContent).toContain('−$10.00');
+    expect(screen.getByText('Checking → Savings').closest('tr')!.textContent).toContain('−$5.00');
+    expect(screen.getByText('Savings → Checking').closest('tr')!.textContent).toContain('+$5.00');
+  });
+
+  it('collapses filters behind a disclosure and shows removable chips', async () => {
+    const user = userEvent.setup();
+    await renderPage(threeRows);
+
+    const toggle = screen.getByRole('button', { name: 'Filters' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    await user.selectOptions(screen.getByLabelText('Status'), 'pending');
+    await user.selectOptions(screen.getByLabelText('Account'), 'acc-checking');
+    expect(screen.getByRole('button', { name: 'Filters (2)' })).toBeDefined();
+
+    const chips = screen.getByRole('group', { name: 'Active filters' });
+    await user.click(within(chips).getByRole('button', { name: 'Remove filter Account: Checking' }));
+    // Focus moves to the next chip…
+    await waitFor(() => expect(document.activeElement).toBe(within(chips).getByRole('button', { name: 'Remove filter Status: Pending' })));
+    await user.click(within(chips).getByRole('button', { name: 'Remove filter Status: Pending' }));
+    // …and with none left, back to the Filters button.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Filters' })));
+  });
+
+  it('pages at 25 by default and offers 50 and 100 rows per page', async () => {
+    const user = userEvent.setup();
+    await renderPage(async (s) => {
+      const rows = Array.from({ length: 30 }, (_, i) =>
+        createTransaction({ id: `t-${String(i).padStart(2, '0')}`, accountId: 'acc-checking', date: '2026-08-01', amount: usd('-1.00'), kind: 'expense', memo: `Row ${i}` }),
+      );
+      await s.transactions.saveMany(rows);
+    });
+    expect(screen.getByText(/page 1 of 2/)).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText(/page 2 of 2/)).toBeDefined();
+    await user.selectOptions(screen.getByLabelText('Rows per page'), '50');
+    // A page-size change goes back to page 1.
+    expect(screen.getByText(/page 1 of 1/)).toBeDefined();
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(31);
+  });
+
+  it('"Save and add another" keeps account, date, type and status and starts on Amount', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(wholeFoods);
+
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    let form = screen.getByRole('form', { name: 'Add transaction' });
+    await user.selectOptions(within(form).getByLabelText('Account'), 'acc-savings');
+    await user.clear(within(form).getByLabelText('Date'));
+    await user.type(within(form).getByLabelText('Date'), '2026-07-15');
+    await user.selectOptions(within(form).getByLabelText('Type'), 'income');
+    await user.selectOptions(within(form).getByLabelText('Status'), 'pending');
+    await user.type(within(form).getByLabelText('Amount'), '12.00');
+    await user.type(within(form).getByLabelText('Memo'), 'First');
+    await user.click(within(form).getByRole('button', { name: 'Save and add another' }));
+
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(2));
+    form = screen.getByRole('form', { name: 'Add transaction' });
+    await waitFor(() => expect(document.activeElement).toBe(within(form).getByLabelText('Amount')));
+    expect((within(form).getByLabelText('Account') as HTMLSelectElement).value).toBe('acc-savings');
+    expect((within(form).getByLabelText('Date') as HTMLInputElement).value).toBe('2026-07-15');
+    expect((within(form).getByLabelText('Type') as HTMLSelectElement).value).toBe('income');
+    expect((within(form).getByLabelText('Status') as HTMLSelectElement).value).toBe('pending');
+    expect((within(form).getByLabelText('Amount') as HTMLInputElement).value).toBe('');
+    expect((within(form).getByLabelText('Memo') as HTMLTextAreaElement).value).toBe('');
+    expect(toastText()).toBe('Added “First”. Ready for the next one.');
+
+    await user.type(within(form).getByLabelText('Amount'), '3.00');
+    await user.click(within(form).getByRole('button', { name: 'Add transaction' }));
+    await waitFor(() => expect(screen.queryByRole('form')).toBeNull());
+    const added = (await store.transactions.list()).filter((t) => t.accountId === 'acc-savings');
+    expect(added.map((t) => t.amount.minorUnits).sort((a, b) => (a < b ? -1 : 1))).toEqual([300n, 1200n]);
+    expect(added.every((t) => t.status === 'pending' && String(t.date) === '2026-07-15')).toBe(true);
   });
 });

@@ -160,7 +160,7 @@ function spendingByMonth(model: OverviewModel): AssistantReply {
   }
   const window = `${monthName(periods[0]!.month)} to ${monthName(periods[periods.length - 1]!.month)}`;
   const monthFact = (id: string, label: string, p: typeof high): AssistantFact => ({
-    id, label: `${label}: ${monthName(p.month)}`, value: { kind: 'money', money: p.spending }, source: 'Ledger · cleared ordinary flow',
+    id, label: `${label}: ${monthName(p.month)}`, value: { kind: 'money', money: p.spending }, source: 'Ledger · cleared income and spending',
     href: transactionsDrillLink({ kinds: ['expense'], status: 'cleared', from: String(monthStartDate(p.month)), to: String(monthEndDate(p.month)) }),
   });
   if (high.spending.minus(low.spending).isZero()) {
@@ -196,9 +196,9 @@ function spending(model: OverviewModel, question: string): AssistantReply {
   }
 
   const total = model.monthFlow.spending;
-  const text = [`You spent ${money(total)} in ${monthName(model.month)} (cleared ordinary spending; transfers between your accounts are not spending).`];
+  const text = [`You spent ${money(total)} in ${monthName(model.month)} (cleared spending; transfers between your accounts are not spending).`];
   const facts: AssistantFact[] = [
-    { id: 'spending', label: `Spending, ${monthName(model.month)}`, value: { kind: 'money', money: total }, source: 'Ledger · cleared ordinary flow', href: transactionsDrillLink({ kinds: ['expense'], status: 'cleared', ...range }) },
+    { id: 'spending', label: `Spending, ${monthName(model.month)}`, value: { kind: 'money', money: total }, source: 'Ledger · cleared income and spending', href: transactionsDrillLink({ kinds: ['expense'], status: 'cleared', ...range }) },
   ];
   const avg = previousAverage(model.recentFlow.periods.map((p) => p.spending), model.currency);
   if (avg !== null) text.push(`That is ${comparison(total, avg.average)} your average of ${money(avg.average)} over ${windowLabel(model)}.`);
@@ -218,14 +218,14 @@ function spending(model: OverviewModel, question: string): AssistantReply {
 function income(model: OverviewModel): AssistantReply {
   const { income: inc, ordinaryNet } = model.monthFlow;
   const range = monthRange(model);
-  const text = [`Your cleared income in ${monthName(model.month)} was ${money(inc)} and ordinary spending ${money(model.monthFlow.spending)}, so you kept ${money(ordinaryNet, true)}.`];
+  const text = [`Your cleared income in ${monthName(model.month)} was ${money(inc)} and spending ${money(model.monthFlow.spending)}, so you kept ${money(ordinaryNet, true)}.`];
   if (model.savingsRateBp !== null) text.push(`That is a savings rate of ${basisPointsText(model.savingsRateBp)} of income.`);
   else text.push('There is no cleared income this month, so there is no savings rate to show.');
   const avg = previousAverage(model.recentFlow.periods.map((p) => p.income), model.currency);
   if (avg !== null) text.push(`Income averaged ${money(avg.average)} a month over ${windowLabel(model)}.`);
   const facts: AssistantFact[] = [
-    { id: 'income', label: `Income, ${monthName(model.month)}`, value: { kind: 'money', money: inc }, source: 'Ledger · cleared ordinary flow', href: transactionsDrillLink({ kinds: ['income'], status: 'cleared', ...range }) },
-    { id: 'net', label: 'Kept (income − spending)', value: { kind: 'money', money: ordinaryNet, signed: true }, source: 'Ledger · cleared ordinary flow', href: transactionsDrillLink({ kinds: ['income', 'expense'], status: 'cleared', ...range }) },
+    { id: 'income', label: `Income, ${monthName(model.month)}`, value: { kind: 'money', money: inc }, source: 'Ledger · cleared income and spending', href: transactionsDrillLink({ kinds: ['income'], status: 'cleared', ...range }) },
+    { id: 'net', label: 'Kept (income − spending)', value: { kind: 'money', money: ordinaryNet, signed: true }, source: 'Ledger · cleared income and spending', href: transactionsDrillLink({ kinds: ['income', 'expense'], status: 'cleared', ...range }) },
   ];
   if (model.savingsRateBp !== null) facts.push({ id: 'savings-rate', label: 'Savings rate', value: { kind: 'text', text: basisPointsText(model.savingsRateBp) }, source: 'Overview · net ÷ income', href: '/' });
   return reply('income', text, facts, ['Where did my money go this month?', 'When could I reach financial independence?']);
@@ -235,7 +235,7 @@ function budget(model: OverviewModel, question: string): AssistantReply {
   const link = `/budget?month=${model.month}`;
   if (model.budgetRows.length === 0) {
     return reply('budget', [`You have not assigned a budget for ${monthName(model.month)} yet, so there is nothing to compare spending against.`], [
-      { id: 'spending', label: `Spending, ${monthName(model.month)}`, value: { kind: 'money', money: model.monthFlow.spending }, source: 'Ledger · cleared ordinary flow', href: link },
+      { id: 'spending', label: `Spending, ${monthName(model.month)}`, value: { kind: 'money', money: model.monthFlow.spending }, source: 'Ledger · cleared income and spending', href: link },
     ], ['Where did my money go this month?']);
   }
   const category = mentionedCategory(question, model);
@@ -335,18 +335,18 @@ function afford(model: OverviewModel, question: string): AssistantReply {
   const amount = mentionedAmount(question, model.currency);
   const capacity = model.goalPulse.availableCapacity;
   const facts: AssistantFact[] = [
-    { id: 'capacity', label: 'Available capacity', value: { kind: 'money', money: capacity }, source: 'Goals · availability', href: `/goals?month=${model.month}` },
+    { id: 'capacity', label: 'Available now', value: { kind: 'money', money: capacity }, source: 'Goals · availability', href: `/goals?month=${model.month}` },
   ];
-  const explain = 'Available capacity is cleared money in checking, savings and cash that is not already set aside for this month\'s budget or your goals.';
+  const explain = 'Available money is cleared money in checking, savings and cash that is not already set aside for this month\'s budget or your goals.';
   if (amount === null) {
     return reply('afford', [`Tell me the amount, for example "Can I afford $1,200?". ${explain} Right now it is ${money(capacity)}.`], facts, ['Can I afford $500?']);
   }
   const left = capacity.minus(amount);
   const text = left.isNegative()
-    ? [`${money(amount)} is more than your available capacity of ${money(capacity)}, by ${money(left.negated())}. Paying for it would mean using money budgeted for this month or saved for goals.`]
-    : [`Yes, ${money(amount)} fits within your available capacity of ${money(capacity)}, leaving ${money(left)} unassigned.`];
+    ? [`${money(amount)} is more than the ${money(capacity)} you have available, by ${money(left.negated())}. Paying for it would mean using money budgeted for this month or saved for goals.`]
+    : [`Yes, ${money(amount)} fits within the ${money(capacity)} you have available, leaving ${money(left)} unassigned.`];
   text.push(explain, 'This checks the money you have now; it is not financial advice.');
-  facts.push({ id: 'after', label: 'Capacity after this purchase', value: { kind: 'money', money: left, signed: true }, source: 'Calculated · capacity − amount' });
+  facts.push({ id: 'after', label: 'Left after this purchase', value: { kind: 'money', money: left, signed: true }, source: 'Calculated · available − amount' });
   return reply('afford', text, facts, ['How are my goals doing?', 'Am I on budget this month?']);
 }
 
@@ -412,7 +412,7 @@ function summary(model: OverviewModel): AssistantReply {
   }
   return reply('summary', text, [
     { id: 'net-worth', label: 'Net worth (book value)', value: { kind: 'money', money: model.netWorth }, source: 'Ledger · cleared balances', href: '/net-worth' },
-    { id: 'net', label: `Kept in ${monthName(model.month)}`, value: { kind: 'money', money: model.monthFlow.ordinaryNet, signed: true }, source: 'Ledger · cleared ordinary flow', href: '/' },
+    { id: 'net', label: `Kept in ${monthName(model.month)}`, value: { kind: 'money', money: model.monthFlow.ordinaryNet, signed: true }, source: 'Ledger · cleared income and spending', href: '/' },
     { id: 'available', label: 'Available to budget', value: { kind: 'money', money: model.goalPulse.availableToBudget, signed: true }, source: 'Goals · availability', href: `/goals?month=${model.month}` },
   ], ['Any tips to spend less?', 'Where did my money go this month?']);
 }

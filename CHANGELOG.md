@@ -11,6 +11,46 @@
   before syncing, the app asks which copy to keep and saves the other as a
   conflict copy. Needs `VITE_GOOGLE_CLIENT_ID` at build time
   (`docs/SYNC_SETUP.md`).
+- **Transactions ledger tools.** Search and filters are kept in the page
+  address, so a filtered view survives a reload. Filters sit behind a
+  "Filters (n)" button and show as removable chips. Pages hold 25, 50 or 100
+  rows, and a Category column shows each row's category.
+- **Bulk actions.** Select rows to open a bulk bar: categorize them in one
+  step (every row changes, or none does), or delete them after a confirmation.
+- **Undo for deletes.** Deleting a transaction or transfer happens straight
+  away, with an Undo button that brings back its splits, import link and
+  source record. Undo stays available when other messages appear. If the
+  records it would bring back now clash with the ledger, Undo says so and
+  changes nothing.
+- **Keyboard shortcuts** on the Transactions page: `/` search, `n` new
+  transaction, `j` and `k` move, `x` select, `e` edit, `?` shows the shortcut
+  list, and Ctrl/Cmd+Z undoes a delete.
+- **"Save and add another"** in the transaction editor saves the entry and
+  starts a new one.
+- **Toasts.** Short messages appear in one place, one at a time, with at most
+  one action. Screen readers hear them without focus moving. They stay for
+  10 seconds and pause while hovered or focused.
+- **Missing data is not replaced silently.** If the local database has gone
+  or is empty, Meridian explains it and offers Retry, or "Start with an empty
+  database" after a confirmation.
+
+### Changed
+- **Plain-language copy.** Engine terms such as "clamped", "provenance" and
+  "liquid" are replaced with everyday words. Dates read as dates, not as
+  `2026-10-09` keys, and account types have readable labels. "Available
+  capacity" is now "Available for goals"; it is the same figure as "Available
+  to budget", never below zero.
+- The Overview and Budget empty states link to the next step ("Add your first
+  account"; Settings, to add categories).
+- Goals deadline warnings are announced politely (`role="status"`) instead of
+  as alerts.
+- Every page uses the same header. Overview, Net Worth, Goals, Plan, Reports,
+  Investments, Assistant and Settings share the same readout rows, callouts
+  and month navigation. Settings lists use the same table as the rest of the
+  app. Decorative side stripes and the small labels above headings were
+  removed.
+- The telemetry rail shows "—" when a figure is unavailable instead of $0.00,
+  and fits 375px-wide screens.
 
 ### Security
 - CSP `connect-src` now also allows `https://www.googleapis.com` (sync only);
@@ -26,6 +66,9 @@
   invalid field after a failed save, and return focus on close.
 - Changing page moves keyboard focus to the main content; on phones a focused
   control is never hidden under the header or tab bar.
+- Single-key shortcuts in the ledger can be switched off (WCAG 2.1.4,
+  Character Key Shortcuts).
+- The bulk action bar and Settings lists have accessibility fixes from review.
 
 ### Fixed
 - **Net worth matches its date.** The Dashboard and Net Worth headlines say
@@ -36,8 +79,32 @@
 - A browser without the private on-device storage the app needs now gets a
   clear explanation instead of a technical error. The app still refuses to
   run on storage that could lose data.
+- **A failed storage start no longer deletes local data.** The storage
+  library's cleanup after a failed start removed the whole database folder.
+  The build now replaces that step with one that releases the files and keeps
+  the data, and the build fails if the library code changes from the reviewed
+  version.
+- Unreadable local storage is reported as such, its files are left alone, and
+  it is not retried automatically.
+- **Opening Meridian in a second tab** no longer fails with a raw database
+  error or shows $0.00 in the telemetry rail. The second tab says the app is
+  open elsewhere and offers "Use here", which moves the app to that tab. The
+  first tab finishes its pending saves before it lets go. Browsers without Web
+  Locks are refused with an explanation.
+- **A transaction and its provenance save together**, and an import's commit
+  and its read-back check run in one transaction. A failure can no longer
+  leave one without the other.
+- A database written by a newer version of Meridian is refused with a plain
+  message and a Reload button, not a technical error.
+- Sync stops when the local store leaves its ready state, and never marks data
+  as synced after it has been stopped.
+- After the database is closed, the database worker refuses further
+  operations instead of reopening it.
 
 ### Testing
+- New E2E journeys for ledger keyboard use, bulk actions, undo and
+  URL-synced filters; delete-flow and table and readout expectations updated.
+- Unit and E2E assertions follow the new wording.
 - New keyboard journey tests (`e2e/keyboard.spec.ts`).
 - Opt-in Firefox/WebKit storage check: `npm run test:e2e:matrix`. Results are
   in `docs/research/BROWSER_MATRIX_RESULTS.md`; this is a measurement, not a

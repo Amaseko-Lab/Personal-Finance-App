@@ -53,7 +53,7 @@
 .meridian-budget__write-error {
   margin-top: var(--space-1);
   color: var(--c-danger);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 /* ---- Drill affordance (a real button for keyboard access) ---- */
@@ -89,7 +89,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-2);
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .meridian-budget__drill-list {
@@ -105,13 +105,13 @@
   gap: var(--space-3);
   padding: var(--space-1) 0;
   border-top: 1px solid var(--c-border);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .meridian-budget__drill-empty {
   margin: 0;
   color: var(--c-text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 /* ---- Responsive reflow: one DOM, stacked records on narrow viewports ---- */

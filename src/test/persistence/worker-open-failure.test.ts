@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkerSqliteConnection } from '../../persistence/browser/worker-client';
-import { DatabaseOpenError, MigrationError } from '../../persistence/errors';
+import { DatabaseOpenError, DatabaseTooNewError } from '../../persistence/errors';
 
 /**
  * 1.0.0-rc.1 finding B1 — worker initialization and cleanup.
@@ -80,7 +80,7 @@ describe('createBrowserStore cleanup', () => {
     });
     const { createBrowserStore } = await factoryWith(worker);
     // The factory module graph was re-imported, so match the typed error by its stable code.
-    await expect(createBrowserStore()).rejects.toMatchObject({ code: new MigrationError('').code });
+    await expect(createBrowserStore()).rejects.toMatchObject({ code: new DatabaseTooNewError('').code });
     expect(worker.terminated).toBe(true);
   });
 });

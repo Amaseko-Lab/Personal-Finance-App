@@ -177,7 +177,7 @@ describe('Overview screen — states', () => {
     expect(screen.getByText(/simulated overview failure/)).toBeDefined();
   });
 
-  it('explains the empty new-user state (create/import accounts)', async () => {
+  it('points the empty new-user state at adding a first account', async () => {
     const store = await createStore(); // no accounts, no transactions
     const model = await loadOverview(store, '2026-08');
     render(
@@ -186,11 +186,11 @@ describe('Overview screen — states', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('No accounts yet')).toBeDefined();
-    const cta = screen.getByRole('link', { name: 'Create or import accounts' });
+    const cta = screen.getByRole('link', { name: 'Add your first account' });
     expect(cta.getAttribute('href')).toBe('/transactions');
   });
 
-  it('shows a negative net worth signed and explained (never clamped)', async () => {
+  it('shows a negative net worth with its sign and a plain explanation', async () => {
     const store = await createStore();
     await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }));
     await store.accounts.create(createAccount({ id: 'acc-cc', name: 'Credit Card', type: 'credit' }));
@@ -207,7 +207,7 @@ describe('Overview screen — states', () => {
     );
     expect(screen.getByTestId('net-worth').textContent).toBe('−$50.00');
     expect(screen.getByText(/negative[^.]*liabilities|Your net worth is negative/)).toBeDefined();
-    expect(screen.getByRole('status').textContent).toContain('not clamped');
+    expect(screen.getByRole('status').textContent).toBe('Your net worth is negative: your cleared debts are larger than your cleared assets.');
   });
 
   it('honestly explains sparse history while retaining the period labels', async () => {
@@ -224,8 +224,7 @@ describe('Overview screen — states', () => {
         <OverviewPage data={asData(model)} />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/Net worth is only meaningful from/)).toBeDefined();
-    expect(screen.getByText(/Jul 15, 2026/)).toBeDefined();
+    expect(screen.getByText(/Your records start on Jul 15, 2026/)).toBeDefined();
   });
 });
 

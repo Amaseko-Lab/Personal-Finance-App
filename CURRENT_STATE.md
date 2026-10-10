@@ -1,3 +1,69 @@
+# Plain-language UI, second tab, data safety and ledger (2026-10-09, branch `feature/impeccable-round-1`)
+
+Branch `feature/impeccable-round-1` is not yet merged to `main`; the commits
+are awaiting review.
+
+- **Data safety:** a failed storage install no longer deletes data. sqlite-wasm
+  3.53's `installOpfsSAHPoolVfs()` cleans up a failed install with `removeVfs()`,
+  which recursively deletes `.opfs-sahpool`. The build-time transform
+  `src/persistence/browser/sahpool-install-guard.ts` replaces that call with a
+  non-destructive release, and fails the build if the library code drifts from
+  the reviewed 3.53 text. A presence marker (`.meridian.db.exists`) makes a
+  missing or empty database fail with `DatabaseMissingError` until the user
+  confirms "Start with an empty database". `WORKER_DATABASE_UNREADABLE` (not
+  retried) is now separate from `WORKER_DATABASE_LOCKED` (retried).
+- **Second tab:** an origin-wide Web Lock `meridian-db:<name>` admits one tab.
+  A second tab gets `DatabaseInUseError` (`DATABASE_IN_USE`) and a "Use here"
+  takeover over BroadcastChannel. The holder finishes in-flight transactions,
+  closes, runs `pauseVfs`, then releases the lock. The worker probes the pool's
+  access handles before installing and reports a busy file as
+  `WORKER_DATABASE_LOCKED`. Browsers without Web Locks are refused. The
+  telemetry rail shows "—" when figures are unavailable.
+- **Audit follow-ups:** takeover ordering (the requester queues for the lock
+  before asking; the holder hands over only while a request is pending); the
+  worker refuses operations after close; `DatabaseTooNewError` with Reload; a
+  transaction save and its provenance in one transaction; an import's commit
+  and read-back in one transaction; the sync engine aborts when the store
+  leaves `ready` and never marks synced once stopped.
+- **Plain-language copy:** engine jargon removed from the UI. Shared helpers in
+  `src/app/format/` (`formatDate`, `formatMonth`, `DateText`, account-type
+  labels). "Available capacity" is now "Available for goals". The Budget and
+  Overview empty states link to the next step. The Goals deadline warning uses
+  `role="status"`.
+- **Page consistency:** PageHeader on every page; shared `Readout`/`ReadoutRow`,
+  `Callout` and `MonthNav` in `src/components/ui`; Settings on the shared Table;
+  `.eyebrow` and decorative side stripes removed; type and radius tokens; the
+  telemetry rail fits 375px.
+- **Transactions ledger:** URL-synced query and page size 25/50/100; "Filters (n)"
+  disclosure with chips; Category column; row selection and bulk bar (atomic
+  bulk categorize; bulk delete confirms); single delete is immediate with an
+  Undo toast (`deleteEntries`/`restoreEntries` snapshots restore splits,
+  provenance and import rows); shortcuts `/` `n` `j`/`k` `x` `e` `?` and
+  Ctrl/Cmd+Z, with a shortcut sheet and a single-key off switch (WCAG 2.1.4);
+  "Save and add another"; [UX rules §4](docs/design/UX_RULES.md) updated.
+- Gates: typecheck passes; `npm test` **136 files / 1,289 tests** (the known load-sensitive
+  `sync-ui` join test can time out under full parallel load and passes alone);
+  E2E **100/100**. Design critique: **30/40**, up from 21/40
+  ([2026-10-09](.impeccable/critique/2026-10-09T09-08-43Z__src-app.md)).
+  Next design work (from the critique): rebuild Budget on the shared
+  components, trim the ledger header and row actions, move the import dialog
+  onto the design system, split Settings into sections, mute chart colours.
+
+### Remaining work and follow-ups
+
+Full brief for the next round: [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
+- The net-worth chart still shows zero months before the first data.
+- Transactions CSS still has hard-coded sizes and a 999px radius.
+- Deferred ledger items: sortable headers, inline category edit, bulk
+  mark-cleared, undo for bulk categorize, merging the two import buttons, and
+  shift+x range select.
+- A sqlite-wasm upgrade requires re-validating the install guard before it ships.
+- Some UI tests are load-sensitive under full parallel runs (`sync-ui`,
+  `shell.spec`).
+
+---
+
 # CSP tightening, assistant month comparison, E2E date fix (2026-10-08)
 
 - **CSP:** `style-src 'unsafe-inline'` dropped; the policy is `style-src 'self'`.
@@ -225,6 +291,8 @@ The release candidate was `1.0.0-rc.1`; it was promoted to `1.0.0` on
 - Security and privacy review: [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md).
 - Test seeds: `?seed=1|history|large|reports|portfolio` (opt-in URL param,
   honoured only on `localhost`, `127.0.0.1` and `[::1]`).
+- Storage install guard (build-time, must be re-reviewed on a sqlite-wasm
+  upgrade): `src/persistence/browser/sahpool-install-guard.ts`.
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section).
 
 ---

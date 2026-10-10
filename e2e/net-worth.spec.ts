@@ -19,7 +19,7 @@ test('historical point selection reveals period deltas and drills into the autho
   await expect(page.getByRole('heading', { level: 1, name: 'Net worth' })).toBeVisible();
   await expect(page.getByTestId('net-worth')).toHaveText('$36,405.00');
   // Sparse history is honestly explained (earliest fact is May 2025).
-  await expect(page.getByText(/History is meaningful only from/)).toBeVisible();
+  await expect(page.getByText(/Your records start on/)).toBeVisible();
   await expect(page.getByText('May 1, 2025')).toBeVisible();
 
   // Keyboard-only selection: Home (2024-09) then ArrowRight ×12 → Sep 2025.

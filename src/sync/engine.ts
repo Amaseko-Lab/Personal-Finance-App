@@ -92,6 +92,20 @@ export interface SyncEngineOptions {
   /** Called after cloud data replaced the local database. */
   readonly onDataReplaced?: () => void;
   readonly now?: () => Date;
+  /**
+   * Aborted when this engine's Store is no longer the one this tab owns (a
+   * handover to another tab). An aborted engine stops between steps and never
+   * records sync state: the new owner's state in the shared storage stands.
+   */
+  readonly signal?: AbortSignal;
+}
+
+/** Thrown between sync steps once the engine's signal is aborted. */
+class SyncAbortedError extends Error {
+  constructor() {
+    super('sync stopped: this tab no longer owns the database');
+    this.name = 'SyncAbortedError';
+  }
 }
 
 /** Tokens this close to expiry are treated as expired. */
@@ -120,6 +134,7 @@ export class SyncEngine {
   private readonly storage: SyncStateStorage;
   private readonly onDataReplaced: () => void;
   private readonly now: () => Date;
+  private readonly signal: AbortSignal | undefined;
 
   private state: SyncState = EMPTY_SYNC_STATE;
   private keys: VaultKeys | null = null;
@@ -138,6 +153,20 @@ export class SyncEngine {
     this.storage = options.storage;
     this.onDataReplaced = options.onDataReplaced ?? (() => undefined);
     this.now = options.now ?? (() => new Date());
+    this.signal = options.signal;
+  }
+
+  private isAborted(): boolean {
+    return this.signal?.aborted === true;
+  }
+
+  /**
+   * Stop between steps once the signal is aborted. Every queued operation
+   * starts with one, and one comes before each sync-state write, Drive change
+   * and local restore, so a tab that handed the database over changes nothing.
+   */
+  private checkpoint(): void {
+    if (this.isAborted()) throw new SyncAbortedError();
   }
 
   // ---------------------------------------------------------------- state
@@ -153,6 +182,7 @@ export class SyncEngine {
   }
 
   private async update(patch: Partial<SyncState>, remove: readonly (keyof SyncState)[] = []): Promise<void> {
+    this.checkpoint();
     const next: Record<string, unknown> = { ...this.state, ...patch };
     for (const key of remove) delete next[key];
     this.state = next as unknown as SyncState;
@@ -162,6 +192,7 @@ export class SyncEngine {
   private exclusive<T>(fn: () => Promise<T>): Promise<T> {
     const run = this.queue.then(async () => {
       await this.load();
+      this.checkpoint();
       return fn();
     });
     this.queue = run.catch(() => undefined);
@@ -234,6 +265,7 @@ export class SyncEngine {
   /** Stop syncing on this device. Local data and the cloud copy are kept. */
   turnOff(): Promise<void> {
     return this.exclusive(async () => {
+      this.checkpoint();
       await this.storage.save(EMPTY_SYNC_STATE);
       this.state = EMPTY_SYNC_STATE;
       this.keys = null;
@@ -274,7 +306,9 @@ export class SyncEngine {
       const key = generateVaultKey();
       const keys = await deriveVaultKeys(key);
       const local = await this.source.exportSnapshot();
-      const file = await this.drive.createFile(VAULT_FILE_NAME, await this.seal(keys, local, 1));
+      const sealed = await this.seal(keys, local, 1);
+      this.checkpoint();
+      const file = await this.drive.createFile(VAULT_FILE_NAME, sealed);
       this.keys = keys;
       await this.update({
         vaultKey: key,
@@ -306,6 +340,7 @@ export class SyncEngine {
       if (!backupIsEmpty(local) && (await backupContentHash(local)) !== (await backupContentHash(payload.backup))) {
         await this.saveConflictCopy(keys, local, 'this-device');
       }
+      this.checkpoint();
       await this.source.restoreSnapshot(payload.backup);
       this.keys = keys;
       this.conflict = null;
@@ -337,9 +372,15 @@ export class SyncEngine {
       const local = await this.source.exportSnapshot();
       const old = await this.drive.findVault();
       const sequence = this.nextSequence();
-      const file = await this.drive.createFile(VAULT_FILE_NAME, await this.seal(keys, local, sequence));
+      const sealed = await this.seal(keys, local, sequence);
+      this.checkpoint();
+      const file = await this.drive.createFile(VAULT_FILE_NAME, sealed);
+      this.checkpoint();
       if (old !== null) await this.drive.deleteFile(old.id);
-      for (const copy of await this.drive.listConflictCopies()) await this.drive.deleteFile(copy.id);
+      for (const copy of await this.drive.listConflictCopies()) {
+        this.checkpoint();
+        await this.drive.deleteFile(copy.id);
+      }
       this.keys = keys;
       this.conflict = null;
       await this.update({
@@ -374,6 +415,9 @@ export class SyncEngine {
           this.syncAgain = false;
           await this.exclusive(() => this.syncOnce());
         } while (this.syncAgain);
+      } catch (err) {
+        // A run aborted before it started ends quietly, like one aborted mid-way.
+        if (!(err instanceof SyncAbortedError)) throw err;
       } finally {
         this.syncRun = null;
       }
@@ -387,7 +431,7 @@ export class SyncEngine {
   }
 
   private async syncOnce(): Promise<void> {
-    if (this.keys === null || this.conflict !== null) return;
+    if (this.keys === null || this.conflict !== null || this.isAborted()) return;
     if (this.accessToken() === null) {
       this.setTransient(null);
       return;
@@ -398,14 +442,20 @@ export class SyncEngine {
     let hash: string;
     try {
       local = await this.source.exportSnapshot();
+      this.checkpoint();
       hash = await backupContentHash(local);
+      this.checkpoint();
       this.pending = hash !== this.state.lastSyncedHash;
 
       const file = await this.currentVaultFile();
+      this.checkpoint();
       if (file === null) {
         // The cloud copy is gone (deleted in Drive): restore it from this device.
         const sequence = this.nextSequence();
-        const created = await this.drive.createFile(VAULT_FILE_NAME, await this.seal(keys, local, sequence));
+        const sealed = await this.seal(keys, local, sequence);
+        this.checkpoint();
+        const created = await this.drive.createFile(VAULT_FILE_NAME, sealed);
+        this.checkpoint();
         await this.markSynced(created, hash, sequence);
         return;
       }
@@ -417,7 +467,9 @@ export class SyncEngine {
 
       // The cloud changed since this device last synced.
       const remote = await openSnapshot(keys, await this.drive.download(file.id));
+      this.checkpoint();
       const remoteHash = await backupContentHash(remote.backup);
+      this.checkpoint();
       if (remoteHash === hash) {
         await this.markSynced(file, hash, remote.sequence);
         return;
@@ -437,8 +489,10 @@ export class SyncEngine {
       // Re-check just before replacing, so an edit made during the download
       // becomes a conflict instead of being overwritten.
       if (!this.pending && (await backupContentHash(await this.source.exportSnapshot())) !== hash) this.pending = true;
+      this.checkpoint();
       if (!this.pending) {
         await this.source.restoreSnapshot(remote.backup);
+        this.checkpoint();
         await this.markSynced(file, await backupContentHash(await this.source.exportSnapshot()), remote.sequence);
         this.onDataReplaced();
         return;
@@ -452,6 +506,8 @@ export class SyncEngine {
       };
       this.setTransient(null);
     } catch (err) {
+      // An aborted run just ends: no state, no status, no error to show.
+      if (err instanceof SyncAbortedError || this.isAborted()) return;
       await this.fail(err);
     }
   }
@@ -498,6 +554,8 @@ export class SyncEngine {
   }
 
   private async markSynced(file: DriveFile, hash: string, sequence?: number): Promise<void> {
+    // Never record sync state for a database this tab no longer owns.
+    this.checkpoint();
     await this.update({
       vaultFileId: file.id,
       lastRevisionId: file.headRevisionId,
@@ -512,7 +570,10 @@ export class SyncEngine {
   private async upload(keys: VaultKeys, file: DriveFile, local: BackupData, hash: string): Promise<void> {
     const from = file.headRevisionId;
     const sequence = this.nextSequence();
-    const updated = await this.drive.updateFile(file.id, await this.seal(keys, local, sequence));
+    const sealed = await this.seal(keys, local, sequence);
+    this.checkpoint();
+    const updated = await this.drive.updateFile(file.id, sealed);
+    this.checkpoint();
     await this.markSynced(updated, hash, sequence);
     await this.checkForRace(keys, updated, from, hash, local);
   }
@@ -520,6 +581,7 @@ export class SyncEngine {
   /** Best effort: detect another device's upload that landed between ours and the revision we started from. */
   private async checkForRace(keys: VaultKeys, file: DriveFile, from: string, hash: string, local: BackupData): Promise<void> {
     try {
+      this.checkpoint();
       const revisions = await this.drive.listRevisions(file.id);
       const start = revisions.findIndex((r) => r.id === from);
       const ours = revisions.findIndex((r) => r.id === file.headRevisionId);
@@ -553,6 +615,7 @@ export class SyncEngine {
         await this.saveConflictCopy(keys, conflict.other.backup, 'other-device');
       } else {
         await this.saveConflictCopy(keys, await this.source.exportSnapshot(), 'this-device');
+        this.checkpoint();
         await this.source.restoreSnapshot(conflict.other.backup);
         this.onDataReplaced();
       }
@@ -574,10 +637,15 @@ export class SyncEngine {
   private async saveConflictCopy(keys: VaultKeys, backup: BackupData, source: ConflictCopy['source']): Promise<void> {
     const savedAt = this.now().toISOString();
     const name = `${CONFLICT_FILE_PREFIX}${savedAt.replace(/[:.]/g, '-')}-${source}.msync`;
-    await this.drive.createFile(name, await this.seal(keys, backup, 0), { savedAt, source });
+    const sealed = await this.seal(keys, backup, 0);
+    this.checkpoint();
+    await this.drive.createFile(name, sealed, { savedAt, source });
     const copies = await this.drive.listConflictCopies();
     const excess = copies.length - MAX_CONFLICT_COPIES;
-    for (const copy of copies.slice(0, Math.max(0, excess))) await this.drive.deleteFile(copy.id);
+    for (const copy of copies.slice(0, Math.max(0, excess))) {
+      this.checkpoint();
+      await this.drive.deleteFile(copy.id);
+    }
   }
 
   /** Conflict copies, newest first. */
@@ -604,6 +672,7 @@ export class SyncEngine {
       const keys = this.requireVault();
       const payload = await openSnapshot(keys, await this.drive.download(copyId));
       await this.saveConflictCopy(keys, await this.source.exportSnapshot(), 'this-device');
+      this.checkpoint();
       await this.source.restoreSnapshot(payload.backup);
       this.onDataReplaced();
     });

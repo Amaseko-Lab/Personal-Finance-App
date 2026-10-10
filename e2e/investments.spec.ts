@@ -47,6 +47,13 @@ async function addHolding(page: Page, name: string, symbol: string, quantity: st
   await expect(holdingRow(page, name)).toBeVisible();
 }
 
+/** The page shows dates for people: `2026-09-02` → "Sep 2, 2026". */
+function humanDate(iso: string): string {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const [year, month, day] = iso.split('-');
+  return `${months[Number(month) - 1]} ${Number(day)}, ${year}`;
+}
+
 async function savePrice(page: Page, name: string, date: string, price: string): Promise<void> {
   const panel = page.getByRole('region', { name: `Prices for ${name}` });
   if (!(await panel.isVisible())) await page.getByRole('button', { name: `Prices for ${name}` }).click();
@@ -54,7 +61,7 @@ async function savePrice(page: Page, name: string, date: string, price: string):
   await form.getByLabel('Price date').fill(date);
   await form.getByLabel(/Price per unit/).fill(price);
   await form.getByRole('button', { name: 'Save price' }).click();
-  await expect(page.getByText(`Price for ${name} on ${date} saved.`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Price for ${name} on ${humanDate(date)} saved.`, { exact: true })).toBeVisible();
 }
 
 test('holdings, manual prices and exact valuation persist, revalue, back up and restore without touching net worth', async ({ page }) => {
@@ -88,7 +95,7 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   await expect(holdingRow(page, 'Total market')).toContainText('No price');
   await savePrice(page, 'Total market', '2026-09-02', '123.456789');
   await expect(holdingRow(page, 'Total market')).toContainText('$123.456789');
-  await expect(holdingRow(page, 'Total market')).toContainText('as of 2026-09-02');
+  await expect(holdingRow(page, 'Total market')).toContainText('as of Sep 2, 2026');
   await expect(holdingRow(page, 'Total market')).toContainText('$185.19');
   await expect(page.getByTestId('investments-total')).toHaveText('$185.19');
 
@@ -97,7 +104,7 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   await page.reload();
   await expect(page.getByTestId('investments-total')).toHaveText('$185.19', { timeout: 45_000 });
   await expect(holdingRow(page, 'Total market')).toContainText('1.5');
-  await expect(holdingRow(page, 'Total market')).toContainText('as of 2026-09-02');
+  await expect(holdingRow(page, 'Total market')).toContainText('as of Sep 2, 2026');
 
   // 6. Replace the same-date price (1.5 × 130 = $195.00); an older price does not become current.
   await savePrice(page, 'Total market', '2026-09-02', '130');

@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactElement, type RefObject } from 'react';
-import { month, type Month } from '../../domain/budget/month';
+import type { Month } from '../../domain/budget/month';
 import type { CreateGoalContributionInput, CreateGoalInput, Goal } from '../../domain/goals';
 import type { Account } from '../../domain/ledger/account';
 import type { Category } from '../../domain/categorization/category';
@@ -7,11 +7,15 @@ import { Money } from '../../domain/money/money';
 import {
   Badge,
   Button,
+  Callout,
   ConfirmDialog,
   EmptyState,
   ErrorNote,
   MoneyText,
+  MonthNav,
   PercentageText,
+  Readout,
+  ReadoutRow,
   SelectField,
   Skeleton,
   TextField,
@@ -21,6 +25,10 @@ import {
 } from '../../components/ui';
 import type { GoalRow, GoalsModel } from './query';
 import type { GoalsData } from './useGoals';
+import { accountTypeLabel } from '../format/account-types';
+import { DateText } from '../format/DateText';
+import { formatDate } from '../format/dates';
+import { PageHeader } from '../shell/AppShell';
 import './GoalsPage.css';
 
 interface GoalFormState {
@@ -71,7 +79,7 @@ function optionalValue(value: string): string | undefined {
 }
 
 function accountLabel(account: Account): string {
-  return `${account.name} · ${account.type}${account.archived ? ' (archived)' : ''}`;
+  return `${account.name} · ${accountTypeLabel(account.type)}${account.archived ? ' (archived)' : ''}`;
 }
 
 function categoryLabel(category: Category): string {
@@ -154,14 +162,14 @@ function GoalEditor({
     <form ref={focus.formRef} className="goals-form" aria-label="Goal form" onSubmit={onSubmit}>
       <div className="goals-form__header">
         <h2>{form.id === null ? 'Create a goal' : 'Edit goal'}</h2>
-        <p>Targets and links are planning metadata. Progress comes only from explicit contributions.</p>
+        <p>Linking an account or category is for your reference. Progress counts only the contributions you record.</p>
       </div>
       <div className="goals-form__grid">
         <TextField id="goal-name" label="Goal name" value={form.name} onChange={update('name')} autoComplete="off" required />
         <TextField
           id="goal-target"
           label="Target amount"
-          helper={`Exact ${model.currency} amount; enter a signed-free non-negative target.`}
+          helper={`Amount in ${model.currency}, zero or more.`}
           value={form.target}
           onChange={update('target')}
           inputMode="decimal"
@@ -219,7 +227,7 @@ function ContributionEditor({
       <TextField
         id={`contribution-amount-${form.goalId}`}
         label="Contribution amount"
-        helper={`Signed ${model.currency}; negative amounts are withdrawals or reallocations.`}
+        helper={`Amount in ${model.currency}. Use a negative amount to record money taken back out.`}
         value={form.amount}
         onChange={update('amount')}
         inputMode="decimal"
@@ -245,7 +253,7 @@ function ContributionEditor({
 
 function goalStatus(row: GoalRow): { readonly label: string; readonly tone: 'neutral' | 'positive' | 'negative' | 'attention' } {
   if (row.result.progress.isComplete) return { label: 'Complete', tone: 'positive' };
-  if (row.deadlineWarning !== undefined) return { label: 'Deadline needs more capacity', tone: 'negative' };
+  if (row.deadlineWarning !== undefined) return { label: 'Deadline at risk', tone: 'negative' };
   if (row.result.planning.isOverdue) return { label: 'Overdue', tone: 'attention' };
   if (row.goal.targetMonth === undefined) return { label: 'No deadline', tone: 'neutral' };
   return { label: 'On track', tone: 'neutral' };
@@ -297,40 +305,27 @@ function GoalCard({
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
 
-      <div className="goal-card__progress">
-        <div className="goal-card__metric">
-          <span>Saved</span>
-          <strong><MoneyText value={row.result.progress.saved} sign="signed" /></strong>
-        </div>
-        <div className="goal-card__metric">
-          <span>Target</span>
-          <strong><MoneyText value={row.goal.target} /></strong>
-        </div>
-        <div className="goal-card__metric">
-          <span>{row.result.progress.overfunded.isPositive() ? 'Over target' : 'Remaining'}</span>
-          <strong>
+      <ReadoutRow minWidth="7rem">
+        <Readout label="Saved" value={<MoneyText value={row.result.progress.saved} sign="signed" />} />
+        <Readout label="Target" value={<MoneyText value={row.goal.target} />} />
+        <Readout
+          label={row.result.progress.overfunded.isPositive() ? 'Over target' : 'Remaining'}
+          value={
             <MoneyText
               value={row.result.progress.overfunded.isPositive() ? row.result.progress.overfunded : row.result.progress.remaining}
               tone={row.result.progress.overfunded.isPositive() ? 'positive' : 'neutral'}
             />
-          </strong>
-        </div>
-        <div className="goal-card__metric">
-          <span>Progress</span>
-          <strong><PercentageText basisPoints={row.result.progress.completionBps} /></strong>
-        </div>
-      </div>
+          }
+        />
+        <Readout label="Progress" value={<PercentageText basisPoints={row.result.progress.completionBps} />} />
+      </ReadoutRow>
 
       {row.result.planning.requiredMonthlyContribution !== undefined && (
         <div className="goal-card__planning">
-          <div>
-            <span>Required monthly</span>
-            <strong><MoneyText value={row.result.planning.requiredMonthlyContribution} /></strong>
-          </div>
-          <div>
-            <span>Suggested from capacity</span>
-            <strong><MoneyText value={row.suggestedMonthlyContribution!} /></strong>
-          </div>
+          <ReadoutRow minWidth="9rem">
+            <Readout label="Required monthly" value={<MoneyText value={row.result.planning.requiredMonthlyContribution} />} />
+            <Readout label="Suggested monthly" value={<MoneyText value={row.suggestedMonthlyContribution!} />} />
+          </ReadoutRow>
           <span className="goal-card__planning-note">
             {row.result.planning.monthsRemaining} full month{row.result.planning.monthsRemaining === 1 ? '' : 's'} remaining.
           </span>
@@ -338,13 +333,14 @@ function GoalCard({
       )}
 
       {row.deadlineWarning !== undefined && (
-        <div className="goals-warning" role="alert" aria-label={`Deadline warning for ${row.goal.name}`}>
-          <strong>Not enough available capacity</strong>
-          <span>
-            This deadline requires <MoneyText value={row.deadlineWarning.required} /> per month, but current available capacity is <MoneyText value={row.deadlineWarning.capacity} />.
-            The exact requirement and contribution history are unchanged.
-          </span>
-        </div>
+        <Callout
+          tone="attention"
+          role="status"
+          aria-label={`Deadline warning for ${row.goal.name}`}
+          title="Not enough available for this deadline"
+        >
+          Meeting this deadline takes <MoneyText value={row.deadlineWarning.required} /> a month, but only <MoneyText value={row.deadlineWarning.capacity} /> is available for goals right now.
+        </Callout>
       )}
 
       <div className="goal-card__actions">
@@ -356,7 +352,7 @@ function GoalCard({
       <section className="goal-card__contributions" aria-labelledby={`contributions-title-${row.goal.id}`}>
         <div className="goal-card__section-heading">
           <h3 id={`contributions-title-${row.goal.id}`}>Contribution history</h3>
-          <span>Planning allocations · not automatically linked to ledger transactions</span>
+          <span>Money you set aside for this goal. Recording a contribution does not add a transaction.</span>
         </div>
         {row.contributions.length === 0 ? (
           <p className="goal-card__empty">No contributions yet</p>
@@ -364,11 +360,11 @@ function GoalCard({
           <ul className="goal-card__history">
             {row.contributions.map((contribution) => (
               <li key={contribution.id}>
-                <span>{contribution.date}</span>
+                <DateText value={contribution.date} />
                 <MoneyText value={contribution.amount} sign="signed" />
                 <span className="goal-card__history-actions">
-                  <Button size="sm" onClick={() => onEditContribution(contribution.id)} aria-label={`Edit contribution from ${contribution.date}`}>Edit</Button>
-                  <Button size="sm" variant="ghost" onClick={() => onDeleteContribution(contribution.id)} aria-label={`Delete contribution from ${contribution.date}`}>Delete</Button>
+                  <Button size="sm" onClick={() => onEditContribution(contribution.id)} aria-label={`Edit contribution from ${formatDate(contribution.date)}`}>Edit</Button>
+                  <Button size="sm" variant="ghost" onClick={() => onDeleteContribution(contribution.id)} aria-label={`Delete contribution from ${formatDate(contribution.date)}`}>Delete</Button>
                 </span>
               </li>
             ))}
@@ -397,65 +393,44 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
   const signedTone = model.availableToBudget.isNegative() ? 'negative' : 'positive';
   return (
     <section className="goals-summary" aria-labelledby="available-heading">
-      <div className="goals-summary__lead">
-        <span id="available-heading">Available to budget</span>
-        <strong><MoneyText value={model.availableToBudget} sign="signed" tone={signedTone} testId="available-to-budget" /></strong>
-        <span>Uncontracted after this month’s budget envelopes and explicit goal allocations.</span>
-      </div>
+      <ReadoutRow minWidth="11rem">
+        <Readout
+          label={<span id="available-heading">Available to budget</span>}
+          value={<MoneyText value={model.availableToBudget} sign="signed" tone={signedTone} testId="available-to-budget" />}
+          note="Cleared money in checking, savings and cash that is not yet set aside for this month’s budget or your goals."
+        />
+        <Readout
+          label="Available for goals"
+          value={<MoneyText value={model.availableCapacity} />}
+          note="Available to budget, or zero when that is negative. Goal suggestions use this."
+        />
+        <Readout
+          label="Cleared checking, savings and cash"
+          value={<MoneyText value={model.liquidCleared} />}
+          note="Active accounts only."
+        />
+        <Readout
+          label="Budget remaining"
+          value={<MoneyText value={model.budgetRemaining} sign="signed" />}
+          note="Left in the selected month’s budget; overspending makes it negative."
+        />
+        <Readout
+          label="Saved for goals"
+          value={<MoneyText value={model.allocatedToGoals} sign="signed" />}
+          note="All recorded contributions, less withdrawals."
+        />
+      </ReadoutRow>
       {model.availableToBudget.isNegative() && (
-        <div className="goals-summary__warning" role="status">
-          <strong>Reservations exceed cleared liquid funds.</strong>
-          <span>
-            Existing budget and goal reservations are greater than the currently available cleared liquid funds. Signed availability remains visible; available capacity is zero for additional-allocation guidance.
-          </span>
-        </div>
+        <Callout tone="negative" role="status" title="More is set aside than you have.">
+          Your budget and goals have set aside more than the cleared money in checking, savings and cash, so nothing is available for goals until that changes.
+        </Callout>
       )}
-      <div className="goals-summary__metric">
-        <span>Available capacity</span>
-        <strong><MoneyText value={model.availableCapacity} /></strong>
-        <small>Guidance never hides a negative signed value.</small>
-      </div>
-      <div className="goals-summary__metric">
-        <span>Cleared liquid balances</span>
-        <strong><MoneyText value={model.liquidCleared} /></strong>
-        <small>Checking, savings, and cash; active accounts only.</small>
-      </div>
-      <div className="goals-summary__metric">
-        <span>Budget remaining</span>
-        <strong><MoneyText value={model.budgetRemaining} sign="signed" /></strong>
-        <small>Selected month, including signed overspend.</small>
-      </div>
-      <div className="goals-summary__metric">
-        <span>Goal allocations</span>
-        <strong><MoneyText value={model.allocatedToGoals} sign="signed" /></strong>
-        <small>Signed explicit contribution totals.</small>
-      </div>
       <details className="goals-summary__details">
         <summary>How availability is calculated</summary>
-        <p>liquid cleared balances − budget remaining − signed goal allocations = available to budget.</p>
-        <p>Pending, archived, credit/liability, and investment balances are not counted as liquid planning capacity. Goal metadata does not fabricate ledger transactions.</p>
+        <p>Cleared checking, savings and cash − budget left − saved for goals = available to budget.</p>
+        <p>Pending transactions, archived accounts, credit cards, loans and other debts, and investments are not counted. Goals never create transactions.</p>
       </details>
     </section>
-  );
-}
-
-function MonthControl({ data }: { readonly data: GoalsData }): ReactElement {
-  const selectMonth = (event: ChangeEvent<HTMLInputElement>): void => {
-    if (event.target.value === '') return;
-    try {
-      data.gotoMonth(month(event.target.value));
-    } catch {
-      // The native month input already constrains the value; leave the current month on invalid input.
-    }
-  };
-  return (
-    <div className="goals-month-control" aria-label="Goals month controls">
-      <Button size="sm" aria-label="Previous month" onClick={data.gotoPreviousMonth}>‹</Button>
-      <strong>{monthLabel(data.selected)}</strong>
-      <Button size="sm" aria-label="Next month" onClick={data.gotoNextMonth}>›</Button>
-      <label className="goals-month-control__label" htmlFor="goals-month">Jump to month</label>
-      <input id="goals-month" className="meridian-input" type="month" value={String(data.selected)} onChange={selectMonth} />
-    </div>
   );
 }
 
@@ -604,18 +579,26 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
     : pendingDelete.row.contributions.find((c) => c.id === pendingDelete.contributionId);
 
   return (
-    <div className="goals-page">
-      <header className="goals-page__header">
-        <div>
-          <p className="eyebrow">Planning</p>
-          <h1>Goals</h1>
-          <p className="goals-page__intro">Track explicit savings allocations without turning planning metadata into ledger history.</p>
-        </div>
-        <div className="goals-page__header-actions">
-          <MonthControl data={data} />
-          <Button ref={newGoalRef} variant="primary" onClick={() => openGoalForm(emptyGoalForm())}>New goal</Button>
-        </div>
-      </header>
+    <>
+      <PageHeader
+        title="Goals"
+        description="Set savings targets and record what you put toward them. Goals don’t change your transactions."
+        actions={
+          <>
+            <MonthNav
+              id="goals-month"
+              label="Goals month controls"
+              value={String(data.selected)}
+              display={monthLabel(data.selected)}
+              onPrevious={data.gotoPreviousMonth}
+              onNext={data.gotoNextMonth}
+              onSelect={data.gotoMonth}
+            />
+            <Button ref={newGoalRef} variant="primary" onClick={() => openGoalForm(emptyGoalForm())}>New goal</Button>
+          </>
+        }
+      />
+      <div className="goals-page">
 
       {data.writeError !== null && <ErrorNote title="We couldn't save that change" detail={data.writeError} />}
       {deleteStatus !== null && (
@@ -649,7 +632,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
           {model.goals.length === 0 ? (
             <EmptyState
               title="No savings goals yet"
-              guidance="Create a target, then record signed contributions or withdrawals to keep progress auditable."
+              guidance="Create a target, then record each contribution or withdrawal to track your progress."
               action={<Button variant="secondary" onClick={() => openGoalForm(emptyGoalForm())}>Create your first goal</Button>}
             />
           ) : (
@@ -699,17 +682,18 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
         {pendingDelete !== null && (pendingDelete.contributionId === undefined ? (
           <p>
             <strong>“{pendingDelete.row.goal.name}”</strong> and its {pendingDelete.row.contributions.length}{' '}
-            recorded contribution{pendingDelete.row.contributions.length === 1 ? '' : 's'} are deleted. Ledger transactions are not changed.
+            recorded contribution{pendingDelete.row.contributions.length === 1 ? '' : 's'} are deleted. Your transactions are not changed.
           </p>
         ) : (
           <p>
             {pendingContribution !== undefined && (
-              <><MoneyText value={pendingContribution.amount} sign="signed" /> on {pendingContribution.date}. </>
+              <><MoneyText value={pendingContribution.amount} sign="signed" /> on <DateText value={pendingContribution.date} />. </>
             )}
-            Ledger transactions are not changed.
+            Your transactions are not changed.
           </p>
         ))}
       </ConfirmDialog>
-    </div>
+      </div>
+    </>
   );
 }

@@ -27,6 +27,7 @@ import type { DurabilityState, Store } from '../../store';
 import {
   Badge,
   Button,
+  Callout,
   ErrorNote,
   Skeleton,
   Table,
@@ -43,6 +44,7 @@ import {
   useDataManagement,
   type UseDataManagementOptions,
 } from './useDataManagement';
+import { formatDate } from '../format/dates';
 import './DataManagementPanel.css';
 
 export interface DataManagementPanelProps {
@@ -50,6 +52,21 @@ export interface DataManagementPanelProps {
   readonly store: Store;
   /** Download/clock injection (tests never trigger a real download). */
   readonly options?: UseDataManagementOptions;
+}
+
+/** Plain names for where the browser keeps the data. */
+const BACKEND_LABEL: Readonly<Record<string, string>> = {
+  opfs: 'Browser file storage',
+  'opfs-sahpool': 'Browser file storage',
+  file: 'File on this device',
+  memory: 'Temporary memory (not saved)',
+  unavailable: 'Unavailable',
+};
+
+/** Backup creation time as a calendar date (UTC, the same date as the file name). */
+function createdLabel(created: string | null): string {
+  if (created === null) return 'Not recorded';
+  return /^\d{4}-\d{2}-\d{2}/.test(created) ? formatDate(created.slice(0, 10)) : created;
 }
 
 /** Clear, colour-independent labels for the durability classification. */
@@ -195,7 +212,7 @@ export function DataManagementPanel({
 
         {data.restorePhase === 'validated' && data.summary !== null && (
           <>
-            <div className="data-management__warning" role="note">
+            <Callout tone="negative" role="note">
               <p>
                 <strong>Restoring replaces everything.</strong> This restores your{' '}
                 <strong>entire dataset</strong>: everything currently stored — not
@@ -216,7 +233,7 @@ export function DataManagementPanel({
                   categorization rules, no savings goals and no import history.
                 </p>
               )}
-            </div>
+            </Callout>
 
             <div className="data-management__summary">
               <h4>What is in this backup</h4>
@@ -228,7 +245,7 @@ export function DataManagementPanel({
                 <dt>Goal contributions</dt><dd>{data.summary.counts.goalContributions}</dd>
                 <dt>Categories</dt><dd>{data.summary.counts.categories}</dd>
                 <dt>Categorization rules</dt><dd>{data.summary.counts.categorizationRules}</dd>
-                <dt>Categorization provenance</dt><dd>{data.summary.counts.categorizationProvenance}</dd>
+                <dt>Category assignment history</dt><dd>{data.summary.counts.categorizationProvenance}</dd>
                 <dt>Import batches</dt><dd>{data.summary.counts.importBatches}</dd>
                 <dt>Import rows</dt><dd>{data.summary.counts.importRows}</dd>
                 <dt>Investment holdings</dt><dd>{data.summary.counts.holdings}</dd>
@@ -237,14 +254,13 @@ export function DataManagementPanel({
                 <dt>Format version</dt><dd>{data.summary.formatVersion}</dd>
                 <dt>Source schema version</dt><dd>{data.summary.schemaVersion}</dd>
                 <dt>Currency</dt><dd>{data.summary.currency}</dd>
-                <dt>Created</dt><dd>{data.summary.created ?? 'Not recorded'}</dd>
+                <dt>Created</dt><dd>{createdLabel(data.summary.created)}</dd>
               </dl>
             </div>
 
             <div className="data-management__confirm">
               <p className="data-management__confirm-hint">
-                Before you continue, you can download what you have now — so a
-                restore never discards your current data without a copy.
+                Before you continue, you can download a copy of your current data.
               </p>
               <Button
                 variant="secondary"
@@ -291,15 +307,14 @@ export function DataManagementPanel({
 
         {data.restorePhase === 'restoring' && (
           <p className="data-management__status" role="status" aria-busy="true">
-            Restoring your backup… nothing is left half-written: either every record
-            is replaced, or your current data stays exactly as it is.
+            Restoring your backup… Either the whole backup is restored or nothing
+            changes.
           </p>
         )}
 
         {data.restorePhase === 'success' && (
           <p className="data-management__status" role="status">
-            Backup restored. Every screen has re-read your data — no values from
-            before the restore remain.
+            Backup restored. Every screen now shows the restored data.
           </p>
         )}
       </div>
@@ -332,7 +347,7 @@ export function DataManagementPanel({
               <TBody>
                 <TR>
                   <TD className="dm-durability-label">Storage backend</TD>
-                  <TD className="dm-durability-value">{data.status.backend}</TD>
+                  <TD className="dm-durability-value">{BACKEND_LABEL[data.status.backend] ?? data.status.backend}</TD>
                 </TR>
                 <TR>
                   <TD className="dm-durability-label">Durability</TD>
@@ -370,9 +385,8 @@ export function DataManagementPanel({
             </Table>
 
             <p className="data-management__durability-note">
-              Durability is reported by your browser. Where a row says
-              “Not reported” or “Unknown”, we are only repeating what the browser
-              did not tell us — a missing StorageManager API is not a failure.
+              These details come from your browser. “Not reported” or “Unknown”
+              means the browser did not say; it does not mean something is wrong.
             </p>
 
             <div className="data-management__durability-actions">
@@ -390,9 +404,8 @@ export function DataManagementPanel({
               </Button>
               {!data.status.capability.persistRequestAvailable && (
                 <p className="data-management__durability-hint">
-                  This browser does not expose a way to ask for persistent storage
-                  (navigator.storage.persist is unavailable). That is not a failure
-                  — your data is still stored normally.
+                  This browser has no way to ask for persistent storage. Your data
+                  is still saved normally.
                 </p>
               )}
             </div>
@@ -409,8 +422,8 @@ export function DataManagementPanel({
         aria-busy={data.integrityPhase === 'checking'}
       >
         <p className="data-management__intro">
-          Run a non-destructive check of the underlying storage. Nothing is
-          changed while it runs.
+          Check your stored data for problems. Nothing is changed while it
+          runs.
         </p>
         <Button
           variant="secondary"
@@ -427,7 +440,7 @@ export function DataManagementPanel({
         )}
 
         {data.integrityPhase === 'problems' && data.integrityReport !== null && (
-          <div className="data-management__problems" role="status">
+          <Callout tone="attention" role="status">
             <p>
               <strong>Storage problems found.</strong>
             </p>
@@ -437,7 +450,7 @@ export function DataManagementPanel({
               it after a fresh start. Restoring may help reorganise your data, but
               it is not guaranteed to repair every storage problem.
             </p>
-          </div>
+          </Callout>
         )}
 
         {data.integrityPhase === 'failed' && data.integrityReport !== null && (

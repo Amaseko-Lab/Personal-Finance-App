@@ -21,24 +21,30 @@
 }
 
 .meridian-telemetry__label {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--c-text-faint);
 }
 
 .meridian-telemetry__cell .num {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
 }
 
+.meridian-telemetry__unknown {
+  /* Contains the visually hidden label, so it scrolls with the rail instead of widening the page. */
+  position: relative;
+  color: var(--c-text-muted);
+}
+
+/* A block (not a flex row), so the space before the month is kept. */
 .meridian-telemetry__note {
-  display: flex;
-  align-items: center;
+  align-self: center;
   margin-left: auto;
   padding: 0 var(--space-4);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
   color: var(--c-text-faint);
   white-space: nowrap;
@@ -47,4 +53,46 @@
 .meridian-telemetry:focus-visible {
   outline: 2px solid var(--c-focus);
   outline-offset: -2px;
+}
+
+/* Compact: the three readings share the width (label above value) and the
+   note takes its own line, so the rail fits a 360px screen without scrolling. */
+@media (max-width: 720px) {
+  .meridian-telemetry {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: auto;
+    overflow-x: visible;
+  }
+
+  .meridian-telemetry__cell {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    white-space: normal;
+  }
+
+  .meridian-telemetry__cell:nth-child(3) {
+    border-right: 0;
+  }
+
+  .meridian-telemetry__label {
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+  }
+
+  .meridian-telemetry__cell .num {
+    white-space: nowrap;
+  }
+
+  .meridian-telemetry__note {
+    grid-column: 1 / -1;
+    margin-left: 0;
+    padding: var(--space-1) var(--space-3);
+    border-top: 1px solid var(--c-border);
+    white-space: normal;
+  }
 }

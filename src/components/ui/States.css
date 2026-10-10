@@ -7,18 +7,18 @@
   gap: var(--space-2);
   padding: var(--space-8) var(--space-6);
   border: 1px dashed var(--c-border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--c-surface);
 }
 
 .meridian-empty__title {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 500;
   color: var(--c-text);
 }
 
 .meridian-empty__guidance {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--c-text-muted);
 }
 
@@ -26,40 +26,81 @@
   margin-top: var(--space-2);
 }
 
-.meridian-error {
+/* ---- Callout (errors, warnings, guidance) -------------------------------
+   One hairline frame in the tone colour over its soft tint, a glyph and
+   words. The tone token is set once per modifier. */
+
+.meridian-callout {
+  --callout-tone: var(--c-info);
+  --callout-soft: var(--c-info-soft);
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
+  margin: 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--c-negative);
+  border: 1px solid var(--callout-tone);
   border-radius: var(--radius-sm);
-  background: var(--c-negative-soft);
-  color: var(--c-negative);
-  font-size: 13px;
+  background: var(--callout-soft);
+  color: var(--c-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
 }
 
-.meridian-error__glyph {
+.meridian-callout--attention {
+  --callout-tone: var(--c-attention);
+  --callout-soft: var(--c-attention-soft);
+}
+
+.meridian-callout--negative {
+  --callout-tone: var(--c-negative);
+  --callout-soft: var(--c-negative-soft);
+}
+
+.meridian-callout::before {
+  content: '!';
+  content: '!' / '';
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 16px;
   height: 16px;
-  margin-top: 1px;
+  margin-top: 2px;
+  border: 1px solid var(--callout-tone);
   border-radius: 50%;
-  background: var(--c-negative);
-  color: var(--c-on-negative);
-  font-size: 11px;
+  color: var(--callout-tone);
+  font-size: var(--font-size-xs);
   font-weight: 700;
+  line-height: 1;
   flex-shrink: 0;
 }
 
-.meridian-error__title {
-  font-weight: 500;
+.meridian-callout--info::before {
+  content: 'i';
+  content: 'i' / '';
 }
 
-.meridian-error__detail {
-  margin-top: 2px;
+.meridian-callout__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meridian-callout__title {
+  color: var(--callout-tone);
+  font-weight: 600;
+}
+
+/* Under a title the detail is secondary; on its own it is the message. */
+.meridian-callout__title + .meridian-callout__detail {
   color: var(--c-text-muted);
+}
+
+.meridian-callout__detail p {
+  margin: 0 0 var(--space-2);
+}
+
+.meridian-callout__detail p:last-child {
+  margin-bottom: 0;
 }
 
 .meridian-skeleton {

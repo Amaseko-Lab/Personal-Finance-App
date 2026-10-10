@@ -48,6 +48,8 @@ import {
 import { DownloadExcludedButton, PreviewTable, ReviewCounts, ReviewTable } from './ImportReview';
 import './ImportCsvPanel.css';
 import { assertFileSize, MAX_IMPORT_FILE_BYTES } from '../../import/limits';
+import { DateText } from '../format/DateText';
+import { accountTypeLabel } from '../format/account-types';
 
 export const LATEST_STATEMENT_BATCH_KEY = 'meridian.stage13.latestStatementBatchId';
 type Step = 'file' | 'setup' | 'review' | 'preview';
@@ -247,8 +249,8 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
       {reconciliation !== null && (
         <p data-testid="statement-reconciliation">
           {reconciliation.difference.isZero()
-            ? <>Reconciled: the bank's balance on {reconciliation.asOf} (<MoneyText value={reconciliation.statementBalance} sign="auto" />) equals Meridian's cleared balance.</>
-            : <>The bank's balance on {reconciliation.asOf} is <MoneyText value={reconciliation.statementBalance} sign="auto" />; Meridian's cleared balance is <MoneyText value={reconciliation.ledgerCleared} sign="auto" /> — a difference of <MoneyText value={reconciliation.difference} sign="signed" />. Transactions before this statement, or an opening balance, may be missing. Nothing was adjusted.</>}
+            ? <>Reconciled: the bank's balance on <DateText value={String(reconciliation.asOf)} /> (<MoneyText value={reconciliation.statementBalance} sign="auto" />) equals Meridian's cleared balance.</>
+            : <>The bank's balance on <DateText value={String(reconciliation.asOf)} /> is <MoneyText value={reconciliation.statementBalance} sign="auto" />; Meridian's cleared balance is <MoneyText value={reconciliation.ledgerCleared} sign="auto" /> — a difference of <MoneyText value={reconciliation.difference} sign="signed" />. Transactions before this statement, or an opening balance, may be missing. Nothing was adjusted.</>}
         </p>
       )}
       <div className="csv-import__actions">
@@ -303,15 +305,15 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
           </label>
           {destination === NEW_ACCOUNT && accountId === null && <>
             <label>New account name<input className="meridian-input" value={newName} onChange={(e) => setNewName(e.target.value)} /></label>
-            <label>New account type<select value={newType} onChange={(e) => setNewType(e.target.value as AccountType)}>{ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+            <label>New account type<select value={newType} onChange={(e) => setNewType(e.target.value as AccountType)}>{ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{accountTypeLabel(t)}</option>)}</select></label>
           </>}
         </div>
-        {source.kind === 'ofx' && <p className="csv-import__hint">OFX amounts are signed by the bank: positive is money in, negative is money out. Every row is a posted (cleared) transaction and the bank's transaction id prevents re-imports.</p>}
+        {source.kind === 'ofx' && <p className="csv-import__hint">In OFX files the bank shows money in as positive and money out as negative. Every row is a posted (cleared) transaction and the bank's transaction id prevents re-imports.</p>}
         {source.kind === 'qif' && <fieldset><legend>Date order in this file</legend>
           <label><input type="radio" checked={dateOrder === 'month-first'} onChange={() => setDateOrder('month-first')} />Month first (MM/DD/YYYY)</label>
           <label><input type="radio" checked={dateOrder === 'day-first'} onChange={() => setDateOrder('day-first')} />Day first (DD/MM/YYYY)</label>
         </fieldset>}
-        {source.kind === 'qif' && <p className="csv-import__hint">QIF amounts are signed from the account's side: positive is money in. QIF has no pending state, so rows import as cleared.</p>}
+        {source.kind === 'qif' && <p className="csv-import__hint">In QIF files, positive amounts are money into the account. QIF has no pending state, so rows import as cleared.</p>}
         <Button disabled={busy || (destination === NEW_ACCOUNT && accountId === null && newName.trim() === '')} onClick={() => void validate()}>Validate statement</Button>
       </div>}
       {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Review</h3><ReviewCounts preview={preview} />
@@ -320,8 +322,8 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
         <div className="csv-import__actions"><Button onClick={() => setStep('preview')}>Preview statement import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
       {step === 'preview' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>4. Preview</h3>
         <p><strong>{preview.acceptedCount} transactions</strong> to {destinationAccount?.name ?? 'the new account'}</p>
-        <p>Signed total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="statement-import-total" /></p>
-        <p>All rows are uncategorized, with no splits or transfers. <strong>Excluded rows will not be written.</strong> Accepted rows are written together atomically and can be undone.</p>
+        <p>Net total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="statement-import-total" /></p>
+        <p>All rows are uncategorized, with no splits or transfers. <strong>Excluded rows will not be written.</strong> Accepted rows are saved in one step and can be undone.</p>
         <PreviewTable preview={preview} />
         <Button disabled={busy || preview.acceptedCount === 0} onClick={() => void commit()}>Import {preview.acceptedCount} statement transactions</Button></div>}
     </Dialog>

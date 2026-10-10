@@ -1,9 +1,13 @@
 import type { SqliteConnection, SqlRow, SqlValue } from '../connection';
 import {
+  DatabaseInUseError,
+  DatabaseMissingError,
   DatabaseOpenError,
+  DatabaseUnreadableError,
   MigrationError,
   ConstraintError,
   InvalidInputError,
+  InvalidStoreStateError,
   StorageBackendError,
   StorageUnavailableError,
   PersistenceError,
@@ -24,6 +28,12 @@ export const WORKER_ERROR_CODES = {
   PERSISTENCE_FAILED: 'WORKER_PERSISTENCE_FAILED',
   INVALID_INPUT: 'WORKER_INVALID_INPUT',
   CLOSED: 'WORKER_CLOSED',
+  /** Another tab or worker holds the database files (found before the install; retryable). */
+  DATABASE_LOCKED: 'WORKER_DATABASE_LOCKED',
+  /** The database files could not be read, or the install failed; left untouched, not retryable. */
+  DATABASE_UNREADABLE: 'WORKER_DATABASE_UNREADABLE',
+  /** A database was recorded on this device but is gone or empty. */
+  DATABASE_MISSING: 'WORKER_DATABASE_MISSING',
 } as const;
 
 export type WorkerErrorCode = (typeof WORKER_ERROR_CODES)[keyof typeof WORKER_ERROR_CODES];
@@ -34,13 +44,22 @@ export type WorkerErrorCode = (typeof WORKER_ERROR_CODES)[keyof typeof WORKER_ER
  * degrade to a generic {@link PersistenceError} (still structured, still a
  * stable `code`), not a raw message string.
  */
-function errorFromEnvelope(code: string | undefined, message: string): PersistenceError {
+function errorFromEnvelope(resp: Resp, fallback: string): PersistenceError {
+  const { code } = resp;
+  const message = resp.error ?? fallback;
   switch (code) {
     case WORKER_ERROR_CODES.INITIALIZATION_FAILED:
       return new DatabaseOpenError(message);
     case WORKER_ERROR_CODES.UNSUPPORTED_ENVIRONMENT:
       // No usable origin-private file system (e.g. `Missing required OPFS APIs.`).
       return new StorageUnavailableError(message);
+    case WORKER_ERROR_CODES.DATABASE_LOCKED:
+      return new DatabaseInUseError('elsewhere', message);
+    // Plain messages for the person; the worker's report stays as the cause.
+    case WORKER_ERROR_CODES.DATABASE_UNREADABLE:
+      return withCause(new DatabaseUnreadableError(resp.filesPresent ?? null), message);
+    case WORKER_ERROR_CODES.DATABASE_MISSING:
+      return withCause(new DatabaseMissingError(), message);
     case WORKER_ERROR_CODES.MIGRATION_FAILED:
       return new MigrationError(message);
     case WORKER_ERROR_CODES.CONSTRAINT_VIOLATION:
@@ -54,6 +73,11 @@ function errorFromEnvelope(code: string | undefined, message: string): Persisten
     default:
       return new StorageBackendError(code, message);
   }
+}
+
+function withCause<E extends Error>(error: E, detail: string): E {
+  error.cause = new Error(detail);
+  return error;
 }
 
 /**
@@ -79,6 +103,7 @@ interface Req {
   params?: readonly SqlValue[];
   rows?: ReadonlyArray<readonly SqlValue[]>;
   version?: number;
+  allowMissing?: boolean;
 }
 interface Resp {
   id: number;
@@ -87,6 +112,8 @@ interface Resp {
   error?: string;
   /** Stable machine-readable error code for cross-boundary classification (#27). */
   code?: string;
+  /** For `WORKER_DATABASE_UNREADABLE`: whether the pool directory was still there. */
+  filesPresent?: boolean | null;
 }
 interface Task {
   req: Req;
@@ -96,6 +123,14 @@ interface Task {
 
 let nextId = 0;
 
+export interface WorkerConnectionOptions {
+  /**
+   * Open even if a database recorded on this device is gone or empty, creating
+   * a new one: only when the person has chosen to start again.
+   */
+  readonly allowMissing?: boolean;
+}
+
 export class WorkerSqliteConnection implements SqliteConnection {
   readonly name: string;
   /** The storage backend in use, populated once the `open` op resolves. */
@@ -104,6 +139,7 @@ export class WorkerSqliteConnection implements SqliteConnection {
   private readonly pending = new Map<number, (r: Resp) => void>();
   private readonly tasks: Task[] = [];
   private pumping = false;
+  private closed = false;
   private readonly ownership = new TransactionOwnership(
     {
       exec: async (sql) => { await this.op<void>('exec', { sql }); },
@@ -121,7 +157,7 @@ export class WorkerSqliteConnection implements SqliteConnection {
     () => ({ backend: this.backend, name: this.name }),
   );
 
-  constructor(worker: Worker, name = 'meridian.db') {
+  constructor(worker: Worker, name = 'meridian.db', options: WorkerConnectionOptions = {}) {
     this.worker = worker;
     this.name = name;
     this.backend = '';
@@ -136,10 +172,11 @@ export class WorkerSqliteConnection implements SqliteConnection {
     // Fire the 'open' op immediately so OPFS availability is known lazily.
     // A failed open is a typed PersistenceError from the worker's envelope, and
     // the worker is terminated — never a dereference of the missing `value`.
-    this._ready = this.send({ id: ++nextId, op: 'open' }).then((r) => {
+    const open: Req = { id: ++nextId, op: 'open', ...(options.allowMissing === true ? { allowMissing: true } : {}) };
+    this._ready = this.send(open).then((r) => {
       if (!r.ok) {
         this.worker.terminate();
-        throw errorFromEnvelope(r.code, r.error ?? "sqlite worker op 'open' failed");
+        throw errorFromEnvelope(r, "sqlite worker op 'open' failed");
       }
       const backend = (r.value as { backend: string }).backend;
       this.backend = backend; // populate the field so the Store sees the real backend
@@ -191,7 +228,7 @@ export class WorkerSqliteConnection implements SqliteConnection {
         const task = this.tasks.shift()!;
         const resp = await this.send(task.req);
         if (resp.ok) task.resolve(resp.value);
-        else task.reject(errorFromEnvelope(resp.code, resp.error ?? `sqlite worker op '${task.req.op}' failed`));
+        else task.reject(errorFromEnvelope(resp, `sqlite worker op '${task.req.op}' failed`));
       }
     } finally {
       this.pumping = false;
@@ -199,6 +236,8 @@ export class WorkerSqliteConnection implements SqliteConnection {
   }
 
   private async op<T>(op: string, args: Record<string, unknown> = {}): Promise<T> {
+    // The worker is gone after close: fail instead of waiting on it forever.
+    if (this.closed) throw new InvalidStoreStateError('this database connection has been closed');
     await this.ready(); // never run DB ops before the backend is known
     const req: Req = { id: ++nextId, op, ...(args as object) };
     return (await this.enqueue(req)) as T;
@@ -226,11 +265,20 @@ export class WorkerSqliteConnection implements SqliteConnection {
   transaction<T>(fn: (tx: SqliteConnection) => Promise<T>): Promise<T> {
     return this.ownership.transaction(fn);
   }
+  /**
+   * Durably record that a migrated database exists on this device, so a later
+   * open refuses (rather than recreates) it if its files go missing.
+   */
+  markPresent(): Promise<void> { return this.ownership.root(() => this.op<void>('markPresent', {})); }
   close(): Promise<void> {
+    // A root operation: it runs once every transaction admitted before it has
+    // committed or rolled back, and anything admitted after it is refused.
     return this.ownership.root(async () => {
+      if (this.closed) return;
       try {
         await this.op<void>('close', {});
       } finally {
+        this.closed = true;
         this.worker.terminate();
       }
     });
@@ -241,6 +289,10 @@ export class WorkerSqliteConnection implements SqliteConnection {
  * Create a worker-backed connection using Vite's first-class worker-bundling
  * pattern (`new Worker(new URL(..., import.meta.url))`).
  */
-export function openWorkerConnection(workerUrl: URL, name = 'meridian.db'): WorkerSqliteConnection {
-  return new WorkerSqliteConnection(new Worker(workerUrl, { type: 'module' }), name);
+export function openWorkerConnection(
+  workerUrl: URL,
+  name = 'meridian.db',
+  options: WorkerConnectionOptions = {},
+): WorkerSqliteConnection {
+  return new WorkerSqliteConnection(new Worker(workerUrl, { type: 'module' }), name, options);
 }

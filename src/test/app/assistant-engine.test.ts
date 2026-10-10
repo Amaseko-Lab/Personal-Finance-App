@@ -89,7 +89,7 @@ describe('built-in answers use only read-model figures', () => {
   });
 
   it('income and savings rate', () => {
-    expect(text('What is my savings rate?')).toContain('income in Sep 2026 was $6,000.00 and ordinary spending $3,000.00, so you kept +$3,000.00');
+    expect(text('What is my savings rate?')).toContain('income in Sep 2026 was $6,000.00 and spending $3,000.00, so you kept +$3,000.00');
     expect(text('What is my savings rate?')).toContain('savings rate of 50.00%');
   });
 
@@ -123,8 +123,8 @@ describe('built-in answers use only read-model figures', () => {
   });
 
   it('affordability against available capacity, exactly', () => {
-    expect(text('Can I afford $500?')).toContain('Yes, $500.00 fits within your available capacity of $28,500.00, leaving $28,000.00 unassigned.');
-    expect(text('Can I afford $30,000?')).toContain('$30,000.00 is more than your available capacity of $28,500.00, by $1,500.00.');
+    expect(text('Can I afford $500?')).toContain('Yes, $500.00 fits within the $28,500.00 you have available, leaving $28,000.00 unassigned.');
+    expect(text('Can I afford $30,000?')).toContain('$30,000.00 is more than the $28,500.00 you have available, by $1,500.00.');
     expect(text('Can I afford it?')).toContain('Tell me the amount');
   });
 

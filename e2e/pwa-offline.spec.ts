@@ -142,7 +142,7 @@ test('after one online visit, the installed app relaunches offline, reopens OPFS
   // Wait for the committed write (form closed, ledger re-read), not the form's own memo text.
   await expect(form).toHaveCount(0);
   await expect(page.locator('.txn-pagination__summary')).toContainText('6 records');
-  await expect(page.getByRole('cell', { name: 'Offline proof coffee' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit Offline proof coffee' })).toBeVisible();
 
   // (c) A savings goal with a signed contribution.
   await page.goto('/goals');
@@ -208,7 +208,7 @@ test('after one online visit, the installed app relaunches offline, reopens OPFS
   const sidebar = page.getByRole('complementary', { name: 'Primary' });
   await sidebar.getByRole('link', { name: 'Transactions' }).click();
   await expect(page).toHaveURL(/\/transactions$/);
-  await expect(page.getByRole('cell', { name: 'Offline proof coffee' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit Offline proof coffee' })).toBeVisible();
   await expect(page.locator('.txn-pagination__summary')).toContainText('6 records');
 
   await sidebar.getByRole('link', { name: 'Budget' }).click();
@@ -238,7 +238,7 @@ test('after one online visit, the installed app relaunches offline, reopens OPFS
   await page.goto('/transactions');
   await waitForReadyState(page);
   await network.assertOffline();
-  await expect(page.getByRole('cell', { name: 'Offline proof coffee' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit Offline proof coffee' })).toBeVisible();
   await expect(page.getByTestId('pwa-status')).toHaveAttribute('data-pwa-kind', 'offline-ready');
 
   // Reconnecting clears the offline banner without a reload or an update prompt.

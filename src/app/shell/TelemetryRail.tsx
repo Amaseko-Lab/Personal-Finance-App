@@ -4,47 +4,55 @@
  * A slim, always-visible strip at the top of the workspace showing the
  * instrument's headline readings. It is fed the **one** Overview model shared
  * by the whole app (see `OverviewProvider`), so the rail never queries on its
- * own and always agrees with the Overview page; until that model resolves it
- * degrades to clearly-labelled placeholders. It is deliberately quiet:
+ * own and always agrees with the Overview page. Without that model (loading,
+ * or the Store failed to open) every reading is an em dash, never a $0.00 that
+ * reads like a real balance. It is deliberately quiet:
  * hairline-framed, tabular numerals, muted labels — no cards, no color noise.
  */
 
-import type { ReactElement } from 'react';
-import { Money } from '../../domain/money/money';
-import { DEFAULT_CURRENCY, type CurrencyCode } from '../../domain/money/currency';
+import type { ReactElement, ReactNode } from 'react';
+import type { Money } from '../../domain/money/money';
 import { MoneyText } from '../../components/ui/MoneyText';
 import './TelemetryRail.css';
 
 export interface TelemetryReading {
   readonly id: string;
   readonly label: string;
-  readonly value: Money;
+  /** `null` when the figure is not known (shown as an em dash). */
+  readonly value: Money | null;
   readonly tone?: 'neutral' | 'positive' | 'negative';
 }
 
 export interface TelemetryRailProps {
   readonly readings: readonly TelemetryReading[];
-  /** Small analytical metadata line (e.g. "as of 2026-08"). */
-  readonly note?: string;
+  /** Small metadata line, e.g. which month the monthly readings cover. */
+  readonly note?: ReactNode;
 }
 
-/** Placeholder readings — clearly the demo state until the query layer lands. */
-export function placeholderReadings(currency: CurrencyCode = DEFAULT_CURRENCY): TelemetryReading[] {
+/** The readings with no figures yet: shown while loading or when the Store is unavailable. */
+export function placeholderReadings(): TelemetryReading[] {
   return [
-    { id: 'net-worth', label: 'Net worth', value: Money.fromMinorUnits(0n, currency) },
-    { id: 'budget-remaining', label: 'Budget remaining', value: Money.fromMinorUnits(0n, currency) },
-    { id: 'month-flow', label: 'Month cash flow', value: Money.fromMinorUnits(0n, currency) },
+    { id: 'net-worth', label: 'Net worth', value: null },
+    { id: 'budget-remaining', label: 'Budget remaining', value: null },
+    { id: 'month-flow', label: 'Month cash flow', value: null },
   ];
 }
 
 export function TelemetryRail({ readings, note }: TelemetryRailProps): ReactElement {
   return (
     // Focusable because it scrolls sideways on narrow screens (keyboard users must be able to scroll it).
-    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Live telemetry" tabIndex={0}>
+    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Key figures" tabIndex={0}>
       {readings.map((r) => (
         <div key={r.id} className="meridian-telemetry__cell">
           <span className="meridian-telemetry__label">{r.label}</span>
-          <MoneyText value={r.value} tone={r.tone ?? 'neutral'} />
+          {r.value === null ? (
+            <span className="num meridian-telemetry__unknown">
+              <span aria-hidden="true">—</span>
+              <span className="meridian-visually-hidden">not available</span>
+            </span>
+          ) : (
+            <MoneyText value={r.value} tone={r.tone ?? 'neutral'} />
+          )}
         </div>
       ))}
       {note !== undefined && (

@@ -6,6 +6,10 @@
  * through the command layer and then reload from the Store — the UI never keeps
  * a parallel in-memory ledger, so what is rendered is what is persisted.
  *
+ * The query is either **controlled** (the route keeps it in the URL, so Back
+ * restores a view and a view can be shared) or, without a `control`, kept in
+ * local state (isolated component tests).
+ *
  * A restore replaces the live database, so the load effect also depends on the
  * application data revision (see `../store/data-revision`): after a restore this
  * screen re-reads the Store instead of showing pre-restore rows.
@@ -18,11 +22,22 @@ import type { Category } from '../../domain/categorization/category';
 import type { Store } from '../../store';
 import { useDataRevision } from '../store/data-revision';
 import {
+  applyQueryPatch,
   DEFAULT_QUERY,
   queryTransactions,
   type TransactionQuery,
   type TransactionQueryResult,
 } from './query';
+
+/** A query owned by the caller (the route keeps it in the URL). */
+export interface QueryControl {
+  readonly query: TransactionQuery;
+  /**
+   * `replace` is true for search typing, so every keystroke does not become a
+   * history entry; every other change pushes, so Back restores the last view.
+   */
+  readonly onQueryChange: (next: TransactionQuery, options: { readonly replace: boolean }) => void;
+}
 
 export interface TransactionsData {
   readonly accounts: readonly Account[];
@@ -34,6 +49,8 @@ export interface TransactionsData {
   readonly query: TransactionQuery;
   readonly patchQuery: (patch: Partial<TransactionQuery>) => void;
   readonly reload: () => Promise<void>;
+  /** Bumps on the application data revision (a restore replaced the database). */
+  readonly revision: number;
 }
 
 /**
@@ -43,13 +60,18 @@ export interface TransactionsData {
  * write can never leave the list showing an optimistic row that was not
  * persisted.
  */
-export function useTransactions(store: Store, initialQuery?: TransactionQuery): TransactionsData {
+export function useTransactions(
+  store: Store,
+  initialQuery?: TransactionQuery,
+  control?: QueryControl,
+): TransactionsData {
   const [accounts, setAccounts] = useState<readonly Account[]>([]);
   const [transactions, setTransactions] = useState<readonly Transaction[]>([]);
   const [categories, setCategories] = useState<readonly Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [query, setQuery] = useState<TransactionQuery>(initialQuery ?? DEFAULT_QUERY);
+  const [localQuery, setLocalQuery] = useState<TransactionQuery>(initialQuery ?? DEFAULT_QUERY);
+  const query = control?.query ?? localQuery;
   // A restore replaces the live database; this hook re-reads when it bumps.
   const revision = useDataRevision();
 
@@ -98,29 +120,23 @@ export function useTransactions(store: Store, initialQuery?: TransactionQuery): 
     };
   }, [store, revision]);
 
-  const patchQuery = useCallback((patch: Partial<TransactionQuery>) => {
-    setQuery((current) => {
-      const next = { ...current, ...patch };
-      // Any filter change resets to page 1 — staying on page 7 of a filter that
-      // now has 2 pages is the classic empty-page pagination bug.
-      const filterChanged =
-        patch.search !== undefined ||
-        patch.accountId !== undefined ||
-        patch.kinds !== undefined ||
-        patch.transfer !== undefined ||
-        patch.direction !== undefined ||
-        patch.fromDate !== undefined ||
-        patch.toDate !== undefined ||
-        patch.status !== undefined ||
-        patch.pageSize !== undefined;
-      return filterChanged ? { ...next, page: 1 } : next;
-    });
-  }, []);
+  const onQueryChange = control?.onQueryChange;
+  const patchQuery = useCallback(
+    (patch: Partial<TransactionQuery>) => {
+      if (onQueryChange === undefined) {
+        setLocalQuery((current) => applyQueryPatch(current, patch));
+        return;
+      }
+      const replace = Object.keys(patch).every((key) => key === 'search');
+      onQueryChange(applyQueryPatch(query, patch), { replace });
+    },
+    [onQueryChange, query],
+  );
 
   const result = useMemo(
     () => queryTransactions(transactions, accounts, query),
     [transactions, accounts, query],
   );
 
-  return { accounts, transactions, categories, result, loading, error, query, patchQuery, reload };
+  return { accounts, transactions, categories, result, loading, error, query, patchQuery, reload, revision };
 }
