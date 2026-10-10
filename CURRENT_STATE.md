@@ -45,6 +45,21 @@
 
 ---
 
+# Split amounts signed like the parent (2026-10-10, branch `fix-split-signs`, issue #20)
+
+- `TransactionForm` signs each split line with the same `toDomainAmount` as the
+  parent Amount (expense negative, income positive; a typed sign is ignored),
+  and shows existing split lines as magnitudes via `amountFieldText`. Domain
+  split rules in `src/domain` are unchanged; no schema or backup change.
+- Known limit: a stored split whose lines have mixed signs (for example a
+  refund line inside an expense) is shown by magnitude and would be re-saved
+  with the parent's sign. Before this fix a signed line could be typed to make
+  one; it no longer can. Raise it as a follow-up if mixed-sign splits matter.
+- Tests: `src/test/app/transaction-form-splits.test.tsx` (new expense, income,
+  edit round-trip, reconcile error). Verified on Node 22; browser E2E not run.
+
+---
+
 # Month navigation announcements (2026-10-10, branch `monthnav-live-region`)
 
 - The shared `MonthNav` announces the selected month through a polite,

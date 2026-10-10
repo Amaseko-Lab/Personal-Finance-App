@@ -213,7 +213,7 @@ export function TransactionForm({
   const [status, setStatus] = useState<TransactionStatus>(editing?.status ?? carried?.status ?? 'cleared');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
   const [splitMode, setSplitMode] = useState((editing?.splits.length ?? 0) > 0);
-  const [splitLines, setSplitLines] = useState(() => editing?.splits.map((split) => ({ categoryId: split.categoryId, amount: split.amount.toDecimalString() })) ?? [{ categoryId: '', amount: '' }]);
+  const [splitLines, setSplitLines] = useState(() => editing?.splits.map((split) => ({ categoryId: split.categoryId, amount: amountFieldText(KIND_AMOUNT[initialKind], split.amount) })) ?? [{ categoryId: '', amount: '' }]);
   const [memo, setMemo] = useState(editing?.memo ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -324,7 +324,7 @@ export function TransactionForm({
           // one even if a value somehow survived in state.
           categoryId: categoryAllowed ? categoryId.trim() : '',
           ...(categoryAllowed && splitMode ? {
-            splits: splitLines.map((line) => ({ categoryId: line.categoryId, amount: Money.fromDecimalString(line.amount, parsed.currency) })),
+            splits: splitLines.map((line) => ({ categoryId: line.categoryId, amount: toDomainAmount(amountEntry, Money.fromDecimalString(line.amount.trim().replace(/^\+/, ''), parsed.currency)) })),
           } : {}),
           memo: memo.trim(),
         }, options);

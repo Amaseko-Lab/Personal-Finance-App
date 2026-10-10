@@ -91,6 +91,11 @@
 - The bulk action bar and Settings lists have accessibility fixes from review.
 
 ### Fixed
+- **Split expenses no longer need a minus sign on every line.** In the
+  transaction form, split amounts are entered without a sign, the same as the
+  main Amount: an expense of 50 split 10 + 40 now saves, and an income split
+  stays positive. Editing a saved split shows its line amounts without a sign
+  and saves back exactly as it was.
 - **Loading and failure screens now have a real page heading.** The "Opening
   your local database…" and Transactions loading screens, the storage failure
   screens ("open in another tab", missing, unreadable, too new) and the
