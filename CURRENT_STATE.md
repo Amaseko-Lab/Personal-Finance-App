@@ -38,6 +38,7 @@
 - AI providers and keys: `src/ai/` (keys in session storage, or `localStorage`
   when the person chooses to remember one; never in the database or backups).
 - Receipt reading and duplicates: `src/receipts/`.
+- Agent workflow (Orca + GitHub issues, review, PRs): [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md).
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
