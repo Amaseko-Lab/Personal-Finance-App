@@ -44,6 +44,19 @@
 
 ---
 
+# Month navigation announcements (2026-10-10, branch `monthnav-live-region`)
+
+- The shared `MonthNav` announces the selected month through a polite,
+  atomic live region on the month label only; navigation buttons retain focus.
+- Verification on Node 22: typecheck passes; the UI suite and related Overview,
+  Net Worth, Goals, Reports and Stage 10 audit tests pass (**10 files / 86 tests**).
+  The regression test failed on the missing live-region attribute before the fix.
+- Existing E2E selectors still match the unchanged labels, buttons and input
+  ids by source inspection. Browser E2E and manual screen-reader speech were
+  not exercised for this change.
+
+---
+
 # Receipt scanning (2026-10-10, branch `feature/receipt-scanning`, merged to `main`)
 
 - **Transactions → Scan receipt:** photo, image or PDF; read by the person's
