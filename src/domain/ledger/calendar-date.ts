@@ -56,3 +56,11 @@ export function compareCalendarDates(a: CalendarDate, b: CalendarDate): -1 | 0 |
   if (a === b) return 0;
   return a < b ? -1 : 1;
 }
+/**
+ * Whole days from `a` to `b` (negative when `b` is earlier). Both dates are
+ * read as UTC midnights, so no timezone or daylight-saving shift is involved.
+ */
+export function daysBetween(a: CalendarDate, b: CalendarDate): number {
+  const utc = (date: CalendarDate): number => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
+  return Math.round((utc(b) - utc(a)) / 86_400_000);
+}

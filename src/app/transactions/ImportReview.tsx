@@ -30,9 +30,12 @@ function rowStatus(row: ImportPreviewRow): { status: string; reason: string } {
     return { status: 'Duplicate — excluded', reason: row.duplicateOf === 'same-file' ? 'Duplicate in same file' : 'Already imported' };
   }
   if (isPossibleDuplicateRow(row)) {
+    const match = row.matchedDate === row.transaction.date
+      ? 'same account, date and amount'
+      : `same account and amount, dated ${row.matchedDate}`;
     return row.included
-      ? { status: 'Possible duplicate — included', reason: 'Matches an existing transaction (same account, date and amount); you chose to import it anyway' }
-      : { status: 'Possible duplicate — excluded', reason: 'Matches an existing transaction on the same account, date and amount' };
+      ? { status: 'Possible duplicate — included', reason: `Matches an existing transaction (${match}); you chose to import it anyway` }
+      : { status: 'Possible duplicate — excluded', reason: `Matches an existing transaction (${match})` };
   }
   return { status: 'Accepted', reason: row.notes !== undefined && row.notes.length > 0 ? row.notes.join(' ') : 'Will be imported' };
 }

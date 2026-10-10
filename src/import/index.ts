@@ -35,7 +35,7 @@ export {
 export type { OfxStatement, OfxTransactionRecord, ParsedOfx, BuildOfxImportPreviewInput } from './ofx';
 export { QIF_ADAPTER_VERSION, buildQifImportPreview, looksLikeQif, parseQif, qifAmount, qifDate } from './qif';
 export type { ParsedQif, QifDateOrder, QifRecord, BuildQifImportPreviewInput } from './qif';
-export { applyLedgerMatches, excludedRowsReport, previewDedupeKeys } from './review';
+export { NEAR_DATE_MATCH_DAYS, applyLedgerMatches, excludedRowsReport, previewDedupeKeys } from './review';
 export type { LedgerMatchOptions } from './review';
 export {
   isDuplicateRow,

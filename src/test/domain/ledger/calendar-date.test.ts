@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calendarDate, compareCalendarDates } from '../../../domain/ledger/calendar-date';
+import { calendarDate, compareCalendarDates, daysBetween } from '../../../domain/ledger/calendar-date';
 import { InvalidDateError } from '../../../domain/ledger/errors';
 
 describe('calendarDate — canonical ISO calendar date', () => {
@@ -50,5 +50,14 @@ describe('calendarDate — canonical ISO calendar date', () => {
     const stored = calendarDate('2026-08-28');
     expect(stored.startsWith('2026-08-28')).toBe(true);
     expect(stored).toBe('2026-08-28');
+  });
+});
+describe('daysBetween', () => {
+  it('counts whole days across months, years and leap days', () => {
+    expect(daysBetween(calendarDate('2026-05-01'), calendarDate('2026-05-04'))).toBe(3);
+    expect(daysBetween(calendarDate('2026-05-04'), calendarDate('2026-05-01'))).toBe(-3);
+    expect(daysBetween(calendarDate('2025-12-30'), calendarDate('2026-01-02'))).toBe(3);
+    expect(daysBetween(calendarDate('2028-02-28'), calendarDate('2028-03-01'))).toBe(2);
+    expect(daysBetween(calendarDate('2026-03-28'), calendarDate('2026-03-30'))).toBe(2);
   });
 });

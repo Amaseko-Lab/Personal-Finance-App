@@ -21,7 +21,7 @@ export type {
 export { createTransaction } from './transaction';
 
 export type { CalendarDate } from './calendar-date';
-export { calendarDate, compareCalendarDates } from './calendar-date';
+export { calendarDate, compareCalendarDates, daysBetween } from './calendar-date';
 
 export type { TransferPair } from './ledger';
 export { Ledger } from './ledger';

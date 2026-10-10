@@ -6,6 +6,7 @@ import { Ledger } from '../../domain/ledger/ledger';
 import type { CurrencyCode } from '../../domain/money/currency';
 import { Money } from '../../domain/money/money';
 import {
+  NEAR_DATE_MATCH_DAYS,
   applyLedgerMatches,
   buildCsvImportPreview,
   buildOfxImportPreview,
@@ -64,6 +65,8 @@ const defaults: ImportProviders = {
  * Review a pure adapter preview against the Store: exact dedupe keys already
  * persisted (so a re-import is recognised) and the ledger (so the same
  * transaction arriving by another route is flagged, never silently written).
+ * Transactions typed by hand or scanned from a receipt match within
+ * {@link NEAR_DATE_MATCH_DAYS} days; imported ones need the exact date.
  * `build` is called twice — once to learn the keys, once with the persisted set
  * — so every classification comes from the adapter itself.
  */
@@ -74,9 +77,10 @@ async function reviewAgainstStore(
 ): Promise<ImportApplicationPreview> {
   const initial = build();
   const keys = previewDedupeKeys(initial);
-  const [owners, existing] = await Promise.all([
+  const [owners, existing, imported] = await Promise.all([
     store.importBatches.findTransactionIdsByDedupeKeys(keys),
     store.transactions.list(),
+    store.importBatches.listImportedTransactionIds(),
   ]);
   const persisted = new Set(owners.keys());
   const built = build(persisted);
@@ -87,7 +91,12 @@ async function reviewAgainstStore(
       if (owner !== undefined) consumed.add(owner);
     }
   }
-  const reviewed = applyLedgerMatches(built, { existing, consumed, ...(include !== undefined ? { include } : {}) });
+  const reviewed = applyLedgerMatches(built, {
+    existing,
+    consumed,
+    nearDate: { days: NEAR_DATE_MATCH_DAYS, exactDateOnly: imported },
+    ...(include !== undefined ? { include } : {}),
+  });
   return withCounts(reviewed);
 }
 
