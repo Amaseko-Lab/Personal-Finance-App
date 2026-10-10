@@ -80,7 +80,13 @@ describe('Settings → Sync', () => {
     const user = userEvent.setup();
     render(<Harness engine={second.engine} />);
     const field = await screen.findByLabelText('Recovery code');
-    await user.type(field, code.slice(0, -1) + (code.endsWith('A') ? 'B' : 'A'));
+    // The code is 55 characters (272 bits), so the last character carries only 2 data
+    // bits and its low 3 bits are ignored padding: changing it can leave a valid code.
+    // Character 52 lies wholly inside the 16-bit checksum (bits 260-264) and the key
+    // is untouched, so changing it always yields a checksum mismatch, never another error.
+    const plain = code.replace(/-/g, '');
+    const typo = plain.slice(0, 52) + (plain[52] === 'A' ? 'B' : 'A') + plain.slice(53);
+    await user.type(field, typo);
     await user.click(screen.getByRole('button', { name: 'Join sync' }));
     expect(await screen.findByText(/typo/)).toBeTruthy();
     await user.clear(field);
