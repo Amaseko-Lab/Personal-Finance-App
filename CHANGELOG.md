@@ -91,6 +91,9 @@
 - The bulk action bar and Settings lists have accessibility fixes from review.
 
 ### Fixed
+- **Key figures update after a save.** Net worth, Budget remaining and Month
+  cash flow in the shell rail refresh without navigating away. A burst of
+  saves shares one refresh after a short pause.
 - **Loading and failure screens now have a real page heading.** The "Opening
   your local database…" and Transactions loading screens, the storage failure
   screens ("open in another tab", missing, unreadable, too new) and the
