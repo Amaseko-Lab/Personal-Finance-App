@@ -83,6 +83,8 @@ export interface SyncStatus {
   readonly pendingChanges: boolean;
   readonly message: string | null;
   readonly conflict: SyncConflict | null;
+  /** True while conflict copies from before a recovery-code change are still being removed from Drive. */
+  readonly oldCopiesPending: boolean;
 }
 
 export interface SyncEngineOptions {
@@ -228,6 +230,7 @@ export class SyncEngine {
       googleEmail: this.state.googleEmail ?? null,
       pendingChanges: this.pending,
       conflict: this.conflict?.info ?? null,
+      oldCopiesPending: (this.state.pendingDeletes?.length ?? 0) > 0,
     };
     if (this.conflict !== null) return { ...base, phase: 'conflict', message: null };
     if (this.state.vaultKey === undefined) {
@@ -262,9 +265,21 @@ export class SyncEngine {
     });
   }
 
-  /** Stop syncing on this device. Local data and the cloud copy are kept. */
+  /**
+   * Stop syncing on this device. Local data and the cloud copy are kept.
+   *
+   * Refuses while copies under a replaced recovery code are still waiting to
+   * be deleted ({@link SyncStatus.oldCopiesPending}): forgetting them would
+   * leave data in Drive that the revoked code can still open.
+   */
   turnOff(): Promise<void> {
     return this.exclusive(async () => {
+      if (this.accessToken() !== null) await this.removePendingDeletes();
+      if ((this.state.pendingDeletes?.length ?? 0) > 0) {
+        throw new Error(
+          'Old copies under the replaced recovery code are still being removed from Google Drive. Sign in to Google and sync once, then turn off sync.',
+        );
+      }
       this.checkpoint();
       await this.storage.save(EMPTY_SYNC_STATE);
       this.state = EMPTY_SYNC_STATE;
@@ -361,28 +376,75 @@ export class SyncEngine {
 
   /**
    * Replace the vault key (for a lost device or a leaked recovery code): the
-   * cloud copy and conflict copies are re-created under a new key from this
-   * device's data. Other devices must enter the new code. Returns it.
+   * cloud copy is re-created under a new key from this device's data, and each
+   * conflict copy is re-encrypted under the new key before the old files are
+   * deleted. Other devices must enter the new code. Returns it.
+   *
+   * The old copies are encrypted under the revoked key, so their ids are saved
+   * with the new key (`pendingDeletes`) and deleted afterwards. Any delete that
+   * fails is retried at the start of each sync until Drive confirms it, and
+   * {@link SyncStatus.oldCopiesPending} says so meanwhile.
+   *
+   * Refuses, changing nothing, while a conflict is open or when the cloud copy
+   * has changed since this device last synced: replacing would delete the
+   * other device's newer data. Conflict copies that cannot be opened with the
+   * current key are left in place.
    */
   replaceKey(): Promise<string> {
     return this.exclusive(async () => {
-      this.requireVault();
+      const oldKeys = this.requireVault();
+      if (this.conflict !== null) {
+        throw new Error('Sync has a conflict waiting. Choose which copy to keep first, then replace the recovery code.');
+      }
+      const old = await this.currentVaultFile();
+      if (old !== null && old.headRevisionId !== this.state.lastRevisionId) throw this.staleHeadError();
       const key = generateVaultKey();
       const keys = await deriveVaultKeys(key);
       const local = await this.source.exportSnapshot();
-      const old = await this.drive.findVault();
       const sequence = this.nextSequence();
       const sealed = await this.seal(keys, local, sequence);
-      this.checkpoint();
-      const file = await this.drive.createFile(VAULT_FILE_NAME, sealed);
-      this.checkpoint();
-      if (old !== null) await this.drive.deleteFile(old.id);
-      for (const copy of await this.drive.listConflictCopies()) {
+      // Read every conflict copy with the old key before anything is written.
+      const copies: { file: DriveFile; backup: BackupData }[] = [];
+      for (const file of await this.drive.listConflictCopies()) {
         this.checkpoint();
-        await this.drive.deleteFile(copy.id);
+        try {
+          copies.push({ file, backup: (await openSnapshot(oldKeys, await this.drive.download(file.id))).backup });
+        } catch (err) {
+          if (!(err instanceof EnvelopeError)) throw err;
+        }
+      }
+      // Files created under the new key. Until the old vault is deleted, any
+      // failure removes them again so no vault under an unseen key is left.
+      const created: string[] = [];
+      let file: DriveFile;
+      try {
+        this.checkpoint();
+        file = await this.drive.createFile(VAULT_FILE_NAME, sealed);
+        created.push(file.id);
+        for (const copy of copies) {
+          this.checkpoint();
+          const made = await this.drive.createFile(copy.file.name, await this.seal(keys, copy.backup, 0), copy.file.appProperties);
+          created.push(made.id);
+        }
+        if (old !== null) {
+          // Another device may have uploaded while this ran; its data is in the file about to be deleted.
+          this.checkpoint();
+          const head = await this.currentVaultFile();
+          if (head !== null && head.id === old.id && head.headRevisionId !== old.headRevisionId) throw this.staleHeadError();
+          this.checkpoint();
+          await this.drive.deleteFile(old.id);
+        }
+      } catch (err) {
+        for (const id of created) {
+          try {
+            await this.drive.deleteFile(id);
+          } catch {
+            // Best effort: the original error is what the person needs to see.
+          }
+        }
+        throw err;
       }
       this.keys = keys;
-      this.conflict = null;
       await this.update({
         vaultKey: key,
         vaultFileId: file.id,
@@ -390,12 +452,49 @@ export class SyncEngine {
         lastSyncedHash: await backupContentHash(local),
         lastSyncedAt: this.now().toISOString(),
         lastSequence: sequence,
+        ...(copies.length > 0 || (this.state.pendingDeletes?.length ?? 0) > 0
+          ? { pendingDeletes: [...(this.state.pendingDeletes ?? []), ...copies.map((c) => c.file.id)] }
+          : {}),
       });
+      // The new key is recorded; copies under the old key are removed now, or on a later sync.
+      try {
+        await this.removePendingDeletes();
+      } catch (err) {
+        if (err instanceof SyncAbortedError) throw err;
+      }
       this.pending = false;
       this.transient = null;
       this.emit();
       return formatRecoveryCode(key);
     });
+  }
+
+  /**
+   * Delete the Drive files in `pendingDeletes`, forgetting each id once it is
+   * gone (a not-found answer counts). Ids whose delete fails are kept.
+   */
+  private async removePendingDeletes(): Promise<void> {
+    const ids = this.state.pendingDeletes ?? [];
+    if (ids.length === 0) return;
+    const remaining: string[] = [];
+    for (const id of ids) {
+      this.checkpoint();
+      try {
+        await this.drive.deleteFile(id);
+      } catch (err) {
+        if (!(err instanceof DriveError) || err.kind !== 'not-found') remaining.push(id);
+      }
+    }
+    if (remaining.length === ids.length) return;
+    if (remaining.length === 0) await this.update({}, ['pendingDeletes']);
+    else await this.update({ pendingDeletes: remaining });
+    this.emit();
+  }
+
+  private staleHeadError(): Error {
+    return new Error(
+      'Another device has changed the synced data since this one last synced. Sync first and resolve anything that comes up, then replace the recovery code.',
+    );
   }
 
   // ---------------------------------------------------------------- sync
@@ -431,7 +530,9 @@ export class SyncEngine {
   }
 
   private async syncOnce(): Promise<void> {
-    if (this.keys === null || this.conflict !== null || this.isAborted()) return;
+    if (this.keys === null || this.isAborted()) return;
+    if (this.accessToken() !== null) await this.removePendingDeletes();
+    if (this.conflict !== null) return;
     if (this.accessToken() === null) {
       this.setTransient(null);
       return;

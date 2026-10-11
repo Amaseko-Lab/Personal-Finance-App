@@ -8,6 +8,9 @@
   working, confirmed by the owner on 2026-10-10), and receipt scanning with
   Settings → AI providers.
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
+- **Budget currency (issue #19):** assignment editing uses the ledger currency;
+  saves reject mismatches before writing. Existing wrong-currency assignments
+  are not repaired by this change.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
   (top table); the UI brief in
   [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md);
@@ -58,6 +61,60 @@
   steps (edit, tick same row, bulk apply, Save changes).
 
 ---
+
+# Split amounts signed like the parent (2026-10-10, branch `fix-split-signs`, issue #20)
+
+- `TransactionForm` enters each split line as a magnitude in the parent's
+  direction (`toDomainSplitAmount`, built on `toDomainAmount`: expense
+  negative, income positive) and shows existing lines via `splitFieldText`.
+  Domain split rules in `src/domain` are unchanged; no schema or backup change.
+- A leading minus on a split line means the opposite direction to the parent
+  (a refund line inside an expense), and such lines show with that minus when
+  editing, so mixed-sign splits round-trip exactly.
+- Tests: `src/test/app/transaction-form-splits.test.tsx` (new expense, income,
+  edit round-trip, mixed-sign round-trip and entry, reconcile error). Verified on Node 22; browser E2E not run.
+
+---
+
+# Budget assignment currency (2026-10-10, branch `Amaseko-Lab/fix-budget-currency`, issue #19)
+
+- Budget's inline validation and save parser both use `model.currency`.
+  `saveAssignment` checks against the ledger currency before persisting,
+  rejecting mismatched inserts and updates with a clear error.
+- Regression coverage saves an exact EUR amount through the Budget page,
+  remounts over persisted facts, and loads Budget, Goals, Plan and Overview
+  queries with the same EUR amount. Guard tests verify rejection leaves both
+  an empty assignment set and an existing EUR assignment unchanged.
+- Verification on Node 24.19.0: `npm run typecheck` passes;
+  `npx vitest run src/test/app` passes (**52 files / 459 tests**).
+  The new page test and both guard cases failed for the reported bug before
+  the fix. Money, currency semantics, schema and backup format are unchanged.
+- Not verified: browser E2E, production build and deployment. Repairing
+  assignments already saved with the wrong currency remains out of scope.
+
+---
+
+# Sync: replacing the recovery code is safe (2026-10-10, branch `fix-replacekey-conflict`, issue #18)
+
+- `SyncEngine.replaceKey` refuses, changing nothing, while a conflict is
+  pending or when the cloud head differs from `lastRevisionId`. The Sync panel
+  shows the message in the confirm dialog.
+- Conflict copies are re-encrypted under the new key (same name and
+  properties) before the old vault and old copies are deleted. Copies that
+  cannot be opened with the current key are left in place.
+- Just before deleting the old vault the head is read again; if another device
+  uploaded meanwhile, or any write fails before that delete, the files just
+  created are removed (best effort) so no vault under an unseen key is left.
+- Old conflict copies (encrypted under the revoked key) are listed in the new
+  device-local `pendingDeletes` sync-state field (stateVersion stays 1; not the
+  ledger DB or backup format) in the same save as the new key, deleted one by
+  one, and retried at the start of every sync until Drive confirms (not-found
+  counts). `SyncStatus.oldCopiesPending` drives a note in the Sync panel.
+  "Turn off sync" first retries them and refuses while any remain, so the list
+  is never forgotten while revoked-key copies are still in Drive.
+- Tests: `src/test/sync/engine-replace-key.test.ts`. No schema or backup change.
+- Not touched (other bug-hunt findings): `resolveConflict` sequence,
+  `checkForRace`, midway-delete state write.
 
 # Month navigation announcements (2026-10-10, branch `monthnav-live-region`)
 

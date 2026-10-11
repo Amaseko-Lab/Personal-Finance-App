@@ -35,7 +35,7 @@ Experimental → Orchestration and register the CLI first.
 
 ```powershell
 $o = "$env:LOCALAPPDATA\Programs\orca\resources\bin\orca.cmd"
-& $o worktree create --repo "path:C:/Users/Klive Goh/Projects/Personal Finance App" `
+& $o worktree create --repo "path:E:/Projects/Personal Finance App" `
   --name fix-something --agent claude --prompt "<one line>" `
   --base-branch origin/main --no-parent --setup run --json
 ```
@@ -60,10 +60,13 @@ changed, tests run and anything not verified.
 
 | Problem | Fix |
 |---|---|
-| Repo on an exFAT drive: git says "dubious ownership"; Codex's sandbox cannot protect files | Keep the repo on an NTFS drive. It moved to `C:\Users\Klive Goh\Projects\Personal Finance App` on 2026-10-10. |
+| Repo on an exFAT drive: git says "dubious ownership"; Codex's sandbox cannot protect files | Keep the repo on an NTFS drive. It is at `E:\Projects\Personal Finance App` (moved on 2026-10-10). |
+| Vercel preview fails: "Git author … must have access to the project on Vercel" | Commits must use the identity in the repo's own git config (`git config user.email`), not a global work identity; Orca worktrees share it. Vercel checks the newest commit, so one correctly authored commit unblocks a PR without rewriting history. |
 | Codex: "model is not supported when using Codex with a ChatGPT account" | Update Codex (`npm install -g @openai/codex`); the default model in `~/.codex/config.toml` needs a recent CLI. |
 | Codex: "windows sandbox failed: setup refresh had errors" | `[windows] sandbox = "unelevated"` in `~/.codex/config.toml`. |
 | Codex asks to run `npx vitest run` outside the sandbox (`spawn EPERM`) | Expected under the unelevated sandbox; allow it for the session. |
+| Codex asks to run `git add` / `git commit` outside the sandbox | Expected: a worktree's git metadata lives in the main repo's `.git`, outside the sandbox. |
+| Codex reviewed a PR only when it was opened | Comment `@codex review` on the PR to have it review later commits. |
 | Unit tests fail only in `src/test/persistence` on Node 22 | Those Web Locks tests need Node 24. CI uses Node 24. |
 | A CI job fails on something unrelated to the change (a browser crash, a known flaky test) | Re-run the failed job once. If it fails again, run that test file alone locally before calling it a regression. |
 
