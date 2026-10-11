@@ -145,6 +145,27 @@ function amountFieldText(entry: AmountEntry, stored: Money): string {
   return isSignedEntry(entry) ? stored.toDecimalString() : stored.abs().toDecimalString();
 }
 
+/**
+ * A split line's stored amount from what was typed.
+ *
+ * Lines are magnitudes in the parent's direction, like the parent Amount. A
+ * leading minus flips a line to the opposite direction (a refund or reversal
+ * inside an expense), so every stored split can be shown and saved back exactly.
+ */
+function toDomainSplitAmount(entry: AmountEntry, parsed: Money): Money {
+  if (isSignedEntry(entry)) return parsed;
+  const inParentDirection = toDomainAmount(entry, parsed);
+  return parsed.isNegative() ? inParentDirection.negated() : inParentDirection;
+}
+
+/** The text shown for a stored split line; a leading minus marks the opposite direction. */
+function splitFieldText(entry: AmountEntry, stored: Money): string {
+  if (isSignedEntry(entry)) return stored.toDecimalString();
+  const opposite = entry === 'magnitudeOut' ? !stored.isNegative() && !stored.isZero() : stored.isNegative();
+  const magnitude = stored.abs().toDecimalString();
+  return opposite ? `-${magnitude}` : magnitude;
+}
+
 function todayIso(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -213,7 +234,7 @@ export function TransactionForm({
   const [status, setStatus] = useState<TransactionStatus>(editing?.status ?? carried?.status ?? 'cleared');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
   const [splitMode, setSplitMode] = useState((editing?.splits.length ?? 0) > 0);
-  const [splitLines, setSplitLines] = useState(() => editing?.splits.map((split) => ({ categoryId: split.categoryId, amount: split.amount.toDecimalString() })) ?? [{ categoryId: '', amount: '' }]);
+  const [splitLines, setSplitLines] = useState(() => editing?.splits.map((split) => ({ categoryId: split.categoryId, amount: splitFieldText(KIND_AMOUNT[initialKind], split.amount) })) ?? [{ categoryId: '', amount: '' }]);
   const [memo, setMemo] = useState(editing?.memo ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -324,7 +345,7 @@ export function TransactionForm({
           // one even if a value somehow survived in state.
           categoryId: categoryAllowed ? categoryId.trim() : '',
           ...(categoryAllowed && splitMode ? {
-            splits: splitLines.map((line) => ({ categoryId: line.categoryId, amount: Money.fromDecimalString(line.amount, parsed.currency) })),
+            splits: splitLines.map((line) => ({ categoryId: line.categoryId, amount: toDomainSplitAmount(amountEntry, Money.fromDecimalString(line.amount.trim().replace(/^\+/, ''), parsed.currency)) })),
           } : {}),
           memo: memo.trim(),
         }, options);
@@ -451,7 +472,7 @@ export function TransactionForm({
           {splitMode && splitLines.map((line, index) => (
             <div className="txn-form__split-line" key={index}>
               <SelectField label={`Split ${index + 1} category`} value={line.categoryId} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, categoryId: e.target.value } : current))} options={[{ value: '', label: 'Choose category' }, ...categories.filter((c) => !c.archived).map((c) => ({ value: c.id, label: c.name }))]} />
-              <TextField label={`Split ${index + 1} amount`} inputMode="decimal" value={line.amount} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, amount: e.target.value } : current))} />
+              <TextField label={`Split ${index + 1} amount`} inputMode="decimal" helper={index === 0 ? 'Enter amounts without a sign. Put a minus in front of a refund or reversal line.' : undefined} value={line.amount} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, amount: e.target.value } : current))} />
               {splitLines.length > 1 && <Button type="button" size="sm" onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))}>Remove</Button>}
             </div>
           ))}

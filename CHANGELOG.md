@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixed
+- Budget assignments now use the ledger's currency. Saving an assignment in a
+  EUR or other non-USD ledger no longer prevents Budget, Goals, Plan and
+  Overview from loading. Assignment saves reject a mismatched currency before
+  writing (issue #19).
+- **Replacing the sync recovery code no longer deletes another device's
+  data.** It now stops with a plain message while a conflict is waiting or
+  when another device has synced newer changes, and saved conflict copies are
+  kept under the new code instead of being deleted. Copies encrypted under
+  the old code are removed from Google Drive afterwards; if Drive refuses,
+  Meridian keeps trying on each sync and says so in Settings → Sync.
+
 ### Added
 - **Scan receipts into transactions.** Transactions → Scan receipt takes a
   phone photo, an image or a PDF. With an AI provider set up in Settings → AI
@@ -94,6 +106,16 @@
 - **Key figures update after a save.** Net worth, Budget remaining and Month
   cash flow in the shell rail refresh without navigating away. A burst of
   saves shares one refresh after a short pause.
+- **Saving an open edit form no longer undoes a bulk categorisation.** If you
+  open a transaction to edit it, then bulk-apply a category to that same row,
+  the open form reloads from the saved row and a message says so, so Save
+  changes keeps the new category. Unsaved edits to that row are discarded.
+- **Split expenses no longer need a minus sign on every line.** In the
+  transaction form, split amounts are entered without a sign, the same as the
+  main Amount: an expense of 50 split 10 + 40 now saves, and an income split
+  stays positive. Editing a saved split shows its line amounts without a sign
+  and saves back exactly as it was. A minus in front of a split line marks a
+  refund or reversal in the opposite direction.
 - **Loading and failure screens now have a real page heading.** The "Opening
   your local database…" and Transactions loading screens, the storage failure
   screens ("open in another tab", missing, unreadable, too new) and the

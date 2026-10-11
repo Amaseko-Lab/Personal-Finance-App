@@ -29,6 +29,11 @@ export interface SyncState {
   readonly lastSequence?: number;
   /** ISO time of the last successful sync. */
   readonly lastSyncedAt?: string;
+  /**
+   * Drive files encrypted under a replaced key that still have to be deleted.
+   * Retried on every sync until Drive confirms each is gone.
+   */
+  readonly pendingDeletes?: readonly string[];
   readonly googleEmail?: string;
   readonly token?: SyncToken;
 }
