@@ -269,6 +269,11 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
         {statusLine(status)}
       </p>
       {status.googleEmail !== null && <p className="settings-help">Google account: {status.googleEmail}</p>}
+      {status.oldCopiesPending && (
+        <p className="settings-help" data-testid="sync-old-copies-note">
+          Some old copies are still being removed from Google Drive; this finishes on the next sync.
+        </p>
+      )}
 
       {status.phase === 'key-changed' ? (
         <JoinForm engine={engine} intro="Enter the new recovery code from the device where it was changed." />
@@ -331,8 +336,8 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
       >
         <p>
           Use this if a device was lost or the code may have been seen. The synced data is re-encrypted from this device’s
-          data with a new code, and saved conflict copies are deleted. Your other devices stop syncing until you enter the
-          new code on them.
+          data with a new code, and saved conflict copies are kept under the new code. If a conflict is waiting, choose
+          which copy to keep first; if another device has newer changes, sync first. Your other devices stop syncing until you enter the new code on them.
         </p>
       </ConfirmDialog>
       <ConfirmDialog
