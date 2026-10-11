@@ -103,6 +103,10 @@
 - The bulk action bar and Settings lists have accessibility fixes from review.
 
 ### Fixed
+- **Saving an open edit form no longer undoes a bulk categorisation.** If you
+  open a transaction to edit it, then bulk-apply a category to that same row,
+  the open form reloads from the saved row and a message says so, so Save
+  changes keeps the new category. Unsaved edits to that row are discarded.
 - **Split expenses no longer need a minus sign on every line.** In the
   transaction form, split amounts are entered without a sign, the same as the
   main Amount: an expense of 50 split 10 + 40 now saves, and an income split

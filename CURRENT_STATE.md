@@ -48,6 +48,20 @@
 
 ---
 
+# Stale edit form after bulk categorise (2026-10-10, branch `fix-stale-edit-save`)
+
+- Issue #21: `saveTransaction` rebuilds a row from the form values, so an edit
+  form opened before a bulk categorise would write the old (empty) category
+  back and delete its manual provenance. `TransactionsPage` now re-reads the
+  stored row and re-keys the open form when a bulk categorise touches the row
+  being edited, and the toast says the row was reloaded (unsaved edits to it
+  are discarded). Provenance from the bulk write is untouched.
+  `commands.ts` and `TransactionForm.tsx` are unchanged.
+- Regression test in `src/test/app/transactions-ui.test.tsx` follows the issue
+  steps (edit, tick same row, bulk apply, Save changes).
+
+---
+
 # Split amounts signed like the parent (2026-10-10, branch `fix-split-signs`, issue #20)
 
 - `TransactionForm` enters each split line as a magnitude in the parent's
