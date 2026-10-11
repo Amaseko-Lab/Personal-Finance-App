@@ -776,11 +776,13 @@ describe('Transactions screen — category applicability', () => {
 
   it('does not offer or submit a category for an opening balance', async () => {
     const user = userEvent.setup();
-    const store = await renderPage();
+    const store = await renderPage(async (s) => {
+      await s.categories.create(createCategory({ id: 'cat-groceries', name: 'Groceries' }));
+    });
     const form = await openAddForm(user);
 
     // A category is chosen while the kind still allows one…
-    await user.type(within(form).getByLabelText('Category'), 'cat-groceries');
+    await user.selectOptions(within(form).getByLabelText('Category'), 'cat-groceries');
     await user.selectOptions(within(form).getByLabelText('Type'), 'openingBalance');
 
     // …and the field is gone once the kind cannot legally hold one.
@@ -801,11 +803,13 @@ describe('Transactions screen — category applicability', () => {
 
   it('clears a stale category when switching to an opening balance', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(async (s) => {
+      await s.categories.create(createCategory({ id: 'cat-groceries', name: 'Groceries' }));
+    });
     const form = await openAddForm(user);
 
-    await user.type(within(form).getByLabelText('Category'), 'cat-groceries');
-    expect((within(form).getByLabelText('Category') as HTMLInputElement).value).toBe(
+    await user.selectOptions(within(form).getByLabelText('Category'), 'cat-groceries');
+    expect((within(form).getByLabelText('Category') as HTMLSelectElement).value).toBe(
       'cat-groceries',
     );
 
@@ -815,7 +819,7 @@ describe('Transactions screen — category applicability', () => {
     // Switching back restores normal category behaviour, with no stale value
     // left to be silently attached to a different kind.
     await user.selectOptions(within(form).getByLabelText('Type'), 'expense');
-    expect((within(form).getByLabelText('Category') as HTMLInputElement).value).toBe('');
+    expect((within(form).getByLabelText('Category') as HTMLSelectElement).value).toBe('');
   });
 });
 

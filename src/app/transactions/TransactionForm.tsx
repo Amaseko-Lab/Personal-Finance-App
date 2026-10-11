@@ -25,6 +25,7 @@ import type { Account } from '../../domain/ledger/account';
 import type { Transaction, TransactionKind, TransactionStatus, TransactionSplit } from '../../domain/ledger/transaction';
 import {
   Button,
+  Callout,
   SelectField,
   TextArea,
   TextField,
@@ -211,13 +212,15 @@ export function TransactionForm({
 
   const [mode, setMode] = useState<'single' | 'transfer'>(isTransfer ? 'transfer' : (carried?.mode ?? 'single'));
 
-  const [accountId, setAccountId] = useState(
-    source?.accountId ?? editing?.accountId ?? carried?.accountId ?? accounts[0]?.id ?? '',
-  );
+  // An archived account cannot receive a new transaction, so a new entry
+  // defaults to the first active account, and "To" to a different active one.
+  const initialAccountId =
+    source?.accountId ?? editing?.accountId ?? carried?.accountId ?? accounts.find((a) => !a.archived)?.id ?? '';
+  const [accountId, setAccountId] = useState(initialAccountId);
   const [toAccountId, setToAccountId] = useState(
     target?.accountId ??
       carried?.toAccountId ??
-      accounts.find((a) => a.id !== (editing?.accountId ?? ''))?.id ??
+      accounts.find((a) => !a.archived && a.id !== initialAccountId)?.id ??
       '',
   );
   const [date, setDate] = useState(editing !== undefined ? String(editing.date) : (carried?.date ?? todayIso()));
@@ -258,6 +261,14 @@ export function TransactionForm({
   const accountOptions = accounts
     .filter((a) => !a.archived || a.id === editing?.accountId || a.id === source?.accountId || a.id === target?.accountId)
     .map((a) => ({ value: a.id, label: a.archived ? `${a.name} (Archived)` : a.name }));
+
+  // Archived categories are not offered for new choices, but one already on the
+  // row stays visible (and selected) so saving unchanged keeps it.
+  function categoryOptions(selectedId: string): { value: string; label: string }[] {
+    return categories
+      .filter((c) => !c.archived || c.id === selectedId)
+      .map((c) => ({ value: c.id, label: c.archived ? `${c.name} (archived)` : c.name }));
+  }
 
   const amountEntry = KIND_AMOUNT[kind];
   const categoryAllowed = mode === 'single' && kind !== 'openingBalance';
@@ -448,32 +459,35 @@ export function TransactionForm({
           field is not offered for one rather than accepting a value the domain
           would have to reject. */}
       {categoryAllowed && (
-        categories.length === 0 ? <TextField
-          label="Category"
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          helper="Optional. Leave blank if you have not categorized this yet."
-        /> : <SelectField
+        categories.length === 0 ? <Callout role="note" title="No categories yet">This will be saved uncategorized. You can create categories in Settings.</Callout> : <SelectField
           label="Category"
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
           options={[
             { value: '', label: 'Uncategorized' },
-            ...categories.filter((category) => !category.archived).map((category) => ({ value: category.id, label: category.name })),
+            ...categoryOptions(categoryId),
           ]}
           helper="Optional. Leave blank if you have not categorized this yet."
         />
       )}
-      {categoryAllowed && (
+      {categoryAllowed && (categories.length > 0 || splitMode) && (
         <div className="txn-form__splits">
-          <Button type="button" size="sm" onClick={() => setSplitMode((value) => !value)}>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              // A split transaction cannot also carry its own category.
+              if (!splitMode) setCategoryId('');
+              setSplitMode((value) => !value);
+            }}
+          >
             {splitMode ? 'Use one category' : 'Split transaction'}
           </Button>
           {splitMode && splitLines.map((line, index) => (
             <div className="txn-form__split-line" key={index}>
-              <SelectField label={`Split ${index + 1} category`} value={line.categoryId} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, categoryId: e.target.value } : current))} options={[{ value: '', label: 'Choose category' }, ...categories.filter((c) => !c.archived).map((c) => ({ value: c.id, label: c.name }))]} />
+              <SelectField label={`Split ${index + 1} category`} value={line.categoryId} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, categoryId: e.target.value } : current))} options={[{ value: '', label: 'Choose category' }, ...categoryOptions(line.categoryId)]} />
               <TextField label={`Split ${index + 1} amount`} inputMode="decimal" helper={index === 0 ? 'Enter amounts without a sign. Put a minus in front of a refund or reversal line.' : undefined} value={line.amount} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, amount: e.target.value } : current))} />
-              {splitLines.length > 1 && <Button type="button" size="sm" onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))}>Remove</Button>}
+              {splitLines.length > 1 && <Button type="button" size="sm" aria-label={`Remove split ${index + 1}`} onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))}>Remove</Button>}
             </div>
           ))}
           {splitMode && <Button type="button" size="sm" onClick={() => setSplitLines((lines) => [...lines, { categoryId: '', amount: '' }])}>Add split line</Button>}
