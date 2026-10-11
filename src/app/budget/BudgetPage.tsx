@@ -203,6 +203,9 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                   {row.archived && <Badge tone="neutral">archived</Badge>}
                 </TD>
                 <RowEditor
+                  // RowEditor seeds its state once; re-key on the persisted assignment so
+                  // Clear (or any reload that changes it) resets the amount and rollover.
+                  key={`${row.categoryId}:${row.assignment?.assigned.toDecimalString() ?? ''}:${row.rollover}`}
                   row={row}
                   currency={model.currency}
                   busy={false}

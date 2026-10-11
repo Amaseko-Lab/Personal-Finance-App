@@ -282,6 +282,30 @@ describe('Budget screen — assignment editing', () => {
     });
   });
 
+  it('resets the row editor after Clear so a later Save with an empty field does not recreate it', async () => {
+    const user = userEvent.setup();
+    const store = await renderBudget(async (s) => {
+      await s.budgetAssignments.upsert(
+        createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd('50.00'), rollover: 'full' }),
+      );
+    });
+    const field = (): HTMLInputElement => within(foodRow()).getByLabelText('Assigned for Food') as HTMLInputElement;
+    const rollover = (): HTMLSelectElement => within(foodRow()).getByLabelText('Rollover for Food') as HTMLSelectElement;
+    expect(field().value).toBe('50.00');
+    expect(rollover().value).toBe('full');
+
+    await user.click(screen.getByRole('button', { name: 'Clear assignment for Food' }));
+    await waitFor(() => {
+      expect(field().value).toBe('');
+    });
+    expect(rollover().value).toBe('none');
+    expect(await store.budgetAssignments.list()).toHaveLength(0);
+
+    await user.click(within(foodRow()).getByRole('button', { name: 'Save' }));
+    expect(await store.budgetAssignments.list()).toHaveLength(0);
+    expect(field().value).toBe('');
+  });
+
   it('surfaces domain-defined rollover: a prior surplus carries into the selected month', async () => {
     await renderBudget(async (store) => {
       // February: food assigned 100.00, spent 60.00 → February remaining 40.00.
