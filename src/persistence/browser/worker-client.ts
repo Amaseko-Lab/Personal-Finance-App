@@ -239,11 +239,12 @@ export class WorkerSqliteConnection implements SqliteConnection {
 
   // --- ordered execution ---------------------------------------------------
 
-  /** Reject every pending request, stop the worker and refuse later requests. */
+  /** A worker `error`/`messageerror`: the message depends on whether `open` had succeeded. */
   private failWorker(detail: string): void {
     this.fail(new DatabaseOpenError(this.opened ? WORKER_CRASHED_MESSAGE : WORKER_FAILED_MESSAGE), detail);
   }
 
+  /** Reject every pending request, stop the worker and refuse later requests. */
   private fail(error: DatabaseOpenError, detail: string): void {
     if (this.failure !== null) return;
     if (detail) error.cause = new Error(detail);
