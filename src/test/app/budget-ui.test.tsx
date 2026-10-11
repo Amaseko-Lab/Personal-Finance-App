@@ -306,6 +306,25 @@ describe('Budget screen — assignment editing', () => {
     expect(field().value).toBe('');
   });
 
+  it('keeps keyboard focus in the row after Save and after Clear', async () => {
+    const user = userEvent.setup();
+    await renderBudget();
+    const amount = within(foodRow()).getByLabelText('Assigned for Food');
+    await user.type(amount, '75.00');
+    const save = within(foodRow()).getByRole('button', { name: 'Save' });
+    await user.click(save);
+    const clear = await within(foodRow()).findByRole('button', { name: 'Clear assignment for Food' });
+    expect(document.activeElement).toBe(save);
+    expect(within(foodRow()).getByRole('button', { name: 'Save' })).toBe(save);
+
+    await user.click(clear);
+    await waitFor(() => {
+      expect(within(foodRow()).queryByRole('button', { name: 'Clear assignment for Food' })).toBeNull();
+    });
+    // The Clear button is removed with the assignment, so focus moves to Save, not <body>.
+    expect(document.activeElement).toBe(within(foodRow()).getByRole('button', { name: 'Save' }));
+  });
+
   it('surfaces domain-defined rollover: a prior surplus carries into the selected month', async () => {
     await renderBudget(async (store) => {
       // February: food assigned 100.00, spent 60.00 → February remaining 40.00.

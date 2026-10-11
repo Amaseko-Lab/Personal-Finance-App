@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactElement } from 'react';
+import { useState, useMemo, useEffect, useRef, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { Money } from '../../domain/money/money';
 import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
@@ -50,6 +50,16 @@ function RowEditor({
   const [amount, setAmount] = useState(row.assignment?.assigned.toDecimalString() ?? '');
   const [rollover, setRollover] = useState<RolloverPolicy>(row.rollover);
   const [validation, setValidation] = useState<string | null>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+
+  // The state above is seeded once, so follow the persisted assignment: Clear
+  // (or any reload that changes it) resets the fields. No remount, so focus stays.
+  const persistedAmount = row.assignment?.assigned.toDecimalString() ?? '';
+  useEffect(() => {
+    setAmount(persistedAmount);
+    setRollover(row.rollover);
+    setValidation(null);
+  }, [persistedAmount, row.rollover]);
 
   const submit = (): void => {
     const trimmed = amount.trim();
@@ -89,7 +99,7 @@ function RowEditor({
           onChange={(event) => setRollover(event.currentTarget.value as RolloverPolicy)}
           options={ROLLOVER_POLICIES.map((policy) => ({ value: policy, label: POLICY_LABELS[policy] }))}
         />
-        <Button variant="secondary" size="sm" disabled={busy} onClick={submit}>
+        <Button ref={saveRef} variant="secondary" size="sm" disabled={busy} onClick={submit}>
           Save
         </Button>
         {row.assignment !== undefined && (
@@ -97,7 +107,11 @@ function RowEditor({
             variant="ghost"
             size="sm"
             disabled={busy}
-            onClick={onClear}
+            onClick={() => {
+              // This button unmounts once the assignment is gone; keep focus in the row.
+              saveRef.current?.focus();
+              onClear();
+            }}
             aria-label={`Clear assignment for ${row.name}`}
           >
             Clear
@@ -203,9 +217,6 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                   {row.archived && <Badge tone="neutral">archived</Badge>}
                 </TD>
                 <RowEditor
-                  // RowEditor seeds its state once; re-key on the persisted assignment so
-                  // Clear (or any reload that changes it) resets the amount and rollover.
-                  key={`${row.categoryId}:${row.assignment?.assigned.toDecimalString() ?? ''}:${row.rollover}`}
                   row={row}
                   currency={model.currency}
                   busy={false}
