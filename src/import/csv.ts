@@ -290,16 +290,27 @@ export function normalizeDate(raw: string, format: CsvDateFormat = 'iso-or-us'):
 const US_GROUPED_RE = /^(-)?(\()?([$€£¥])?(\d{1,3}(?:,\d{3})*|\d+)(\.\d{1,2})?(\))?$/;
 const EU_GROUPED_RE = /^(-)?(\()?([$€£¥])?(\d{1,3}(?:\.\d{3})*|\d+)(,\d{1,2})?(\))?$/;
 
-const SYMBOL_CURRENCIES: Readonly<Record<string, CurrencyCode>> = { '€': 'EUR', '£': 'GBP', '$': 'USD', '¥': 'JPY' };
+// Currencies each symbol can stand for. € and £ are unambiguous; $ is shared by
+// many dollar and peso currencies, and ¥ by the yen and the yuan, so those only
+// reject accounts in a currency the symbol can never mean (e.g. $ into GBP).
+const SYMBOL_CURRENCIES: Readonly<Record<string, { readonly label: string; readonly codes: ReadonlySet<string> }>> = {
+  '€': { label: 'EUR', codes: new Set(['EUR']) },
+  '£': { label: 'GBP', codes: new Set(['GBP']) },
+  '$': {
+    label: 'USD or another dollar currency',
+    codes: new Set([
+      'USD', 'CAD', 'AUD', 'NZD', 'SGD', 'HKD', 'TWD', 'MXN', 'ARS', 'CLP', 'COP', 'UYU', 'BND', 'BSD', 'BBD',
+      'BZD', 'BMD', 'KYD', 'FJD', 'GYD', 'JMD', 'LRD', 'NAD', 'SBD', 'SRD', 'TTD', 'XCD', 'DOP', 'CUP',
+    ]),
+  },
+  '¥': { label: 'JPY or CNY', codes: new Set(['JPY', 'CNY']) },
+};
 
 function assertSymbolCurrency(symbol: string | undefined, currency: CurrencyCode): void {
   if (symbol === undefined) return;
-  // $ and ¥ are checked only in USD/JPY accounts: elsewhere they can mean
-  // another dollar or yuan currency. € and £ are unambiguous.
-  if ((symbol === '$' || symbol === '¥') && currency !== 'USD' && currency !== 'JPY') return;
-  const symbolCurrency = SYMBOL_CURRENCIES[symbol];
-  if (symbolCurrency !== undefined && symbolCurrency !== currency) {
-    throw new Error(`the CSV amount uses ${symbol} (${symbolCurrency}) but the destination account is in ${currency}; currencies are never converted. Choose an account in ${symbolCurrency} or a file in ${currency}.`);
+  const meaning = SYMBOL_CURRENCIES[symbol];
+  if (meaning !== undefined && !meaning.codes.has(currency)) {
+    throw new Error(`the CSV amount uses ${symbol} (${meaning.label}) but the destination account is in ${currency}; currencies are never converted. Choose an account in the file's currency or a file in ${currency}.`);
   }
 }
 

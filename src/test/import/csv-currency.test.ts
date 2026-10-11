@@ -11,17 +11,36 @@ describe('CSV currency symbols', () => {
     expect(() => parseAmount(raw, 'us-grouped', currency)).toThrow(new RegExp(`${sourceCurrency}.*account.*${currency}`));
   });
 
-  it.each(['CAD', 'AUD', 'CNY', 'EUR', 'GBP'])('does not infer a foreign currency from ambiguous symbols in %s accounts', (currency) => {
-    for (const symbol of ['$', '¥']) {
-      const preview = buildCsvImportPreview({
+  it.each([
+    ['$', 'CAD'],
+    ['$', 'AUD'],
+    ['$', 'MXN'],
+    ['¥', 'CNY'],
+  ])('accepts the shared symbol %s in %s accounts', (symbol, currency) => {
+    const preview = buildCsvImportPreview({
+      csv: `Date,Memo,Amount\n2026-01-01,Tea,${symbol}12.34\n`,
+      mapping, accountId: 'a', orientation: 'positive-is-income', currency, amountFormat: 'us-grouped',
+    });
+    expect(preview.groups.invalid).toEqual([]);
+    expect(preview.commitReady.transactions).toHaveLength(1);
+    expect(preview.acceptedTotal.currency).toBe(currency);
+    expect(preview.acceptedTotal.minorUnits).toBe(1234n);
+  });
+
+  it.each([
+    ['$', 'EUR'],
+    ['$', 'GBP'],
+    ['¥', 'EUR'],
+    ['¥', 'GBP'],
+    ['¥', 'CAD'],
+  ])('rejects %s in %s accounts, which it can never mean', (symbol, currency) => {
+    expect(() => parseAmount(`${symbol}12.34`, 'us-grouped', currency)).toThrow(new RegExp(`account is in ${currency}`));
+    expect(() =>
+      buildCsvImportPreview({
         csv: `Date,Memo,Amount\n2026-01-01,Tea,${symbol}12.34\n`,
         mapping, accountId: 'a', orientation: 'positive-is-income', currency, amountFormat: 'us-grouped',
-      });
-      expect(preview.groups.invalid).toEqual([]);
-      expect(preview.commitReady.transactions).toHaveLength(1);
-      expect(preview.acceptedTotal.currency).toBe(currency);
-      expect(preview.acceptedTotal.minorUnits).toBe(1234n);
-    }
+      }),
+    ).toThrow(new RegExp(`account is in ${currency}`));
   });
 
   it.each([
