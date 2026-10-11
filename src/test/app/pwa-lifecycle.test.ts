@@ -188,12 +188,95 @@ describe('PWA lifecycle', () => {
     controller.activateUpdate();
 
     expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    expect(controller.state.updateActivating).toBe(true);
     expect(env.reload).not.toHaveBeenCalled();
+    registration.waiting = null;
+    registration.active = waiting;
+    serviceWorker.controller = waiting;
     serviceWorker.emitControllerChange();
+    expect(controller.state).toMatchObject({
+      updateAvailable: false,
+      updateActivating: false,
+      reloadRequired: true,
+    });
     expect(env.reload).toHaveBeenCalledTimes(1);
     serviceWorker.emitControllerChange();
     expect(env.reload).toHaveBeenCalledTimes(1);
 
+    controller.dispose();
+  });
+
+  it('offers a manual reload after another tab activates the waiting update', async () => {
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const active = new FakeWorker();
+    const waiting = new FakeWorker();
+    registration.active = active;
+    registration.waiting = waiting;
+    serviceWorker.controller = active;
+    const env = environment(true, new FakeWindow(), serviceWorker);
+    const controller = createPwaController(env);
+    await settle();
+    expect(controller.state.updateAvailable).toBe(true);
+
+    registration.waiting = null;
+    registration.active = waiting;
+    serviceWorker.controller = waiting;
+    serviceWorker.emitControllerChange();
+
+    expect(controller.state).toMatchObject({
+      controlled: true,
+      updateAvailable: false,
+      updateActivating: false,
+      reloadRequired: true,
+    });
+    expect(env.reload).not.toHaveBeenCalled();
+    controller.activateUpdate();
+    expect(env.reload).toHaveBeenCalledTimes(1);
+    expect(waiting.postMessage).not.toHaveBeenCalled();
+    serviceWorker.emitControllerChange();
+    expect(env.reload).toHaveBeenCalledTimes(1);
+    controller.dispose();
+  });
+
+  it('reloads if another tab activates before the controllerchange event is delivered', async () => {
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    const active = new FakeWorker();
+    const waiting = new FakeWorker();
+    registration.active = active;
+    registration.waiting = waiting;
+    serviceWorker.controller = active;
+    const env = environment(true, new FakeWindow(), serviceWorker);
+    const controller = createPwaController(env);
+    await settle();
+
+    registration.waiting = null;
+    registration.active = waiting;
+    serviceWorker.controller = waiting;
+    controller.activateUpdate();
+
+    expect(env.reload).toHaveBeenCalledTimes(1);
+    expect(waiting.postMessage).not.toHaveBeenCalled();
+    expect(controller.state).toMatchObject({ updateAvailable: false, reloadRequired: true });
+    serviceWorker.emitControllerChange();
+    expect(env.reload).toHaveBeenCalledTimes(1);
+    controller.dispose();
+  });
+
+  it('does not reload without a waiting update or a changed controller', async () => {
+    const registration = new FakeRegistration();
+    const serviceWorker = new FakeServiceWorkerContainer(registration);
+    serviceWorker.controller = new FakeWorker();
+    const env = environment(true, new FakeWindow(), serviceWorker);
+    const controller = createPwaController(env);
+    await settle();
+
+    serviceWorker.emitControllerChange();
+    controller.activateUpdate();
+
+    expect(controller.state).toMatchObject({ updateAvailable: false, reloadRequired: false });
+    expect(env.reload).not.toHaveBeenCalled();
     controller.dispose();
   });
 
@@ -214,7 +297,8 @@ describe('PWA lifecycle', () => {
     serviceWorker.controller = installing;
     serviceWorker.emitControllerChange(); // clients.claim() on first activation
 
-    expect(controller.state).toMatchObject({ controlled: true, updateAvailable: false });
+    expect(controller.state).toMatchObject({ controlled: true, updateAvailable: false, reloadRequired: false });
+    controller.activateUpdate();
     expect(env.reload).not.toHaveBeenCalled();
     controller.dispose();
   });

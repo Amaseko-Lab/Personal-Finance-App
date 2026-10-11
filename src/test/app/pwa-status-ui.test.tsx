@@ -11,6 +11,7 @@ const online: PwaState = {
   controlled: true,
   updateAvailable: false,
   updateActivating: false,
+  reloadRequired: false,
   error: null,
 };
 
@@ -57,6 +58,31 @@ describe('PwaStatusBanner', () => {
     expect(status).toContain('worker script unavailable');
     await user.click(screen.getByRole('button', { name: 'Retry offline support' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains that an activated update only needs a reload and keeps the action enabled', async () => {
+    const onUpdate = vi.fn();
+    const { rerender } = render(
+      <PwaStatusBanner state={{ ...online, updateAvailable: true }} onRetry={vi.fn()} onUpdate={onUpdate} />,
+    );
+    rerender(
+      <PwaStatusBanner state={{ ...online, reloadRequired: true }} onRetry={vi.fn()} onUpdate={onUpdate} />,
+    );
+
+    expect(screen.getByRole('status').textContent).toContain('Meridian has updated. Reload to use the new version.');
+    expect(screen.getByRole('status').textContent).not.toContain('A new Meridian version is ready.');
+    const button = screen.getByRole('button', { name: 'Reload to update' });
+    expect(button.hasAttribute('disabled')).toBe(false);
+    await userEvent.setup().click(button);
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the update action while this tab activates the worker', () => {
+    render(
+      <PwaStatusBanner state={{ ...online, updateAvailable: true, updateActivating: true }} onRetry={vi.fn()} onUpdate={vi.fn()} />,
+    );
+    expect(screen.getByRole('status').textContent).toContain('Updating Meridian…');
+    expect(screen.getByRole('button', { name: 'Reload to update' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('stays out of the document when the app is online and there is no update/error', () => {
