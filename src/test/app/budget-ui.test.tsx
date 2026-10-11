@@ -15,6 +15,10 @@ import { BudgetRoute } from '../../app/budget/BudgetRoute';
 import { BudgetPage } from '../../app/budget/BudgetPage';
 import type { BudgetData } from '../../app/budget/useBudget';
 import type { BudgetMonthModel, BudgetRow } from '../../app/budget/query';
+import { loadBudgetMonth } from '../../app/budget/query';
+import { loadGoals } from '../../app/goals/query';
+import { loadPlan } from '../../app/plan/query';
+import { loadOverview } from '../../app/overview/query';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
 import { createMemoryStore, type Store } from '../../store';
 import { createAccount } from '../../domain/ledger/account';
@@ -48,13 +52,18 @@ function expense(id: string, date: string, amount: string, categoryId: string): 
   });
 }
 
-async function renderBudget(seed?: (store: Store) => Promise<void>): Promise<Store> {
+async function renderBudget(seed?: (store: Store) => Promise<void>, currency = 'USD'): Promise<Store> {
   const store = await createMemoryStore();
   openStores.push(store);
-  await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }));
+  await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking', currency }));
   await store.categories.create(createCategory({ id: 'food', name: 'Food' }));
   await store.categories.create(createCategory({ id: 'fun', name: 'Fun' }));
   if (seed !== undefined) await seed(store);
+  await renderStoredBudget(store);
+  return store;
+}
+
+async function renderStoredBudget(store: Store): Promise<void> {
   render(
     <StoreProvider boot={() => Promise.resolve(store)}>
       <MemoryRouter initialEntries={['/budget']}>
@@ -67,7 +76,6 @@ async function renderBudget(seed?: (store: Store) => Promise<void>): Promise<Sto
   await waitFor(() => {
     expect(screen.getByRole('table')).toBeDefined();
   });
-  return store;
 }
 
 const foodRow = (): HTMLElement => screen.getByText('Food').closest('tr')!;
@@ -203,6 +211,36 @@ describe('Budget screen — structure', () => {
 });
 
 describe('Budget screen — assignment editing', () => {
+  it('saves in EUR and reloads Budget, Goals, Plan and Overview with the exact EUR amount', async () => {
+    const user = userEvent.setup();
+    const store = await renderBudget(undefined, 'EUR');
+    await user.type(within(foodRow()).getByLabelText('Assigned for Food'), '120.50');
+    await user.click(within(foodRow()).getByRole('button', { name: 'Save' }));
+
+    await waitFor(async () => {
+      const assignment = await store.budgetAssignments.get('food', MONTH);
+      expect(assignment?.assigned.toJSON()).toEqual(Money.fromDecimalString('120.50', 'EUR').toJSON());
+      expect(within(foodRow()).getByText(/\+?€120\.50/)).toBeDefined();
+    });
+
+    // Remount the page over persisted facts, rather than retaining the saved view.
+    cleanup();
+    await renderStoredBudget(store);
+    expect((within(foodRow()).getByLabelText('Assigned for Food') as HTMLInputElement).value).toBe('120.50');
+    expect(within(foodRow()).getByText(/\+?€120\.50/)).toBeDefined();
+    const [budget, goals, plan, overview] = await Promise.all([
+      loadBudgetMonth(store, MONTH), loadGoals(store, MONTH),
+      loadPlan(store, MONTH, null), loadOverview(store, MONTH),
+    ]);
+    expect([budget.currency, goals.currency, plan.baseline.currency, overview.currency]).toEqual(['EUR', 'EUR', 'EUR', 'EUR']);
+    for (const amount of [
+      budget.rows.find((row) => row.categoryId === 'food')!.assigned,
+      goals.budgetRemaining, plan.baseline.budgetSpending, overview.budgetPulse.remaining,
+    ]) {
+      expect(amount?.toJSON()).toEqual(Money.fromDecimalString('120.50', 'EUR').toJSON());
+    }
+  });
+
   it('saves an exact assignment and reloads the authoritative result', async () => {
     const user = userEvent.setup();
     const store = await renderBudget();

@@ -2,6 +2,7 @@ import { createBudgetAssignment, type BudgetAssignment } from '../../domain/budg
 import { month, type Month } from '../../domain/budget/month';
 import { assertRolloverPolicy, type RolloverPolicy } from '../../domain/budget/rollover-policy';
 import { Money } from '../../domain/money/money';
+import { Ledger } from '../../domain/ledger/ledger';
 import type { Store } from '../../store';
 
 export interface SaveAssignmentInput {
@@ -19,6 +20,10 @@ export async function saveAssignment(store: Store, input: SaveAssignmentInput): 
     assigned: input.assigned,
     rollover: assertRolloverPolicy(input.rollover),
   });
+  const ledger = Ledger.from(await store.accounts.list(), []);
+  if (assignment.assigned.currency !== ledger.currency) {
+    throw new Error(`Assignment currency ${assignment.assigned.currency} does not match ledger currency ${ledger.currency}.`);
+  }
   await store.budgetAssignments.upsert(assignment);
   return assignment;
 }
