@@ -130,8 +130,12 @@ const WORKER_TIMEOUT_MESSAGE =
   "Meridian's storage did not start within 30 seconds, so it has not opened your data. " +
   'Reload the page to try again. Your data has not been changed.';
 const WORKER_FAILED_MESSAGE =
-  "Meridian's storage component failed to load or stopped working, so it has not opened your data. " +
+  "Meridian's storage component failed to load, so it has not opened your data. " +
   'Reload the page to try again. Your data has not been changed.';
+/** After a successful open a write may have been in flight, so do not promise nothing changed. */
+const WORKER_CRASHED_MESSAGE =
+  "Meridian's storage stopped working. Reload the page to continue; " +
+  'the last change you made may not have been saved.';
 
 export interface WorkerConnectionOptions {
   /**
@@ -151,6 +155,8 @@ export class WorkerSqliteConnection implements SqliteConnection {
   private readonly pending = new Map<number, { resolve: (r: Resp) => void; reject: (e: Error) => void }>();
   /** Set once the worker has errored or timed out; every later request rejects with it. */
   private failure: Error | null = null;
+  /** True once `open` has succeeded; a later worker failure may have interrupted a write. */
+  private opened = false;
   private readonly tasks: Task[] = [];
   private pumping = false;
   private closed = false;
@@ -186,10 +192,10 @@ export class WorkerSqliteConnection implements SqliteConnection {
     // A worker script or wasm that fails to load fires `error`, never a reply.
     this.worker.onerror = (event: ErrorEvent) => {
       event.preventDefault?.();
-      this.fail(new DatabaseOpenError(WORKER_FAILED_MESSAGE), event.message);
+      this.failWorker(event.message);
     };
     this.worker.onmessageerror = () => {
-      this.fail(new DatabaseOpenError(WORKER_FAILED_MESSAGE), 'a worker message could not be read');
+      this.failWorker('a worker message could not be read');
     };
     // Fire the 'open' op immediately so OPFS availability is known lazily.
     // A failed open is a typed PersistenceError from the worker's envelope, and
@@ -206,6 +212,7 @@ export class WorkerSqliteConnection implements SqliteConnection {
       }
       const backend = (r.value as { backend: string }).backend;
       this.backend = backend; // populate the field so the Store sees the real backend
+      this.opened = true;
       return backend;
     });
     // Callers observe a failed open through `ready()`; an open nobody has
@@ -233,6 +240,10 @@ export class WorkerSqliteConnection implements SqliteConnection {
   // --- ordered execution ---------------------------------------------------
 
   /** Reject every pending request, stop the worker and refuse later requests. */
+  private failWorker(detail: string): void {
+    this.fail(new DatabaseOpenError(this.opened ? WORKER_CRASHED_MESSAGE : WORKER_FAILED_MESSAGE), detail);
+  }
+
   private fail(error: DatabaseOpenError, detail: string): void {
     if (this.failure !== null) return;
     if (detail) error.cause = new Error(detail);

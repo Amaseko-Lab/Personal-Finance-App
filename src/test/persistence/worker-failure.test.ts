@@ -53,6 +53,30 @@ describe('worker connection failures', () => {
     await expect(conn.run('select 3')).rejects.toBeInstanceOf(DatabaseOpenError);
   });
 
+  it('uses the mid-session message, not the not-opened one, when the worker fails after open', async () => {
+    const worker = new SilentWorker();
+    const conn = new WorkerSqliteConnection(worker as unknown as Worker);
+    worker.answerOpen();
+    await conn.ready();
+    const pending = conn.run('insert into t values (1)').then(() => null, (e: unknown) => e);
+    await vi.waitFor(() => expect(worker.sent.some((r) => r.op === 'run')).toBe(true));
+    worker.onerror?.(errorEvent('worker crashed'));
+    const error = (await pending) as Error;
+    expect(error).toBeInstanceOf(DatabaseOpenError);
+    expect(error.message).toContain('the last change you made may not have been saved');
+    expect(error.message).not.toContain('has not opened your data');
+    expect(error.message).not.toContain('Your data has not been changed');
+  });
+
+  it('keeps the not-opened message for a failure before open completes', async () => {
+    const worker = new SilentWorker();
+    const conn = new WorkerSqliteConnection(worker as unknown as Worker);
+    worker.onmessageerror?.({} as MessageEvent);
+    const error = (await conn.ready().then(() => null, (e: unknown) => e)) as Error;
+    expect(error.message).toContain('Your data has not been changed');
+    expect(error.message).not.toContain('may not have been saved');
+  });
+
   it('rejects ready() on a messageerror event', async () => {
     const worker = new SilentWorker();
     const conn = new WorkerSqliteConnection(worker as unknown as Worker);
