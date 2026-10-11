@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- Budget assignments now use the ledger's currency. Saving an assignment in a
+  EUR or other non-USD ledger no longer prevents Budget, Goals, Plan and
+  Overview from loading. Assignment saves reject a mismatched currency before
+  writing (issue #19).
 - **Replacing the sync recovery code no longer deletes another device's
   data.** It now stops with a plain message while a conflict is waiting or
   when another device has synced newer changes, and saved conflict copies are
