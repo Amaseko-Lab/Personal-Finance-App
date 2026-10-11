@@ -123,12 +123,24 @@ interface Task {
 
 let nextId = 0;
 
+/** How long the worker gets to answer `open` before the app gives up on it. */
+export const WORKER_STARTUP_TIMEOUT_MS = 30_000;
+
+const WORKER_TIMEOUT_MESSAGE =
+  "Meridian's storage did not start within 30 seconds, so it has not opened your data. " +
+  'Reload the page to try again. Your data has not been changed.';
+const WORKER_FAILED_MESSAGE =
+  "Meridian's storage component failed to load or stopped working, so it has not opened your data. " +
+  'Reload the page to try again. Your data has not been changed.';
+
 export interface WorkerConnectionOptions {
   /**
    * Open even if a database recorded on this device is gone or empty, creating
    * a new one: only when the person has chosen to start again.
    */
   readonly allowMissing?: boolean;
+  /** Override the startup timeout (milliseconds); tests only. */
+  readonly startupTimeoutMs?: number;
 }
 
 export class WorkerSqliteConnection implements SqliteConnection {
@@ -136,7 +148,9 @@ export class WorkerSqliteConnection implements SqliteConnection {
   /** The storage backend in use, populated once the `open` op resolves. */
   backend: string;
   private readonly worker: Worker;
-  private readonly pending = new Map<number, (r: Resp) => void>();
+  private readonly pending = new Map<number, { resolve: (r: Resp) => void; reject: (e: Error) => void }>();
+  /** Set once the worker has errored or timed out; every later request rejects with it. */
+  private failure: Error | null = null;
   private readonly tasks: Task[] = [];
   private pumping = false;
   private closed = false;
@@ -163,17 +177,29 @@ export class WorkerSqliteConnection implements SqliteConnection {
     this.backend = '';
     this.worker.onmessage = (event: MessageEvent<Resp>) => {
       const resp = event.data;
-      const resolve = this.pending.get(resp.id);
-      if (resolve) {
+      const entry = this.pending.get(resp.id);
+      if (entry) {
         this.pending.delete(resp.id);
-        resolve(resp);
+        entry.resolve(resp);
       }
+    };
+    // A worker script or wasm that fails to load fires `error`, never a reply.
+    this.worker.onerror = (event: ErrorEvent) => {
+      event.preventDefault?.();
+      this.fail(new DatabaseOpenError(WORKER_FAILED_MESSAGE), event.message);
+    };
+    this.worker.onmessageerror = () => {
+      this.fail(new DatabaseOpenError(WORKER_FAILED_MESSAGE), 'a worker message could not be read');
     };
     // Fire the 'open' op immediately so OPFS availability is known lazily.
     // A failed open is a typed PersistenceError from the worker's envelope, and
     // the worker is terminated — never a dereference of the missing `value`.
     const open: Req = { id: ++nextId, op: 'open', ...(options.allowMissing === true ? { allowMissing: true } : {}) };
-    this._ready = this.send(open).then((r) => {
+    const startupTimer = setTimeout(
+      () => this.fail(new DatabaseOpenError(WORKER_TIMEOUT_MESSAGE), 'startup timed out'),
+      options.startupTimeoutMs ?? WORKER_STARTUP_TIMEOUT_MS,
+    );
+    this._ready = this.send(open).finally(() => clearTimeout(startupTimer)).then((r) => {
       if (!r.ok) {
         this.worker.terminate();
         throw errorFromEnvelope(r, "sqlite worker op 'open' failed");
@@ -206,9 +232,24 @@ export class WorkerSqliteConnection implements SqliteConnection {
 
   // --- ordered execution ---------------------------------------------------
 
+  /** Reject every pending request, stop the worker and refuse later requests. */
+  private fail(error: DatabaseOpenError, detail: string): void {
+    if (this.failure !== null) return;
+    if (detail) error.cause = new Error(detail);
+    this.failure = error;
+    const entries = [...this.pending.values()];
+    this.pending.clear();
+    this.worker.terminate();
+    for (const entry of entries) entry.reject(error);
+  }
+
   private send(req: Req): Promise<Resp> {
-    return new Promise<Resp>((resolve) => {
-      this.pending.set(req.id, resolve);
+    return new Promise<Resp>((resolve, reject) => {
+      if (this.failure !== null) {
+        reject(this.failure);
+        return;
+      }
+      this.pending.set(req.id, { resolve, reject });
       this.worker.postMessage(req);
     });
   }
@@ -226,7 +267,13 @@ export class WorkerSqliteConnection implements SqliteConnection {
     try {
       while (this.tasks.length > 0) {
         const task = this.tasks.shift()!;
-        const resp = await this.send(task.req);
+        let resp: Resp;
+        try {
+          resp = await this.send(task.req);
+        } catch (err) {
+          task.reject(err as Error);
+          continue;
+        }
         if (resp.ok) task.resolve(resp.value);
         else task.reject(errorFromEnvelope(resp, `sqlite worker op '${task.req.op}' failed`));
       }
