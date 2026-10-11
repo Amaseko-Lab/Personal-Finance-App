@@ -5,6 +5,7 @@ import { createTransaction } from '../../domain/ledger/transaction';
 import { Ledger } from '../../domain/ledger/ledger';
 import { SCHEMA_VERSION } from '../../persistence/migrations';
 import { Budget } from '../../domain/budget/budget';
+import { calculateGoal } from '../../domain/goals';
 import { month } from '../../domain/budget/month';
 import { acceptanceSeed, seedStore, money } from './fixtures';
 
@@ -131,6 +132,87 @@ describe('backup export / restore (production Store)', () => {
     expect(() => validateBackup({ formatVersion: 3, schemaVersion: 2, transactions: [], budgetAssignments: [], accounts: [] })).toThrow(BackupError);
     // invalid account enum
     expect(() => validateBackup({ formatVersion: 1, schemaVersion: 2, transactions: [], budgetAssignments: [], accounts: [{ id: 'a', name: 'A', type: 'nope', currency: 'USD' }] })).toThrow(BackupError);
+  });
+});
+
+function singleCurrencyBackup(formatVersion = BACKUP_FORMAT_VERSION) {
+  return {
+    formatVersion,
+    schemaVersion: SCHEMA_VERSION,
+    currency: 'EUR',
+    accounts: [
+      { id: 'checking', name: 'Checking', type: 'checking', currency: 'EUR', archived: false },
+      { id: 'savings', name: 'Savings', type: 'savings', currency: 'EUR', archived: false },
+    ],
+    transactions: [
+      { id: 'out', accountId: 'checking', date: '2026-08-01', kind: 'transfer', status: 'cleared', transferId: 'transfer', amount: { minorUnits: '-10000', currency: 'EUR' } },
+      { id: 'in', accountId: 'savings', date: '2026-08-01', kind: 'transfer', status: 'cleared', transferId: 'transfer', amount: { minorUnits: '10000', currency: 'EUR' } },
+      {
+        id: 'split', accountId: 'checking', date: '2026-08-02', kind: 'expense', status: 'cleared',
+        amount: { minorUnits: '-100', currency: 'EUR' },
+        splits: [
+          { categoryId: 'food', amount: { minorUnits: '-60', currency: 'EUR' } },
+          { categoryId: 'other', amount: { minorUnits: '-40', currency: 'EUR' } },
+        ],
+      },
+    ],
+    budgetAssignments: [],
+    goals: [{ id: 'trip', name: 'Trip', target: { minorUnits: '50000', currency: 'EUR' } }],
+    goalContributions: [{ id: 'contribution', goalId: 'trip', date: '2026-08-01', amount: { minorUnits: '10000', currency: 'EUR' } }],
+    ...(formatVersion >= 2 ? { importBatches: [], importRows: [] } : {}),
+    ...(formatVersion >= 3 ? { holdings: [], holdingPrices: [] } : {}),
+    ...(formatVersion >= 4 ? { planScenarios: [] } : {}),
+  };
+}
+
+describe.each([1, BACKUP_FORMAT_VERSION])('backup currency validation (format %i)', (formatVersion) => {
+  it.each([
+    ['mixed account currencies', (b: ReturnType<typeof singleCurrencyBackup>) => { b.accounts[1]!.currency = 'USD'; }, 'All accounts in a backup must use the same currency.'],
+    ['mixed archived account currencies', (b: ReturnType<typeof singleCurrencyBackup>) => { b.accounts[1]!.currency = 'USD'; b.accounts[1]!.archived = true; }, 'All accounts in a backup must use the same currency.'],
+    ['mixed split currencies', (b: ReturnType<typeof singleCurrencyBackup>) => { b.transactions[2]!.splits![1]!.amount.currency = 'USD'; }, "The split amounts for transaction 'split' must use the same currency as the transaction."],
+    ['mixed transfer currencies', (b: ReturnType<typeof singleCurrencyBackup>) => { b.transactions[1]!.amount.currency = 'USD'; }, "Both sides of transfer 'transfer' must use the same currency."],
+    // The contribution still matches the ledger currency, but not its own goal.
+    ['contribution currency differs from its goal', (b: ReturnType<typeof singleCurrencyBackup>) => { b.goals[0]!.target.currency = 'USD'; }, "Contribution 'contribution' must use the same currency as goal 'trip'."],
+  ])('rejects %s before writing', async (_name, mutate, message) => {
+    const s = await freshStore();
+    try {
+      // Keep goals and contributions in the existing data too.
+      const existing = singleCurrencyBackup();
+      existing.accounts[0]!.name = 'Existing checking';
+      existing.goalContributions[0]!.amount.minorUnits = '12345';
+      await s.backup.restore(existing);
+      const metadata = { created: '2026-10-11T00:00:00Z' };
+      const before = await s.backup.export(metadata);
+      const invalid = singleCurrencyBackup(formatVersion);
+      mutate(invalid);
+
+      expect(() => validateBackup(invalid)).toThrow(BackupError);
+      expect(() => validateBackup(invalid)).toThrow(message);
+      await expect(s.backup.restore(invalid)).rejects.toBeInstanceOf(BackupError);
+      await expect(s.backup.restoreJSON(JSON.stringify(invalid))).rejects.toThrow(message);
+      expect(await s.backup.export(metadata)).toEqual(before);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it('restores a valid single-currency backup with transfers, splits and goal contributions', async () => {
+    const s = await freshStore();
+    try {
+      await seedStore(s, acceptanceSeed());
+      await s.backup.restoreJSON(JSON.stringify(singleCurrencyBackup(formatVersion)));
+      const ledger = Ledger.from(await s.accounts.list(), await s.transactions.list());
+      expect(ledger.accountBalance('checking').toJSON()).toEqual({ minorUnits: '-10100', currency: 'EUR' });
+      expect(ledger.accountBalance('savings').toJSON()).toEqual({ minorUnits: '10000', currency: 'EUR' });
+      expect(ledger.netWorth().toJSON()).toEqual({ minorUnits: '-100', currency: 'EUR' });
+      const goal = (await s.goals.list())[0]!;
+      const { progress } = calculateGoal(goal, await s.goalContributions.list(), month('2026-08'));
+      expect(progress.saved.toJSON()).toEqual({ minorUnits: '10000', currency: 'EUR' });
+      const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+      expect([...(await s.backup.export()).transactions].sort(byId)).toEqual(singleCurrencyBackup(formatVersion).transactions.sort(byId));
+    } finally {
+      await s.close();
+    }
   });
 });
 
