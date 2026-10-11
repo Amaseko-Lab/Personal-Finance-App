@@ -175,14 +175,16 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
 export function Checkbox({ label, hint, id: idProp, ...rest }: CheckboxProps): ReactElement {
   const autoId = useId();
   const id = idProp ?? autoId;
+  const hintId = `${id}-hint`;
+  const describedBy = [rest['aria-describedby'], hint !== undefined ? hintId : undefined].filter(Boolean).join(' ') || undefined;
   return (
     <div className="meridian-checkbox">
-      <input id={id} type="checkbox" className="meridian-checkbox__input" {...rest} />
+      <input id={id} type="checkbox" className="meridian-checkbox__input" {...rest} aria-describedby={describedBy} />
       <span className="meridian-checkbox__body">
         <label htmlFor={id} className="meridian-checkbox__label">
           {label}
         </label>
-        {hint !== undefined && <span className="meridian-field__helper">{hint}</span>}
+        {hint !== undefined && <span className="meridian-field__helper" id={hintId}>{hint}</span>}
       </span>
     </div>
   );

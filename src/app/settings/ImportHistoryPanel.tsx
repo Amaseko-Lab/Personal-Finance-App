@@ -5,7 +5,7 @@
  * created (atomically, via the Store's batch-owned undo).
  */
 
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { Store } from '../../store';
 import { Badge, Button, ErrorNote, MoneyText } from '../../components/ui';
 import { listImportHistory, undoImport, type ImportHistoryItem } from '../transactions/import-commands';
@@ -25,6 +25,26 @@ export function ImportHistoryPanel({ store }: { readonly store: Store }): ReactE
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // Inline confirmation focus: Keep gets focus when it opens, the row's Undo
+  // button gets it back on cancel, the section heading on a successful undo.
+  const keepRef = useRef<HTMLButtonElement | null>(null);
+  const undoRefs = useRef(new Map<string, HTMLButtonElement>());
+  const returnFocusTo = useRef<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (confirming !== null) {
+      keepRef.current?.focus();
+    } else if (returnFocusTo.current !== null) {
+      undoRefs.current.get(returnFocusTo.current)?.focus();
+      returnFocusTo.current = null;
+    }
+  }, [confirming]);
+
+  function cancelConfirm(id: string): void {
+    returnFocusTo.current = id;
+    setConfirming(null);
+  }
 
   const load = useCallback(async () => {
     try { setItems(await listImportHistory(store)); }
@@ -38,6 +58,7 @@ export function ImportHistoryPanel({ store }: { readonly store: Store }): ReactE
     try {
       await undoImport(store, item.batch.id);
       setConfirming(null);
+      headingRef.current?.focus();
       setMessage(`Removed the ${item.batch.acceptedCount} transactions imported from ${item.batch.sourceName}.`);
       invalidate();
       await load();
@@ -50,7 +71,7 @@ export function ImportHistoryPanel({ store }: { readonly store: Store }): ReactE
 
   return (
     <section className="settings-section" aria-labelledby="import-history-title">
-      <h2 id="import-history-title">Import history</h2>
+      <h2 id="import-history-title" ref={headingRef} tabIndex={-1}>Import history</h2>
       <p>Each import is one batch. Undoing a batch removes exactly the transactions it created and nothing else.</p>
       {error !== null && <ErrorNote title="The import could not be undone" detail={error} />}
       {message !== null && <p role="status">{message}</p>}
@@ -80,10 +101,14 @@ export function ImportHistoryPanel({ store }: { readonly store: Store }): ReactE
                         <Button size="sm" variant="destructive" disabled={busy} onClick={() => void undo(item)}>
                           Remove {item.batch.acceptedCount} transactions
                         </Button>
-                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(null)}>Keep</Button>
+                        <Button ref={keepRef} size="sm" variant="ghost" disabled={busy} onClick={() => cancelConfirm(item.batch.id)}>Keep</Button>
                       </span>
                     ) : (
-                      <Button size="sm" disabled={busy} aria-label={`Undo import of ${item.batch.sourceName}`} onClick={() => setConfirming(item.batch.id)}>
+                      <Button
+                        ref={(node) => { if (node === null) undoRefs.current.delete(item.batch.id); else undoRefs.current.set(item.batch.id, node); }}
+                        size="sm"
+                        disabled={busy}
+                        aria-label={`Undo import of ${item.batch.sourceName}`} onClick={() => setConfirming(item.batch.id)}>
                         Undo
                       </Button>
                     )}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -86,6 +86,34 @@ describe('Plan page (roadmap Stage 15)', () => {
     await user.click(screen.getByRole('button', { name: 'Duplicate' }));
     expect(await screen.findByTestId('plan-compare')).toBeDefined();
     expect((await store.planScenarios.list()).map((s) => s.name)).toEqual(['Base plan', 'Base plan (copy)']);
+  });
+
+  it('moves focus into and out of the inline delete confirmation', async () => {
+    const user = userEvent.setup();
+    const store = await renderPlan();
+    await user.click(await screen.findByRole('button', { name: 'Save as my plan' }));
+    await screen.findByText('Plan saved.');
+    await user.click(screen.getByRole('button', { name: 'Duplicate' }));
+    await screen.findByText('Scenario duplicated.');
+
+    // Open: focus lands on the safe choice.
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    const keep = screen.getByRole('button', { name: 'Keep' });
+    expect(document.activeElement).toBe(keep);
+
+    // Cancel: focus returns to the button that opened it, and nothing is deleted.
+    await user.click(keep);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete' }));
+    expect(await store.planScenarios.list()).toHaveLength(2);
+
+    // Confirm: the button is gone; focus goes to the announced result.
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep' }));
+    await user.click(screen.getByRole('button', { name: /^Delete “/ }));
+    const status = await screen.findByText('Scenario deleted.');
+    expect(status.getAttribute('role')).toBe('status');
+    await vi.waitFor(() => expect(document.activeElement).toBe(status));
+    expect(await store.planScenarios.list()).toHaveLength(1);
   });
 
   it('explains that there is nothing to project on an empty ledger', async () => {

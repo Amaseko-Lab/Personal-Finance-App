@@ -14,7 +14,7 @@
  * prediction or advice.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
 import type { Month } from '../../domain/budget/month';
 import type { PlanScenario } from '../../domain/planning';
@@ -72,9 +72,18 @@ function ScenarioBar({ model, data, busy, onRun }: {
   readonly model: PlanModel;
   readonly data: PlanData;
   readonly busy: boolean;
-  readonly onRun: (action: () => Promise<void>, message: string) => void;
+  readonly onRun: (action: () => Promise<void>, message: string, focusResult?: boolean) => void;
 }): ReactElement {
   const [confirming, setConfirming] = useState(false);
+  const deleteRef = useRef<HTMLButtonElement | null>(null);
+  const keepRef = useRef<HTMLButtonElement | null>(null);
+  const returnFocus = useRef(false);
+  // The safe choice (Keep) gets focus when the confirmation opens; Delete gets
+  // it back on cancel.
+  useEffect(() => {
+    if (confirming) keepRef.current?.focus();
+    else if (returnFocus.current) { returnFocus.current = false; deleteRef.current?.focus(); }
+  }, [confirming]);
   const active = model.active.scenario;
   return (
     <div className="plan-scenarios" role="group" aria-label="Scenarios">
@@ -98,11 +107,11 @@ function ScenarioBar({ model, data, busy, onRun }: {
             <Button size="sm" disabled={busy} onClick={() => onRun(() => data.create(`${active.name} (copy)`, active), 'Scenario duplicated.')}>Duplicate</Button>
             <Button size="sm" disabled={busy} onClick={() => onRun(() => data.create(`Scenario ${model.scenarios.length + 1}`), 'Scenario created.')}>New scenario</Button>
             {!confirming
-              ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(true)}>Delete</Button>
+              ? <Button ref={deleteRef} size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(true)}>Delete</Button>
               : (
                 <span className="plan-scenarios__confirm">
-                  <Button size="sm" variant="destructive" disabled={busy} onClick={() => { setConfirming(false); onRun(() => data.remove(active.id), 'Scenario deleted.'); }}>Delete “{active.name}”</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep</Button>
+                  <Button size="sm" variant="destructive" disabled={busy} onClick={() => { setConfirming(false); onRun(() => data.remove(active.id), 'Scenario deleted.', true); }}>Delete “{active.name}”</Button>
+                  <Button ref={keepRef} size="sm" variant="ghost" onClick={() => { returnFocus.current = true; setConfirming(false); }}>Keep</Button>
                 </span>
               )}
           </>
@@ -328,6 +337,8 @@ interface RunStatus {
   readonly busy: boolean;
   readonly message: string | null;
   readonly failure: string | null;
+  /** Move focus to the status message once the action succeeds (the button that started it is gone). */
+  readonly focusResult: boolean;
 }
 
 /**
@@ -335,22 +346,23 @@ interface RunStatus {
  * or duplicating selects a different scenario, which remounts the editor, and
  * the confirmation must survive that.
  */
-function useRunStatus(): { status: RunStatus; run: (action: () => Promise<void>, success: string) => void } {
-  const [status, setStatus] = useState<RunStatus>({ busy: false, message: null, failure: null });
-  const run = useCallback((action: () => Promise<void>, success: string): void => {
-    setStatus({ busy: true, message: null, failure: null });
+function useRunStatus(): { status: RunStatus; run: (action: () => Promise<void>, success: string, focusResult?: boolean) => void } {
+  const [status, setStatus] = useState<RunStatus>({ busy: false, message: null, failure: null, focusResult: false });
+  const run = useCallback((action: () => Promise<void>, success: string, focusResult = false): void => {
+    setStatus({ busy: true, message: null, failure: null, focusResult: false });
     void action()
-      .then(() => setStatus({ busy: false, message: success, failure: null }))
-      .catch((err: unknown) => setStatus({ busy: false, message: null, failure: err instanceof Error ? err.message : String(err) }));
+      .then(() => setStatus({ busy: false, message: success, failure: null, focusResult }))
+      .catch((err: unknown) => setStatus({ busy: false, message: null, failure: err instanceof Error ? err.message : String(err), focusResult: false }));
   }, []);
   return { status, run };
 }
 
-function Workspace({ model, data, status, run }: {
+function Workspace({ model, data, status, run, statusRef }: {
   readonly model: PlanModel;
   readonly data: PlanData;
   readonly status: RunStatus;
-  readonly run: (action: () => Promise<void>, success: string) => void;
+  readonly run: (action: () => Promise<void>, success: string, focusResult?: boolean) => void;
+  readonly statusRef: RefObject<HTMLParagraphElement | null>;
 }): ReactElement {
   const active = model.active.scenario;
   const [form, setForm] = useState<PlanForm>(() => formFromScenario(active));
@@ -392,7 +404,7 @@ function Workspace({ model, data, status, run }: {
   return (
     <>
       <ScenarioBar model={model} data={data} busy={busy} onRun={run} />
-      {message !== null && <p role="status" className="plan-status">{message}</p>}
+      {message !== null && <p ref={statusRef} tabIndex={-1} role="status" className="plan-status">{message}</p>}
       {failure !== null && <ErrorNote title="That change did not save" detail={failure} />}
       {model.isDraft && (
         <Callout tone="info" role="note">
@@ -428,6 +440,12 @@ function Workspace({ model, data, status, run }: {
 
 export function PlanPage({ data }: { readonly data: PlanData }): ReactElement {
   const { status, run } = useRunStatus();
+  const statusRef = useRef<HTMLParagraphElement | null>(null);
+  // Lives here, not in the keyed Workspace, so it fires once per finished
+  // action and a later remount never steals focus.
+  useEffect(() => {
+    if (status.focusResult && status.message !== null) statusRef.current?.focus();
+  }, [status]);
   const header = (
     <PageHeader
       title="Plan"
@@ -468,7 +486,7 @@ export function PlanPage({ data }: { readonly data: PlanData }): ReactElement {
           action={<Link className="plan-link" to="/transactions">Go to transactions</Link>}
         />
       ) : (
-        <Workspace key={`${model.active.scenario.id}:${model.isDraft ? 'draft' : 'saved'}`} model={model} data={data} status={status} run={run} />
+        <Workspace key={`${model.active.scenario.id}:${model.isDraft ? 'draft' : 'saved'}`} model={model} data={data} status={status} run={run} statusRef={statusRef} />
       )}
     </div>
     </>
