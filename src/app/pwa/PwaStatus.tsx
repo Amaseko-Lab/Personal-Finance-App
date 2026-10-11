@@ -19,7 +19,7 @@ export interface PwaStatusBannerProps {
  * describe the Store: OPFS/database failures remain owned by StoreGate.
  */
 export function PwaStatusBanner({ state, onRetry, onUpdate }: PwaStatusBannerProps): ReactElement | null {
-  if (state.updateAvailable) {
+  if (state.updateAvailable || state.reloadRequired) {
     return (
       <div
         className="meridian-pwa-status meridian-pwa-status--update"
@@ -31,7 +31,9 @@ export function PwaStatusBanner({ state, onRetry, onUpdate }: PwaStatusBannerPro
         <span>
           {state.updateActivating
             ? 'Updating Meridian…'
-            : 'A new Meridian version is ready.'}
+            : state.updateAvailable
+              ? 'A new Meridian version is ready.'
+              : 'Meridian has updated. Reload to use the new version.'}
         </span>
         <Button size="sm" onClick={onUpdate} disabled={state.updateActivating}>
           Reload to update
@@ -112,6 +114,7 @@ function initialState(): PwaState {
     controlled: environment.serviceWorker?.controller !== null && environment.serviceWorker?.controller !== undefined,
     updateAvailable: false,
     updateActivating: false,
+    reloadRequired: false,
     error: null,
   };
 }

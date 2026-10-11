@@ -22,6 +22,8 @@ export interface PwaState {
   readonly controlled: boolean;
   readonly updateAvailable: boolean;
   readonly updateActivating: boolean;
+  /** A replacement controller is active, but this page still uses the old shell. */
+  readonly reloadRequired: boolean;
   readonly error: string | null;
 }
 
@@ -83,6 +85,7 @@ const INITIAL_STATE = (environment: PwaEnvironment): PwaState => ({
   controlled: environment.serviceWorker?.controller !== null && environment.serviceWorker?.controller !== undefined,
   updateAvailable: false,
   updateActivating: false,
+  reloadRequired: false,
   error: null,
 });
 
@@ -97,6 +100,7 @@ class PwaLifecycleController implements PwaController {
   private readonly environment: PwaEnvironment;
   private registration: PwaRegistration | null = null;
   private workerBinding: WorkerBinding | null = null;
+  private currentController: PwaServiceWorker | null;
   private reloadAfterActivation = false;
   private disposed = false;
 
@@ -114,22 +118,25 @@ class PwaLifecycleController implements PwaController {
   };
 
   private readonly controllerChangeListener = (): void => {
-    this.setState({ controlled: true, updateActivating: false });
-    if (!this.reloadAfterActivation) return;
+    if (this.disposed) return;
+    const controller = this.environment.serviceWorker?.controller ?? null;
+    const changed = controller !== this.currentController;
+    const replaced = changed && controller !== null && this.currentController !== null;
+    this.currentController = controller;
+    this.setState({
+      controlled: controller !== null,
+      updateAvailable: this.registration?.waiting != null,
+      updateActivating: false,
+      reloadRequired: this._state.reloadRequired || replaced,
+    });
+    if (!this.reloadAfterActivation || !changed || controller === null) return;
     this.reloadAfterActivation = false;
-    try {
-      this.environment.reload();
-    } catch (error: unknown) {
-      this.setState({
-        support: 'failed',
-        updateActivating: false,
-        error: errorMessage(error, 'The new Meridian version activated, but reload failed.'),
-      });
-    }
+    this.reload();
   };
 
   constructor(environment: PwaEnvironment) {
     this.environment = environment;
+    this.currentController = environment.serviceWorker?.controller ?? null;
     this._state = INITIAL_STATE(environment);
     environment.window.addEventListener('online', this.onlineListener);
     environment.window.addEventListener('offline', this.offlineListener);
@@ -152,8 +159,17 @@ class PwaLifecycleController implements PwaController {
   }
 
   activateUpdate(): void {
+    if (this.disposed || this._state.updateActivating) return;
+    // The browser may replace its controller before delivering controllerchange.
+    if ((this.environment.serviceWorker?.controller ?? null) !== this.currentController) {
+      this.controllerChangeListener();
+    }
     const waiting = this.registration?.waiting;
-    if (waiting === null || waiting === undefined || this._state.updateActivating) return;
+    if (waiting === null || waiting === undefined) {
+      this.setState({ updateAvailable: false });
+      if (this._state.reloadRequired) this.reload();
+      return;
+    }
 
     this.reloadAfterActivation = true;
     this.setState({ updateActivating: true, error: null });
@@ -258,6 +274,19 @@ class PwaLifecycleController implements PwaController {
   private checkForUpdate(): void {
     if (this.disposed || this._state.network === 'offline' || this.registration === null) return;
     void this.registration.update().catch(() => undefined);
+  }
+
+  private reload(): void {
+    this.setState({ error: null });
+    try {
+      this.environment.reload();
+    } catch (error: unknown) {
+      this.setState({
+        support: 'failed',
+        updateActivating: false,
+        error: errorMessage(error, 'The new Meridian version activated, but reload failed.'),
+      });
+    }
   }
 
   private setState(patch: Partial<PwaState>): void {
