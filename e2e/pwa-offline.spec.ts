@@ -107,7 +107,10 @@ test('production build ships a valid, installable manifest and a complete versio
   const manifestReport = await cdp.send('Page.getAppManifest');
   expect(manifestReport.errors).toEqual([]);
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-  expect(installabilityErrors).toEqual([]);
+  // Playwright's browser contexts are off-the-record, which full Chromium
+  // reports as `in-incognito` (the old headless shell did not, issue #49).
+  // That is the test harness, not the app; every other error still fails.
+  expect(installabilityErrors.filter((error) => error.errorId !== 'in-incognito')).toEqual([]);
 });
 
 test('after one online visit, the installed app relaunches offline, reopens OPFS and recovers the same facts', async ({ page }) => {

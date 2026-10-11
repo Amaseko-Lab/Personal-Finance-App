@@ -29,6 +29,13 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        // CI saw intermittent native crashes (SEGV_MAPERR at 0x1b0) in
+        // `chromium_headless_shell`, surfacing as "browser.newContext: Target
+        // page, context or browser has been closed" (issue #49); --disable-gpu
+        // did not stop them. Run the full Chromium build in new headless mode
+        // instead of the headless shell. `npx playwright install chromium`
+        // already installs both.
+        channel: 'chromium',
         // Optional override for environments that ship a pre-installed
         // Chromium whose revision differs from the pinned Playwright build.
         launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
