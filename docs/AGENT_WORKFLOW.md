@@ -2,8 +2,9 @@
 
 How work gets done with coding agents: a lead Claude Code session hands
 GitHub issues to Claude and Codex agents running in Orca, reviews their work,
-and opens pull requests. GitHub runs the tests and Codex reviews every PR. The
-owner only says which issue to do next and clicks merge.
+and opens one pull request per batch. GitHub runs the tests and Codex reviews
+it. The owner says which work to do next; the lead merges once everything is
+green.
 
 The rules every agent follows are in [AGENTS.md](../AGENTS.md). This page is
 the process around them. First used on 2026-10-10 (issues #10, #11, #14;
@@ -18,19 +19,23 @@ PRs #12, #13, #15).
    the typecheck and related tests, and commits locally. It does not push. It
    does not edit `CHANGELOG.md` or `CURRENT_STATE.md`; its summary ends with a
    **Docs entries** section holding the text to add.
-3. **Review.** The lead session reads the diff and the agent's summary, checks
-   anything risky against the code, then pushes the branch and opens a PR that
-   says `Closes #N` and carries the Docs entries section.
-4. **Checks.** CI (`.github/workflows/ci.yml`: typecheck, unit tests on
+3. **Review.** The lead session reads the diff and the agent's summary and
+   checks anything risky against the code (a Haiku checklist pass first for a
+   large diff). Fixes go back to the agent, or the lead makes small ones.
+4. **Batch PR.** The lead merges each reviewed task branch into one batch
+   branch (`batch/<n>-<topic>` from `origin/main`), adds every task's Docs
+   entries to `CHANGELOG.md` ("Unreleased") and `CURRENT_STATE.md` (dated
+   sections and the summary at the top), runs the typecheck and unit tests, and
+   opens **one PR** that says `Closes #A, closes #B, …`, with a short section per
+   issue.
+5. **Checks.** CI (`.github/workflows/ci.yml`: typecheck, unit tests on
    Node 24, Chromium E2E) and Codex automatic review run on the PR. Vercel
-   builds a preview.
-5. **Merge.** The owner says "merge". Because task PRs don't touch the shared
-   docs files, they merge in any order without conflicts.
-6. **Docs PR.** After a batch merges, the lead session opens one docs PR
-   that adds every merged PR's Docs entries to `CHANGELOG.md` (under
-   "Unreleased") and `CURRENT_STATE.md` (dated sections, newest first, and the
-   summary at the top), checked against what actually merged. Until it merges,
-   `main`'s CHANGELOG and CURRENT_STATE lag behind the code by one batch.
+   builds a preview. After pushing fixes, comment `@codex review`.
+6. **Merge.** Under the owner's standing approval (2026-10-11), the lead
+   merges with a merge commit once every check has passed and Codex has no
+   open comments. A failing check or a Codex finding is fixed or held for the
+   owner, never merged over. A Browser tests failure that is the known
+   Chromium crash (#49) is re-run, at most twice.
 
 Run at most two agents at once, on tasks that do not touch the same files.
 

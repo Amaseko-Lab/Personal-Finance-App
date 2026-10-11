@@ -72,14 +72,17 @@ regression.
   holds the exact text to add: the CHANGELOG line(s) for "Unreleased"
   (with the heading, e.g. Fixed or Added), a short dated CURRENT_STATE
   section, and any change to the summary at the top of CURRENT_STATE. The
-  lead session adds the entries for a whole batch in one docs PR after the
-  batch merges (see [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)).
-  Other docs your change affects (architecture docs, README) are still
-  updated in the task branch.
+  lead session adds the entries for the whole batch to the batch PR (see
+  [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)). Other docs your change
+  affects (architecture docs, README) are still updated in the task branch.
 - **Scope:** do only what the task asks. Note anything else you find as a
   follow-up in the PR description instead of fixing it.
-- **Git:** never push to `main`, never merge, never force-push, never edit
-  `.github/workflows/`. Never commit secrets, `.env*` files or `dist/`.
+- **Git:** never push to `main`, never force-push, never edit
+  `.github/workflows/`. Never commit secrets, `.env*` files or `dist/`. Task
+  agents never push or merge. Only the lead session may merge, and only a PR
+  whose CI checks have all passed and whose Codex review has no open
+  comments (the owner's standing approval, 2026-10-11); anything else is
+  held for the owner.
 
 ## When to stop and ask
 
