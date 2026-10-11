@@ -15,15 +15,22 @@ PRs #12, #13, #15).
    "Agent task" issue template.
 2. **Agent.** The lead session starts an agent in its own Orca worktree and
    branch, from `origin/main`. The agent reads `AGENTS.md`, does the task, runs
-   the typecheck and related tests, and commits locally. It does not push.
+   the typecheck and related tests, and commits locally. It does not push. It
+   does not edit `CHANGELOG.md` or `CURRENT_STATE.md`; its summary ends with a
+   **Docs entries** section holding the text to add.
 3. **Review.** The lead session reads the diff and the agent's summary, checks
    anything risky against the code, then pushes the branch and opens a PR that
-   says `Closes #N`.
+   says `Closes #N` and carries the Docs entries section.
 4. **Checks.** CI (`.github/workflows/ci.yml`: typecheck, unit tests on
    Node 24, Chromium E2E) and Codex automatic review run on the PR. Vercel
    builds a preview.
-5. **Merge.** The owner says "merge". If two PRs touched the same docs
-   section, the second one gets `main` merged in and the conflict fixed first.
+5. **Merge.** The owner says "merge". Because task PRs don't touch the shared
+   docs files, they merge in any order without conflicts.
+6. **Docs PR.** After a batch merges, the lead session opens one docs PR
+   that adds every merged PR's Docs entries to `CHANGELOG.md` (under
+   "Unreleased") and `CURRENT_STATE.md` (dated sections, newest first, and the
+   summary at the top), checked against what actually merged. Until it merges,
+   `main`'s CHANGELOG and CURRENT_STATE lag behind the code by one batch.
 
 Run at most two agents at once, on tasks that do not touch the same files.
 
@@ -53,8 +60,10 @@ $o = "$env:LOCALAPPDATA\Programs\orca\resources\bin\orca.cmd"
 
 A good prompt names the issue, the files, what "done" means, and ends with:
 read AGENTS.md; run `npm run typecheck` and the related tests; commit with a
-message ending `Refs #N`; do not push; finish with a summary of files
-changed, tests run and anything not verified.
+message ending `Refs #N`; do not push; do not edit CHANGELOG.md or
+CURRENT_STATE.md; finish with a summary of files changed, tests run, anything
+not verified, and a Docs entries section (the CHANGELOG line and the dated
+CURRENT_STATE section to add).
 
 ## Known issues and fixes
 

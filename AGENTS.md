@@ -65,10 +65,17 @@ regression.
   focus, labels, contrast). Keep the 375px layout working.
 - **Tests:** add or strengthen tests for every behaviour change. Never weaken
   or delete a valid test to make it pass.
-- **Docs:** for a user-visible change, add an entry under "Unreleased" in
-  `CHANGELOG.md` and a short dated section at the top of the history in
-  `CURRENT_STATE.md` (below "Where things live"). Keep the summary at the
-  top of CURRENT_STATE accurate.
+- **Docs:** on a task branch (a GitHub issue), do **not** edit
+  `CHANGELOG.md` or `CURRENT_STATE.md`: parallel PRs all add to the top of
+  both files and conflict. Instead, for a user-visible change, end your
+  summary (and the PR description) with a **Docs entries** section that
+  holds the exact text to add: the CHANGELOG line(s) for "Unreleased"
+  (with the heading, e.g. Fixed or Added), a short dated CURRENT_STATE
+  section, and any change to the summary at the top of CURRENT_STATE. The
+  lead session adds the entries for a whole batch in one docs PR after the
+  batch merges (see [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)).
+  Other docs your change affects (architecture docs, README) are still
+  updated in the task branch.
 - **Scope:** do only what the task asks. Note anything else you find as a
   follow-up in the PR description instead of fixing it.
 - **Git:** never push to `main`, never merge, never force-push, never edit
