@@ -15,10 +15,12 @@
   report. Assignments already saved in the wrong currency before #19 are not
   repaired.
 - **Open follow-ups:** cross-device coordination for replacing the sync
-  recovery code (#29); intermittent Chromium crashes in CI's E2E job (#49; PR
-  #57 moves E2E to full Chromium); the three decisions at the end of the bug
-  hunt report (Budget and refunds, which currencies AccountSetup allows, dead
-  spike code).
+  recovery code (#29); intermittent Chromium crashes in CI's E2E job (#49:
+  since PR #57, E2E runs full Chromium in new headless mode instead of the
+  headless shell, and the PWA installability check ignores only Chromium's
+  `in-incognito` harness error; keep #49 open until CI has been stable for a
+  while); the three decisions at the end of the bug hunt report (Budget and
+  refunds, which currencies AccountSetup allows, dead spike code).
 - **Agent workflow:** agents work one GitHub issue each in Orca; the lead
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
