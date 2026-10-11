@@ -598,6 +598,7 @@ export function validateBackup(data: unknown): BackupData {
   const accountIds = new Set<string>();
   const accountCurrencies = new Map<string, string>();
   const accountTypes = new Map<string, string>();
+  let accountCurrency: string | undefined;
   for (const a of accounts) {
     if (!isRecord(a)) throw new BackupError('each account must be an object');
     const id = asString(a.id, 'account id');
@@ -613,6 +614,10 @@ export function validateBackup(data: unknown): BackupData {
     // currency validation via a throwaway Money-less check:
     if (!/^[A-Z]{3}$/.test(currency)) throw new BackupError(`invalid account currency '${currency}'`);
     if (accountIds.has(id)) throw new BackupError(`duplicate account id '${id}'`);
+    if (accountCurrency !== undefined && currency !== accountCurrency) {
+      throw new BackupError('All accounts in a backup must use the same currency.');
+    }
+    accountCurrency = currency;
     accountIds.add(id);
     accountCurrencies.set(id, currency);
     accountTypes.set(id, type);
@@ -682,6 +687,9 @@ export function validateBackup(data: unknown): BackupData {
         const sc = asString(s.categoryId, `transaction '${id}' split categoryId`);
 
         const sm = moneyFromBackup(s.amount, `transaction '${id}' split`);
+        if (sm.currency !== amount.currency) {
+          throw new BackupError(`The split amounts for transaction '${id}' must use the same currency as the transaction.`);
+        }
         sum = sum.plus(sm);
         splits.push({ categoryId: sc, amount: sm });
       }
@@ -716,6 +724,9 @@ export function validateBackup(data: unknown): BackupData {
     const [a, b] = legs;
     if (a!.accountId === b!.accountId) {
       throw new BackupError(`transfer '${tid}' links the same account twice`);
+    }
+    if (a!.currency !== b!.currency) {
+      throw new BackupError(`Both sides of transfer '${tid}' must use the same currency.`);
     }
     if (!a!.amount.plus(b!.amount).isZero()) {
       throw new BackupError(`transfer '${tid}' legs do not sum to zero`);
@@ -757,6 +768,7 @@ export function validateBackup(data: unknown): BackupData {
     throw new BackupError('backup goalContributions must be an array');
   }
   const goalIds = new Set<string>();
+  const goalCurrencies = new Map<string, string>();
   for (const g of goalsRaw ?? []) {
     if (!isRecord(g)) throw new BackupError('each goal must be an object');
     const id = asString(g.id, 'goal id');
@@ -764,6 +776,7 @@ export function validateBackup(data: unknown): BackupData {
     goalIds.add(id);
     asString(g.name, `goal '${id}' name`);
     const target = moneyFromBackup(g.target, `goal '${id}' target`);
+    goalCurrencies.set(id, target.currency);
     if (target.isNegative()) {
       throw new BackupError(`goal '${id}' target must be non-negative`);
     }
@@ -799,7 +812,10 @@ export function validateBackup(data: unknown): BackupData {
     } catch {
       throw new BackupError(`goal contribution '${id}' has invalid date '${date}'`);
     }
-    moneyFromBackup(c.amount, `goal contribution '${id}'`);
+    const amount = moneyFromBackup(c.amount, `goal contribution '${id}'`);
+    if (amount.currency !== goalCurrencies.get(goalId)) {
+      throw new BackupError(`Contribution '${id}' must use the same currency as goal '${goalId}'.`);
+    }
   }
 
   // --- Stage 7 categorization sections (optional: legacy backups restore as empty) ---
