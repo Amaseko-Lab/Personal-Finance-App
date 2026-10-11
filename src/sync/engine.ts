@@ -721,8 +721,14 @@ export class SyncEngine {
         this.onDataReplaced();
       }
       // Record what the cloud head holds now; the next sync uploads this
-      // device's data if it differs from that.
-      await this.update({ vaultFileId: conflict.fileId, lastRevisionId: conflict.headRevisionId, lastSyncedHash: conflict.headHash });
+      // device's data if it differs from that. Never go below the other
+      // device's sequence, or the next upload would look like an older copy.
+      await this.update({
+        vaultFileId: conflict.fileId,
+        lastRevisionId: conflict.headRevisionId,
+        lastSyncedHash: conflict.headHash,
+        lastSequence: Math.max(this.state.lastSequence ?? 0, conflict.other.sequence),
+      });
       this.conflict = null;
       this.emit();
     });
