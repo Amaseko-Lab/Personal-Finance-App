@@ -78,9 +78,26 @@ function cleanDate(value: unknown): CalendarDate | undefined {
   }
 }
 
+/**
+ * Reduce a total to plain digits with an optional `.` decimal mark, or
+ * `undefined` when the separators are ambiguous. A comma followed by exactly
+ * two digits at the end, with no dot after it, is a decimal mark ("12,50",
+ * "1.234,50"); commas in groups of three are thousands separators.
+ */
+function normaliseSeparators(text: string): string | undefined {
+  if (!/[.,]/.test(text)) return text;
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(text)) return text.replace(/,/g, '');
+  if (/^\d{1,3}(?:\.\d{3})+,\d{2}$/.test(text)) return text.replace(/\./g, '').replace(',', '.');
+  if (/^\d+,\d{2}$/.test(text)) return text.replace(',', '.');
+  if (!text.includes(',')) return text;
+  return undefined;
+}
+
 function cleanTotal(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const match = TOTAL_RE.exec(value.trim().replace(/,/g, ''));
+  const normalised = normaliseSeparators(value.trim());
+  if (normalised === undefined) return undefined;
+  const match = TOTAL_RE.exec(normalised);
   if (match === null) return undefined;
   const whole = match[1]!.replace(/^0+(?=\d)/, '');
   const cents = (match[2] ?? '').padEnd(2, '0');
