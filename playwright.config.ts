@@ -31,9 +31,17 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         // Optional override for environments that ship a pre-installed
         // Chromium whose revision differs from the pinned Playwright build.
-        launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
-          ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
-          : {},
+        launchOptions: {
+          // CI saw intermittent SEGVs in chromium_headless_shell (issue #49):
+          // a native crash with a GPU-process sandbox warning just before it,
+          // surfacing as "browser.newContext: Target page, context or browser
+          // has been closed" in the test after a viewport change. No test
+          // needs GPU compositing, so run without the GPU/SwiftShader process.
+          args: ['--disable-gpu'],
+          ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+            ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
+            : {}),
+        },
       },
     },
   ],
