@@ -12,8 +12,8 @@
  * AND a positional indicator (left hairline + tint — never color alone).
  *
  * Focus contract (repository Stage 16): when the pathname changes after the
- * first render, focus moves to `main#main-content`, so keyboard and screen
- * reader users start at the new page rather than on a stale nav link.
+ * first render, focus moves to the error heading when present, otherwise to
+ * `main#main-content`, so users start at the new page rather than a stale nav link.
  * Query-string-only changes (filters, `?month=`) and the initial load never
  * move focus. At compact widths a focused control is never left hidden under
  * the sticky header or the fixed tab bar (WCAG 2.4.11): `scroll-padding` in
@@ -155,11 +155,12 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   const headerRef = useRef<HTMLElement>(null);
   const tabbarRef = useRef<HTMLElement>(null);
 
-  // Route change → focus the new main region (it is re-keyed by pathname).
+  // Route change → focus the error heading when present, otherwise the main region.
   useEffect(() => {
     if (renderedPath.current === location.pathname) return;
     renderedPath.current = location.pathname;
-    document.getElementById('main-content')?.focus();
+    const main = document.getElementById('main-content');
+    (main?.querySelector<HTMLElement>('[data-error-heading]') ?? main)?.focus();
   }, [location.pathname]);
 
   // A focused control must never sit under the compact chrome. After the

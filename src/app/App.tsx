@@ -23,6 +23,7 @@ import { LoadingState, Skeleton } from '../components/ui';
 import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
 import { SyncProvider } from './sync/SyncProvider';
+import { ErrorBoundary } from './ErrorBoundary';
 
 // Roadmap Stage 20: every page except the Overview (the landing page, which
 // the shell's telemetry rail needs anyway) loads on demand. The service worker
@@ -61,12 +62,14 @@ function StoreGate({ children }: { readonly children: ReactElement }): ReactElem
 
 export default function App(): ReactElement {
   return (
+    <ErrorBoundary>
     <StoreProvider boot={bootStore} onHandOver={onStoreHandedOver}>
       <DataRevisionProvider>
         <SyncProvider>
         <BrowserRouter>
           <OverviewProvider>
             <AppShell>
+              <ErrorBoundary>
               <Suspense fallback={<RouteLoading />}>
               <Routes>
                 <Route
@@ -152,11 +155,13 @@ export default function App(): ReactElement {
                 <Route path="*" element={<Navigate to="/" replace={true} />} />
               </Routes>
               </Suspense>
+              </ErrorBoundary>
             </AppShell>
           </OverviewProvider>
         </BrowserRouter>
         </SyncProvider>
       </DataRevisionProvider>
     </StoreProvider>
+    </ErrorBoundary>
   );
 }
