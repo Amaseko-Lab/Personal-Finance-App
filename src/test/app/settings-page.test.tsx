@@ -7,6 +7,7 @@ import { SettingsPage } from '../../app/sections/SettingsPage';
 import { createMemoryStore, type Store } from '../../store';
 import { createCategory } from '../../domain/categorization/category';
 import { createTransaction } from '../../domain/ledger/transaction';
+import { createCategorizationRule } from '../../domain/categorization/rule';
 import { Money } from '../../domain/money/money';
 
 let store: Store | undefined;
@@ -72,5 +73,41 @@ describe('SettingsPage Stage 7 journeys', () => {
     await user.click(within(ruleRow).getByRole('button', { name: 'Disable rule Cafe' }));
     expect(await screen.findByText('Rule disabled.')).toBeTruthy();
     expect(await s.transactions.get('t')).not.toHaveProperty('categoryId');
+  });
+  it('keeps an archived category selectable, marked and saved while editing a rule', async () => {
+    store = await createMemoryStore();
+    const s = store;
+    await s.categories.create(createCategory({ id: 'groc', name: 'Groceries', archived: true }));
+    await s.categories.create(createCategory({ id: 'food', name: 'Food' }));
+    await s.categorizationRules.create(createCategorizationRule({ id: 'r1', payeePattern: 'Coffee', categoryId: 'groc', enabled: true, order: 0 }));
+    render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit rule Coffee' }));
+    const select = screen.getByLabelText('Category') as HTMLSelectElement;
+    expect(within(select).getByRole('option', { name: 'Groceries (archived)' })).toBeTruthy();
+    expect(select.value).toBe('groc');
+    await user.click(screen.getByRole('button', { name: 'Save rule' }));
+    await screen.findByText('Rule updated.');
+    expect((await s.categorizationRules.get('r1'))!.categoryId).toBe('groc');
+    await user.click(screen.getByRole('button', { name: 'Edit rule Coffee' }));
+    await user.selectOptions(screen.getByLabelText('Category'), 'food');
+    await user.click(screen.getByRole('button', { name: 'Save rule' }));
+    await waitFor(async () => expect((await s.categorizationRules.get('r1'))!.categoryId).toBe('food'));
+  });
+
+  it('names Move up and Move down so the accessible name starts with the visible text', async () => {
+    store = await createMemoryStore();
+    const s = store;
+    await s.categories.create(createCategory({ id: 'food', name: 'Food' }));
+    await s.categorizationRules.create(createCategorizationRule({ id: 'r1', payeePattern: 'Coffee', categoryId: 'food', enabled: true, order: 0 }));
+    await s.categorizationRules.create(createCategorizationRule({ id: 'r2', payeePattern: 'Lunch', categoryId: 'food', enabled: true, order: 1 }));
+    render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
+    const down = await screen.findByRole('button', { name: 'Move down: Coffee rule' });
+    expect(down.textContent).toBe('Move down');
+    expect(screen.getByRole('button', { name: 'Move up: Lunch rule' }).textContent).toBe('Move up');
+    const user = userEvent.setup();
+    await user.click(down);
+    await screen.findByText('Rule order saved.');
+    expect((await s.categorizationRules.get('r1'))!.order).toBe(1);
   });
 });
