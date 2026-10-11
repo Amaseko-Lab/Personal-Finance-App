@@ -251,4 +251,15 @@ describe('format — display labels', () => {
     // The exact decimal is still available independently.
     expect(usd('1250000.00').toDecimalString()).toBe('1250000.00');
   });
+
+  it('short axis labels use the ledger currency symbol', () => {
+    const m = (v: string, c: 'USD' | 'EUR' | 'GBP') => Money.fromDecimalString(v, c);
+    expect(shortAxisMoneyLabel(m('1200.00', 'USD'))).toBe('$1.2K');
+    expect(shortAxisMoneyLabel(m('1200.00', 'EUR'))).toBe('€1.2K');
+    expect(shortAxisMoneyLabel(m('1200.00', 'GBP'))).toBe('£1.2K');
+    expect(shortAxisMoneyLabel(m('-2500000.00', 'EUR'))).toBe(`${MINUS_SIGN}€2.5M`);
+    expect(shortAxisMoneyLabel(m('-350000.00', 'GBP'))).toBe(`${MINUS_SIGN}£350K`);
+    // Below one thousand the exact text is kept, in the right currency.
+    expect(shortAxisMoneyLabel(m('42.50', 'GBP'))).toBe('£42.50');
+  });
 });

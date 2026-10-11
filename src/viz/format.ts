@@ -61,35 +61,34 @@ export function exactSignedCellText(money: Money, options?: SignedOptions): stri
   return formatMagnitude(money);
 }
 
-const MAJOR_UNITS_PER_K = 1_000n; // 1_000 × 100 minor units
-const MAJOR_UNITS_PER_M = 1_000_000n;
-
 /**
- * A short, display-only label for axis ticks (e.g. `$1.2M`, `−$350k`). This is
- * a visual compaction computed with BigInt arithmetic on minor units — it is a
+ * A short, display-only label for axis ticks (e.g. `$1.3M`, `−€350K`). The
+ * symbol and compaction come from `Intl.NumberFormat` in the money's own
+ * currency, fed the exact decimal string (no float is produced). It is a
  * *label*, never an authoritative value, and must never be placed in an
  * accessible table cell (the exact value always lives there instead).
  */
 export function shortAxisMoneyLabel(money: Money): string {
-  const negative = money.minorUnits < 0n;
-  const magnitude = negative ? -money.minorUnits : money.minorUnits;
-  const majorUnits = magnitude / 100n; // whole currency units (floor toward zero)
-
-  let core: string;
-  if (majorUnits >= MAJOR_UNITS_PER_M) {
-    const whole = majorUnits / MAJOR_UNITS_PER_M;
-    const tenth = (majorUnits % MAJOR_UNITS_PER_M) / 100_000n;
-    core = `$${whole}.${tenth}M`;
-  } else if (majorUnits >= MAJOR_UNITS_PER_K) {
-    const whole = majorUnits / MAJOR_UNITS_PER_K;
-    const tenth = (majorUnits % MAJOR_UNITS_PER_K) / 100n;
-    core = `$${whole}.${tenth}k`;
-  } else {
+  const negative = money.isNegative();
+  const magnitude = negative ? money.negated() : money;
+  const decimal = magnitude.toDecimalString();
+  if ((decimal.split('.')[0] ?? '').length < 4) {
     // Below one thousand we gain nothing from compaction — keep the exact text.
     return exactSignedCellText(money);
   }
+  const core = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: money.currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 0,
+  })
+    .formatToParts(decimal as unknown as number)
+    .map((part) => part.value)
+    .join('');
   return negative ? `${MINUS_SIGN}${core}` : core;
 }
+
 /**
  * Exact percentage text for a ratio in basis points (1 bp = 0.01 %), e.g.
  * `2345n` → `23.45%`, `-50n` → `−0.50%`. Integer arithmetic only.
