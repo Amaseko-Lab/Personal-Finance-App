@@ -127,6 +127,21 @@ describe('Form primitives — labels & errors', () => {
     expect(errorEl?.textContent).toContain('Enter a valid amount.');
   });
 
+  it('checkbox hint is linked with aria-describedby', () => {
+    render(<Checkbox label="Share crash reports" hint="Nothing from your ledger is included." aria-describedby="extra" />);
+    const box = screen.getByRole('checkbox', { name: 'Share crash reports' });
+    const ids = (box.getAttribute('aria-describedby') ?? '').split(' ');
+    expect(ids).toContain('extra');
+    const hintId = ids.find((id) => id !== 'extra');
+    expect(document.getElementById(hintId ?? '')?.textContent).toBe('Nothing from your ledger is included.');
+    expect(box.getAttribute('aria-describedby')).not.toBeNull();
+  });
+
+  it('checkbox without a hint has no aria-describedby', () => {
+    render(<Checkbox label="Plain" />);
+    expect(screen.getByRole('checkbox', { name: 'Plain' }).hasAttribute('aria-describedby')).toBe(false);
+  });
+
   it('checkbox label is a real click target', async () => {
     const user = userEvent.setup();
     render(<Checkbox label="Mark as cleared" />);
