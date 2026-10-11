@@ -121,6 +121,19 @@ describe('goal progress', () => {
   });
 });
 
+describe('completion rounding', () => {
+  it('floors toward negative infinity for a negative saved amount', () => {
+    // -4000 / 12000 = -33.33…% → floor is -3334 bp (truncation would give -3333).
+    const r = calculateGoal(goal(), [contribution('c1', '-4000')], AUG).progress;
+    expect(r.saved.minorUnits).toBe(-400000n);
+    expect(r.completionBps).toBe(-3334);
+    expect(r.isComplete).toBe(false);
+    expect(r.remaining.minorUnits).toBe(1600000n);
+    // An exact negative ratio needs no step down.
+    expect(calculateGoal(goal(), [contribution('c1', '-3000')], AUG).progress.completionBps).toBe(-2500);
+  });
+});
+
 describe('contributions', () => {
   it('sums one and many contributions exactly', () => {
     expect(calculateGoal(goal(), [contribution('c1', '2000')], AUG).progress.saved.minorUnits).toBe(200000n);

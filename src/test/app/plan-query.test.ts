@@ -3,7 +3,9 @@ import { month } from '../../domain/budget/month';
 import { Money } from '../../domain/money/money';
 import { createPlanScenario, defaultScenarioInput } from '../../domain/planning';
 import { seedPortfolio } from '../../app/store/seed-portfolio';
-import { loadBaseline, loadPlan, projectScenario, startFor } from '../../app/plan/query';
+import { buildBaseline, loadBaseline, loadPlan, projectScenario, startFor } from '../../app/plan/query';
+import { createAccount } from '../../domain/ledger/account';
+import { createTransaction } from '../../domain/ledger/transaction';
 import {
   createScenario,
   formatPercentInput,
@@ -85,6 +87,60 @@ describe('plan baseline (roadmap Stage 15)', () => {
     expect(saved.active.scenario.id).toBe(copy.id);
     expect(saved.comparisons.map((c) => c.scenario.name)).toEqual(['Base plan', 'Bold']);
     expect(saved.comparisons[1]!.finalNetWorth.isGreaterThan(saved.comparisons[0]!.finalNetWorth)).toBe(true);
+  });
+});
+
+describe('plan trailing averages and a partly covered first month', () => {
+  const account = createAccount({ id: 'chk', name: 'Checking', type: 'checking' });
+  const row = (id: string, date: string, amount: string, kind: 'income' | 'expense') =>
+    createTransaction({ id, accountId: 'chk', date, amount: usd(amount), kind, memo: id });
+  const baselineFor = (asOf: string, transactions: ReturnType<typeof row>[]) =>
+    buildBaseline(
+      { accounts: [account], transactions, assignments: [], goals: [], contributions: [], holdings: [], prices: [] },
+      month(asOf),
+    );
+
+  it('leaves out a first month that starts partway through', () => {
+    const b = baselineFor('2026-04', [
+      row('jan-in', '2026-01-25', '100', 'income'),
+      row('jan-out', '2026-01-26', '-50', 'expense'),
+      row('feb-in', '2026-02-01', '3000', 'income'),
+      row('feb-out', '2026-02-05', '-1000', 'expense'),
+      row('mar-in', '2026-03-10', '3000', 'income'),
+      row('mar-out', '2026-03-12', '-1000', 'expense'),
+    ]);
+    expect(b.trailingMonths).toBe(2);
+    expect(b.trailingFrom).toBe('2026-02');
+    expect(b.trailingTo).toBe('2026-03');
+    expect(b.trailingIncome.toDecimalString()).toBe('3000.00');
+    expect(b.trailingSpending.toDecimalString()).toBe('1000.00');
+  });
+
+  it('keeps a first month whose earliest fact is on its first day', () => {
+    const b = baselineFor('2026-04', [
+      row('jan-in', '2026-01-01', '3000', 'income'),
+      row('jan-out', '2026-01-10', '-1000', 'expense'),
+      row('feb-in', '2026-02-01', '3000', 'income'),
+      row('feb-out', '2026-02-05', '-1000', 'expense'),
+      row('mar-in', '2026-03-10', '3000', 'income'),
+      row('mar-out', '2026-03-12', '-1000', 'expense'),
+    ]);
+    expect(b.trailingMonths).toBe(3);
+    expect(b.trailingFrom).toBe('2026-01');
+    expect(b.trailingIncome.toDecimalString()).toBe('3000.00');
+    expect(b.trailingSpending.toDecimalString()).toBe('1000.00');
+  });
+
+  it('uses a partial month when it is the only complete month available', () => {
+    const b = baselineFor('2026-02', [
+      row('jan-in', '2026-01-25', '100', 'income'),
+      row('jan-out', '2026-01-26', '-40', 'expense'),
+    ]);
+    expect(b.trailingMonths).toBe(1);
+    expect(b.trailingFrom).toBe('2026-01');
+    expect(b.trailingTo).toBe('2026-01');
+    expect(b.trailingIncome.toDecimalString()).toBe('100.00');
+    expect(b.trailingSpending.toDecimalString()).toBe('40.00');
   });
 });
 
