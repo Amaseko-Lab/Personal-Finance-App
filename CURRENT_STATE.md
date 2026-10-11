@@ -48,6 +48,20 @@
 
 ---
 
+# Split amounts signed like the parent (2026-10-10, branch `fix-split-signs`, issue #20)
+
+- `TransactionForm` enters each split line as a magnitude in the parent's
+  direction (`toDomainSplitAmount`, built on `toDomainAmount`: expense
+  negative, income positive) and shows existing lines via `splitFieldText`.
+  Domain split rules in `src/domain` are unchanged; no schema or backup change.
+- A leading minus on a split line means the opposite direction to the parent
+  (a refund line inside an expense), and such lines show with that minus when
+  editing, so mixed-sign splits round-trip exactly.
+- Tests: `src/test/app/transaction-form-splits.test.tsx` (new expense, income,
+  edit round-trip, mixed-sign round-trip and entry, reconcile error). Verified on Node 22; browser E2E not run.
+
+---
+
 # Budget assignment currency (2026-10-10, branch `Amaseko-Lab/fix-budget-currency`, issue #19)
 
 - Budget's inline validation and save parser both use `model.currency`.
