@@ -54,6 +54,12 @@ export function SettingsPage(): ReactElement {
   }
 
   const activeCategories = categories.filter((category) => !category.archived);
+  // Keep the rule's own category selectable while editing, even when archived.
+  const editingArchivedCategory = editingRule === null ? undefined : categories.find((c) => c.id === editingRule.categoryId && c.archived);
+  const ruleCategoryOptions = [
+    ...(editingArchivedCategory === undefined ? [] : [{ value: editingArchivedCategory.id, label: `${editingArchivedCategory.name} (archived)` }]),
+    ...activeCategories.map((c) => ({ value: c.id, label: c.name })),
+  ];
   const orderedRules = useMemo(() => [...rules].sort((a, b) => (a.order - b.order) || a.id.localeCompare(b.id)), [rules]);
   const preview = previewRuleImpact(rules, transactions);
   const categoryNameFor = (id: string): string => categories.find((c) => c.id === id)?.name ?? id;
@@ -126,7 +132,7 @@ export function SettingsPage(): ReactElement {
       <h2 id="rules-title">Categorization rules</h2>
       <div className="settings-form">
         <TextField label="Payee pattern" value={pattern} onChange={(e) => setPattern(e.target.value)} />
-        <SelectField label="Category" value={ruleCategory} onChange={(e) => setRuleCategory(e.target.value)} options={[{ value: '', label: 'Choose category' }, ...activeCategories.map((c) => ({ value: c.id, label: c.name }))]} />
+        <SelectField label="Category" value={ruleCategory} onChange={(e) => setRuleCategory(e.target.value)} options={[{ value: '', label: 'Choose category' }, ...ruleCategoryOptions]} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!pattern.trim() || !ruleCategory) throw new Error('Choose a pattern and category.');
           const rule = createCategorizationRule({ id: editingRule?.id ?? newId('rule'), payeePattern: pattern.trim(), categoryId: ruleCategory, enabled: editingRule?.enabled ?? true, order: editingRule?.order ?? (orderedRules.length === 0 ? 0 : Math.max(...orderedRules.map((r) => r.order)) + 1) });
@@ -164,8 +170,8 @@ export function SettingsPage(): ReactElement {
             <TD><span className="settings-actions">
               <Button size="sm" aria-label={`Edit rule ${rule.payeePattern}`} onClick={() => beginRuleEdit(rule)}>Edit</Button>
               <Button size="sm" aria-label={`${rule.enabled ? 'Disable' : 'Enable'} rule ${rule.payeePattern}`} onClick={() => void run(() => store.categorizationRules.update({ ...rule, enabled: !rule.enabled }), rule.enabled ? 'Rule disabled.' : 'Rule enabled.')}>{rule.enabled ? 'Disable' : 'Enable'}</Button>
-              {index > 0 && <Button size="sm" aria-label={`Move rule ${rule.payeePattern} up`} onClick={() => void run(async () => { const next = [...orderedRules]; const above = next[index - 1]!; next[index - 1] = rule; next[index] = above; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move up</Button>}
-              {index < orderedRules.length - 1 && <Button size="sm" aria-label={`Move rule ${rule.payeePattern} down`} onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
+              {index > 0 && <Button size="sm" aria-label={`Move up: ${rule.payeePattern} rule`} onClick={() => void run(async () => { const next = [...orderedRules]; const above = next[index - 1]!; next[index - 1] = rule; next[index] = above; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move up</Button>}
+              {index < orderedRules.length - 1 && <Button size="sm" aria-label={`Move down: ${rule.payeePattern} rule`} onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
             </span></TD>
           </TR>)}</TBody>
         </Table>
