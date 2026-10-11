@@ -103,6 +103,9 @@
 - The bulk action bar and Settings lists have accessibility fixes from review.
 
 ### Fixed
+- **Key figures update after a save.** Net worth, Budget remaining and Month
+  cash flow in the shell rail refresh without navigating away. A burst of
+  saves shares one refresh after a short pause.
 - **Saving an open edit form no longer undoes a bulk categorisation.** If you
   open a transaction to edit it, then bulk-apply a category to that same row,
   the open form reloads from the saved row and a message says so, so Save

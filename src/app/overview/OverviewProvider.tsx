@@ -15,12 +15,12 @@
  * request identity — only the request whose identity is still current may write
  * state (the `useGoals` pattern). A stale response therefore cannot surface.
  *
- * ## Freshness across routes (roadmap Stage 17)
+ * ## Freshness after writes and across routes
  *
  * Other surfaces write through their own commands and re-read only
  * themselves, so a model loaded before a write would otherwise stay on the
- * dashboard and the telemetry rail. Every route change therefore refreshes the
- * model **in the background**: the current model stays on screen (no loading
+ * dashboard and the telemetry rail. Store changes (debounced) and route changes
+ * refresh the model **in the background**: the current model stays on screen (no loading
  * flash) until the fresh one replaces it, under the same request-identity
  * guard, so a month change always wins over a refresh.
  *
@@ -88,6 +88,8 @@ function asError(error: unknown): Error {
 
 const OverviewContext = createContext<OverviewData | null>(null);
 
+const CHANGE_DEBOUNCE_MS = 200;
+
 export interface OverviewProviderProps {
   readonly children: ReactNode;
 }
@@ -133,10 +135,7 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
     })();
   }, [storeState, selected, revision]);
 
-  const lastPath = useRef(location.pathname);
-  useEffect(() => {
-    if (lastPath.current === location.pathname) return;
-    lastPath.current = location.pathname;
+  const refresh = useCallback((): void => {
     if (storeState.status !== 'ready') return;
     const current = requestId.current + 1;
     requestId.current = current;
@@ -153,7 +152,30 @@ export function OverviewProvider({ children }: OverviewProviderProps): ReactElem
         setLoading(false);
       },
     );
-  }, [location.pathname, storeState, selected]);
+  }, [storeState, selected]);
+
+  const lastPath = useRef(location.pathname);
+  useEffect(() => {
+    if (lastPath.current === location.pathname) return;
+    lastPath.current = location.pathname;
+    refresh();
+  }, [location.pathname, refresh]);
+
+  useEffect(() => {
+    if (storeState.status !== 'ready') return;
+    let debounce: ReturnType<typeof setTimeout> | null = null;
+    const offChange = storeState.store.onChange(() => {
+      if (debounce !== null) clearTimeout(debounce);
+      debounce = setTimeout(() => {
+        debounce = null;
+        refresh();
+      }, CHANGE_DEBOUNCE_MS);
+    });
+    return () => {
+      offChange();
+      if (debounce !== null) clearTimeout(debounce);
+    };
+  }, [storeState, refresh]);
 
   const reload = useCallback(async (): Promise<void> => {
     if (storeState.status !== 'ready') return;

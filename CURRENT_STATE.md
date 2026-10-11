@@ -8,6 +8,8 @@
   working, confirmed by the owner on 2026-10-10), and receipt scanning with
   Settings → AI providers.
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
+- **On branch `Amaseko-Lab/fix-rail-refresh`:** the shell's key figures refresh
+  after same-page saves, with debounced store-change notifications (issue #22).
 - **Budget currency (issue #19):** assignment editing uses the ledger currency;
   saves reject mismatches before writing. Existing wrong-currency assignments
   are not repaired by this change.
@@ -45,6 +47,25 @@
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
+---
+
+# Shell key figures after same-page saves (2026-10-10, branch `Amaseko-Lab/fix-rail-refresh`, issue #22)
+
+- `OverviewProvider` subscribes to `store.onChange` while the store is ready.
+  A 200 ms trailing debounce coalesces writes into one background refresh,
+  retaining the displayed figures and the existing stale-request guard.
+  Cleanup unsubscribes and cancels the pending timer on unmount or when the
+  store or selected month changes.
+- Regression tests use the real SQLite memory store and shell rail: a saved
+  transaction updates all three figures without navigation; ten staggered
+  saves trigger exactly one refresh after the debounce (fake timers); unmount
+  cancels a pending refresh and removes the subscription. All three failed
+  before the fix and pass after it.
+- Verification on Node 24: `npm run typecheck` passes;
+  `npx vitest run src/test/app --maxWorkers 2` passes (**53 files / 459 tests**).
+- Browser E2E, a production build and live deployment are not verified for
+  this change.
 
 ---
 
