@@ -3,6 +3,55 @@
 ## Unreleased
 
 ### Fixed
+- **Resolving a sync conflict no longer causes a false one on the other
+  device.** After you keep one side, the other device no longer reports an
+  "older cloud copy" conflict.
+- **Clearing a budget assignment really clears it.** The amount field empties
+  and the rollover resets, so saving afterwards no longer brings the cleared
+  amount back. Keyboard focus stays in the row after Save and Clear.
+- **Plan projections no longer count a partial first month as a full one.**
+  If your records start partway through a month, that month is left out of
+  the income and spending averages (unless it's the only month). Goal
+  completion also rounds consistently when a goal's saved amount is below
+  zero.
+- **The transaction form handles archived accounts and categories.** New
+  entries default to an active account (and a different active "To" account),
+  choosing Split clears the single category, an archived category on an
+  edited row stays visible and is kept on save, the Category field shows a
+  note instead of a free-text box when there are no categories, and each
+  split Remove button names its line.
+- **Editing a rule with an archived category shows that category.** It
+  appears as "Name (archived)" and is kept on save, instead of showing
+  "Choose category". The Move up and Move down buttons also have screen-reader
+  names that start with their visible text.
+- **Receipt totals with a comma decimal mark read correctly.** "12,50" or
+  "1.234,50" now pre-fills as 12.50 or 1234.50 instead of 1250.00. Totals
+  that could be read more than one way are left empty for you to type.
+- **CSV imports check currency symbols.** A file whose amounts carry a symbol
+  your account's currency can't be (for example £ into a USD account, or $
+  into a EUR account) is refused before anything is imported. The
+  excluded-rows CSV export now escapes text that a spreadsheet would treat as
+  a formula.
+- **Chart axes use your ledger's currency.** The cash flow and projection
+  charts no longer always show "$".
+- **Restoring a backup with mixed currencies is refused with a clear
+  message.** This covers accounts in different currencies, split or transfer
+  amounts in another currency, and goal contributions in a different currency
+  from their goal. Your current data is left untouched.
+- **A storage failure no longer leaves Meridian on "Loading" forever.** If the
+  storage component fails to load or doesn't start within 30 seconds, you see
+  the storage error screen with a Reload option. If it stops working later,
+  you're told your last change may not have been saved.
+- **A page error no longer blanks Meridian.** You get a message with a Reload
+  button instead, and the navigation keeps working, so you can go to another
+  page. If a page couldn't be downloaded after an update, it says a new
+  version may be available.
+- **"Reload to update" works after another tab installs the update.** The
+  banner now says when Meridian has already updated and only needs a reload.
+- **Keyboard focus stays put around confirmations.** Undoing an import or
+  deleting a plan scenario moves focus to the safe choice, back to the button
+  you pressed if you keep it, and to the result afterwards. Screen readers
+  also read a checkbox's hint, such as the Assistant privacy consent.
 - Budget assignments now use the ledger's currency. Saving an assignment in a
   EUR or other non-USD ledger no longer prevents Budget, Goals, Plan and
   Overview from loading. Assignment saves reject a mismatched currency before

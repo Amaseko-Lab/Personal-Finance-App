@@ -1,4 +1,4 @@
-# Current state (2026-10-10)
+# Current state (2026-10-11)
 
 ## Where things stand
 
@@ -8,11 +8,21 @@
   working, confirmed by the owner on 2026-10-10), and receipt scanning with
   Settings → AI providers.
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
-- **On branch `Amaseko-Lab/fix-rail-refresh`:** the shell's key figures refresh
-  after same-page saves, with debounced store-change notifications (issue #22).
-- **Budget currency (issue #19):** assignment editing uses the ledger currency;
-  saves reject mismatches before writing. Existing wrong-currency assignments
-  are not repaired by this change.
+- **Bug hunt fixes are on `main`.** All P1 and P2 findings from
+  [CODEBASE_BUG_HUNT_2026-10-10.md](docs/CODEBASE_BUG_HUNT_2026-10-10.md) are
+  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), except the JPY
+  display rounding, which waits on the currency-support decision in that
+  report. Assignments already saved in the wrong currency before #19 are not
+  repaired.
+- **Open follow-ups:** cross-device coordination for replacing the sync
+  recovery code (#29); intermittent Chromium crashes in CI's E2E job (#49; PR
+  #57 moves E2E to full Chromium); the three decisions at the end of the bug
+  hunt report (Budget and refunds, which currencies AccountSetup allows, dead
+  spike code).
+- **Agent workflow:** agents work one GitHub issue each in Orca; the lead
+  session reviews, opens one PR per batch, and merges once CI is green and
+  Codex has no open comments (owner's standing approval, 2026-10-11). See
+  [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
   (top table); the UI brief in
   [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md);
@@ -47,6 +57,106 @@
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
+---
+
+# Bug hunt batch 2: P2 fixes (2026-10-11, issues #31–#43, PRs #44–#56 and #58)
+
+Thirteen P2 findings from the 2026-10-10 bug hunt, one PR each. Each was
+re-checked on `main` by a Haiku pass before its issue was written, implemented
+by a Claude or Codex agent in Orca, reviewed by the lead session (with a Haiku
+checklist pass for larger diffs), and merged on green CI with a clean Codex
+review. No schema or backup-format change in the batch.
+
+## Sync: resolveConflict advances lastSequence (#31)
+- `resolveConflict` sets `lastSequence` to max(local, `conflict.other.sequence`)
+  for both choices, so the next upload never reuses a lower sequence. Test in
+  `src/test/sync/engine.test.ts`.
+
+## Budget Clear resets the row editor (#32)
+- `RowEditor` in `src/app/budget/BudgetPage.tsx` resets its amount, rollover
+  and validation when the persisted assignment changes (an effect, not a
+  remount, so focus is kept). Clear moves focus to Save because its own button
+  disappears. Tests in `src/test/app/budget-ui.test.tsx`.
+
+## Plan trailing averages and goal completion (#33)
+- `buildBaseline` leaves out a first month whose earliest fact isn't on day 1,
+  unless it's the only complete month; `trailingMonths`/`trailingFrom` reflect
+  the months averaged. This matches the Stage 15 "complete months" design.
+- `completionBps` rounds down for negative saved amounts (−4000 of 12000 →
+  −3334 bp). Tests in `plan-query.test.ts` and `goals.test.ts`.
+
+## Transaction form fixes (#34)
+- New entries default Account and To account to non-archived accounts.
+- Switching Split on clears the single category. An archived category on an
+  edited row shows as "Name (archived)" and is kept on save, in split-line
+  selects too.
+- With no categories the form shows a note pointing to Settings instead of a
+  free-text Category field and saves uncategorized; Split is hidden until a
+  category exists. Split Remove buttons are named "Remove split N".
+- Tests: `src/test/app/transaction-form-defaults.test.tsx`.
+
+## Settings rules: archived category and Move up/down names (#35)
+- The rule edit form offers the rule's archived category as "Name (archived)",
+  pre-selected and kept on save.
+- Move up/down accessible names are "Move up: <pattern> rule" / "Move down:
+  <pattern> rule" (WCAG 2.5.3). Tests in `settings-page.test.tsx`.
+
+## Receipt comma decimal totals (#36)
+- `cleanTotal` no longer strips every comma. A trailing comma plus exactly two
+  digits with no dot after it is the decimal mark; comma thousands groups are
+  kept; anything ambiguous leaves the total empty. Tests in
+  `src/test/receipts/reading.test.ts`.
+
+## CSV import safety (#37)
+- A currency symbol that can't mean the account's currency blocks the whole
+  CSV preview with a plain-language error (€ EUR; £ GBP; $ dollar and peso
+  currencies; ¥ JPY/CNY). The check covers every mapped amount, debit and
+  credit cell before row validation.
+- Excluded-rows exports share the ledger export's `spreadsheetSafeText` guard
+  (`src/security/spreadsheet.ts`). Dedupe and provenance unchanged. Tests in
+  `src/test/import/`.
+
+## Chart axis labels follow the ledger currency (#38)
+- `shortAxisMoneyLabel` formats compact ticks with `Intl.NumberFormat` in
+  `money.currency`, from the exact decimal string (€1.2K, £1.2K). Under 1,000
+  keeps the exact text; table cells unchanged. Compact ticks now use "K" and
+  round half-up. Tests in `src/test/viz/selectors.test.ts`.
+
+## Backup restore currency validation (#39)
+- `validateBackup` rejects mixed account currencies, mixed-currency splits and
+  transfers, and goal-contribution currency mismatches before writing. Backup
+  format stays 4; the test-only `persistence/backup.ts` parser is unchanged.
+  Tests in `src/test/store/backup.test.ts`.
+
+## Storage worker failures no longer hang startup (#40)
+- `worker-client.ts` rejects pending requests and `ready()` with a
+  plain-language `DatabaseOpenError` on a worker `error`/`messageerror`, or when
+  `open` hasn't answered within 30 s (migrations run after `open`, outside the
+  timeout). The worker is terminated and later requests fail fast; the existing
+  failure screen and tab-lock release apply.
+- Separate messages before and after a successful open (after open, it says
+  the last change may not have been saved). Tests in
+  `src/test/persistence/worker-failure.test.ts`.
+
+## React error boundaries (#41)
+- Top-level and routed-content boundaries (`src/app/ErrorBoundary.tsx`) show a
+  focused heading, Reload, and an update note for failed JS/CSS chunks. Page
+  failures keep the shell; navigating away recovers (`main` is keyed by path).
+  No error details are sent. Tests in `error-boundary.test.tsx`.
+
+## PWA update reload (#42)
+- The update banner distinguishes a waiting update from an activated version
+  that needs a reload (`reloadRequired`, set only when an existing controller
+  is replaced). "Reload to update" works after another tab activates the
+  worker. Tests in `pwa-lifecycle.test.ts` and `pwa-status-ui.test.tsx`; a real
+  two-tab update isn't verified.
+
+## Checkbox hints and inline confirmation focus (#43)
+- `Checkbox` links its hint with `aria-describedby`.
+- Import history Undo and Plan scenario Delete: focus to Keep on open, back to
+  the trigger on Keep, to the heading/status message after confirming. Tests in
+  `import-history-focus.test.tsx`, `plan-ui.test.tsx`, `design-system.test.tsx`.
 
 ---
 
