@@ -26,6 +26,7 @@
 import { daysBetween, type CalendarDate } from '../domain/ledger/calendar-date';
 import type { Transaction } from '../domain/ledger/transaction';
 import { Money } from '../domain/money';
+import { spreadsheetSafeText } from '../security/spreadsheet';
 import {
   assemblePreview,
   freeze,
@@ -160,7 +161,7 @@ export function excludedRowsReport(preview: ImportPreview): string {
         : `matches an existing ledger transaction on the same account and amount, dated ${row.matchedDate}`;
       detail = `${row.transaction.date} ${row.transaction.amount.toDecimalString()} ${row.transaction.memo}`;
     }
-    lines.push([String(row.source.record), String(row.source.line), status, reason, detail].map(quote).join(','));
+    lines.push([String(row.source.record), String(row.source.line), status, reason, detail].map(spreadsheetSafeText).map(quote).join(','));
   }
   return `${lines.join('\n')}\n`;
 }

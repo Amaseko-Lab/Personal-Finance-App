@@ -12,6 +12,7 @@ import type { Account } from '../../domain/ledger/account';
 import type { TransactionListItem, TransactionQuery } from './query';
 import { queryTransactions } from './query';
 import type { Transaction } from '../../domain/ledger/transaction';
+import { spreadsheetSafeText } from '../../security/spreadsheet';
 
 export const LEDGER_CSV_HEADER =
   'Date,Account ID,Account,Amount,Currency,Status,Kind,Transaction ID,Row Type,Split Index,Split Count,Category ID,Category,Transfer ID,Counterparty Account ID,Counterparty Account,Memo,Text Safety Escape Applied';
@@ -158,14 +159,6 @@ function serializeRow(row: ExportRow): string {
     escapedApplied ? 'yes' : 'no',
   ];
   return cells.map(csvCell).join(',');
-}
-
-/**
- * Formula-looking user or identifier text stays intact in the ledger but gains
- * an apostrophe in CSV, which common spreadsheets interpret as literal text.
- */
-function spreadsheetSafeText(value: string): string {
-  return /^[=+\-@\t\r\n]/.test(value) ? `'${value}` : value;
 }
 
 /** RFC4180-compatible field escaping with LF as the record terminator. */

@@ -210,6 +210,15 @@ export function buildCsvImportPreview(input: BuildCsvImportPreviewInput): CsvImp
   const currency = input.currency ?? DEFAULT_CURRENCY;
   const dateFormat = input.dateFormat ?? 'iso-or-us';
   const amountFormat = input.amountFormat ?? 'plain';
+  // Check every mapped amount cell before row validation can short-circuit.
+  // Like OFX, a currency mismatch blocks the whole file, including valid rows.
+  if (amountFormat !== 'plain') {
+    const pattern = amountFormat === 'us-grouped' ? US_GROUPED_RE : EU_GROUPED_RE;
+    const amountIndexes = [indexes.amount, indexes.debit, indexes.credit].filter((index): index is number => index !== undefined);
+    for (const row of parsed.rows) {
+      for (const index of amountIndexes) assertSymbolCurrency(pattern.exec(row.fields[index] ?? '')?.[3], currency);
+    }
+  }
   const rows: ImportPreviewRow[] = [];
   const seen = new Set<string>();
 
@@ -281,6 +290,19 @@ export function normalizeDate(raw: string, format: CsvDateFormat = 'iso-or-us'):
 const US_GROUPED_RE = /^(-)?(\()?([$€£¥])?(\d{1,3}(?:,\d{3})*|\d+)(\.\d{1,2})?(\))?$/;
 const EU_GROUPED_RE = /^(-)?(\()?([$€£¥])?(\d{1,3}(?:\.\d{3})*|\d+)(,\d{1,2})?(\))?$/;
 
+const SYMBOL_CURRENCIES: Readonly<Record<string, CurrencyCode>> = { '€': 'EUR', '£': 'GBP', '$': 'USD', '¥': 'JPY' };
+
+function assertSymbolCurrency(symbol: string | undefined, currency: CurrencyCode): void {
+  if (symbol === undefined) return;
+  // $ and ¥ are checked only in USD/JPY accounts: elsewhere they can mean
+  // another dollar or yuan currency. € and £ are unambiguous.
+  if ((symbol === '$' || symbol === '¥') && currency !== 'USD' && currency !== 'JPY') return;
+  const symbolCurrency = SYMBOL_CURRENCIES[symbol];
+  if (symbolCurrency !== undefined && symbolCurrency !== currency) {
+    throw new Error(`the CSV amount uses ${symbol} (${symbolCurrency}) but the destination account is in ${currency}; currencies are never converted. Choose an account in ${symbolCurrency} or a file in ${currency}.`);
+  }
+}
+
 /**
  * Parse one amount cell into exact `Money` under the chosen format. Anything
  * the format does not describe is rejected — never rounded or guessed.
@@ -292,9 +314,10 @@ export function parseAmount(raw: string, format: CsvAmountFormat, currency: Curr
   if (match === null) {
     throw new Error(`invalid amount '${raw}' for the ${format === 'us-grouped' ? '1,234.56' : '1.234,56'} format`);
   }
-  const [, minus, open, , whole, fraction, close] = match;
+  const [, minus, open, symbol, whole, fraction, close] = match;
   if ((open === undefined) !== (close === undefined)) throw new Error(`invalid amount '${raw}' (unbalanced parentheses)`);
   if (minus !== undefined && open !== undefined) throw new Error(`invalid amount '${raw}' (both a minus sign and parentheses)`);
+  assertSymbolCurrency(symbol, currency);
   const digits = whole!.replace(/[.,]/g, '');
   const decimals = fraction === undefined ? '' : `.${fraction.slice(1)}`;
   const value = Money.fromDecimalString(`${digits}${decimals}`, currency);
