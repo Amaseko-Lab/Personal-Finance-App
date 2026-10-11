@@ -156,7 +156,10 @@ export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFo
   }
 
   // Trailing averages over complete months before the as-of month, never
-  // reaching back before the first cleared fact.
+  // reaching back before the first cleared fact. A partly covered first month
+  // (the earliest fact is not on that month's first day) holds only a few days
+  // of flow, so dividing it as a whole month biases the averages low: it is
+  // left out, unless it is the only month available (then it is all there is).
   const historical = folds?.historical ?? HistoricalBalances.fromValidated(ledger, accounts, transactions);
   const earliest = historical.earliestDate();
   const lastComplete = shiftMonth(asOfMonth, -1);
@@ -166,9 +169,11 @@ export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFo
   let trailingFrom: Month | null = null;
   if (earliest !== undefined) {
     const firstMonth = earliest.slice(0, 7);
+    const firstIsPartial = earliest > monthStartDate(firstMonth as Month);
     for (let i = TRAILING_MONTHS - 1; i >= 0; i -= 1) {
       const m = shiftMonth(lastComplete, -i);
       if (m < firstMonth) continue;
+      if (m === firstMonth && firstIsPartial && m !== lastComplete) continue;
       const flow = historical.flow(monthStartDate(m), monthEndDate(m));
       incomeTotal = incomeTotal.plus(flow.income);
       spendingTotal = spendingTotal.plus(flow.expense);

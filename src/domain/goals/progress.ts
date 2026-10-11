@@ -167,7 +167,11 @@ function progressFor(
 function completionBps(target: Money, saved: Money): number {
   if (target.isZero()) return 10000;
   const scaled = saved.minorUnits * 10000n;
-  return Number(scaled / target.minorUnits); // integer division = floor (both non-negative)
+  const q = scaled / target.minorUnits;
+  // BigInt division truncates toward zero; saved is signed (withdrawals can
+  // take it below zero), so step down when a negative quotient had a remainder.
+  // The target is non-negative, so the divisor's sign never flips this.
+  return Number(scaled < 0n && q * target.minorUnits !== scaled ? q - 1n : q);
 }
 
 function planningFor(
