@@ -18,6 +18,24 @@ describe('reading a model reply as untrusted data', () => {
     expect(parseReceiptReading({ total: '40' }).total).toBe('40.00');
   });
 
+  it('reads a trailing comma and two digits as the decimal mark', () => {
+    expect(parseReceiptReading({ total: '12,50' }).total).toBe('12.50');
+    expect(parseReceiptReading({ total: '1.234,50' }).total).toBe('1234.50');
+    expect(parseReceiptReading({ total: ' 0,99 ' }).total).toBe('0.99');
+  });
+
+  it('keeps comma thousands separators', () => {
+    expect(parseReceiptReading({ total: '1,234.50' }).total).toBe('1234.50');
+    expect(parseReceiptReading({ total: '1,234' }).total).toBe('1234.00');
+    expect(parseReceiptReading({ total: '1,234,567.89' }).total).toBe('1234567.89');
+  });
+
+  it('leaves ambiguous comma totals empty', () => {
+    for (const total of ['12,5', '12,345,6', '1,23,456', '1,234,50', '12,50.00', '1.234.567', '12,', ',50', '1.23,4']) {
+      expect(parseReceiptReading({ total }).total).toBeUndefined();
+    }
+  });
+
   it('rejects zero, negative, over-precise and absurd totals', () => {
     expect(parseReceiptReading({ total: '0.00' }).total).toBeUndefined();
     expect(parseReceiptReading({ total: '-5.00' }).total).toBeUndefined();
