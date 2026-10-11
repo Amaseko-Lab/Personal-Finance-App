@@ -191,6 +191,34 @@ describe('sync engine — keeping devices in step', () => {
     expect(account.conflictCopies()[0]!.appProperties).toMatchObject({ source: 'this-device' });
   });
 
+  it.each(['this-device', 'other-device'] as const)(
+    'keeps sequences rising after a conflict is resolved (%s), so the other device sees no false conflict',
+    async (keep) => {
+      const { a, b } = await pair();
+      // B uploads several times, so its sequence runs ahead of A's.
+      for (const id of ['b-1', 'b-2', 'b-3']) {
+        await addAccount(b, id, `From ${id}`);
+        await b.engine.sync();
+      }
+      await addAccount(a, 'from-a', 'From A');
+      await a.engine.sync();
+      expect(phase(a)).toBe('conflict');
+      const otherSequence = (await b.storage.load()).lastSequence ?? 0;
+      expect(otherSequence).toBeGreaterThan((await a.storage.load()).lastSequence ?? 0);
+
+      await a.engine.resolveConflict(keep);
+      expect(phase(a)).toBe('synced');
+      expect((await a.storage.load()).lastSequence ?? 0).toBeGreaterThanOrEqual(otherSequence);
+
+      // A makes another change and uploads; B syncs and must not see a conflict.
+      await addAccount(a, 'after', 'After');
+      await a.engine.sync();
+      await b.engine.sync();
+      expect(phase(b)).toBe('synced');
+      expect(await names(b)).toEqual(await names(a));
+    },
+  );
+
   it('notices an upload that crossed another device’s upload', async () => {
     const { account, a, b } = await pair();
     await addAccount(a, 'from-a', 'From A');
