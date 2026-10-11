@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+- **Replacing the sync recovery code no longer deletes another device's
+  data.** It now stops with a plain message while a conflict is waiting or
+  when another device has synced newer changes, and saved conflict copies are
+  kept under the new code instead of being deleted. Copies encrypted under
+  the old code are removed from Google Drive afterwards; if Drive refuses,
+  Meridian keeps trying on each sync and says so in Settings → Sync.
+
 ### Added
 - **Scan receipts into transactions.** Transactions → Scan receipt takes a
   phone photo, an image or a PDF. With an AI provider set up in Settings → AI
