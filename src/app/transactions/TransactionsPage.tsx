@@ -156,11 +156,13 @@ export function TransactionsPage({
   initialQuery,
   control,
   options,
+  captureOpenRequest,
 }: {
   readonly initialQuery?: TransactionQuery;
   /** The route passes the URL-backed query; without it the query is local. */
   readonly control?: QueryControl;
   readonly options?: TransactionsPageOptions;
+  readonly captureOpenRequest?: string | undefined;
 }): ReactElement {
   const store = useStore();
   const data = useTransactions(store, initialQuery, control);
@@ -714,7 +716,8 @@ export function TransactionsPage({
             <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} />
             <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} />
             <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload} />
-            {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload} />}
+            {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
+              openRequest={captureOpenRequest} />}
             <Button disabled={data.loading || data.error !== null || exporting} onClick={exportCsv}>
               {exporting ? 'Preparing CSV…' : 'Export CSV'}
             </Button>

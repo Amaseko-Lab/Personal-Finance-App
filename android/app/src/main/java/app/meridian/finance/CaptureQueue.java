@@ -49,6 +49,7 @@ final class CaptureQueue {
             .putString(KEY_ALERTS, alerts.toString())
             .putLong(KEY_LAST_CAPTURE, System.currentTimeMillis())
             .apply();
+        CaptureNotifications.update(context, alerts);
     }
 
     static synchronized void remove(Context context, Set<String> ids) {
@@ -59,6 +60,11 @@ final class CaptureQueue {
             if (alert != null && !ids.contains(alert.optString("id"))) kept.put(alert);
         }
         prefs(context).edit().putString(KEY_ALERTS, kept.toString()).apply();
+        CaptureNotifications.update(context, kept);
+    }
+
+    static synchronized void refreshNotification(Context context) {
+        CaptureNotifications.update(context, list(context));
     }
 
     static long lastCaptureAt(Context context) {

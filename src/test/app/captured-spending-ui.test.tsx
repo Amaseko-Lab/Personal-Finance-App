@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CapturedSpendingPanel, CARD_ACCOUNTS_KEY } from '../../app/transactions/CapturedSpendingPanel';
 import type { CapturedAlert } from '../../capture/alerts';
@@ -16,13 +16,14 @@ import { createMemoryStore, type Store } from '../../store';
 const DBS_TEXT = 'A card txn of SGD9.57 from DBS/POSB card ending 1702 to NTUC FAIRPRICE on 11 Oct 18:24 (SGT). If unauthorised, call 1800 339 6963.';
 const at = (hh: number, mm: number): number => new Date(2026, 9, 11, hh, mm).getTime();
 
-function fakeQueue(initial: CapturedAlert[], status: Partial<CaptureStatus> = {}): CaptureQueue & { alerts: CapturedAlert[]; openAccessSettings: ReturnType<typeof vi.fn> } {
+function fakeQueue(initial: CapturedAlert[], status: Partial<CaptureStatus> = {}): CaptureQueue & { alerts: CapturedAlert[]; openAccessSettings: ReturnType<typeof vi.fn>; requestNotifications: ReturnType<typeof vi.fn> } {
   const q = {
     alerts: [...initial],
-    status: async (): Promise<CaptureStatus> => ({ accessGranted: true, queued: q.alerts.length, ...status }),
+    status: async (): Promise<CaptureStatus> => ({ accessGranted: true, notificationsGranted: true, queued: q.alerts.length, ...status }),
     list: async () => [...q.alerts],
     remove: async (ids: readonly string[]) => { q.alerts = q.alerts.filter((a) => !ids.includes(a.id)); },
     openAccessSettings: vi.fn(async () => {}),
+    requestNotifications: vi.fn(async () => {}),
   };
   return q;
 }
@@ -51,6 +52,39 @@ async function mount(queue: CaptureQueue): Promise<ReturnType<typeof userEvent.s
 }
 
 describe('captured spending', () => {
+  it('offers a keyboard-accessible notification permission action alongside access setup', async () => {
+    const queue = fakeQueue([dbsAlert], { accessGranted: false, notificationsGranted: false });
+    const user = await mount(queue);
+    expect(screen.getByRole('button', { name: 'Turn on notification access' })).toBeDefined();
+    const button = screen.getByRole('button', { name: 'Turn on notifications' });
+    button.focus();
+    await user.keyboard('{Enter}');
+    expect(queue.requestNotifications).toHaveBeenCalledOnce();
+    expect(await screen.findByText('Notifications are off')).toBeDefined();
+    expect(queue.alerts).toHaveLength(1);
+  });
+
+  it('refreshes permission after a grant and leaves capture available after denial', async () => {
+    const status = { notificationsGranted: false };
+    const queue = fakeQueue([dbsAlert], status);
+    queue.requestNotifications.mockImplementation(async () => { status.notificationsGranted = true; });
+    const user = await mount(queue);
+    await user.click(screen.getByRole('button', { name: 'Turn on notifications' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Turn on notifications' })).toBeNull());
+    expect(screen.getByRole('button', { name: /^Review/ })).toBeDefined();
+  });
+
+  it('opens and reopens the panel on notification launch requests', async () => {
+    const queue = fakeQueue([dbsAlert]);
+    const props = { store, accounts: await store.accounts.list(), categories: await store.categories.list(), reload, queue };
+    const view = render(<CapturedSpendingPanel {...props} openRequest="cold" />);
+    expect(await screen.findByRole('dialog', { name: 'Captured spending' })).toBeDefined();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Captured spending' })).toBeNull();
+    view.rerender(<CapturedSpendingPanel {...props} openRequest="warm" />);
+    expect(await screen.findByRole('dialog', { name: 'Captured spending' })).toBeDefined();
+  });
+
   it('shows the DBS and Wallet alerts as one purchase and saves it after review', async () => {
     const queue = fakeQueue([walletAlert, dbsAlert]);
     const user = await mount(queue);
