@@ -63,7 +63,8 @@ const WALLET_PACKAGE = 'com.google.android.apps.walletnfcrel';
 
 // Keep this rule in sync with CurrencyAmountFilter.java. Matches an ISO-style
 // three-letter currency code or S$/$ immediately before a numeric amount.
-const CURRENCY_AMOUNT = /(?:\b[A-Z]{3}\s*|S\$\s*|\$\s*)[0-9][0-9,]*(?:\.[0-9]+)?/i;
+// Case-sensitive on purpose: "for 3" or "Oct 14" in marketing text is not an amount.
+const CURRENCY_AMOUNT = /(?:\b[A-Z]{3}\s*|S\$\s*|\$\s*)[0-9][0-9,]*(?:\.[0-9]+)?/;
 
 /** Whether a notification's title or text contains a currency amount. */
 export function hasCurrencyAmount(title: string, text: string): boolean {

@@ -16,5 +16,6 @@ public class CurrencyAmountFilterTest {
             "DBS",
             "Ready to grow your wealth? Hear from CIO ... on 12 Oct, 7pm, as he unveils our Barbell Strategy arriving 14 Oct. Get the insights you need to invest confidently."
         ));
+        assertFalse(CurrencyAmountFilter.hasCurrencyAmount("DBS", "Join our webinar on Oct 14 for 3 sessions"));
     }
 }

@@ -40,6 +40,7 @@ describe('currency amount filter', () => {
     expect(hasCurrencyAmount('Wallet', 'Refund $12.50')).toBe(true);
     expect(hasCurrencyAmount('SGD 30.00', '')).toBe(true);
     expect(hasCurrencyAmount('DBS', 'CIO ... on 12 Oct, 7pm, as he unveils our Barbell Strategy arriving 14 Oct.')).toBe(false);
+    expect(hasCurrencyAmount('DBS', 'Join our webinar on Oct 14 for 3 sessions')).toBe(false);
   });
 
   it('separates no-amount alerts for removal and keeps unknown amount alerts', () => {
