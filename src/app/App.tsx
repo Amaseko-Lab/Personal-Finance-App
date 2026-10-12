@@ -24,6 +24,7 @@ import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
 import { SyncProvider } from './sync/SyncProvider';
 import { ErrorBoundary } from './ErrorBoundary';
+import { CaptureNotificationNavigation } from './CaptureNotificationNavigation';
 
 // Roadmap Stage 20: every page except the Overview (the landing page, which
 // the shell's telemetry rail needs anyway) loads on demand. The service worker
@@ -67,6 +68,7 @@ export default function App(): ReactElement {
       <DataRevisionProvider>
         <SyncProvider>
         <BrowserRouter>
+          <CaptureNotificationNavigation />
           <OverviewProvider>
             <AppShell>
               <ErrorBoundary>

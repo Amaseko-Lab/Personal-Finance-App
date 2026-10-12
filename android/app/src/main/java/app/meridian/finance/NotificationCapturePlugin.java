@@ -1,5 +1,6 @@
 package app.meridian.finance;
 
+import android.Manifest;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Build;
@@ -10,15 +11,83 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import org.json.JSONArray;
 import org.json.JSONException;
 import java.util.HashSet;
 import java.util.Set;
 
 /** The web layer's view of the capture queue (see src/capture/native.ts). */
-@CapacitorPlugin(name = "NotificationCapture")
+@CapacitorPlugin(name = "NotificationCapture", permissions = {
+    @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+})
 public class NotificationCapturePlugin extends Plugin {
+
+    @Override
+    public void load() {
+        CaptureNotifications.createChannel(getContext());
+        openCapturedSpending(getActivity().getIntent());
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        openCapturedSpending(intent);
+    }
+
+    private void openCapturedSpending(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(CaptureNotifications.OPEN_CAPTURE, false)) return;
+        intent.removeExtra(CaptureNotifications.OPEN_CAPTURE);
+        // Retained for cold starts until the router subscribes; warm taps arrive immediately.
+        notifyListeners("captureNotificationTap", new JSObject(), true);
+    }
+
+    @PluginMethod
+    public void checkNotifications(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("granted", CaptureNotifications.granted(getContext()));
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void requestNotifications(PluginCall call) {
+        if (CaptureNotifications.granted(getContext())) {
+            checkNotifications(call);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && getPermissionState("notifications") != PermissionState.GRANTED
+                && getPermissionState("notifications") != PermissionState.DENIED) {
+            requestPermissionForAlias("notifications", call, "notificationsResult");
+        } else {
+            // Permanently denied, app-wide blocked, or channel blocked: Android owns these switches.
+            Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    && NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) {
+                settings.setAction(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
+                settings.putExtra(Settings.EXTRA_CHANNEL_ID, CaptureNotifications.CHANNEL);
+            }
+            // ACTION_APP_NOTIFICATION_SETTINGS was added in API 26; use App info on API 24/25.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:" + getContext().getPackageName()));
+            }
+            getActivity().startActivity(settings);
+            checkNotifications(call);
+        }
+    }
+
+    @PermissionCallback
+    private void notificationsResult(PluginCall call) {
+        CaptureQueue.refreshNotification(getContext());
+        checkNotifications(call);
+    }
+
+    @Override
+    protected void handleOnResume() {
+        CaptureQueue.refreshNotification(getContext());
+    }
 
     private boolean accessGranted() {
         return NotificationManagerCompat.getEnabledListenerPackages(getContext()).contains(getContext().getPackageName());
@@ -28,6 +97,7 @@ public class NotificationCapturePlugin extends Plugin {
     public void status(PluginCall call) {
         JSObject result = new JSObject();
         result.put("accessGranted", accessGranted());
+        result.put("notificationsGranted", CaptureNotifications.granted(getContext()));
         result.put("queued", CaptureQueue.list(getContext()).length());
         result.put("lastCaptureAt", CaptureQueue.lastCaptureAt(getContext()));
         result.put("listenerConnectedAt", CaptureQueue.listenerConnectedAt(getContext()));

@@ -39,6 +39,33 @@ one purchase. An alert no parser recognises is shown as-is to fill in by hand
 or dismiss. The account you confirm a card into is remembered (by its last four
 digits) and pre-selected next time.
 
+## Local purchase notifications
+
+When an alert is queued, Meridian posts one local notification on the
+**Purchases to confirm** channel (default importance). Further queued alerts
+update the same notification with a count. For one readable alert it shows
+only the currency, exact amount and merchant; other formats use "A new card
+alert is ready to review". The full alert, card details and contact text are
+never copied into Meridian's notification. Notification content is private
+on the lock screen. No server, push service or network host is involved.
+
+Tap it to open Transactions with Captured spending open, whether Meridian is
+already running or starting from closed. This also works before the first
+account is created; an account is still required to save a purchase. Confirm,
+skip or dismiss alerts to update the reminder; an empty queue clears it. The
+notification count reflects queued alerts, while the review panel still groups
+matching DBS and Wallet alerts into one purchase.
+
+**Android 13+:** Captured spending shows **Turn on notifications** when
+Meridian's posting permission is missing. This permission is separate from
+**Turn on notification access**, which lets the listener capture alerts.
+Declining posting permission leaves capture working and the panel says
+"Notifications are off". If permission has been permanently denied, or
+notifications are disabled for the app or channel, the action opens Android's
+notification settings instead. Returning to Meridian refreshes the status and
+the reminder from the queue. Older Android versions use the system settings
+when notifications are disabled.
+
 ## Build
 
 Needs JDK 21 and the Android SDK (platform 36).
@@ -61,6 +88,8 @@ point the JDK's socket directory at a path with no spaces, for example:
 2. `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`
 3. Open Meridian → Transactions → Captured spending → "Turn on notification
    access", and switch Meridian on.
+   In the same panel, choose "Turn on notifications" to get Meridian's local
+   purchase reminders (Android 13+ asks for permission).
 4. **Android 13+:** if the switch is greyed out ("restricted setting"), open
    Settings → Apps → Meridian → ⋮ menu → "Allow restricted settings", then
    repeat step 3.
@@ -79,6 +108,8 @@ point the JDK's socket directory at a path with no spaces, for example:
   inside the app.
 - No per-source on/off switch yet, and no "clear queue" button besides
   dismissing.
+- A Meridian setting to turn purchase reminders on or off is a follow-up;
+  Android's app/channel notification settings control them for now.
 - iOS has no equivalent of the notification listener.
 
 ## Google Drive sync on Android
@@ -178,3 +209,18 @@ renewal after 50 minutes (and after reopening the app), revoked permissions
 requiring explicit sign-in, offline recovery, Sign out, and Turn off sync.
 Local unit tests mock the plugin; they cannot verify Google Cloud registration,
 real Play services consent UI, token issuance, or cross-device Drive access.
+
+## Verification
+
+```bash
+npm run typecheck
+npx vitest run src/test/capture src/test/app/captured-spending-ui.test.tsx src/test/app/capture-notification-navigation.test.tsx
+cd android && ./gradlew testDebugUnitTest assembleDebug
+```
+
+The TypeScript tests mock the native bridge for permission grant/denial and
+retained cold-start/live tap events, including the actual Transactions route.
+`CaptureNotificationTextTest` checks pure Java text/count presentation and
+generic fallbacks without floating-point amounts. Real-device permission
+prompts, notification display, lock-screen behavior and taps still need a phone
+check before distribution.

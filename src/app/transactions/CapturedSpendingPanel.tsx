@@ -42,6 +42,8 @@ export interface CapturedSpendingPanelProps {
   readonly reload: () => void | Promise<void>;
   /** Test seam. */
   readonly queue?: CaptureQueue;
+  /** A fresh router location key for each notification tap, including taps while already on this page. */
+  readonly openRequest?: string | undefined;
 }
 
 function readCardAccounts(): Record<string, string> {
@@ -67,7 +69,7 @@ function purchaseTitle(p: CapturedPurchase): string {
   return `${p.parsed.currency ?? ''} ${p.parsed.total}${p.parsed.merchant !== undefined ? ` at ${p.parsed.merchant}` : ''}`.trim();
 }
 
-export function CapturedSpendingPanel({ store, accounts, categories, reload, queue = nativeCaptureQueue }: CapturedSpendingPanelProps): ReactElement {
+export function CapturedSpendingPanel({ store, accounts, categories, reload, queue = nativeCaptureQueue, openRequest }: CapturedSpendingPanelProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<CaptureStatus | null>(null);
   const [purchases, setPurchases] = useState<CapturedPurchase[]>([]);
@@ -101,6 +103,18 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [refresh]);
   useEffect(() => { if (open) headingRef.current?.focus(); }, [open, step]);
+  useEffect(() => {
+    if (openRequest === undefined) return;
+    setOpen(true);
+    void refresh();
+  }, [openRequest, refresh]);
+
+  async function turnOnNotifications(): Promise<void> {
+    setBusy(true); setError(null);
+    try { await queue.requestNotifications(); await refresh(); }
+    catch (caught) { setError(`Notifications could not be turned on: ${errorText(caught)}`); }
+    finally { setBusy(false); }
+  }
 
   function backToList(message: string | null): void {
     setStep('list'); setCurrent(null); setSuggestion(undefined); setValues(null); setMatches([]); setOutcome(message);
@@ -209,6 +223,10 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
       {error !== null && <p role="alert" className="receipt-scan__error">{error}</p>}
       {step === 'list' && <>
         {statusLine()}
+        {status?.notificationsGranted === false && <Callout tone="attention" title="Notifications are off" role="note">
+          <p>Meridian can still capture alerts. Turn on notifications to know when a purchase is waiting to confirm.</p>
+          <Button disabled={busy} onClick={() => void turnOnNotifications()}>Turn on notifications</Button>
+        </Callout>}
         {outcome !== null && <p role="status">{outcome}</p>}
         {count === 0
           ? <p className="receipt-scan__hint">No captured purchases waiting. New DBS card alerts appear here.</p>
