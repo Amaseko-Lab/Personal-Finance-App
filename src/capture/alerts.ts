@@ -4,7 +4,8 @@
  *
  * The Android app's notification listener keeps notifications only from an
  * allowlist of apps (the DBS / POSB digibank apps and Google Wallet) and
- * queues their title and text on the phone. This module reads those queued
+ * queues only notifications whose title or text contains a currency amount.
+ * This module reads those queued
  * alerts with one exact parser per known format: the amount is checked
  * through `Money` and kept as a decimal string, never a float. Text no parser
  * recognises is kept as-is for the person to complete or dismiss; nothing is
@@ -59,6 +60,28 @@ export interface CapturedPurchase {
 export const SAME_PURCHASE_WINDOW_MS = 10 * 60 * 1000;
 
 const WALLET_PACKAGE = 'com.google.android.apps.walletnfcrel';
+
+// Keep this rule in sync with CurrencyAmountFilter.java. Matches an ISO-style
+// three-letter currency code or S$/$ immediately before a numeric amount.
+const CURRENCY_AMOUNT = /(?:\b[A-Z]{3}\s*|S\$\s*|\$\s*)[0-9][0-9,]*(?:\.[0-9]+)?/i;
+
+/** Whether a notification's title or text contains a currency amount. */
+export function hasCurrencyAmount(title: string, text: string): boolean {
+  return CURRENCY_AMOUNT.test(`${title}\n${text}`);
+}
+
+/** Split queued alerts into items to show and no-amount items to remove. */
+export function filterQueuedAlerts(alerts: readonly CapturedAlert[]): {
+  readonly kept: CapturedAlert[];
+  readonly dropped: CapturedAlert[];
+} {
+  const kept: CapturedAlert[] = [];
+  const dropped: CapturedAlert[] = [];
+  for (const alert of alerts) {
+    (hasCurrencyAmount(alert.title, alert.text) ? kept : dropped).push(alert);
+  }
+  return { kept, dropped };
+}
 
 /** The allowlist rule, shared with the native listener (see NotificationCaptureListener.java). */
 export function sourceForPackage(packageName: string): AlertSource | undefined {

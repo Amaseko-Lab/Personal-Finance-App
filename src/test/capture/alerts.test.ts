@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   groupAlerts,
+  filterQueuedAlerts,
+  hasCurrencyAmount,
   localDate,
   parseAlert,
   parseDbsAlert,
@@ -27,6 +29,25 @@ describe('allowlist', () => {
     expect(sourceForPackage('com.google.android.apps.messaging')).toBeUndefined();
     expect(sourceForPackage('org.telegram.messenger')).toBeUndefined();
     expect(sourceForPackage('com.dbsfake.app')).toBeUndefined();
+  });
+});
+
+describe('currency amount filter', () => {
+  it('recognises ISO codes and dollar symbols followed by an amount', () => {
+    expect(hasCurrencyAmount('DBS', 'SGD9.57')).toBe(true);
+    expect(hasCurrencyAmount('DBS', 'Paid SGD 30.00')).toBe(true);
+    expect(hasCurrencyAmount('Wallet', 'S$12')).toBe(true);
+    expect(hasCurrencyAmount('Wallet', 'Refund $12.50')).toBe(true);
+    expect(hasCurrencyAmount('SGD 30.00', '')).toBe(true);
+    expect(hasCurrencyAmount('DBS', 'CIO ... on 12 Oct, 7pm, as he unveils our Barbell Strategy arriving 14 Oct.')).toBe(false);
+  });
+
+  it('separates no-amount alerts for removal and keeps unknown amount alerts', () => {
+    const marketing = dbs('marketing', 'Ready to grow your wealth? Hear from CIO ... on 12 Oct, 7pm, as he unveils our Barbell Strategy arriving 14 Oct. Get the insights you need to invest confidently.', at(18, 0));
+    const unknown = dbs('unknown', 'Your card was charged USD 30.00 at a new merchant.', at(18, 1));
+    const result = filterQueuedAlerts([marketing, unknown, wallet('wallet', 'Payment', 'S$12 with DBS Visa', at(18, 2))]);
+    expect(result.kept.map((alert) => alert.id)).toEqual(['unknown', 'wallet']);
+    expect(result.dropped.map((alert) => alert.id)).toEqual(['marketing']);
   });
 });
 

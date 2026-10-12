@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { groupAlerts, purchaseReading, type CapturedPurchase } from '../../capture/alerts';
+import { filterQueuedAlerts, groupAlerts, purchaseReading, type CapturedPurchase } from '../../capture/alerts';
 import { nativeCaptureQueue, type CaptureQueue, type CaptureStatus } from '../../capture/native';
 import type { Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
@@ -84,8 +84,10 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   const refresh = useCallback(async (): Promise<void> => {
     try {
       const [nextStatus, alerts] = await Promise.all([queue.status(), queue.list()]);
-      setStatus(nextStatus);
-      setPurchases(groupAlerts(alerts));
+      const { kept, dropped } = filterQueuedAlerts(alerts);
+      if (dropped.length > 0) await queue.remove(dropped.map((alert) => alert.id));
+      setStatus({ ...nextStatus, queued: Math.max(0, nextStatus.queued - dropped.length) });
+      setPurchases(groupAlerts(kept));
     } catch (caught) {
       setError(`Captured alerts could not be read: ${errorText(caught)}`);
     }
