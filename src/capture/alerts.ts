@@ -1,0 +1,194 @@
+/**
+ * Bank alerts captured from Android notifications, turned into reviewable
+ * purchases.
+ *
+ * The Android app's notification listener keeps notifications only from an
+ * allowlist of apps (the DBS / POSB digibank apps and Google Wallet) and
+ * queues their title and text on the phone. This module reads those queued
+ * alerts with one exact parser per known format: the amount is checked
+ * through `Money` and kept as a decimal string, never a float. Text no parser
+ * recognises is kept as-is for the person to complete or dismiss; nothing is
+ * guessed.
+ *
+ * Several alerts can describe one purchase (DBS sends its own notification
+ * and Google Wallet sends another when paying by phone). Alerts with the same
+ * currency and amount from different sources within a few minutes are
+ * grouped, so the person confirms the purchase once.
+ */
+
+import { calendarDate, type CalendarDate } from '../domain/ledger/calendar-date';
+import { Money } from '../domain/money';
+import type { ReceiptReading } from '../receipts';
+
+/** Which allowlisted app an alert came from. */
+export type AlertSource = 'dbs' | 'wallet';
+
+/** One notification as queued by the native listener. */
+export interface CapturedAlert {
+  readonly id: string;
+  readonly source: AlertSource;
+  readonly packageName: string;
+  readonly title: string;
+  readonly text: string;
+  /** When Android posted the notification, in epoch milliseconds. */
+  readonly postedAt: number;
+}
+
+export interface ParsedAlert {
+  /** Positive decimal with two decimals, e.g. `9.57`. */
+  readonly total: string;
+  /** ISO 4217 code, when the alert names one. */
+  readonly currency?: string;
+  readonly merchant?: string;
+  /** Last four digits of the card, when the alert names them. */
+  readonly cardLast4?: string;
+  /** The card's name as the alert gives it (e.g. `DBS Visa Plat`). */
+  readonly cardLabel?: string;
+}
+
+/** One purchase to confirm: one or more alerts that describe it. */
+export interface CapturedPurchase {
+  readonly alerts: readonly CapturedAlert[];
+  /** Undefined when no parser recognised any of the alerts. */
+  readonly parsed?: ParsedAlert;
+  readonly date: CalendarDate;
+  readonly postedAt: number;
+}
+
+/** Alerts for the same purchase arrive within this many minutes of each other. */
+export const SAME_PURCHASE_WINDOW_MS = 10 * 60 * 1000;
+
+const WALLET_PACKAGE = 'com.google.android.apps.walletnfcrel';
+
+/** The allowlist rule, shared with the native listener (see NotificationCaptureListener.java). */
+export function sourceForPackage(packageName: string): AlertSource | undefined {
+  if (packageName === WALLET_PACKAGE) return 'wallet';
+  if (packageName.startsWith('com.dbs.')) return 'dbs';
+  return undefined;
+}
+
+/** A decimal amount checked through `Money`; undefined when it is not a valid amount. */
+function exactTotal(raw: string): string | undefined {
+  try {
+    const money = Money.fromDecimalString(raw.replace(/,/g, ''));
+    if (money.isZero() || money.isNegative()) return undefined;
+    return money.toDecimalString();
+  } catch {
+    return undefined;
+  }
+}
+
+const DBS_CARD_TXN = /card txn of\s+([A-Z]{3})\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+from\s+(.+?)\s+card ending\s+(\d{4})\s+to\s+(.+)/is;
+
+/**
+ * DBS digibank: "A card txn of SGD9.57 from DBS/POSB card ending 1702 to
+ * NTUC FAIRPRICE on 11 Oct 18:24 (SGT). If unauthorised, call ..."
+ */
+export function parseDbsAlert(text: string): ParsedAlert | undefined {
+  const match = DBS_CARD_TXN.exec(text);
+  if (match === null) return undefined;
+  const [, currency, amount, , last4, rest] = match as unknown as [string, string, string, string, string, string];
+  const total = exactTotal(amount);
+  if (total === undefined) return undefined;
+  const merchant = rest
+    .split(/\s+on\s+\d{1,2}\s+[A-Za-z]{3}\b/)[0]!
+    .split(/\.(?:\s|$)/)[0]!
+    .trim();
+  return {
+    total,
+    currency: currency.toUpperCase(),
+    cardLast4: last4,
+    ...(merchant !== '' ? { merchant } : {}),
+  };
+}
+
+const WALLET_AMOUNT = /^\s*(?:([A-Z]{3})\s*|(S\$|\$))([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+with\s+(.+?)\s*$/s;
+
+/** Google Wallet: title is the merchant, text is "SGD9.57 with DBS Visa Plat". */
+export function parseWalletAlert(title: string, text: string): ParsedAlert | undefined {
+  const match = WALLET_AMOUNT.exec(text);
+  if (match === null) return undefined;
+  const [, code, symbol, amount, card] = match as unknown as [string, string | undefined, string | undefined, string, string];
+  const total = exactTotal(amount);
+  if (total === undefined) return undefined;
+  // "S$" is Singapore dollars; a bare "$" could be any dollar, so it is left for the account's currency.
+  const currency = code !== undefined ? code.toUpperCase() : symbol === 'S$' ? 'SGD' : undefined;
+  const merchant = title.trim();
+  return {
+    total,
+    ...(currency !== undefined ? { currency } : {}),
+    ...(merchant !== '' ? { merchant } : {}),
+    cardLabel: card,
+  };
+}
+
+export function parseAlert(alert: CapturedAlert): ParsedAlert | undefined {
+  switch (alert.source) {
+    case 'dbs': return parseDbsAlert(`${alert.title}\n${alert.text}`);
+    case 'wallet': return parseWalletAlert(alert.title, alert.text);
+  }
+}
+
+/** The device-local calendar date of an epoch-millisecond time. */
+export function localDate(epochMs: number): CalendarDate {
+  const d = new Date(epochMs);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return calendarDate(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
+}
+
+interface Entry { readonly alert: CapturedAlert; readonly parsed: ParsedAlert | undefined }
+
+function samePurchase(a: Entry, b: Entry): boolean {
+  if (a.parsed === undefined || b.parsed === undefined) return false;
+  if (a.alert.source === b.alert.source) return false;
+  if (a.parsed.total !== b.parsed.total) return false;
+  if (a.parsed.currency !== undefined && b.parsed.currency !== undefined && a.parsed.currency !== b.parsed.currency) return false;
+  return Math.abs(a.alert.postedAt - b.alert.postedAt) <= SAME_PURCHASE_WINDOW_MS;
+}
+
+/** Merge what each alert says; the DBS alert's wording wins where both say something. */
+function mergeParsed(entries: readonly Entry[]): ParsedAlert | undefined {
+  const ordered = [...entries].sort((a, b) => (a.alert.source === 'dbs' ? -1 : 0) - (b.alert.source === 'dbs' ? -1 : 0));
+  let merged: ParsedAlert | undefined;
+  for (const { parsed } of ordered) {
+    if (parsed === undefined) continue;
+    merged = merged === undefined ? parsed : { ...parsed, ...merged };
+  }
+  return merged;
+}
+
+/** Group queued alerts into purchases to confirm, newest first. */
+export function groupAlerts(alerts: readonly CapturedAlert[]): CapturedPurchase[] {
+  const entries: Entry[] = [...alerts]
+    .sort((a, b) => a.postedAt - b.postedAt)
+    .map((alert) => ({ alert, parsed: parseAlert(alert) }));
+  const groups: Entry[][] = [];
+  for (const entry of entries) {
+    const group = groups.find((g) => g.every((member) => samePurchase(member, entry)));
+    if (group !== undefined) group.push(entry);
+    else groups.push([entry]);
+  }
+  return groups
+    .map((group) => {
+      const postedAt = Math.min(...group.map((e) => e.alert.postedAt));
+      const parsed = mergeParsed(group);
+      return {
+        alerts: group.map((e) => e.alert),
+        ...(parsed !== undefined ? { parsed } : {}),
+        date: localDate(postedAt),
+        postedAt,
+      };
+    })
+    .sort((a, b) => b.postedAt - a.postedAt);
+}
+
+/** What the review form is pre-filled with. */
+export function purchaseReading(purchase: CapturedPurchase): ReceiptReading {
+  const parsed = purchase.parsed;
+  return {
+    date: purchase.date,
+    ...(parsed?.total !== undefined ? { total: parsed.total } : {}),
+    ...(parsed?.currency !== undefined ? { currency: parsed.currency } : {}),
+    ...(parsed?.merchant !== undefined ? { merchant: parsed.merchant } : {}),
+  };
+}

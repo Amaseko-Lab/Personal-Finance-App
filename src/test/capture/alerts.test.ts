@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import {
+  groupAlerts,
+  localDate,
+  parseAlert,
+  parseDbsAlert,
+  parseWalletAlert,
+  purchaseReading,
+  sourceForPackage,
+  type CapturedAlert,
+} from '../../capture/alerts';
+
+// Built from the owner's real notifications (2026-10-11), card digits kept as shown on screen.
+const DBS_TEXT = 'A card txn of SGD9.57 from DBS/POSB card ending 1702 to NTUC FAIRPRICE HYPER HOUGANG 1 on 11 Oct 18:24 (SGT). If unauthorised, call 1800 339 6963.';
+const at = (hh: number, mm: number): number => new Date(2026, 9, 11, hh, mm).getTime();
+
+const dbs = (id: string, text: string, postedAt: number): CapturedAlert =>
+  ({ id, source: 'dbs', packageName: 'com.dbs.sg.dbsmbanking', title: 'DBS digibank', text, postedAt });
+const wallet = (id: string, title: string, text: string, postedAt: number): CapturedAlert =>
+  ({ id, source: 'wallet', packageName: 'com.google.android.apps.walletnfcrel', title, text, postedAt });
+
+describe('allowlist', () => {
+  it('keeps only DBS apps and Google Wallet', () => {
+    expect(sourceForPackage('com.dbs.sg.dbsmbanking')).toBe('dbs');
+    expect(sourceForPackage('com.dbs.sg.posbmbanking')).toBe('dbs');
+    expect(sourceForPackage('com.google.android.apps.walletnfcrel')).toBe('wallet');
+    expect(sourceForPackage('com.google.android.apps.messaging')).toBeUndefined();
+    expect(sourceForPackage('org.telegram.messenger')).toBeUndefined();
+    expect(sourceForPackage('com.dbsfake.app')).toBeUndefined();
+  });
+});
+
+describe('DBS card alert', () => {
+  it('reads amount, currency, card and merchant exactly', () => {
+    expect(parseDbsAlert(DBS_TEXT)).toEqual({ total: '9.57', currency: 'SGD', cardLast4: '1702', merchant: 'NTUC FAIRPRICE HYPER HOUGANG 1' });
+  });
+
+  it('keeps thousands and pads to two decimals', () => {
+    expect(parseDbsAlert('A card txn of SGD1,234.5 from DBS/POSB card ending 0001 to SHOP')).toMatchObject({ total: '1234.50', merchant: 'SHOP' });
+  });
+
+  it('keeps a dot inside a merchant name', () => {
+    expect(parseDbsAlert('A card txn of USD12.00 from DBS/POSB card ending 0001 to AMAZON.COM on 2 Oct 09:10 (SGT).')).toMatchObject({ currency: 'USD', merchant: 'AMAZON.COM' });
+  });
+
+  it('does not recognise other DBS notifications', () => {
+    expect(parseDbsAlert('Your digibank login was successful.')).toBeUndefined();
+    expect(parseDbsAlert('A card txn of SGD0.00 from DBS/POSB card ending 0001 to SHOP')).toBeUndefined();
+  });
+});
+
+describe('Google Wallet alert', () => {
+  it('reads amount, currency, merchant and card', () => {
+    expect(parseWalletAlert('NTUC FairPrice App Payment', 'SGD9.57 with DBS Visa Plat')).toEqual({ total: '9.57', currency: 'SGD', merchant: 'NTUC FairPrice App Payment', cardLabel: 'DBS Visa Plat' });
+  });
+
+  it('treats S$ as SGD and leaves a bare $ for the account currency', () => {
+    expect(parseWalletAlert('Shop', 'S$4.20 with DBS Visa Plat')).toMatchObject({ total: '4.20', currency: 'SGD' });
+    const bare = parseWalletAlert('Shop', '$4.20 with DBS Visa Plat');
+    expect(bare?.total).toBe('4.20');
+    expect(bare?.currency).toBeUndefined();
+  });
+
+  it('does not recognise other Wallet notifications', () => {
+    expect(parseWalletAlert('Google Wallet', 'Your card is ready to use')).toBeUndefined();
+  });
+});
+
+describe('grouping alerts into purchases', () => {
+  it('merges the DBS and Wallet alerts for one purchase, DBS wording first', () => {
+    const purchases = groupAlerts([
+      wallet('w1', 'NTUC FairPrice App Payment', 'SGD9.57 with DBS Visa Plat', at(18, 24)),
+      dbs('d1', DBS_TEXT, at(18, 25)),
+    ]);
+    expect(purchases).toHaveLength(1);
+    const [purchase] = purchases;
+    expect(purchase!.alerts.map((a) => a.id)).toEqual(['w1', 'd1']);
+    expect(purchase!.parsed).toEqual({ total: '9.57', currency: 'SGD', cardLast4: '1702', merchant: 'NTUC FAIRPRICE HYPER HOUGANG 1', cardLabel: 'DBS Visa Plat' });
+    expect(purchase!.date).toBe('2026-10-11');
+  });
+
+  it('keeps two same-amount purchases from the same app apart', () => {
+    expect(groupAlerts([dbs('a', DBS_TEXT, at(12, 0)), dbs('b', DBS_TEXT, at(12, 1))])).toHaveLength(2);
+  });
+
+  it('keeps alerts far apart in time, or with different amounts, apart', () => {
+    expect(groupAlerts([dbs('a', DBS_TEXT, at(12, 0)), wallet('b', 'Shop', 'SGD9.57 with DBS Visa Plat', at(12, 30))])).toHaveLength(2);
+    expect(groupAlerts([dbs('a', DBS_TEXT, at(12, 0)), wallet('b', 'Shop', 'SGD9.58 with DBS Visa Plat', at(12, 1))])).toHaveLength(2);
+  });
+
+  it('shows unrecognised alerts on their own, newest first', () => {
+    const purchases = groupAlerts([dbs('old', DBS_TEXT, at(9, 0)), dbs('odd', 'Something new from DBS', at(10, 0))]);
+    expect(purchases.map((p) => p.alerts[0]!.id)).toEqual(['odd', 'old']);
+    expect(purchases[0]!.parsed).toBeUndefined();
+    expect(purchaseReading(purchases[0]!)).toEqual({ date: '2026-10-11' });
+  });
+
+  it('pre-fills the review form from the parsed purchase', () => {
+    const [purchase] = groupAlerts([dbs('d1', DBS_TEXT, at(18, 25))]);
+    expect(purchaseReading(purchase!)).toEqual({ date: '2026-10-11', total: '9.57', currency: 'SGD', merchant: 'NTUC FAIRPRICE HYPER HOUGANG 1' });
+  });
+});
+
+describe('parseAlert and localDate', () => {
+  it('routes by source', () => {
+    expect(parseAlert(dbs('d', DBS_TEXT, 0))?.cardLast4).toBe('1702');
+    expect(parseAlert(wallet('w', 'Shop', 'SGD1.00 with Card', 0))?.total).toBe('1.00');
+  });
+  it('uses the device-local date', () => {
+    expect(localDate(new Date(2026, 0, 2, 23, 59).getTime())).toBe('2026-01-02');
+  });
+});

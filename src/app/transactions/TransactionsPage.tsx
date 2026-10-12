@@ -62,6 +62,8 @@ import { TransactionForm, type FormCarryOver, type TransactionFormValues } from 
 import { ImportCsvPanel } from './ImportCsvPanel';
 import { ImportStatementPanel } from './ImportStatementPanel';
 import { ReceiptScanPanel } from './ReceiptScanPanel';
+import { CapturedSpendingPanel } from './CapturedSpendingPanel';
+import { isNativeApp } from '../../capture/native';
 import { downloadTextFile, type DownloadAction } from '../settings/download';
 import { ledgerCsvFilename, serializeLedgerCsv } from './export';
 import {
@@ -712,6 +714,7 @@ export function TransactionsPage({
             <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} />
             <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} />
             <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload} />
+            {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload} />}
             <Button disabled={data.loading || data.error !== null || exporting} onClick={exportCsv}>
               {exporting ? 'Preparing CSV…' : 'Export CSV'}
             </Button>
