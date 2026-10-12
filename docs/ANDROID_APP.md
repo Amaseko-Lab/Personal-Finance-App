@@ -37,6 +37,8 @@ digits) and pre-selected next time.
 
 Needs JDK 21 and the Android SDK (platform 36).
 
+The Android launcher icon and splash use the mark in `public/icons/icon-512.svg` and the page background token in `src/design-system/tokens.css`; regenerate their Android PNG assets with `powershell -ExecutionPolicy Bypass -File scripts/regenerate-android-assets.ps1` (Windows PowerShell and System.Drawing, no npm packages).
+
 ```bash
 npm run android:sync                       # vite build + copy into android/
 cd android && ./gradlew assembleDebug      # → app/build/outputs/apk/debug/app-debug.apk
