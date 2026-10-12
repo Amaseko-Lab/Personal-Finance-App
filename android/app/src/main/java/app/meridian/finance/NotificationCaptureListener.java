@@ -9,10 +9,11 @@ import org.json.JSONObject;
 
 /**
  * Receives every notification Android shows once the person grants
- * notification access, and keeps only those from the allowlisted apps.
+ * notification access, and keeps only payment-like alerts from allowlisted apps.
  * Everything else is dropped on the spot: never stored, never logged.
  *
  * The allowlist rule matches sourceForPackage() in src/capture/alerts.ts.
+ * The amount rule matches hasCurrencyAmount() in src/capture/alerts.ts.
  */
 public class NotificationCaptureListener extends NotificationListenerService {
     static final String WALLET_PACKAGE = "com.google.android.apps.walletnfcrel";
@@ -42,6 +43,7 @@ public class NotificationCaptureListener extends NotificationListenerService {
         String text = text(extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
         if (text.isEmpty()) text = text(extras.getCharSequence(Notification.EXTRA_TEXT));
         if (text.isEmpty() && title.isEmpty()) return;
+        if (!CurrencyAmountFilter.hasCurrencyAmount(title, text)) return;
 
         long postedAt = sbn.getPostTime();
         try {

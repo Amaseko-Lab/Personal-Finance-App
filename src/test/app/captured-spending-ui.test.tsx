@@ -46,7 +46,7 @@ afterEach(async () => { cleanup(); localStorage.clear(); await store.close(); })
 async function mount(queue: CaptureQueue): Promise<ReturnType<typeof userEvent.setup>> {
   const user = userEvent.setup();
   render(<CapturedSpendingPanel store={store} accounts={await store.accounts.list()} categories={await store.categories.list()} reload={reload} queue={queue} />);
-  await user.click(await screen.findByRole('button', { name: 'Captured spending (1)' }));
+  await user.click(await screen.findByRole('button', { name: /^Captured spending(?: \(\d+\))?$/ }));
   return user;
 }
 
@@ -106,10 +106,17 @@ describe('captured spending', () => {
     expect(queue.alerts).toEqual([]);
   });
 
-  it('shows unrecognised alert text as-is', async () => {
-    await mount(fakeQueue([{ ...dbsAlert, text: 'You have a new message from DBS' }]));
+  it('removes the DBS wealth marketing alert instead of showing it for review', async () => {
+    const queue = fakeQueue([{ ...dbsAlert, text: 'Ready to grow your wealth? Hear from CIO ... on 12 Oct, 7pm, as he unveils our Barbell Strategy arriving 14 Oct. Get the insights you need to invest confidently.' }]);
+    await mount(queue);
+    expect(await screen.findByRole('button', { name: 'Captured spending' })).toBeDefined();
+    expect(queue.alerts).toEqual([]);
+  });
+
+  it('shows an amount-bearing alert unknown to the parsers as-is', async () => {
+    await mount(fakeQueue([{ ...dbsAlert, text: 'A new purchase of USD 31.25 was made at a merchant we do not recognise.' }]));
     expect(screen.getByText('Alert not recognised')).toBeDefined();
-    expect(screen.getByText('DBS digibank: You have a new message from DBS')).toBeDefined();
+    expect(screen.getByText('DBS digibank: A new purchase of USD 31.25 was made at a merchant we do not recognise.')).toBeDefined();
   });
 
   it('explains how to turn on notification access when it is off', async () => {

@@ -8,11 +8,16 @@ background: [NEXT_STAGES_PLAN.md](NEXT_STAGES_PLAN.md#android-app-capturing-bank
 ## What it captures, and what it does not
 
 - **Kept:** notifications from the DBS / POSB digibank apps (any package
-  starting `com.dbs.`) and Google Wallet (`com.google.android.apps.walletnfcrel`).
-  The rule is in `NotificationCaptureListener.isAllowed` and, for the web layer,
-  `sourceForPackage` in `src/capture/alerts.ts`.
-- **Dropped on the spot:** every other notification. It is never stored or
-  logged.
+  starting `com.dbs.`) and Google Wallet (`com.google.android.apps.walletnfcrel`)
+  only when the title or text contains an ISO currency code or `S$` / `$`
+  followed by a number. The native package and amount rules are in
+  `NotificationCaptureListener` and `CurrencyAmountFilter`; the web layer
+  repeats the amount check in `src/capture/alerts.ts` and removes queued alerts
+  that do not contain an amount.
+- **Dropped on the spot:** every other app notification and any allowlisted
+  notification without a currency amount. Dropped notifications are never
+  stored or logged. Amount-bearing alerts without a known parser remain in the
+  queue for the person to fill in by hand or dismiss.
 - **Where it goes:** an app-private queue on the phone (SharedPreferences). No
   network is involved. The app opts out of Android cloud backup and device
   transfer (`allowBackup="false"`, `data_extraction_rules.xml`), so neither
