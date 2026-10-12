@@ -1,8 +1,9 @@
 # Android app: capturing bank alerts
 
 The Android app is the same Meridian web app packaged with
-[Capacitor](https://capacitorjs.com), plus one native piece: a notification
-listener that turns DBS card alerts into purchases to confirm. Plan and
+[Capacitor](https://capacitorjs.com), plus a notification
+listener that turns DBS card alerts into purchases to confirm and native
+Google authorization for optional encrypted Drive sync. Plan and
 background: [NEXT_STAGES_PLAN.md](NEXT_STAGES_PLAN.md#android-app-capturing-bank-alerts).
 
 ## What it captures, and what it does not
@@ -63,11 +64,110 @@ point the JDK's socket directory at a path with no spaces, for example:
 ## Known limits (spike)
 
 - The phone app has its own ledger, separate from the phone's PWA in Chrome.
-  Google Drive sync sign-in inside the app has not been verified (Google
-  blocks sign-in inside embedded WebViews); until it is, the phone ledger does
-  not reach the desktop.
+  Google Drive sync now uses native Google Play services authorization,
+  because Google blocks OAuth sign-in inside embedded WebViews. The owner
+  must register the Android OAuth client below before testing on a phone.
+  Real-phone consent, renewal and phone-to-desktop sync remain unverified.
 - The web build's security headers (CSP) come from Vercel and are not applied
   inside the app.
 - No per-source on/off switch yet, and no "clear queue" button besides
   dismissing.
 - iOS has no equivalent of the notification listener.
+
+## Google Drive sync on Android
+
+The Android app uses an in-app Capacitor `GoogleAuthorization` plugin with
+Google Play services `AuthorizationClient` (`play-services-auth:22.0.0`),
+following the [Android authorization guide](https://developer.android.com/identity/authorization).
+Google presents account selection and consent through a native activity result,
+not a WebView redirect. It requests exactly the web scopes:
+`https://www.googleapis.com/auth/drive.appdata`, `openid`, and `email`.
+The web/PWA OAuth redirect remains unchanged.
+
+### Owner setup in Google Cloud Console
+
+1. Open **the same Google Cloud project used by the web app** (see
+   [SYNC_SETUP.md](SYNC_SETUP.md)). Using a different project would give the
+   app a different Drive app folder. Ensure **Google Drive API** is enabled
+   under APIs & Services → Library.
+2. Open Google Auth Platform → Branding, Audience and Data Access (or the
+   older APIs & Services → OAuth consent screen). Keep the existing app
+   information and the scopes above. If the app is in Testing, add the Google
+   account used on the phone as a test user.
+3. Get the signing certificate's SHA-1 for the APK you will install. From
+   the repository root in PowerShell, with JDK 21 and the Android SDK set:
+
+   ```powershell
+   cd android
+   .\gradlew.bat signingReport
+   ```
+
+   Copy **SHA1** from the **debug** variant, not SHA-256. Alternatively,
+   inspect the default debug keystore (the PowerShell equivalent of
+   `%USERPROFILE%\.android\debug.keystore`):
+
+   ```powershell
+   & "$env:JAVA_HOME/bin/keytool.exe" -list -v -alias androiddebugkey -keystore "$env:USERPROFILE/.android/debug.keystore" -storepass android -keypass android
+   ```
+
+4. Open Google Auth Platform → Clients → **Create client** (or APIs &
+   Services → Credentials → Create credentials → OAuth client ID). Choose
+   **Android**, name it `Meridian Android debug`, enter package name
+   **`app.meridian.finance`**, paste the debug **SHA-1**, and create it.
+5. For a release APK, create another Android client in the **same project**
+   with the same package and the release signing key's SHA-1. For Google
+   Play App Signing, use the **app signing certificate** SHA-1 from Play
+   Console → App integrity, rather than the upload key.
+6. Run `npm run android:sync`, then `cd android` and
+   `.\gradlew.bat assembleDebug`. Install the resulting APK and open
+   Settings → Sync between devices → **Sign in with Google**. Use the same
+   Google account and recovery code as the desktop to join its sync.
+
+**No client ID or client secret is needed in Android code**, and no
+`google-services.json` is required. Google identifies this client by package
+and signing certificate. We request access tokens only, with no backend,
+server auth code, or refresh token. The web build continues to read its web
+client ID from `VITE_GOOGLE_CLIENT_ID`; Android authorization does not use it.
+
+### Token handling and security boundary
+
+- Native results feed the existing sync engine and Drive client. The sync
+  algorithm, encryption, conflict handling, ledger schema and backup format
+  are unchanged. Optional engine auth hooks renew before Drive operations
+  because its existing synchronous token check would otherwise stop at expiry.
+- Access tokens use the existing device-only sync settings in a separate
+  IndexedDB database, outside the financial SQLite database. They never enter
+  ledger exports, backups, encrypted sync payloads or application logs.
+  Capacitor bridge logging is disabled, including debug builds.
+- Each successful authorization clears that token's Play services cache
+  entry without revoking the grant, so a later authorization obtains a fresh
+  token rather than assigning a new lifetime to an old cached one. Meridian
+  treats the short-lived token as expired after a conservative 50 minutes.
+  Renewal calls `authorize` with `silent: true`; if consent is needed, it
+  does not launch UI and Settings offers **Sign in again**. Unexpected plugin
+  errors use the existing plain-language sync error, without SDK details.
+  Renewal is pinned to the verified connected email. A failed email lookup
+  clears any previous account label; without a verified email, renewal asks
+  for explicit sign-in rather than guessing another account. Pending sign-in
+  is invalidated as soon as sign-out is requested, including while sync is busy.
+- Sign out and Turn off sync clear local tokens and attempt native revocation
+  for the connected email. If the account email could not be fetched, or
+  revocation fails (for example offline), local sign-out still succeeds and
+  Settings explains that access can be removed in Google account permissions.
+  Revocation can affect other clients in the same Google Cloud project;
+  another device may need to sign in again. Local and cloud ledger data are kept.
+- No new application network hosts are added: the existing Google account
+  authorization and `www.googleapis.com` Drive/userinfo destinations are used
+  through Google Play services and the existing Drive client. Vercel's CSP is
+  absent in the bundled app and cannot govern native SDK traffic; it neither
+  enables nor blocks this native authorization flow. The known missing WebView
+  CSP protection remains a separate limitation.
+
+### Check on the owner's phone after merge
+
+Check first consent and account choice, cancelling consent, joining the
+desktop sync, confirming a captured purchase and seeing it on desktop,
+renewal after 50 minutes (and after reopening the app), revoked permissions
+requiring explicit sign-in, offline recovery, Sign out, and Turn off sync.
+Local unit tests mock the plugin; they cannot verify Google Cloud registration,
+real Play services consent UI, token issuance, or cross-device Drive access.
