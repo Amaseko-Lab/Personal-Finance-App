@@ -3,6 +3,15 @@
 ## Unreleased
 
 ### Fixed
+- **Android: bank marketing messages no longer show up as captured
+  spending.** The app only keeps DBS and Google Wallet notifications that
+  contain a currency amount (an upper-case code such as SGD, or S$ / $), on
+  the phone and again when the list opens (#60).
+- **Android: Google Drive sync works in the app.** Sign-in now uses Google's
+  native Android authorization instead of a web page Google blocks inside
+  apps, with silent renewal, cancel handling and sign-out that revokes access.
+  Needs an Android OAuth client in Google Cloud Console; see
+  docs/ANDROID_APP.md (#61).
 - **Resolving a sync conflict no longer causes a false one on the other
   device.** After you keep one side, the other device no longer reports an
   "older cloud copy" conflict.
@@ -64,6 +73,17 @@
   Meridian keeps trying on each sync and says so in Settings → Sync.
 
 ### Added
+- **Android app (preview).** Meridian packaged with Capacitor, with a
+  notification listener that turns DBS / POSB and Google Wallet card alerts
+  into purchases to confirm under Transactions → Captured spending. Nothing
+  reaches the ledger until you check and save it. Sideload only; see
+  docs/ANDROID_APP.md.
+- **Android: a notification when a purchase is waiting to confirm.** One
+  local notification (amount and merchant, or a count when several are
+  waiting) that opens Captured spending when tapped and clears when the list
+  is empty. Capture still works if notifications are off (#62).
+- **Android: Meridian's logo as the app icon and splash**, including Android
+  13 themed icons (#61).
 - **Scan receipts into transactions.** Transactions → Scan receipt takes a
   phone photo, an image or a PDF. With an AI provider set up in Settings → AI
   providers (Anthropic or OpenRouter, with your own key), the merchant, date,

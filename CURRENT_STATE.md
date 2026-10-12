@@ -1,4 +1,4 @@
-# Current state (2026-10-11)
+# Current state (2026-10-12)
 
 ## Where things stand
 
@@ -34,6 +34,13 @@
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
   fail with "This browser has no Web Locks". The browser (E2E) suite is
   unaffected.
+- **Android app (preview, sideload only):** Capacitor wrapper with DBS /
+  Google Wallet notification capture, local "purchase to confirm"
+  notifications, Meridian icon, and native Google sign-in for Drive sync
+  (issues #60–#62). Capture was tested on the owner's phone; the batch-3
+  changes (marketing filter, notifications, native sync) still need a phone
+  check, and sync needs the owner's Android OAuth client in Cloud Console.
+  See [docs/ANDROID_APP.md](docs/ANDROID_APP.md).
 - **Not verified:** a real Anthropic or OpenRouter receipt read, and phone
   camera capture; no independent crypto review of sync.
 - Older entries (Secure Sync Phase 0, the 1.0.0 release record and the
@@ -61,6 +68,32 @@
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
 
 ---
+
+# Android app batch 3 (2026-10-12, issues #60–#62)
+
+The Android capture spike plus three Codex agents in Orca (gpt-6-luna for
+#60 and the logo, gpt-6.1-sol for #62 and sync), reviewed and combined by the
+lead session. No schema or backup-format change.
+
+- **#60 marketing filter:** the native listener and the web layer keep only
+  alerts with a currency amount (upper-case ISO code, S$ or $ before a
+  number); amount-bearing alerts no parser knows are still shown to fill in.
+- **#62 notifications:** one local summary notification per queue state
+  (amount + merchant for one readable alert, a count otherwise, generic text
+  as fallback, private on the lock screen); POST_NOTIFICATIONS is requested
+  from Captured spending; taps open Transactions → Captured spending on cold
+  and warm start. Follow-up: an in-app on/off setting.
+- **#61 sync:** in-app `GoogleAuthorization` plugin on Play services
+  `AuthorizationClient` (`play-services-auth:22.0.0`, the batch's one new
+  dependency), same scopes as the web flow, tokens never logged (Capacitor
+  logging off), renewal pinned to the verified email. No new network hosts.
+- **#61 logo:** adaptive, monochrome and legacy icons plus splash from
+  `public/icons/icon-512.svg`; `scripts/regenerate-android-assets.ps1`
+  regenerates the PNGs.
+- **Verified locally:** typecheck, 1,559 unit tests under Node 24 (the Toast
+  timing test is load-sensitive and passes alone), Android JUnit tests and
+  `assembleDebug`. **Not verified:** any of the three on a real phone, and
+  sync until the Android OAuth client exists.
 
 # Bug hunt batch 2: P2 fixes (2026-10-11, issues #31–#43, PRs #44–#56 and #58)
 
