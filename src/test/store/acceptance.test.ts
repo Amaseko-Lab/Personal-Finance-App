@@ -102,7 +102,7 @@ describe('domain reconstruction through the production Store (§31)', () => {
       expect(after.netWorth().minorUnits).toBe(before.netWorth().minorUnits);
       // Pending excluded from cleared/authoritative reporting, before and after.
       expect(after.categorySpending('cat-groceries').minorUnits).toBe(15000n);
-      expect(after.categorySpendingByMonth('cat-groceries', '2026-01').minorUnits).toBe(15000n);
+      expect(after.categoryNetSpendingForMonth('2026-01').get('cat-groceries')!.minorUnits).toBe(15000n);
       expect(after.transfers().length).toBe(1);
       const budget = Budget.from(assignments, after);
       expect(budget.categoryForMonth('cat-groceries', month('2026-01')).spent.minorUnits).toBe(15000n);

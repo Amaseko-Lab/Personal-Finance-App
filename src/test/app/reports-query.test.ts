@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadReports, reportDrill, UNCATEGORIZED_ID, type ReportsModel } from '../../app/reports/query';
 import { seedReports } from '../../app/store/state-reporter';
 import { loadOverview } from '../../app/overview/query';
+import { loadBudgetMonth } from '../../app/budget/query';
 import {
   categorySpendingTransactions,
   uncategorizedSpendingTransactions,
@@ -9,7 +10,6 @@ import {
 import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
 import { createCategory } from '../../domain/categorization/category';
-import { Ledger } from '../../domain/ledger/ledger';
 import { Money } from '../../domain/money/money';
 import { createMemoryStore, type Store } from '../../store';
 
@@ -219,6 +219,11 @@ describe('loadReports — adversarial cases', () => {
     ]);
     expect(model.categoryMix.total.toDecimalString()).toBe('-20.00');
     expect(model.spendingOverTime.periods[11]!.direction).toBe('net-refund');
+    const [budget, overview] = await Promise.all([loadBudgetMonth(s, '2026-08'), loadOverview(s, '2026-08')]);
+    const spent = budget.rows.find((row) => row.categoryId === 'groceries')!.spent;
+    expect(spent.minorUnits).toBe(-2500n);
+    expect(spent.equals(model.categoryMix.items.find((item) => item.categoryId === 'groceries')!.value)).toBe(true);
+    expect(spent.equals(overview.spendingByCategory.find((item) => item.categoryId === 'groceries')!.value)).toBe(true);
     expectTotalReconciles(model);
   });
 
@@ -248,9 +253,12 @@ describe('loadReports — adversarial cases', () => {
       ['food', '25.00', false, 'charge'],
       ['fun', '-5.00', false, 'net-refund'],
     ]);
-    const ledger = Ledger.from(await s.accounts.list(), await s.transactions.list());
-    // Signed report value's magnitude equals the budget's `spent` for the same category-month.
-    expect(ledger.categorySpendingByMonth('fun', '2026-08').minorUnits).toBe(500n);
+    const [budget, overview] = await Promise.all([loadBudgetMonth(s, '2026-08'), loadOverview(s, '2026-08')]);
+    const spent = budget.rows.find((row) => row.categoryId === 'fun')!.spent;
+    expect(spent.minorUnits).toBe(-500n);
+    expect(spent.equals(model.categoryMix.items.find((item) => item.categoryId === 'fun')!.value)).toBe(true);
+    expect(spent.equals(overview.spendingByCategory.find((item) => item.categoryId === 'fun')!.value)).toBe(true);
+    expect(budget.rows.find((row) => row.categoryId === 'fun')!.remaining.minorUnits).toBe(500n);
     expectTotalReconciles(model);
     expectDrillReconciles(model);
   });

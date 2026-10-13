@@ -64,16 +64,7 @@ export class Ledger {
   private readonly _ordinaryExpense: Money; // signed (negative for net spending)
   private readonly _categorySpending: ReadonlyMap<string, Money>;
   /**
-   * Cleared expense category spending bucketed by calendar month
-   * (`YYYY-MM`), then by categoryId. This is an additive, month-scoped view of
-   * the same derivation that `categorySpending` exposes all-time: it is built
-   * in the exact same single fold, reusing its classification (expense-only,
-   * splits classify, transfers/income/opening-balance excluded, cleared-only),
-   * so the budget engine never re-classifies transactions itself.
-   */
-  private readonly _categorySpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
-  /**
-   * The same month/category buckets as `_categorySpendingByMonth`, kept
+   * Cleared expense month/category buckets, kept
    * **signed** as net spending (the negated signed expense sum: a charge is
    * positive, a net refund negative), plus a per-month bucket for un-split
    * expenses with no category. Built in the same fold, so the buckets and the
@@ -102,7 +93,6 @@ export class Ledger {
     ordinaryIncome: Money,
     ordinaryExpense: Money,
     categorySpending: ReadonlyMap<string, Money>,
-    categorySpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>,
     categoryNetSpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>,
     uncategorizedNetSpendingByMonth: ReadonlyMap<string, Money>,
     categoryIncomeByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>,
@@ -118,7 +108,6 @@ export class Ledger {
     this._ordinaryIncome = ordinaryIncome;
     this._ordinaryExpense = ordinaryExpense;
     this._categorySpending = categorySpending;
-    this._categorySpendingByMonth = categorySpendingByMonth;
     this._categoryNetSpendingByMonth = categoryNetSpendingByMonth;
     this._uncategorizedNetSpendingByMonth = uncategorizedNetSpendingByMonth;
     this._categoryIncomeByMonth = categoryIncomeByMonth;
@@ -179,7 +168,6 @@ export class Ledger {
       derived.ordinaryIncome,
       derived.ordinaryExpense,
       derived.categorySpending,
-      derived.categorySpendingByMonth,
       derived.categoryNetSpendingByMonth,
       derived.uncategorizedNetSpendingByMonth,
       derived.categoryIncomeByMonth,
@@ -259,22 +247,11 @@ export class Ledger {
   }
 
   /**
-   * Spending in one category for one calendar month (`YYYY-MM`), derived from
-   * the same ledger classification as `categorySpending` (cleared expense
-   * splits / un-split categories; transfers, income and opening balances
-   * excluded). Non-negative magnitude. Returns zero for any month or category
-   * with no cleared expense.
-   */
-  categorySpendingByMonth(categoryId: string, month: string): Money {
-    return this._categorySpendingByMonth.get(month)?.get(categoryId) ?? Money.zero(this.currency);
-  }
-
-  /**
    * Signed net spending per category for one calendar month (`YYYY-MM`): the
-   * negated signed sum of the same cleared-expense classification as
-   * `categorySpendingByMonth` (a charge is positive, a net refund negative, an
-   * exact net of zero is kept). Categories with no cleared expense that month
-   * are absent. Together with {@link uncategorizedNetSpendingForMonth} the
+   * negated signed sum of cleared expense splits / un-split categories,
+   * excluding transfers, income and opening balances (a charge is positive, a
+   * net refund negative, an exact net of zero is kept). Categories with no
+   * cleared expense that month are absent. Together with {@link uncategorizedNetSpendingForMonth} the
    * values sum exactly to the month's net ordinary spending.
    */
   categoryNetSpendingForMonth(month: string): ReadonlyMap<string, Money> {
@@ -311,7 +288,7 @@ export class Ledger {
    * in a month even when they have no budget assignment.
    */
   categoryIdsSpendingInMonth(month: string): readonly string[] {
-    const inner = this._categorySpendingByMonth.get(month);
+    const inner = this._categoryNetSpendingByMonth.get(month);
     return inner === undefined ? [] : [...inner.keys()];
   }
 
@@ -393,7 +370,6 @@ interface FoldResult {
   readonly ordinaryIncome: Money;
   readonly ordinaryExpense: Money;
   readonly categorySpending: ReadonlyMap<string, Money>;
-  readonly categorySpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
   readonly categoryNetSpendingByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
   readonly uncategorizedNetSpendingByMonth: ReadonlyMap<string, Money>;
   readonly categoryIncomeByMonth: ReadonlyMap<string, ReadonlyMap<string, Money>>;
@@ -496,7 +472,6 @@ function fold(transactions: readonly Transaction[], currency: string): FoldResul
     ordinaryIncome: Money.fromMinorUnits(income, currency),
     ordinaryExpense: Money.fromMinorUnits(expense, currency),
     categorySpending: toMoneyMapMagnitude(category, currency),
-    categorySpendingByMonth: toMoneyMapByMonthMagnitude(categoryByMonth, currency),
     categoryNetSpendingByMonth: new Map(
       [...categoryByMonth].map(([month, inner]) => [month, toMoneyMapNegated(inner, currency)]),
     ),
@@ -532,13 +507,4 @@ function toMoneyMapNegated(
   currency: string,
 ): ReadonlyMap<string, Money> {
   return new Map([...values].map(([id, v]) => [id, Money.fromMinorUnits(-v, currency)]));
-}
-
-function toMoneyMapByMonthMagnitude(
-  values: ReadonlyMap<string, ReadonlyMap<string, bigint>>,
-  currency: string,
-): ReadonlyMap<string, ReadonlyMap<string, Money>> {
-  return new Map(
-    [...values].map(([month, inner]) => [month, toMoneyMapMagnitude(inner, currency)]),
-  );
 }
