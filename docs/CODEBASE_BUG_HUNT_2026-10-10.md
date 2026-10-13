@@ -111,7 +111,7 @@ The checkers also found one new plausible bug.
 
 ## Decisions for you (not bugs, but they need a call)
 1. **Budget and refunds.** Budget treats a net-refund month as positive spending, so the envelope shrinks. This was deliberate (Stage 8/14 "Decision A") and is locked by tests, but Reports and Overview use signed net, so the views disagree. Changing it changes Budget semantics, which AGENTS.md says to ask about first. *Recommendation:* make Budget use signed net so a refund refills the envelope, and update the locked tests.
-2. **Currency support.** AccountSetup accepts any 3-letter code, but `Money` is fixed at two decimals and the app is single-currency. Several findings come from this gap: #2 above, JPY rounding, "$" axes, CSV symbols and mixed-currency restore. *Recommendation:* restrict AccountSetup to a list of 2-decimal currencies now. Add the per-currency exponent later if you need it.
+2. **Currency support.** At the time of this decision, AccountSetup accepted any 3-letter code, but `Money` is fixed at two decimals and the app is single-currency. Several findings came from this gap: #2 above, JPY rounding, "$" axes, CSV symbols and mixed-currency restore. *Recommendation:* restrict AccountSetup to a list of 2-decimal currencies now. Add the per-currency exponent later if you need it. **Done:** issue #66 limits AccountSetup to a curated list of two-decimal currencies; existing accounts are unchanged.
 3. **Dead spike code.** `src/persistence/sqlite-repos.ts`, `persistence/backup.ts` and `persistence/open.ts` are imported only by tests and have three latent bugs. Consider deleting them with their tests.
 
 ## Ruled out (24)

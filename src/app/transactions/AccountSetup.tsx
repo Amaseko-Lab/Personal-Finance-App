@@ -9,9 +9,12 @@
 
 import { useState, type ReactElement } from 'react';
 import { createAccount, type AccountType } from '../../domain/ledger/account';
+import { DEFAULT_CURRENCY, TWO_DECIMAL_CURRENCIES } from '../../domain/money/currency';
 import { Button, EmptyState, SelectField, TextField } from '../../components/ui';
 import type { Store } from '../../store';
 import { ACCOUNT_TYPE_OPTIONS } from '../format/account-types';
+
+const CURRENCY_OPTIONS = TWO_DECIMAL_CURRENCIES.map((currency) => ({ value: currency, label: currency }));
 
 function newAccountId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -29,7 +32,7 @@ export function AccountSetup({
 }): ReactElement {
   const [name, setName] = useState('');
   const [type, setType] = useState<AccountType>('checking');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -81,11 +84,12 @@ export function AccountSetup({
             onChange={(e) => setType(e.target.value as AccountType)}
             options={ACCOUNT_TYPE_OPTIONS}
           />
-          <TextField
+          <SelectField
             label="Currency"
             value={currency}
-            onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-            helper="Three-letter code, such as USD, EUR or GBP. All your accounts use this currency."
+            onChange={(e) => setCurrency(e.target.value)}
+            options={CURRENCY_OPTIONS}
+            helper="This choice applies to all accounts."
           />
           {error !== null && (
             <div className="txn-form__error" role="alert">
