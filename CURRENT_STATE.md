@@ -10,10 +10,11 @@
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
 - **Bug hunt fixes are on `main`.** All P1 and P2 findings from
   [CODEBASE_BUG_HUNT_2026-10-10.md](docs/CODEBASE_BUG_HUNT_2026-10-10.md) are
-  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and the report's
-  three decisions are done (batch 4: Budget uses signed net spending, #65;
-  AccountSetup offers only two-decimal currencies, #66; the dead persistence
-  spike code is deleted, #67). Assignments already saved in the wrong
+  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and two of the
+  report's three decisions are done (batch 4: Budget uses signed net
+  spending, #65; AccountSetup offers only two-decimal currencies, #66). The
+  third, deleting the dead persistence spike code, is #67 and follows in its
+  own PR. Assignments already saved in the wrong
   currency before #19 are not repaired, and a ledger created before #66 in a
   zero- or three-decimal currency keeps its currency (the JPY display rounding
   finding applies only to those).
@@ -71,12 +72,14 @@
 
 ---
 
-# Bug hunt decisions, batch 4 (2026-10-13, issues #65–#67)
+# Bug hunt decisions, batch 4 (2026-10-13, issues #65 and #66)
 
-The three decisions at the end of the bug hunt report, taken by the owner on
-2026-10-13 and each implemented by a Codex agent in Orca (gpt-6.1-sol for
-#65 and #67, gpt-6-luna for #66), then reviewed and combined by the lead
-session. No schema or backup-format change.
+Two of the three decisions at the end of the bug hunt report, taken by the
+owner on 2026-10-13 and each implemented by a Codex agent in Orca
+(gpt-6.1-sol for #65, gpt-6-luna for #66), then reviewed and combined by the
+lead session. The third (#67, deleting the dead persistence spike code) was
+still being worked on and goes out as its own PR. No schema or backup-format
+change.
 
 - **#65 Budget uses signed net spending.** `Budget` reads
   `Ledger.categoryNetSpendingForMonth`, so `spent` is negative for a category
@@ -91,15 +94,12 @@ session. No schema or backup-format change.
   `TWO_DECIMAL_CURRENCIES` in `src/domain/money/currency.ts` (22 ISO 4217
   codes with a two-digit minor unit; HUF and IDR left out). A test checks each
   entry has exactly two fraction digits. Existing accounts are untouched.
-- **#67 Dead spike code.** `src/persistence/sqlite-repos.ts`, `backup.ts` and
-  `open.ts` are deleted; see the entry below for how the tests were handled.
 - **Flaky test fixed.** `statement-import-ui.test.tsx` ("remembers column
   names") failed whenever the epoch milliseconds in `savedAt` contained "900"
   (a window of about 17 minutes at a time); the content check now ignores
   `savedAt`.
 - **Verified locally (Node 24):** typecheck and all 1,592 unit tests (165
-  files) on the batch branch before #67. **Not verified:** Chromium E2E and a
-  production build before CI; the Budget page at 375px.
+  files). **Not verified:** Chromium E2E before CI; the Budget page at 375px.
 
 # Android app batch 3 (2026-10-12, issues #60–#62)
 
