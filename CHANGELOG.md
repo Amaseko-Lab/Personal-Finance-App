@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Fixed
+- **Budget now uses net spending, so a refund refills the envelope.** A
+  category whose refunds outweigh its charges used to count as spending, which
+  shrank the envelope; it now shows "Refunded $X", raises what is left, and
+  carries over like any other surplus. Budget, Reports and Overview agree, and
+  the Overview meters and the assistant say "refunded" instead of showing a
+  negative amount (#65).
+- **First-account setup offers only two-decimal currencies.** The Currency
+  field is a list (USD, EUR, GBP, SGD and similar) instead of free text, so a
+  ledger can no longer be created in a currency the app would round wrongly,
+  such as JPY or KWD. Existing accounts are unchanged (#66).
 - **Android: bank marketing messages no longer show up as captured
   spending.** The app only keeps DBS and Google Wallet notifications that
   contain a currency amount (an upper-case code such as SGD, or S$ / $), on
