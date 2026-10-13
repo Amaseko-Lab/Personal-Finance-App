@@ -110,6 +110,33 @@ describe('grouping alerts into purchases', () => {
     expect(groupAlerts([dbs('a', DBS_TEXT, at(12, 0)), wallet('b', 'Shop', 'SGD9.58 with DBS Visa Plat', at(12, 1))])).toHaveLength(2);
   });
 
+  it('keeps a DBS purchase apart from a Wallet purchase on another bank\'s card', () => {
+    // Same amount, a minute apart, but the Wallet card is not a DBS or POSB card: two purchases.
+    const purchases = groupAlerts([dbs('d1', DBS_TEXT, at(18, 24)), wallet('w1', 'Cold Storage', 'SGD9.57 with Citi Visa', at(18, 25))]);
+    expect(purchases.map((p) => p.alerts.map((a) => a.id))).toEqual([['w1'], ['d1']]);
+  });
+
+  it('keeps alerts apart when one of them does not name its currency', () => {
+    // A bare "$" could be any dollar, so it is never merged into a DBS alert that says SGD.
+    const purchases = groupAlerts([dbs('d1', DBS_TEXT, at(18, 24)), wallet('w1', 'Shop', '$9.57 with DBS Visa Plat', at(18, 25))]);
+    expect(purchases).toHaveLength(2);
+  });
+
+  it('merges when the Wallet card name carries the same last four digits', () => {
+    const purchases = groupAlerts([dbs('d1', DBS_TEXT, at(18, 24)), wallet('w1', 'Shop', 'SGD9.57 with Visa ••1702', at(18, 25))]);
+    expect(purchases).toHaveLength(1);
+  });
+
+  it('keeps alerts apart when the Wallet card name carries other last four digits', () => {
+    const purchases = groupAlerts([dbs('d1', DBS_TEXT, at(18, 24)), wallet('w1', 'Shop', 'SGD9.57 with DBS Visa ••9999', at(18, 25))]);
+    expect(purchases).toHaveLength(2);
+  });
+
+  it('merges a POSB card name', () => {
+    const purchases = groupAlerts([dbs('d1', DBS_TEXT, at(18, 24)), wallet('w1', 'Shop', 'SGD9.57 with POSB Everyday Card', at(18, 25))]);
+    expect(purchases).toHaveLength(1);
+  });
+
   it('shows unrecognised alerts on their own, newest first', () => {
     const purchases = groupAlerts([dbs('old', DBS_TEXT, at(9, 0)), dbs('odd', 'Something new from DBS', at(10, 0))]);
     expect(purchases.map((p) => p.alerts[0]!.id)).toEqual(['odd', 'old']);

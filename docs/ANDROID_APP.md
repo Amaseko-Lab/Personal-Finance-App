@@ -34,8 +34,13 @@ Parsers (`src/capture/alerts.ts`) read exact amounts through `Money`:
 | DBS digibank | `A card txn of SGD9.57 from DBS/POSB card ending 1702 to NTUC FAIRPRICE on 11 Oct 18:24 (SGT)...` | amount, currency, card last 4, merchant |
 | Google Wallet | title `NTUC FairPrice App Payment`, text `SGD9.57 with DBS Visa Plat` | amount, currency, merchant, card name |
 
-A DBS and a Wallet alert with the same amount within 10 minutes are shown as
-one purchase. An alert no parser recognises is shown as-is to fill in by hand
+A DBS and a Wallet alert are shown as one purchase only when all of these hold:
+the same exact amount, the same currency named in both alerts, within 10
+minutes, and a Wallet card name that fits the DBS card (the same last four
+digits if the name gives any, otherwise a name containing "DBS" or "POSB").
+Anything less stays two items, because the two alerts of a merged purchase are
+removed together; the second one is then caught by the duplicate check when the
+first is saved. An alert no parser recognises is shown as-is to fill in by hand
 or dismiss. The account you confirm a card into is remembered (by its last four
 digits) and pre-selected next time.
 

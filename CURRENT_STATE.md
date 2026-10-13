@@ -90,6 +90,12 @@ lead session. No schema or backup-format change.
 - **#61 logo:** adaptive, monochrome and legacy icons plus splash from
   `public/icons/icon-512.svg`; `scripts/regenerate-android-assets.ps1`
   regenerates the PNGs.
+- **Merging DBS and Wallet alerts (Codex review of #63, 2026-10-13):** two
+  alerts become one purchase only with the same amount, the same named
+  currency, within 10 minutes, and a Wallet card name that fits the DBS card
+  (same last four digits if it gives any, else a "DBS" or "POSB" name). A bare
+  `$` or another bank's card stays a separate item. Reason: merged alerts are
+  removed together, so a wrong merge would drop a purchase unreviewed.
 - **Verified locally:** typecheck, 1,559 unit tests under Node 24 (the Toast
   timing test is load-sensitive and passes alone), Android JUnit tests and
   `assembleDebug`. **Not verified:** any of the three on a real phone, and

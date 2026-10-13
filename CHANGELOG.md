@@ -12,6 +12,12 @@
   apps, with silent renewal, cancel handling and sign-out that revokes access.
   Needs an Android OAuth client in Google Cloud Console; see
   docs/ANDROID_APP.md (#61).
+- **Android: two different purchases are no longer merged into one.** A DBS
+  alert and a Google Wallet alert are shown as one purchase only when the
+  amount and the named currency match, they are within 10 minutes, and the
+  Wallet card name fits the DBS card (the same last four digits, or a DBS or
+  POSB name). Otherwise they stay separate, so a purchase can't disappear
+  unreviewed (Codex review of #63).
 - **Resolving a sync conflict no longer causes a false one on the other
   device.** After you keep one side, the other device no longer reports an
   "older cloud copy" conflict.

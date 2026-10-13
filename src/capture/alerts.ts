@@ -12,9 +12,10 @@
  * guessed.
  *
  * Several alerts can describe one purchase (DBS sends its own notification
- * and Google Wallet sends another when paying by phone). Alerts with the same
- * currency and amount from different sources within a few minutes are
- * grouped, so the person confirms the purchase once.
+ * and Google Wallet sends another when paying by phone). Alerts from different
+ * sources with the same amount and the same named currency within a few
+ * minutes, on a card the Wallet name ties to the DBS card, are grouped, so the
+ * person confirms the purchase once. Without that evidence they stay separate.
  */
 
 import { calendarDate, type CalendarDate } from '../domain/ledger/calendar-date';
@@ -162,12 +163,42 @@ export function localDate(epochMs: number): CalendarDate {
 
 interface Entry { readonly alert: CapturedAlert; readonly parsed: ParsedAlert | undefined }
 
+// A Wallet card name that says the card is a DBS or POSB one, as in "DBS Visa Plat".
+const DBS_FAMILY_CARD = /\b(?:DBS|POSB)\b/i;
+// A standalone four-digit number in a Wallet card name is read as the card's last four digits.
+const CARD_LAST4_IN_LABEL = /(?<!\d)\d{4}(?!\d)/;
+
+/**
+ * Whether a Wallet card name is positive evidence for the card a DBS alert
+ * names. The two alerts share no identifier, so the only evidence is what the
+ * Wallet name says: the same last four digits, or (when it gives none) that it
+ * is a DBS or POSB card. A name that gives other digits, or another bank, is a
+ * different card.
+ */
+function sameCard(bank: ParsedAlert, walletCard: ParsedAlert): boolean {
+  const label = walletCard.cardLabel;
+  if (label === undefined) return false;
+  const digits = CARD_LAST4_IN_LABEL.exec(label)?.[0];
+  if (digits !== undefined && bank.cardLast4 !== undefined) return digits === bank.cardLast4;
+  return DBS_FAMILY_CARD.test(label);
+}
+
+/**
+ * Two alerts are one purchase only on positive evidence: the same exact amount
+ * in the same named currency, within the window, from different sources, on a
+ * card the Wallet name ties to the DBS one. Anything less stays two items,
+ * because merged alerts are removed together and a wrongly merged purchase
+ * would vanish unreviewed; a leftover duplicate is caught by the duplicate
+ * check when the first one is saved.
+ */
 function samePurchase(a: Entry, b: Entry): boolean {
   if (a.parsed === undefined || b.parsed === undefined) return false;
   if (a.alert.source === b.alert.source) return false;
   if (a.parsed.total !== b.parsed.total) return false;
-  if (a.parsed.currency !== undefined && b.parsed.currency !== undefined && a.parsed.currency !== b.parsed.currency) return false;
-  return Math.abs(a.alert.postedAt - b.alert.postedAt) <= SAME_PURCHASE_WINDOW_MS;
+  if (a.parsed.currency === undefined || a.parsed.currency !== b.parsed.currency) return false;
+  if (Math.abs(a.alert.postedAt - b.alert.postedAt) > SAME_PURCHASE_WINDOW_MS) return false;
+  const [bank, wallet] = a.alert.source === 'dbs' ? [a.parsed, b.parsed] : [b.parsed, a.parsed];
+  return sameCard(bank, wallet);
 }
 
 /** Merge what each alert says; the DBS alert's wording wins where both say something. */
