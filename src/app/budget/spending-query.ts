@@ -6,14 +6,12 @@ import { compareTransactions } from '../transactions/query';
 export interface CategorySpendingContribution {
   readonly transaction: Transaction;
   /**
-   * This transaction's **signed** contribution to the category's month spending
-   * (mirrors the ledger's signed accumulation: a refund/positive-magnitude
-   * expense contributes positively, an ordinary expense negatively). The
-   * magnitude of the **sum** of contributions equals the category's
-   * authoritative `spent` for that month — i.e. the drill reconciles to the
-   * budget row exactly as `Ledger.categorySpendingByMonth` aggregates.
+   * The signed amount as recorded: a charge is negative, a refund positive.
+   * Negating the sum gives the category's authoritative `spent`.
    */
   readonly amount: Money;
+  /** Contribution to Budget/Reports spending: charge positive, refund negative. */
+  readonly netSpending: Money;
   /** True when the transaction is `pending` (excluded from all authoritative budget spending). */
   readonly pending: boolean;
 }
@@ -26,9 +24,8 @@ export interface CategorySpendingContribution {
  * `categoryId`). Split children contribute their signed amount; an un-split
  * expense contributes its parent amount. Pending transactions and anything that
  * is not a cleared expense are excluded, mirroring `Budget.spent`. Because each
- * contribution keeps its sign, the magnitude of their sum reconciles to the
- * authoritative `spent` even when a category-month mixes a refund and a charge
- * (`Ledger.categorySpendingByMonth` nets the signed sum, then takes magnitude).
+ * contribution keeps its sign, the sum of `netSpending` reconciles to the
+ * authoritative `spent` even when a category-month mixes a refund and a charge.
  */
 export function categorySpendingTransactions(
   transactions: readonly Transaction[],
@@ -50,7 +47,7 @@ export function categorySpendingTransactions(
       amount = tx.amount;
     }
     if (amount === undefined) continue;
-    contributions.push({ transaction: tx, amount, pending: false });
+    contributions.push({ transaction: tx, amount, netSpending: amount.negated(), pending: false });
   }
   contributions.sort((a, b) => compareTransactions(a.transaction, b.transaction));
   return contributions;
@@ -73,7 +70,7 @@ export function uncategorizedSpendingTransactions(
     if (tx.status !== 'cleared' || tx.kind !== 'expense') continue;
     if (tx.date.slice(0, 7) !== month) continue;
     if (tx.splits.length > 0 || tx.categoryId !== undefined) continue;
-    contributions.push({ transaction: tx, amount: tx.amount, pending: false });
+    contributions.push({ transaction: tx, amount: tx.amount, netSpending: tx.amount.negated(), pending: false });
   }
   contributions.sort((a, b) => compareTransactions(a.transaction, b.transaction));
   return contributions;

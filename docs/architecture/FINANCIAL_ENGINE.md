@@ -83,8 +83,11 @@ Monthly envelope budgets on top of the Stage 1B ledger, in `src/domain/budget`
   category-spending semantics, bucketed by month in the **same single fold**
   (expense-only, splits classify, parent not double counted, transfers/income/
   opening-balance excluded, cleared-only). The engine never re-classifies a
-  transaction. Additive ledger queries: `categorySpendingByMonth(categoryId,
-  month)` and `categoryIdsSpendingInMonth(month)`.
+  transaction. `categoryNetSpendingForMonth(month)` supplies signed net spending:
+  charges are positive, net refunds negative, and exact-zero category-months
+  remain active via `categoryIdsSpendingInMonth(month)`. A net refund therefore
+  increases remaining and rolls over under the same policy as any other surplus
+  (owner decision 2026-10-13, issue #65; supersedes Stage 8/14 Decision A).
 - **Core equations (exact):** `available = assigned + carryIn`;
   `remaining = available − spent`; `overspent = remaining` when negative else 0.
 - **Rollover policies:** `none` (carry is always $0), `surplus_only`

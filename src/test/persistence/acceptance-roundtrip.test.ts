@@ -111,7 +111,7 @@ describe('persistence round-trip (§8, §9)', () => {
       expect(after.ordinarySpending().minorUnits).toBe(before.ordinarySpending().minorUnits);
       // Pending excluded from cleared/authoritative reporting (before and after alike).
       expect(after.categorySpending('cat-groceries').minorUnits).toBe(15000n);
-      expect(after.categorySpendingByMonth('cat-groceries', '2026-01').minorUnits).toBe(15000n);
+      expect(after.categoryNetSpendingForMonth('2026-01').get('cat-groceries')!.minorUnits).toBe(15000n);
       // The transfer pair is recovered and re-links.
       expect(after.transfers().length).toBe(1);
 
