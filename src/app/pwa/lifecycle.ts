@@ -6,6 +6,8 @@
  * remain in the existing Store lifecycle and OPFS error surface.
  */
 
+import { isNativeApp } from '../../capture/native';
+
 export type PwaNetworkState = 'online' | 'offline';
 export type PwaSupportState = 'unsupported' | 'registering' | 'ready' | 'failed';
 export type PwaWorkerState =
@@ -302,8 +304,9 @@ function errorMessage(error: unknown, fallback: string): string {
 
 /** Adapt the real browser globals to the narrow, testable lifecycle seam. */
 export function createBrowserPwaEnvironment(): PwaEnvironment {
+  // The Android app ships its files inside the APK, so it has no offline shell to install.
   const serviceWorker =
-    typeof navigator !== 'undefined' && 'serviceWorker' in navigator
+    typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !isNativeApp()
       ? (navigator.serviceWorker as unknown as PwaServiceWorkerContainer)
       : undefined;
   const environment: Omit<PwaEnvironment, 'serviceWorker'> = {

@@ -28,7 +28,7 @@ import { useStoreState } from '../store/StoreProvider';
 import { useDataInvalidation } from '../store/data-revision';
 import { SyncEngine, type SyncStatus } from '../../sync/engine';
 import { GoogleDrive, fetchGoogleEmail } from '../../sync/drive';
-import { googleClientId } from '../../sync/google-auth';
+import { googleSyncConfigured, usesNativeGoogleAuth, nativeGoogleAuth, subscribeGoogleSignIn, type CallbackResult } from '../../sync/google-auth';
 import { createSyncStateStorage } from '../../sync/state';
 import { takeStartupCallback } from './startup';
 import { SyncConflictDialog } from './SyncConflictDialog';
@@ -37,7 +37,7 @@ const CHANGE_DEBOUNCE_MS = 1500;
 const POLL_MS = 60_000;
 
 export interface SyncContextValue {
-  /** False when this build has no Google client id. */
+  /** Web needs a client ID; Android needs its Cloud Console package registration. */
   readonly configured: boolean;
   /** Null until the Store is ready. */
   readonly engine: SyncEngine | null;
@@ -63,7 +63,7 @@ export function useSync(): SyncContextValue {
 export function SyncProvider({ children }: { readonly children: ReactNode }): ReactElement {
   const storeState = useStoreState();
   const invalidate = useDataInvalidation();
-  const configured = googleClientId() !== null;
+  const configured = googleSyncConfigured();
   const store = storeState.status === 'ready' ? storeState.store : null;
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
@@ -89,6 +89,7 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
       storage: createSyncStateStorage(),
       onDataReplaced: invalidate,
       signal: abort.signal,
+      ...(usesNativeGoogleAuth() ? { auth: nativeGoogleAuth } : {}),
     });
     setEngine(created);
     return () => {
@@ -101,20 +102,35 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
     if (engine === null) return;
     const unsubscribe = engine.subscribe(setStatus);
     let cancelled = false;
+    let signInRevision = 0;
+    const acceptSignIn = async (callback: CallbackResult): Promise<void> => {
+      const revision = ++signInRevision;
+      if (callback.kind === 'signed-in') {
+        const email = await fetchGoogleEmail(callback.token.accessToken);
+        if (cancelled || revision !== signInRevision) return;
+        await engine.setToken(callback.token, email);
+        setSignInError(null);
+      } else if (callback.kind === 'failed' && !callback.silent && !cancelled) {
+        setSignInError(callback.reason);
+      }
+    };
+    const unsubscribeSignIn = subscribeGoogleSignIn((result) => {
+      void acceptSignIn(result).then(() => {
+        if (!cancelled && result.kind === 'signed-in') void engine.sync();
+      }).catch(() => {
+        if (!cancelled) setSignInError('Google sign-in did not finish.');
+      });
+    });
     void (async () => {
       await engine.load();
       const callback = takeStartupCallback();
-      if (callback.kind === 'signed-in') {
-        const email = await fetchGoogleEmail(callback.token.accessToken);
-        await engine.setToken(callback.token, email);
-      } else if (callback.kind === 'failed' && !callback.silent) {
-        setSignInError(callback.reason);
-      }
+      await acceptSignIn(callback);
       if (!cancelled) void engine.sync();
     })();
     return () => {
       cancelled = true;
       unsubscribe();
+      unsubscribeSignIn();
     };
   }, [engine]);
 

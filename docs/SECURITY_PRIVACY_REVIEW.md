@@ -21,6 +21,41 @@ served with the production headers.
 There is no server, no account system, no analytics and no telemetry. Sync is
 optional and encrypted on the device ([decision](security/SYNC_DECISION.md)).
 
+### Google Drive sync in the Android app (2026-10-12, issue #61)
+
+Android authorizes through the in-app Capacitor `GoogleAuthorization` plugin
+and Google Play services `AuthorizationClient`, outside the WebView, with
+exactly `drive.appdata`, `openid` and `email`. Package/signing-certificate
+registration replaces the web client ID on Android; see
+[Android setup and verification](ANDROID_APP.md#google-drive-sync-on-android).
+No npm dependency, server auth code, backend or new application network host
+is added; the approved Gradle dependency is `play-services-auth:22.0.0`.
+
+Native tokens enter the existing device-only `meridian-sync` IndexedDB state,
+outside the financial SQLite database. They are excluded from ledger backups
+and encrypted snapshots. Plugin exceptions are reduced to plain-language
+errors, and Capacitor bridge logging is disabled so debug responses cannot
+print access tokens. Tokens are renewed silently before expiry through the
+same grant; renewal never opens consent UI. Sign out/Turn off sync remove local
+tokens and attempt revocation for the connected account; failure or a missing
+account email is reported, with manual removal via Google account permissions.
+Revocation may require other clients in the same project to sign in again.
+Sync encryption, conflict decisions and restore rules are unchanged.
+
+Silent renewal is pinned to the account email verified by Google's userinfo
+endpoint. A failed lookup clears the previous native account identity and
+requires explicit sign-in when renewal is due, so another account is never
+guessed. Sign-out invalidates pending sign-in immediately, before queued
+engine work finishes, to prevent a late response from reconnecting the device.
+
+The bundled app does not receive Vercel's CSP. Native authorization is outside
+that policy regardless; this change does not widen web CSP or repair the
+missing WebView policy. Google Play services manages native Google traffic;
+the app's Drive and userinfo requests remain on `www.googleapis.com`.
+TypeScript tests mock the native boundary. Real-phone authorization and
+phone-to-desktop sync still require owner verification after Cloud Console
+setup; this is not a live-service or independent cryptographic audit.
+
 ## 2. Network boundary
 
 The Content Security Policy (`src/security/headers.ts`, served by
