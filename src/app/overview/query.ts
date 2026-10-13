@@ -352,7 +352,10 @@ export async function loadOverview(
       spent: row.spent,
       remaining: row.remaining,
       isOverspent: row.isOverspent,
-      usedBp: row.available.isPositive() ? ratioBasisPoints(row.spent, row.available) : null,
+      // A net refund (negative spent) has used none of the envelope; never show a negative share.
+      usedBp: row.available.isPositive()
+        ? (row.spent.isNegative() ? 0n : ratioBasisPoints(row.spent, row.available))
+        : null,
     }))
     .sort((a, b) => {
       if (a.isOverspent !== b.isOverspent) return a.isOverspent ? -1 : 1;
