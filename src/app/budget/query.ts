@@ -3,9 +3,12 @@ import type { BudgetAssignment } from '../../domain/budget/assignment';
 import { month, type Month } from '../../domain/budget/month';
 import type { Transaction } from '../../domain/ledger/transaction';
 import { Ledger } from '../../domain/ledger/ledger';
+import type { Money } from '../../domain/money/money';
 import type { Store } from '../../store';
 
 export interface BudgetRow extends CategoryMonthResult {
+  /** Presentation magnitude; `spent` retains its authoritative signed value. */
+  readonly spentMagnitude: Money;
   readonly name: string;
   readonly archived: boolean;
   readonly assignment: BudgetAssignment | undefined;
@@ -36,8 +39,10 @@ export async function loadBudgetMonth(store: Store, selectedMonth: string): Prom
     const history = assignments.filter((assignment) =>
       assignment.categoryId === categoryId && assignment.month <= selected,
     ).sort((a, b) => a.month < b.month ? -1 : a.month > b.month ? 1 : 0);
+    const result = budget.categoryForMonth(categoryId, selected);
     return {
-      ...budget.categoryForMonth(categoryId, selected),
+      ...result,
+      spentMagnitude: result.spent.abs(),
       name: category?.name ?? categoryId,
       archived: category?.archived ?? false,
       assignment: history.find((assignment) => assignment.month === selected),

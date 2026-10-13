@@ -242,15 +242,22 @@ function budget(model: OverviewModel, question: string): AssistantReply {
   const row = category === null ? undefined : model.budgetRows.find((r) => r.categoryId === category.categoryId);
   if (row !== undefined) {
     const used = row.usedBp === null ? '' : ` (${basisPointsText(row.usedBp)} used)`;
+    // Refunds can outweigh charges, which makes `spent` negative; say that instead of "spent −$5.00".
+    const usage = row.spent.isNegative()
+      ? `Refunds outweighed spending by ${money(row.spent.abs())}, against ${money(row.available)} available${used}.`
+      : `You spent ${money(row.spent)} of ${money(row.available)}${used}.`;
     const text = [row.isOverspent
-      ? `Yes: ${row.name} is over budget by ${money(row.remaining.negated())}. You spent ${money(row.spent)} of ${money(row.available)}${used}.`
-      : `No: ${row.name} has ${money(row.remaining)} left. You spent ${money(row.spent)} of ${money(row.available)}${used}.`];
+      ? `Yes: ${row.name} is over budget by ${money(row.remaining.negated())}. ${usage}`
+      : `No: ${row.name} has ${money(row.remaining)} left. ${usage}`];
     return reply('budget', text, [
       { id: `budget-${row.categoryId}`, label: `${row.name} remaining`, value: { kind: 'money', money: row.remaining, signed: true }, source: 'Budget · this month', href: link },
     ], [`How much did I spend on ${row.name}?`, 'Any tips to spend less?']);
   }
   const p = model.budgetPulse;
-  const text = [`For ${monthName(model.month)} you assigned ${money(p.assigned)} and spent ${money(p.spent)} in budgeted categories, leaving ${money(p.remaining, true)}.`];
+  const spentText = p.spent.isNegative()
+    ? `refunds outweighed spending by ${money(p.spent.abs())}`
+    : `spent ${money(p.spent)}`;
+  const text = [`For ${monthName(model.month)} you assigned ${money(p.assigned)} and ${spentText} in budgeted categories, leaving ${money(p.remaining, true)}.`];
   const over = model.budgetRows.filter((r) => r.isOverspent);
   if (over.length > 0) text.push(`Over budget: ${over.map((r) => `${r.name} by ${money(r.remaining.negated())}`).join(', ')}.`);
   else text.push('No category is over budget.');

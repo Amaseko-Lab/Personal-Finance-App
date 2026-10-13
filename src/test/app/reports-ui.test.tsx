@@ -89,7 +89,8 @@ describe('Reports screen — populated', () => {
       ['Net spending, all categories', '$731.11', 'Charge'],
     ]);
     expect(screen.getByText('Net spending by category, 2026-08-01 to 2026-08-31 (USD)')).toBeTruthy();
-    expect(screen.getByText(/appears on the Budget page with its spent as a\s+positive amount/)).toBeTruthy();
+    expect(screen.getByText(/Net refunds use the same signed spending on the Budget page/)).toBeTruthy();
+    expect(screen.getByText(/labelled “Refunded” and increase the category’s remaining amount/)).toBeTruthy();
     expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-08');
   });
 

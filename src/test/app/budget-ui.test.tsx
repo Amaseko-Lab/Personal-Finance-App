@@ -120,6 +120,7 @@ function budgetRow(categoryId: string): BudgetRow {
     carryIn: zero,
     available: zero,
     spent: zero,
+    spentMagnitude: zero,
     remaining: zero,
     isOverspent: false,
     overspent: zero,
@@ -170,6 +171,37 @@ describe('Budget screen — loading & error states', () => {
 });
 
 describe('Budget screen — structure', () => {
+  it.each([
+    ['charge only', '0.00', '$10.01', '+$89.99'],
+    ['mixed charge and refund', '3.00', '$7.01', '+$92.99'],
+    ['net refund', '60.00', 'Refunded $49.99', '+$149.99'],
+    ['exact zero', '10.01', '$0.00', '+$100.00'],
+  ])('shows %s and signed drill contributions', async (_name, refund, spentText, remainingText) => {
+    const user = userEvent.setup();
+    await renderBudget(async (store) => {
+      await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd('100.00'), rollover: 'none' }));
+      await store.transactions.create(expense('charge', '2026-03-01', '-10.01', 'food'));
+      await store.transactions.create(expense('refund', '2026-03-31', refund, 'food'));
+    });
+    expect(foodRow().querySelector('[data-budget-cell="spent"]')!.textContent).toBe(spentText);
+    expect(foodRow().querySelector('[data-budget-cell="remaining"]')!.textContent).toBe(remainingText);
+    await user.click(within(foodRow()).getByRole('button', { name: /View .* (spent on|refunded to) Food/ }));
+    const panel = screen.getByLabelText(/Transactions behind Food/);
+    expect(within(panel).getByText('+$10.01')).toBeDefined();
+    expect(within(panel).getByText(usd(refund).isZero() ? '+$0.00' : `−$${refund}`)).toBeDefined();
+  });
+
+  it.each(['none', 'surplus_only', 'full'] as const)('shows carry after a net refund under %s', async (rollover) => {
+    await renderBudget(async (store) => {
+      await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: '2026-02', assigned: usd('100.00'), rollover }));
+      await store.transactions.create(expense('charge', '2026-02-01', '-10.01', 'food'));
+      await store.transactions.create(expense('refund', '2026-02-28', '60.00', 'food'));
+    });
+    const expected = rollover === 'none' ? '+$0.00' : '+$149.99';
+    expect(foodRow().querySelector('[data-budget-cell="carry"]')!.textContent).toBe(expected);
+    expect(foodRow().querySelector('[data-budget-cell="remaining"]')!.textContent).toBe(expected);
+  });
+
   it('shows the selected month and exactly one row per category', async () => {
     await renderBudget(async (store) => {
       await store.transactions.create(expense('t1', '2026-03-02', '-12.00', 'food'));

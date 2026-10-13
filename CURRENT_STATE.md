@@ -1,4 +1,4 @@
-# Current state (2026-10-12)
+# Current state (2026-10-13)
 
 ## Where things stand
 
@@ -10,17 +10,20 @@
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
 - **Bug hunt fixes are on `main`.** All P1 and P2 findings from
   [CODEBASE_BUG_HUNT_2026-10-10.md](docs/CODEBASE_BUG_HUNT_2026-10-10.md) are
-  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), except the JPY
-  display rounding, which waits on the currency-support decision in that
-  report. Assignments already saved in the wrong currency before #19 are not
-  repaired.
+  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and two of the
+  report's three decisions are done (batch 4: Budget uses signed net
+  spending, #65; AccountSetup offers only two-decimal currencies, #66). The
+  third, deleting the dead persistence spike code, is #67 and follows in its
+  own PR. Assignments already saved in the wrong
+  currency before #19 are not repaired, and a ledger created before #66 in a
+  zero- or three-decimal currency keeps its currency (the JPY display rounding
+  finding applies only to those).
 - **Open follow-ups:** cross-device coordination for replacing the sync
   recovery code (#29); intermittent Chromium crashes in CI's E2E job (#49:
   since PR #57, E2E runs full Chromium in new headless mode instead of the
   headless shell, and the PWA installability check ignores only Chromium's
   `in-incognito` harness error; keep #49 open until CI has been stable for a
-  while); the three decisions at the end of the bug hunt report (Budget and
-  refunds, which currencies AccountSetup allows, dead spike code).
+  while).
 - **Agent workflow:** agents work one GitHub issue each in Orca; the lead
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
@@ -68,6 +71,35 @@
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
 
 ---
+
+# Bug hunt decisions, batch 4 (2026-10-13, issues #65 and #66)
+
+Two of the three decisions at the end of the bug hunt report, taken by the
+owner on 2026-10-13 and each implemented by a Codex agent in Orca
+(gpt-6.1-sol for #65, gpt-6-luna for #66), then reviewed and combined by the
+lead session. The third (#67, deleting the dead persistence spike code) was
+still being worked on and goes out as its own PR. No schema or backup-format
+change.
+
+- **#65 Budget uses signed net spending.** `Budget` reads
+  `Ledger.categoryNetSpendingForMonth`, so `spent` is negative for a category
+  whose refunds outweigh its charges and `remaining = available − spent`
+  rises; rollover carries it like any surplus. This reverses Stage 8/14
+  "Decision A" on purpose. `Ledger.categorySpendingByMonth` and its field are
+  removed. The Budget page shows "Refunded $X" and its drill shows charges
+  adding and refunds subtracting; Budget, Reports and Overview now agree. The
+  lead added "refunded" wording to the Overview meters (0% used, not a negative
+  share) and to the built-in assistant, which the agent had not touched.
+- **#66 AccountSetup currencies.** The Currency field is a select over
+  `TWO_DECIMAL_CURRENCIES` in `src/domain/money/currency.ts` (22 ISO 4217
+  codes with a two-digit minor unit; HUF and IDR left out). A test checks each
+  entry has exactly two fraction digits. Existing accounts are untouched.
+- **Flaky test fixed.** `statement-import-ui.test.tsx` ("remembers column
+  names") failed whenever the epoch milliseconds in `savedAt` contained "900"
+  (a window of about 17 minutes at a time); the content check now ignores
+  `savedAt`.
+- **Verified locally (Node 24):** typecheck and all 1,592 unit tests (165
+  files). **Not verified:** Chromium E2E before CI; the Budget page at 375px.
 
 # Android app batch 3 (2026-10-12, issues #60–#62)
 

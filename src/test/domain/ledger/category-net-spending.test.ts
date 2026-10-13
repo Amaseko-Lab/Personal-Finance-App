@@ -3,7 +3,6 @@ import { Ledger } from '../../../domain/ledger/ledger';
 import { HistoricalBalances } from '../../../domain/ledger/historical';
 import { createAccount } from '../../../domain/ledger/account';
 import { createTransaction, type Transaction } from '../../../domain/ledger/transaction';
-import { calendarDate } from '../../../domain/ledger/calendar-date';
 import { monthEndDate, monthStartDate, month } from '../../../domain/budget/month';
 import { Money } from '../../../domain/money/money';
 import { INT64_MAX } from '../../../persistence';
@@ -14,7 +13,7 @@ import { INT64_MAX } from '../../../persistence';
  * Net spending is the negation of the signed cleared-expense sum: a charge is
  * positive, a net refund is negative. These accessors must reuse the Ledger's
  * single classification fold, reconcile exactly to the month's ordinary flow,
- * and leave every pre-existing magnitude output byte-identical.
+ * and preserve activity even when contributions net to zero.
  */
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
@@ -77,7 +76,7 @@ describe('Ledger — signed category net spending per month', () => {
     reconcile(ledger, txs, '2026-08');
   });
 
-  it('keeps a net-refund category negative (signed), unlike the magnitude-only budget view', () => {
+  it('keeps a net-refund category negative (signed)', () => {
     const txs = [
       expense('2026-08-01', '-10.00', 'fun'),
       expense('2026-08-02', '15.00', 'fun'),
@@ -85,8 +84,6 @@ describe('Ledger — signed category net spending per month', () => {
     ];
     const ledger = Ledger.from([checking], txs);
     expect(netMap(ledger, '2026-08')).toEqual({ fun: -500n, food: 2000n });
-    // The pre-existing magnitude accessor is unchanged: |−5| = 5.
-    expect(ledger.categorySpendingByMonth('fun', '2026-08').minorUnits).toBe(500n);
     reconcile(ledger, txs, '2026-08');
   });
 
@@ -165,22 +162,22 @@ describe('Ledger — signed category net spending per month', () => {
     reconcile(ledger, txs, '2026-08');
   });
 
-  it('agrees with the magnitude accessors for every category-month (existing outputs unchanged)', () => {
+  it('lists every signed category-month as active, including refunds and exact zero', () => {
     const txs = [
       expense('2026-08-01', '-10.00', 'fun'),
       expense('2026-08-02', '3.00', 'fun'),
       expense('2026-08-03', '-15.00', undefined, { splits: [{ categoryId: 'fun', amount: usd('10.00') }, { categoryId: 'food', amount: usd('-25.00') }] }),
       expense('2026-09-03', '-1.00', 'food'),
+      expense('2026-09-04', '-49.99', 'zero'),
+      expense('2026-09-05', '49.99', 'zero'),
     ];
     const ledger = Ledger.from([checking], txs);
     for (const m of ['2026-08', '2026-09']) {
       const net = ledger.categoryNetSpendingForMonth(m);
       expect([...net.keys()].sort()).toEqual([...ledger.categoryIdsSpendingInMonth(m)].sort());
-      for (const [categoryId, value] of net) {
-        const magnitude = value.minorUnits < 0n ? -value.minorUnits : value.minorUnits;
-        expect(magnitude).toBe(ledger.categorySpendingByMonth(categoryId, m).minorUnits);
-      }
+      reconcile(ledger, txs, m);
     }
-    expect(calendarDate('2026-08-01')).toBe('2026-08-01');
+    expect(netMap(ledger, '2026-08')).toEqual({ fun: -300n, food: 2500n });
+    expect(netMap(ledger, '2026-09')).toEqual({ food: 100n, zero: 0n });
   });
 });

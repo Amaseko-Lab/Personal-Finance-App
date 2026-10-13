@@ -489,8 +489,8 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
             <CategoryBreakdown series={mix} openId={openItem?.id ?? null} onToggle={toggle} />
             {mix.items.some((item) => item.direction === 'net-refund') && (
               <p className="reports-note">
-                A category shown as a net refund appears on the Budget page with its spent as a
-                positive amount; here the sign is kept so categories add up exactly to the total.
+                Net refunds use the same signed spending on the Budget page, where they are
+                labelled “Refunded” and increase the category’s remaining amount for that month.
               </p>
             )}
             {openItem !== null && <DrillPanel model={model} item={openItem} onClose={() => setDrill(null)} />}

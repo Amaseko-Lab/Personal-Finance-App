@@ -235,10 +235,11 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                   <button
                     type="button"
                     className="meridian-budget__drill"
-                    aria-label={`View ${row.spent.toDecimalString()} spent on ${row.name}`}
+                    aria-label={`View ${row.spentMagnitude.toDecimalString()} ${row.spent.isNegative() ? 'refunded to' : 'spent on'} ${row.name}`}
                     onClick={() => openDrill(row.categoryId)}
                   >
-                    <MoneyText value={row.spent} align="right" mutedZero />
+                    {row.spent.isNegative() && 'Refunded '}
+                    <MoneyText value={row.spentMagnitude} align="right" mutedZero />
                   </button>
                 </TD>
                 <TD numeric data-budget-cell="remaining">
@@ -262,7 +263,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
         <div className="meridian-budget__drill-panel" aria-label={`Transactions behind ${drillRow.name} for ${formatMonthLabel(selected)}`}>
           <div className="meridian-budget__drill-head">
             <div>
-              <strong>{drillRow.name}</strong> · spent in {formatMonthLabel(selected)}
+              <strong>{drillRow.name}</strong> · spending and refunds in {formatMonthLabel(selected)}
             </div>
             <Button variant="ghost" size="sm" onClick={closeDrill}>
               Close
@@ -271,22 +272,25 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
           {drillContributions === null || drillContributions.length === 0 ? (
             <p className="meridian-budget__drill-empty">No cleared expenses produced this amount.</p>
           ) : (
-            <ul className="meridian-budget__drill-list">
-              {drillContributions.map((contribution) => (
-                <li key={contribution.transaction.id} className="meridian-budget__drill-item">
-                  <DateText value={String(contribution.transaction.date)} />
-                  <span className="meridian-budget__drill-memo">
-                    {contribution.transaction.memo ?? 'Untitled'}
-                  </span>
-                  <MoneyText
-                    value={contribution.amount}
-                    align="right"
-                    sign="signed"
-                    tone={contribution.amount.isNegative() ? 'negative' : contribution.amount.isPositive() ? 'positive' : 'muted'}
-                  />
-                </li>
-              ))}
-            </ul>
+            <>
+              <p>Charges add to spending; refunds subtract. These amounts add up to the Spent value.</p>
+              <ul className="meridian-budget__drill-list">
+                {drillContributions.map((contribution) => (
+                  <li key={contribution.transaction.id} className="meridian-budget__drill-item">
+                    <DateText value={String(contribution.transaction.date)} />
+                    <span className="meridian-budget__drill-memo">
+                      {contribution.transaction.memo ?? 'Untitled'}
+                    </span>
+                    <MoneyText
+                      value={contribution.netSpending}
+                      align="right"
+                      sign="signed"
+                      tone={contribution.netSpending.isNegative() ? 'positive' : contribution.netSpending.isPositive() ? 'negative' : 'muted'}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
       )}

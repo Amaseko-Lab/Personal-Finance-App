@@ -116,8 +116,12 @@ describe('CSV saved mappings', () => {
     expect(await screen.findByText('Accepted 2')).toBeDefined();
     const stored = localStorage.getItem(CSV_MAPPINGS_KEY)!;
     expect(stored).toContain('"debit":"Out"');
-    expect(stored).not.toContain('Rent');
-    expect(stored).not.toContain('900');
+    // `savedAt` is a clock time whose digits can include "900", so leave it out of the content check.
+    const withoutTimestamp = stored.replace(/"savedAt":\d+/g, '');
+    expect(withoutTimestamp).not.toContain('Rent');
+    expect(withoutTimestamp).not.toContain('Refund');
+    expect(withoutTimestamp).not.toContain('900');
+    expect(withoutTimestamp).not.toContain('12,50');
     await user.click(screen.getByRole('button', { name: 'Preview import' }));
     expect(screen.getByTestId('import-total').textContent).toContain('−$887.50');
 
