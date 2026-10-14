@@ -23,13 +23,17 @@ test('row Delete appears on hover and keyboard focus while retaining its accessi
   const del = row.getByRole('button', { name: /^Delete Seed groceries/ });
   await page.mouse.move(0, 0);
   await expect(del).toHaveCSS('opacity', '0');
+  await expect(del).toHaveCSS('pointer-events', 'none');
   await page.screenshot({ path: test.info().outputPath('ledger-desktop.png') });
   await row.hover();
   await expect(del).toHaveCSS('opacity', '1');
+  await expect(del).toHaveCSS('pointer-events', 'auto');
   await page.mouse.move(0, 0);
   await expect(del).toHaveCSS('opacity', '0');
+  await expect(del).toHaveCSS('pointer-events', 'none');
   await edit.focus();
   await expect(del).toHaveCSS('opacity', '1');
+  await expect(del).toHaveCSS('pointer-events', 'auto');
   await page.keyboard.press('Tab');
   await expect(del).toBeFocused();
 });
@@ -66,12 +70,16 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('touch-only devices hide Shortcuts and reveal row Delete when a row receives focus', async ({ browser }) => {
+test('touch-only devices hide Shortcuts and keep row Delete visible without hover or row focus', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   try {
     const page = await context.newPage();
     await gotoSeededTransactions(page);
     expect(await page.evaluate(() => matchMedia('(hover: none) and (pointer: coarse) and (any-hover: none)').matches)).toBe(true);
+    await page.getByRole('main').focus();
+    const del = page.getByRole('button', { name: /^Delete Seed groceries/ });
+    await expect(del).toHaveCSS('opacity', '1');
+    await expect(del).toHaveCSS('pointer-events', 'auto');
     await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).tap();
     await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Shortcuts' })).toHaveCount(0);
@@ -169,6 +177,7 @@ test('deleting a transaction removes it from disk', async ({ page }) => {
 
   const row = page.getByRole('row', { name: /Seed groceries/ });
   // One row deletes at once (UX_RULES §4); the toast offers Undo instead of a confirmation.
+  await row.hover();
   await row.getByRole('button', { name: 'Delete Seed groceries Aug 2, 2026' }).click();
   await expect(page.getByTestId('toast-message')).toHaveText('Deleted “Seed groceries” (Aug 2, 2026).');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
@@ -222,6 +231,7 @@ test('transfers stay a linked pair through edit and delete', async ({ page }) =>
 
   // Deleting either leg removes both.
   const transferRow = page.getByRole('row', { name: /Seed transfer/ }).first();
+  await transferRow.hover();
   await transferRow.getByRole('button', { name: /^Delete Seed transfer/ }).click();
   await expect(page.getByTestId('toast-message')).toHaveText('Deleted transfer “Seed transfer” (Aug 3, 2026), both sides.');
   await expect(page.locator(SUMMARY)).toContainText('3 records');

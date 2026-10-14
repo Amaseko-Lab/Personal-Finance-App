@@ -227,11 +227,21 @@
 /* Opacity keeps Delete in the tab order and the accessibility tree. */
 .txn-row__delete {
   opacity: 0;
+  pointer-events: none;
 }
 
 .txn-ledger tbody tr:hover .txn-row__delete,
 .txn-ledger tbody tr:focus-within .txn-row__delete {
   opacity: 1;
+  pointer-events: auto;
+}
+
+/* Without hover, keep the action visible before a person taps it. */
+@media (hover: none) {
+  .txn-row__delete {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .txn-action-choices {
