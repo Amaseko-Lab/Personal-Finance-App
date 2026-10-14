@@ -813,7 +813,8 @@ export class SyncEngine {
 
   /**
    * Replace this device's data with a conflict copy; the data it replaces is
-   * itself saved as a conflict copy, and the restored data then syncs.
+   * itself saved as a conflict copy. Resolves after local replacement and
+   * invalidation; the follow-up sync runs in the background and reports status.
    */
   restoreConflictCopy(copyId: string): Promise<void> {
     const run = this.exclusive(async () => {
@@ -825,7 +826,13 @@ export class SyncEngine {
       await this.source.restoreSnapshot(payload.backup);
       this.onDataReplaced();
     });
-    return run.then(() => this.sync());
+    return run.then(() => {
+      void this.sync().catch((err: unknown) => {
+        // Normal network failures already report through syncOnce(). Queue or
+        // storage failures must also report status, without failing the restore.
+        if (!this.isAborted()) this.setTransient('error', err instanceof Error ? err.message : String(err));
+      });
+    });
   }
 
   deleteConflictCopy(copyId: string): Promise<void> {

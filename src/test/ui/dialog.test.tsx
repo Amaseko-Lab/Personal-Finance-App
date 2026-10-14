@@ -5,8 +5,8 @@
 // (inert background, Tab containment) is proven against the production build
 // by e2e/keyboard.spec.ts.
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { useRef, useState, type ReactElement } from 'react';
-import { render, screen, cleanup, waitFor, within } from '@testing-library/react';
+import { StrictMode, useRef, useState, type ReactElement } from 'react';
+import { render, screen, cleanup, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Dialog } from '../../components/ui/Dialog';
@@ -204,6 +204,69 @@ describe('Dialog — native modal path', () => {
       if (originalClose === undefined) delete proto.close;
       else proto.close = originalClose;
     }
+  });
+});
+
+describe('Dialog — page scroll lock', () => {
+  const locked = (): boolean => document.documentElement.classList.contains('meridian-dialog-open');
+  const modal = (open: boolean): ReactElement => (
+    <Dialog open={open} label="Scroll lock" onDismiss={vi.fn()}><button>Close</button></Dialog>
+  );
+
+  it('locks only while open and releases on close, including repeated opens', () => {
+    const { rerender } = render(modal(false));
+    expect(locked()).toBe(false);
+    for (let i = 0; i < 2; i++) {
+      rerender(modal(true));
+      expect(locked()).toBe(true);
+      rerender(modal(false));
+      expect(locked()).toBe(false);
+    }
+  });
+
+  it('keeps the page locked until both dialogs close, even when the first unmounts', () => {
+    const first = render(modal(true));
+    const second = render(modal(true));
+    expect(locked()).toBe(true);
+    first.unmount();
+    expect(locked()).toBe(true);
+    second.rerender(modal(false));
+    expect(locked()).toBe(false);
+  });
+
+  it('closes the native modal and releases its lock when unmounted while open in StrictMode', () => {
+    const { unmount } = render(<StrictMode>{modal(true)}</StrictMode>);
+    const dialog = screen.getByRole('dialog', { name: 'Scroll lock' });
+    expect(locked()).toBe(true);
+    unmount();
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(locked()).toBe(false);
+  });
+
+  it('ignores a queued native close event from before the dialog reopened', () => {
+    const onDismiss = vi.fn();
+    const view = (open: boolean): ReactElement => (
+      <Dialog open={open} label="Reopened" onDismiss={onDismiss}><button>Close</button></Dialog>
+    );
+    const { rerender } = render(view(true));
+    const dialog = screen.getByRole('dialog');
+    rerender(view(false));
+    rerender(view(true));
+    // Native close() queues this event: it can arrive after showModal().
+    fireEvent(dialog, new Event('close'));
+    expect(locked()).toBe(true);
+    expect(dialog.hasAttribute('open')).toBe(true);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('releases the lock when the browser closes the dialog', () => {
+    const onDismiss = vi.fn();
+    render(<Dialog open={true} label="Browser close" onDismiss={onDismiss}><button>Close</button></Dialog>);
+    const dialog = screen.getByRole('dialog');
+    dialog.removeAttribute('open');
+    fireEvent(dialog, new Event('close'));
+    expect(locked()).toBe(false);
+    expect(onDismiss).toHaveBeenCalledOnce();
   });
 });
 

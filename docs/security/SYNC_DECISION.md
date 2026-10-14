@@ -51,6 +51,10 @@ be resolved by choosing one copy.
 - **Rollback**: every upload carries `sequence` = highest seen + 1. A cloud
   copy with a lower sequence than this device has already synced is never
   applied automatically; it is a conflict (`older-cloud`).
+- **Conflict-copy restore**: saves the data being replaced as an encrypted
+  conflict copy before local replacement and invalidation. Restore completion
+  closes its confirmation; the following sync runs in the background, with
+  failures reported through the normal sync status and retried as usual.
 - **Device state** (`src/sync/state.ts`): key, token, revision, hash and
   sequence live in IndexedDB, outside SQLite, so they never enter a backup
   export or a synced snapshot.
