@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { PageHeader } from '../shell/AppShell';
 import { Button, SelectField, TextField, Badge, Callout, ErrorNote, Table, THead, TBody, TR, TH, TD } from '../../components/ui';
 import { createAccount, type Account, type AccountType, restoreAccount } from '../../domain/ledger/account';
@@ -16,6 +16,28 @@ import { useDataRevision } from '../store/data-revision';
 import { ACCOUNT_TYPE_OPTIONS, accountTypeLabel } from '../format/account-types';
 import { formatDate } from '../format/dates';
 import './SettingsPage.css';
+
+const SETTINGS_SECTIONS = [
+  { id: 'accounts', label: 'Accounts' },
+  { id: 'categories', label: 'Categories' },
+  { id: 'rules', label: 'Rules' },
+  { id: 'data', label: 'Data' },
+  { id: 'sync', label: 'Sync' },
+  { id: 'ai-providers', label: 'AI providers' },
+  { id: 'appearance', label: 'Appearance' },
+] as const;
+type SettingsSectionId = typeof SETTINGS_SECTIONS[number]['id'];
+
+/** The section a URL hash points at. Also resolves ids inside a section (such as `#sync-title`). */
+function sectionForHash(hash: string): SettingsSectionId | null {
+  const id = decodeURIComponent(hash.replace(/^#/, ''));
+  if (id === '') return null;
+  const direct = SETTINGS_SECTIONS.find((section) => section.id === id);
+  if (direct !== undefined) return direct.id;
+  const group = document.getElementById(id)?.closest('[data-settings-section]');
+  const groupId = group?.getAttribute('data-settings-section');
+  return SETTINGS_SECTIONS.find((section) => section.id === groupId)?.id ?? null;
+}
 
 function newId(prefix: string): string {
   return `${prefix}-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
@@ -39,12 +61,30 @@ export function SettingsPage(): ReactElement {
   const [editingRule, setEditingRule] = useState<CategorizationRule | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [currentSection, setCurrentSection] = useState<SettingsSectionId>('accounts');
+
+  // Follow the URL hash: deep links such as /settings#rules, and the in-page links.
+  const followHash = useCallback((scroll: boolean): void => {
+    const section = sectionForHash(window.location.hash);
+    if (section === null) return;
+    setCurrentSection(section);
+    if (scroll) document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView?.();
+  }, []);
+  useEffect(() => {
+    const onHashChange = (): void => followHash(false);
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [followHash]);
+  // The panels fill in after the store loads, so scroll to a deep link once they exist.
+  useEffect(() => { if (loaded) followHash(true); }, [loaded, followHash]);
 
   async function reload(): Promise<void> {
     const [nextAccounts, nextCategories, nextRules, nextTransactions] = await Promise.all([
       store.accounts.list(), store.categories.list(), store.categorizationRules.list(), store.transactions.list(),
     ]);
     setAccounts(nextAccounts); setCategories(nextCategories); setRules(nextRules); setTransactions(nextTransactions);
+    setLoaded(true);
   }
   useEffect(() => { void reload(); }, [store, revision]);
 
@@ -70,10 +110,16 @@ export function SettingsPage(): ReactElement {
   function cancelRuleEdit(): void { setEditingRule(null); setPattern(''); setRuleCategory(''); }
 
   return <>
-    <PageHeader title="Accounts & categories" context="The accounts, categories and rules your transactions use" />
+    <PageHeader title="Settings" context="Accounts, categories, rules, your data, sync and appearance" />
+    <nav className="settings-nav" aria-label="Settings sections">
+      <ul>{SETTINGS_SECTIONS.map((section) => <li key={section.id}>
+        <a href={`#${section.id}`} aria-current={currentSection === section.id ? 'location' : undefined} onClick={() => setCurrentSection(section.id)}>{section.label}</a>
+      </li>)}</ul>
+    </nav>
     {error !== null && <ErrorNote title="That change did not save" detail={error} />}
     {message !== null && <Callout tone="info" role="status">{message}</Callout>}
 
+    <div id="accounts" className="settings-group" data-settings-section="accounts">
     <section className="settings-section" aria-labelledby="accounts-title">
       <h2 id="accounts-title">Accounts</h2>
       <div className="settings-form">
@@ -101,7 +147,9 @@ export function SettingsPage(): ReactElement {
         </Table>
       )}
     </section>
+    </div>
 
+    <div id="categories" className="settings-group" data-settings-section="categories">
     <section className="settings-section" aria-labelledby="categories-title">
       <h2 id="categories-title">Categories</h2>
       <div className="settings-form">
@@ -127,7 +175,9 @@ export function SettingsPage(): ReactElement {
         </Table>
       )}
     </section>
+    </div>
 
+    <div id="rules" className="settings-group" data-settings-section="rules">
     <section className="settings-section" aria-labelledby="rules-title">
       <h2 id="rules-title">Categorization rules</h2>
       <div className="settings-form">
@@ -177,15 +227,23 @@ export function SettingsPage(): ReactElement {
         </Table>
       )}
     </section>
+    </div>
 
-    <ImportHistoryPanel store={store} />
+    <div id="data" className="settings-group" data-settings-section="data">
+      <ImportHistoryPanel store={store} />
+      <DataManagementPanel store={store} />
+    </div>
 
-    <SyncPanel />
+    <div id="sync" className="settings-group" data-settings-section="sync">
+      <SyncPanel />
+    </div>
 
-    <AiProvidersPanel />
+    <div id="ai-providers" className="settings-group" data-settings-section="ai-providers">
+      <AiProvidersPanel />
+    </div>
 
-    <DataManagementPanel store={store} />
-
-    <AppearancePanel />
+    <div id="appearance" className="settings-group" data-settings-section="appearance">
+      <AppearancePanel />
+    </div>
   </>;
 }

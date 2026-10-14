@@ -34,6 +34,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Buttons sit at their content width, even inside the grid layouts below. */
+.data-management-panel .meridian-btn {
+  justify-self: start;
+}
+
 /* ---- Export -------------------------------------------------------------- */
 
 .data-management__export {

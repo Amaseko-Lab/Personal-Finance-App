@@ -16,7 +16,7 @@ afterEach(async () => { cleanup(); if (store !== undefined) { await store.close(
 async function renderSettings(): Promise<Store> {
   store = await createMemoryStore();
   render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
-  await screen.findByRole('heading', { name: 'Accounts & categories' });
+  await screen.findByRole('heading', { name: 'Settings' });
   return store;
 }
 
@@ -60,7 +60,7 @@ describe('SettingsPage Stage 7 journeys', () => {
     await s.categories.create(createCategory({ id: 'other', name: 'Other' }));
     await s.transactions.create(createTransaction({ id: 't', accountId: 'a', date: '2026-01-01', amount: Money.fromDecimalString('-1.00', 'USD'), kind: 'expense', memo: 'Cafe' }));
     render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
-    await screen.findByRole('heading', { name: 'Accounts & categories' });
+    await screen.findByRole('heading', { name: 'Settings' });
     await waitFor(() => expect(screen.getAllByText('Food').length).toBeGreaterThan(0));
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Payee pattern'), 'Cafe');
@@ -109,5 +109,30 @@ describe('SettingsPage Stage 7 journeys', () => {
     await user.click(down);
     await screen.findByText('Rule order saved.');
     expect((await s.categorizationRules.get('r1'))!.order).toBe(1);
+  });
+
+  it('offers keyboard-reachable section links and marks the current one', async () => {
+    window.location.hash = '';
+    await renderSettings();
+    const user = userEvent.setup();
+    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
+    const labels = within(nav).getAllByRole('link').map((link) => link.textContent);
+    expect(labels).toEqual(['Accounts', 'Categories', 'Rules', 'Data', 'Sync', 'AI providers', 'Appearance']);
+    expect(within(nav).getByRole('link', { name: 'Accounts' }).getAttribute('aria-current')).toBe('location');
+    const rules = within(nav).getByRole('link', { name: 'Rules' });
+    expect(rules.getAttribute('href')).toBe('#rules');
+    expect(document.getElementById('rules')).not.toBeNull();
+    await user.click(rules);
+    expect(rules.getAttribute('aria-current')).toBe('location');
+    expect(within(nav).getByRole('link', { name: 'Accounts' }).getAttribute('aria-current')).toBeNull();
+    window.location.hash = '';
+  });
+
+  it('opens on the section named by the URL hash', async () => {
+    window.location.hash = '#sync-title';
+    await renderSettings();
+    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
+    await waitFor(() => expect(within(nav).getByRole('link', { name: 'Sync' }).getAttribute('aria-current')).toBe('location'));
+    window.location.hash = '';
   });
 });
