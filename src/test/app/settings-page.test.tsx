@@ -128,6 +128,14 @@ describe('SettingsPage Stage 7 journeys', () => {
     window.location.hash = '';
   });
 
+  it('does not crash on a malformed URL hash', async () => {
+    window.location.hash = '#%E0';
+    await renderSettings();
+    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
+    expect(within(nav).getByRole('link', { name: 'Accounts' }).getAttribute('aria-current')).toBe('location');
+    window.location.hash = '';
+  });
+
   it('opens on the section named by the URL hash', async () => {
     window.location.hash = '#sync-title';
     await renderSettings();

@@ -28,9 +28,15 @@ const SETTINGS_SECTIONS = [
 ] as const;
 type SettingsSectionId = typeof SETTINGS_SECTIONS[number]['id'];
 
+/** The element id a URL hash names; a malformed escape such as `#%E0` falls back to the raw text. */
+function hashId(hash: string): string {
+  const raw = hash.replace(/^#/, '');
+  try { return decodeURIComponent(raw); } catch { return raw; }
+}
+
 /** The section a URL hash points at. Also resolves ids inside a section (such as `#sync-title`). */
 function sectionForHash(hash: string): SettingsSectionId | null {
-  const id = decodeURIComponent(hash.replace(/^#/, ''));
+  const id = hashId(hash);
   if (id === '') return null;
   const direct = SETTINGS_SECTIONS.find((section) => section.id === id);
   if (direct !== undefined) return direct.id;
@@ -69,7 +75,7 @@ export function SettingsPage(): ReactElement {
     const section = sectionForHash(window.location.hash);
     if (section === null) return;
     setCurrentSection(section);
-    if (scroll) document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView?.();
+    if (scroll) document.getElementById(hashId(window.location.hash))?.scrollIntoView?.();
   }, []);
   useEffect(() => {
     const onHashChange = (): void => followHash(false);
