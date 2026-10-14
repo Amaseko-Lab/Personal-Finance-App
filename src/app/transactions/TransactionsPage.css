@@ -71,7 +71,7 @@
   background: var(--c-surface-inset);
   color: var(--c-text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   cursor: pointer;
 }
 
@@ -81,7 +81,7 @@
 
 .txn-chip__x {
   color: var(--c-text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1;
 }
 
@@ -106,7 +106,7 @@
 .txn-bulkbar__summary {
   margin: 0;
   align-self: center;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
 }
 
@@ -145,7 +145,7 @@
   border-radius: var(--radius-sm);
   background: var(--c-surface-inset);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   text-align: center;
 }
 
@@ -157,7 +157,7 @@
 
 .txn-form-host__title {
   margin: 0 0 var(--space-3);
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   color: var(--c-text);
 }
@@ -214,7 +214,7 @@
 }
 
 .txn-cell__sub {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--c-text-faint);
   margin-top: 1px;
 }
@@ -222,6 +222,30 @@
 .txn-cell--actions {
   text-align: right;
   white-space: nowrap;
+}
+
+/* Opacity keeps Delete in the tab order and the accessibility tree. */
+.txn-row__delete {
+  opacity: 0;
+}
+
+.txn-ledger tbody tr:hover .txn-row__delete,
+.txn-ledger tbody tr:focus-within .txn-row__delete {
+  opacity: 1;
+}
+
+.txn-action-choices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/* A hybrid touch + mouse device still offers keyboard help. */
+@media (hover: none) and (pointer: coarse) and (any-hover: none) {
+  .txn-shortcuts-trigger {
+    display: none;
+  }
 }
 
 /* The payee is the row's primary affordance — a real button for keyboard use. */
@@ -262,7 +286,7 @@
 }
 
 .txn-pagination__summary {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--c-text-muted);
 }
 
@@ -345,7 +369,7 @@
 
   .txn-cell--payee {
     grid-area: payee;
-    font-size: 14px;
+    font-size: var(--font-size-md);
     font-weight: 500;
   }
 
@@ -374,7 +398,7 @@
 
   .txn-cell--category {
     grid-area: category;
-    font-size: 12px;
+    font-size: var(--font-size-sm);
   }
 
   .txn-filters__bar {
@@ -403,7 +427,7 @@
 
   .txn-cell--date,
   .txn-cell--account {
-    font-size: 12px;
+    font-size: var(--font-size-sm);
   }
 
   .txn-pagination {

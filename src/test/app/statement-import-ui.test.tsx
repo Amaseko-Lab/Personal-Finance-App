@@ -25,7 +25,7 @@ async function mount(withAccount = true): Promise<Store> {
   const store = await createMemoryStore(); stores.push(store);
   if (withAccount) await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking' }));
   render(<StoreProvider boot={() => Promise.resolve(store)}><MemoryRouter><StoreReady loading={null} failed={(e) => e.message}><TransactionsPage /></StoreReady></MemoryRouter></StoreProvider>);
-  await screen.findByRole('button', { name: 'Import OFX / QFX / QIF' });
+  await screen.findByRole('button', { name: 'Import' });
   await waitFor(() => expect(screen.queryByText('Loading transactions…')).toBeNull());
   return store;
 }
@@ -33,7 +33,8 @@ async function mount(withAccount = true): Promise<Store> {
 describe('statement import journey', () => {
   it('imports an OFX file into a new account, reconciles with the bank balance, and undoes', async () => {
     const user = userEvent.setup(); const store = await mount();
-    await user.click(screen.getByRole('button', { name: 'Import OFX / QFX / QIF' }));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' }));
     const panel = screen.getByRole('dialog', { name: 'Import a bank statement' });
     await user.upload(within(panel).getByLabelText('Statement file (OFX, QFX or QIF)'), new File([ofx], 'august.ofx', { type: 'application/x-ofx' }));
     const facts = await screen.findByTestId('statement-facts');
@@ -65,7 +66,8 @@ describe('statement import journey', () => {
   it('flags a matching manual transaction and imports it only when the user includes it', async () => {
     const user = userEvent.setup(); const store = await mount();
     await store.transactions.create(createTransaction({ id: 'manual', accountId: 'checking', date: '2026-08-03', amount: Money.fromDecimalString('-45.12', 'USD'), kind: 'expense' }));
-    await user.click(screen.getByRole('button', { name: 'Import OFX / QFX / QIF' }));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' }));
     await user.upload(screen.getByLabelText('Statement file (OFX, QFX or QIF)'), new File([ofx], 'august.ofx'));
     await user.click(await screen.findByRole('button', { name: 'Validate statement' }));
     expect(await screen.findByText('Possible duplicate 1')).toBeDefined();
@@ -78,7 +80,8 @@ describe('statement import journey', () => {
 
   it('rejects a file that is not a statement without writing anything', async () => {
     const user = userEvent.setup(); const store = await mount();
-    await user.click(screen.getByRole('button', { name: 'Import OFX / QFX / QIF' }));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' }));
     await user.upload(screen.getByLabelText('Statement file (OFX, QFX or QIF)'), new File(['Date,Amount\n'], 'x.ofx'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/not an OFX, QFX or QIF statement/);
     expect(await store.accounts.list()).toHaveLength(1);
@@ -86,7 +89,8 @@ describe('statement import journey', () => {
 
   it('imports a QIF register with an explicit day-first date order', async () => {
     const user = userEvent.setup(); const store = await mount();
-    await user.click(screen.getByRole('button', { name: 'Import OFX / QFX / QIF' }));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' }));
     await user.upload(screen.getByLabelText('Statement file (OFX, QFX or QIF)'), new File(['!Type:Bank\nD02/01/2026\nT-9.00\nPBakery\n^\n'], 'r.qif'));
     await user.click(await screen.findByLabelText('Day first (DD/MM/YYYY)'));
     await user.click(screen.getByRole('button', { name: 'Validate statement' }));
@@ -103,7 +107,8 @@ describe('CSV saved mappings', () => {
 
   it('remembers column names (never contents) and offers them for the next file with the same headers', async () => {
     const user = userEvent.setup(); await mount();
-    await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'CSV' }));
     await user.selectOptions(screen.getByLabelText('Column separator'), ';');
     await user.upload(screen.getByLabelText('CSV file'), new File([csv], 'eu.csv', { type: 'text/csv' }));
     await user.click(await screen.findByLabelText('Amounts are in separate debit and credit columns'));
@@ -126,7 +131,8 @@ describe('CSV saved mappings', () => {
     expect(screen.getByTestId('import-total').textContent).toContain('−$887.50');
 
     await user.click(screen.getByRole('button', { name: 'Cancel import' }));
-    await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'CSV' }));
     await user.upload(screen.getByLabelText('CSV file'), new File([csv], 'eu-april.csv', { type: 'text/csv' }));
     expect(screen.getByRole('button', { name: 'Validate rows' }).hasAttribute('disabled')).toBe(true);
     await user.click(await screen.findByRole('button', { name: 'Use saved mapping' }));
@@ -136,9 +142,10 @@ describe('CSV saved mappings', () => {
 
   it('hints at a different separator when only one column is found', async () => {
     const user = userEvent.setup(); await mount();
-    await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'CSV' }));
     await user.upload(screen.getByLabelText('CSV file'), new File([csv], 'eu.csv', { type: 'text/csv' }));
-    expect((await screen.findByText(/may be separated by semicolons/)).getAttribute('role')).toBe('status');
+    expect((await screen.findByText(/may be separated by semicolons/)).closest('[role="status"]')).not.toBeNull();
     await user.selectOptions(screen.getByLabelText('Column separator'), ';');
     expect(screen.queryByText(/may be separated by semicolons/)).toBeNull();
   });

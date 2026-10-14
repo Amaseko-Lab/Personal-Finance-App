@@ -14,7 +14,7 @@ import {
 } from '../../import';
 import type { ImportBatch } from '../../store/import-repository';
 import type { Store } from '../../store';
-import { Button, Dialog, MoneyText } from '../../components/ui';
+import { Button, Callout, Checkbox, Dialog, MoneyText, SelectField, TextField } from '../../components/ui';
 import { commitCsvImport, createCsvImportPreview, undoCsvImport, type CsvImportApplicationPreview } from './import-commands';
 import { DownloadExcludedButton, PreviewTable, ReviewCounts, ReviewTable } from './ImportReview';
 import { loadSavedMapping, saveMapping, type SavedCsvMapping } from './import-preferences';
@@ -56,11 +56,11 @@ function storeBatchId(id: string | null): string | null {
 /**
  * The CSV import wizard is a modal sheet (repository Stage 16): a native
  * `Dialog`, so the ledger behind it is inert, Tab stays inside, Escape cancels
- * (unless a write is in flight) and focus returns to "Import CSV". Each step
+ * (unless a write is in flight) and focus returns to the Import trigger. Each step
  * change moves focus to the new step's heading, because the control that
  * advanced the step no longer exists; a completed import focuses its result.
  */
-export function ImportCsvPanel({ store, accounts, reload }: { readonly store: Store; readonly accounts: readonly Account[]; readonly reload: () => Promise<void> }): ReactElement {
+export function ImportCsvPanel({ store, accounts, reload, openRequest, returnFocus }: { readonly store: Store; readonly accounts: readonly Account[]; readonly reload: () => Promise<void>; readonly openRequest?: number; readonly returnFocus?: () => HTMLElement | null }): ReactElement {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('file');
   const [fileName, setFileName] = useState('');
@@ -90,6 +90,11 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
   const lastStep = useRef<Step | null>(null);
   // Set when the wizard closes because the import was written (focus the result).
   const committed = useRef(false);
+
+  useEffect(() => {
+    if (openRequest === undefined || openRequest === 0) return;
+    setOpen(true); setStep('file'); setError(null);
+  }, [openRequest]);
 
   // A step change inside the open wizard: the control that advanced it is gone.
   useEffect(() => {
@@ -209,24 +214,17 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
   function closeResult(): void {
     setResult(null); setStorageWarning(storeBatchId(null));
     // The result (and its Close button) leaves the page; keep focus on the importer.
-    importButtonRef.current?.focus();
+    (returnFocus?.() ?? importButtonRef.current)?.focus();
   }
 
   const roleSelect = (role: Role, label: string, optional: boolean): ReactElement => (
-    <label key={role}>{label}
-      <select value={(effectiveMapping as MutableMapping)[role] ?? ''} onChange={(e) => setRole(role, e.target.value)}>
-        {options.map((h) => (
-          <option key={h || 'none'} value={h} disabled={h !== '' && (effectiveMapping as MutableMapping)[role] !== h && usedHeaders.includes(h)}>
-            {h || (optional ? 'Not mapped' : 'Select a column')}
-          </option>
-        ))}
-      </select>
-    </label>
+    <SelectField key={role} label={label} value={(effectiveMapping as MutableMapping)[role] ?? ''} onChange={(e) => setRole(role, e.target.value)}
+      options={options.map((h) => ({ value: h, label: h || (optional ? 'Not mapped' : 'Select a column'), disabled: h !== '' && (effectiveMapping as MutableMapping)[role] !== h && usedHeaders.includes(h) }))} />
   );
 
   return <div className="csv-import">
-    <Button ref={importButtonRef} onClick={() => { setOpen(true); setStep('file'); setError(null); }}>Import CSV</Button>
-    {storageWarning !== null && <p role="alert" className="csv-import__warning">{storageWarning}</p>}
+    {openRequest === undefined && <Button ref={importButtonRef} onClick={() => { setOpen(true); setStep('file'); setError(null); }}>Import CSV</Button>}
+    {storageWarning !== null && <Callout tone="attention" role="alert">{storageWarning}</Callout>}
     {undone && <p role="status" className="csv-import__result">Import undone</p>}
     {result !== null && <section className="csv-import__result" aria-label="Latest import result">
       <h2 ref={resultHeadingRef} tabIndex={-1}>Import complete</h2><p>{result.acceptedCount} transactions imported</p>
@@ -241,24 +239,24 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
       initialFocus={fileInputRef}
       className="csv-import__panel"
       finalFocus={() => {
-        const target = committed.current ? resultHeadingRef.current : null;
+        const target = committed.current ? resultHeadingRef.current : (returnFocus?.() ?? null);
         committed.current = false;
         return target;
       }}
     >
       <div className="csv-import__panel-head"><h2>Import transactions</h2><Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancel import</Button></div>
       <ol className="csv-import__steps" aria-label="Import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select CSV</li><li aria-current={step === 'map' ? 'step' : undefined}>2. Map columns</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol>
-      {error !== null && <p role="alert" className="csv-import__error">{error}</p>}
+      {error !== null && <Callout tone="negative" role="alert">{error}</Callout>}
       {step === 'file' && <div><h3 ref={stepHeadingRef} tabIndex={-1}>1. Select CSV</h3>
-        <label className="csv-import__file">Column separator<select value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)}>{DELIMITERS.map(([value, label]) => <option key={label} value={value}>{label}</option>)}</select></label>
-        <label className="csv-import__file">CSV file<input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={(e) => void chooseFile(e)} /></label>
+        <SelectField label="Column separator" value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)} options={DELIMITERS.map(([value, label]) => ({ value, label }))} />
+        <TextField label="CSV file" ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={(e) => void chooseFile(e)} />
         <p>The file is read locally. Its contents are not stored or logged.</p></div>}
       {step === 'map' && <div><h3 ref={stepHeadingRef} tabIndex={-1}>2. Map columns and amount direction</h3><p>File: {fileName}</p>
-        {delimiterHint !== null && <p className="csv-import__hint" role="status">Only one column was found. This file may be separated by {delimiterHint === ';' ? 'semicolons' : delimiterHint === '\t' ? 'tabs' : 'commas'} — change the separator below.</p>}
-        {saved !== null && <p className="csv-import__hint">You have a saved mapping for files with these columns. <Button size="sm" variant="ghost" onClick={applySaved}>Use saved mapping</Button></p>}
+        {delimiterHint !== null && <Callout role="status">Only one column was found. This file may be separated by {delimiterHint === ';' ? 'semicolons' : delimiterHint === '\t' ? 'tabs' : 'commas'} — change the separator below.</Callout>}
+        {saved !== null && <Callout role="note">You have a saved mapping for files with these columns. <Button size="sm" variant="ghost" onClick={applySaved}>Use saved mapping</Button></Callout>}
         <div className="csv-import__mapping">
-          <label>Destination account<select value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-          <label>Column separator<select value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)}>{DELIMITERS.map(([value, label]) => <option key={label} value={value}>{label}</option>)}</select></label>
+          <SelectField label="Destination account" value={accountId} onChange={(e) => setAccountId(e.target.value)} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
+          <SelectField label="Column separator" value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)} options={DELIMITERS.map(([value, label]) => ({ value, label }))} />
           {roleSelect('date', 'Date column', false)}
           {roleSelect('memo', 'Memo or payee column', false)}
           {!splitColumns && roleSelect('amount', 'Amount column', false)}
@@ -266,14 +264,14 @@ export function ImportCsvPanel({ store, accounts, reload }: { readonly store: St
           {splitColumns && roleSelect('credit', 'Credit (money in) column', false)}
           {roleSelect('status', 'Status column', true)}
           {roleSelect('externalId', 'External ID column', true)}
-          <label>Date format<select value={dateFormat} onChange={(e) => setDateFormat(e.target.value as CsvDateFormat)}>{DATE_FORMAT_LABELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Amount format<select value={amountFormat} onChange={(e) => setAmountFormat(e.target.value as CsvAmountFormat)}>{AMOUNT_FORMAT_LABELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <SelectField label="Date format" value={dateFormat} onChange={(e) => setDateFormat(e.target.value as CsvDateFormat)} options={DATE_FORMAT_LABELS.map(([value, label]) => ({ value, label }))} />
+          <SelectField label="Amount format" value={amountFormat} onChange={(e) => setAmountFormat(e.target.value as CsvAmountFormat)} options={AMOUNT_FORMAT_LABELS.map(([value, label]) => ({ value, label }))} />
         </div>
-        <label className="csv-import__check"><input type="checkbox" checked={splitColumns} onChange={(e) => setSplitColumns(e.target.checked)} />Amounts are in separate debit and credit columns</label>
+        <Checkbox label="Amounts are in separate debit and credit columns" checked={splitColumns} onChange={(e) => setSplitColumns(e.target.checked)} />
         {!splitColumns && <fieldset><legend>Amount orientation</legend><label><input type="radio" checked={orientation === 'positive-is-income'} onChange={() => setOrientation('positive-is-income')} />Positive values are money in; negative values are money out</label><label><input type="radio" checked={orientation === 'positive-is-expense'} onChange={() => setOrientation('positive-is-expense')} />Positive values are money out; negative values are money in</label></fieldset>}
-        {splitColumns && <p className="csv-import__hint">Debit values are money out and credit values are money in. Each row must have exactly one of them; negative values are rejected.</p>}
-        <label className="csv-import__check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember this mapping for files with these columns (column names only)</label>
-        {mappingValidation !== null && !mappingValidation.ok && <p className="csv-import__hint">{splitColumns ? 'Choose distinct columns for date, memo/payee, debit and credit.' : 'Choose distinct columns for date, memo/payee, and amount.'}</p>}
+        {splitColumns && <Callout role="note">Debit values are money out and credit values are money in. Each row must have exactly one of them; negative values are rejected.</Callout>}
+        <Checkbox label="Remember this mapping for files with these columns (column names only)" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+        {mappingValidation !== null && !mappingValidation.ok && <Callout role="note">{splitColumns ? 'Choose distinct columns for date, memo/payee, debit and credit.' : 'Choose distinct columns for date, memo/payee, and amount.'}</Callout>}
         <Button disabled={busy || mappingValidation === null || !mappingValidation.ok || selectedAccount === undefined} onClick={() => void validateRows()}>Validate rows</Button></div>}
       {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Validate and review duplicates</h3><ReviewCounts preview={preview} /><p>Invalid and duplicate rows are automatically excluded and cannot be included.{preview.possibleDuplicateCount > 0 && ' Possible duplicates match a transaction already in this account with the same amount, on the same date or, for one you typed or scanned from a receipt, up to 3 days earlier or later; they are excluded unless you choose to import them.'}</p><ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} /><div className="csv-import__actions"><Button onClick={() => setStep('preview')}>Preview import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
       {step === 'preview' && preview !== null && selectedAccount !== undefined && <div><h3 ref={stepHeadingRef} tabIndex={-1}>4. Preview</h3><p><strong>{preview.acceptedCount} transactions</strong> to {selectedAccount.name}</p><p>Net total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="import-total" /></p><p>Statuses are imported as cleared or pending. All rows are uncategorized, with no splits or transfers.</p><p><strong>Excluded rows will not be written.</strong> Accepted rows will be saved in one step.</p><PreviewTable preview={preview} /><Button disabled={busy || preview.acceptedCount === 0 || mappingValidation === null || !mappingValidation.ok} onClick={() => void commit()}>Import {preview.acceptedCount} transactions</Button></div>}
