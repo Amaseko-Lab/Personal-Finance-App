@@ -1,4 +1,4 @@
-# Current state (2026-10-13)
+# Current state (2026-10-14)
 
 ## Where things stand
 
@@ -10,11 +10,10 @@
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
 - **Bug hunt fixes are on `main`.** All P1 and P2 findings from
   [CODEBASE_BUG_HUNT_2026-10-10.md](docs/CODEBASE_BUG_HUNT_2026-10-10.md) are
-  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and two of the
-  report's three decisions are done (batch 4: Budget uses signed net
-  spending, #65; AccountSetup offers only two-decimal currencies, #66). The
-  third, deleting the dead persistence spike code, is #67 and follows in its
-  own PR. Assignments already saved in the wrong
+  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and all three of
+  the report's decisions are done (batch 4: Budget uses signed net spending,
+  #65; AccountSetup offers only two-decimal currencies, #66; the dead
+  persistence spike code is deleted, #67). Assignments already saved in the wrong
   currency before #19 are not repaired, and a ledger created before #66 in a
   zero- or three-decimal currency keeps its currency (the JPY display rounding
   finding applies only to those).
@@ -69,6 +68,22 @@
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
+---
+
+# Persistence spike cleanup (2026-10-14, issue #67)
+
+- The Stage 1F spike (`src/persistence/sqlite-repos.ts`, `backup.ts`,
+  `open.ts`) is deleted. The app never imported it; the production Store in
+  `src/store/` is unchanged, as are schema v8 and backup format 4.
+- Before deleting, each spike test was mapped to production coverage
+  ([PERSISTENCE_SPIKE_COVERAGE.md](docs/PERSISTENCE_SPIKE_COVERAGE.md)).
+  Tests without an equivalent were ported to the Store, and several Store
+  tests were strengthened (exact splits and currencies, int64 limits, split
+  rollback). `migration-chain.test.ts` still migrates a database with data
+  from every schema version, now comparing raw facts including splits.
+- Verified by the Codex agent: typecheck, 1,579 unit tests in 162 files and
+  the production build. Browser E2E runs in CI.
 
 ---
 

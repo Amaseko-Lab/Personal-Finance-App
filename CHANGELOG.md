@@ -141,6 +141,9 @@
   database" after a confirmation.
 
 ### Changed
+- Removed the unused persistence spike code. Its unique tests now run
+  against the production Store, and migrations are still proved from every
+  schema version (#67).
 - Month navigation announces the selected month politely to screen readers
   while keeping focus on the navigation buttons.
 - **Plain-language copy.** Engine terms such as "clamped", "provenance" and

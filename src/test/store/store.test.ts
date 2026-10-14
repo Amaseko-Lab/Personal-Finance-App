@@ -12,6 +12,7 @@ import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
 import { createBudgetAssignment } from '../../domain/budget/assignment';
 import { Money } from '../../domain/money/money';
+import { assertStorableMinorUnits } from '../../persistence/int64';
 import { essentialTypesSeed, money } from './fixtures';
 
 async function freshStore(): Promise<Store> {
@@ -86,10 +87,12 @@ describe('transactions (store Store)', () => {
       for (const t of seed.transactions) {
         const r = txs.find((x) => x.id === t.id)!;
         expect(r.amount.equals(t.amount)).toBe(true);
+        expect(r.amount.currency).toBe(t.amount.currency);
         expect(r.status).toBe(t.status);
         expect(r.kind).toBe(t.kind);
         expect(String(r.date)).toBe(String(t.date));
         expect(r.splits.length).toBe(t.splits.length);
+        expect(r.splits).toEqual(t.splits);
       }
     } finally {
       await s.close();
@@ -357,6 +360,9 @@ describe('budget assignments (store Store)', () => {
 
 describe('Money 64-bit boundary (store boundary)', () => {
   it('rejects values outside signed int64, never truncates', async () => {
+    expect(() => assertStorableMinorUnits(2n ** 63n - 1n)).not.toThrow();
+    expect(() => assertStorableMinorUnits(2n ** 63n)).toThrow(MoneyOutOfRangeError);
+    expect(() => assertStorableMinorUnits(-(2n ** 63n) - 1n)).toThrow(MoneyOutOfRangeError);
     const s = await freshStore();
     try {
       await s.accounts.create(createAccount({ id: 'a', name: 'A', type: 'checking' }));
@@ -366,6 +372,11 @@ describe('Money 64-bit boundary (store boundary)', () => {
       });
       await expect(s.transactions.create(huge)).rejects.toBeInstanceOf(MoneyOutOfRangeError);
       expect((await s.transactions.list()).length).toBe(0);
+      await expect(s.budgetAssignments.upsert(createBudgetAssignment({
+        categoryId: 'groceries', month: '2026-08',
+        assigned: Money.fromMinorUnits(2n ** 63n), rollover: 'full',
+      }))).rejects.toBeInstanceOf(MoneyOutOfRangeError);
+      expect(await s.budgetAssignments.list()).toHaveLength(0);
     } finally {
       await s.close();
     }
@@ -390,6 +401,28 @@ describe('Money 64-bit boundary (store boundary)', () => {
 });
 
 describe('atomicity under forced failure (store Store)', () => {
+  it('a failure after split persistence rolls back parent and children', async () => {
+    const conn = await openNodeConnection();
+    const s = await createStore({ connection: conn });
+    try {
+      await s.accounts.create(createAccount({ id: 'a', name: 'A', type: 'checking' }));
+      const split = createTransaction({
+        id: 'sp', accountId: 'a', date: '2026-01-01', amount: money('-100.00'), kind: 'expense',
+        splits: [
+          { categoryId: 'dining', amount: money('-60.00') },
+          { categoryId: 'entertainment', amount: money('-40.00') },
+        ],
+      });
+      await expect(s.transaction(async (tx) => {
+        await tx.transactions.create(split);
+        expect((await tx.transactions.get('sp'))?.splits).toEqual(split.splits);
+        throw new Error('boom after parent+splits');
+      })).rejects.toThrow('boom after parent+splits');
+      expect(await s.transactions.list()).toHaveLength(0);
+      expect(await conn.all('SELECT * FROM transaction_splits')).toEqual([]);
+    } finally { await s.close(); }
+  });
+
   it('a failure mid-saveMany rolls back the whole batch (transfer legs)', async () => {
     const s = await freshStore();
     try {
