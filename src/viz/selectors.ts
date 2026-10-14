@@ -352,7 +352,7 @@ export function barGeometry(
 
 /** Visible, non-colour word for a net-spending direction. */
 export function spendingDirectionText(direction: SpendingDirection): string {
-  return direction === 'charge' ? 'Charge' : direction === 'net-refund' ? 'Net refund' : 'No net spending';
+  return direction === 'charge' ? 'Spending' : direction === 'net-refund' ? 'Refund' : 'No net spending';
 }
 
 const toneForDirection = (direction: SpendingDirection): SeriesTone =>
