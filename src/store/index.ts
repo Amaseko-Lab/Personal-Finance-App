@@ -10,8 +10,8 @@
  *    using the official `@sqlite.org/sqlite-wasm` on the `opfs-sahpool` VFS.
  *
  * Nothing about SQL, table names, OPFS, workers, or WASM leaks past this
- * surface. The spike layer in `src/persistence` (its `SqlitePersistenceStore`
- * and developer harness) is intentionally NOT re-exported here.
+ * surface. Low-level connections in `src/persistence` and the developer
+ * diagnostic harness in `src/spike` are not part of this API.
  */
 
 export type { Store } from './store';

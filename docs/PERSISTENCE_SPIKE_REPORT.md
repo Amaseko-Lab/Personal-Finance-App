@@ -1,5 +1,15 @@
 # PERSISTENCE_SPIKE_REPORT.md — SQLite-WASM + OPFS Feasibility
 
+**Historical report:** the results below describe Stage 1F. The production
+Store replaced the spike in Stage 2. On 2026-10-14 (#67), the unused
+`src/persistence/sqlite-repos.ts`, `open.ts` and `backup.ts` were deleted.
+Current repositories/factories/backup live in `src/store`; the low-level
+connection, migrations and browser worker remain in `src/persistence`.
+Unique coverage was ported and duplicate tests mapped to production equivalents
+before removal: [per-test mapping](PERSISTENCE_SPIKE_COVERAGE.md). Schema v8,
+backup format 4 and financial behavior are unchanged by the cleanup. Browser
+reload and timing results below are historical, not new verification.
+
 > Stage 1F · Persistence spike (Phase 8). Validates whether **SQLite-WASM +
 > OPFS** is a safe and practical local-first persistence foundation for Meridian.
 > This is a **validation spike**, not the final persistence architecture. It
@@ -22,8 +32,9 @@ used directly (no ORM, no query-builder), via two thin layers:
 
 - `Oo1SqliteConnection` (`src/persistence/sqlite/oo1-connection.ts`) — adapts the
   library's `sqlite3.oo1.Database` to our own `SqliteConnection` seam.
-- The repository layer (`src/persistence/sqlite-repos.ts`) — `SqliteConnection` →
-  domain records and back.
+- The former repository layer (`src/persistence/sqlite-repos.ts`, deleted in
+  #67) mapped `SqliteConnection` to domain records. The current layer is
+  `src/store/repositories.ts`.
 
 ### Why this one (alternatives evaluated)
 
@@ -242,7 +253,8 @@ unversioned DB, guiding the user to restore from backup. Destructive
 
 ## 10. Export / restore (§14–§16)
 
-**Logical JSON backup** (`backup.ts`), explicitly versioned:
+**Historical logical JSON backup** (former `src/persistence/backup.ts`, deleted
+in #67; current implementation: `src/store/backup.ts`), explicitly versioned:
 
 ```jsonc
 {
@@ -269,7 +281,9 @@ deferred (logical JSON is the complete backup format for the spike).
 
 ## 11. Atomicity (§21)
 
-Verified (Node tests, `atomicity.test.ts` + restore/`saveMany`):
+Verified at Stage 1F (former `atomicity.test.ts` + restore/`saveMany`;
+current coverage: `src/test/store/store.test.ts` and
+`src/test/store/restore-recovery.test.ts`):
 - an internal transfer's two **legs commit atomically** simulator — a failure
   after the first leg rolls back the whole transfer (no orphaned leg);
 - a **split's parent + children** commit atomically — a mid-write failure removes

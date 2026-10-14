@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { openNodeConnection } from '../../persistence/node/open-node';
 import { MIGRATIONS, SCHEMA_VERSION } from '../../persistence/migrations';
-import { SqlitePersistenceStore } from '../../persistence/sqlite-repos';
 import type { SqliteConnection } from '../../persistence/connection';
 import { createStore, type Store } from '../../store/store';
 import { createMemoryStore } from '../../store';
@@ -9,7 +8,8 @@ import { createHolding, Quantity } from '../../domain/investments';
 import { createAccount } from '../../domain/ledger/account';
 import { Money } from '../../domain/money/money';
 import { createPlanScenario, defaultScenarioInput } from '../../domain/planning';
-import { acceptanceSeed, seedStore } from './spike-fixtures';
+import { acceptanceSeed } from '../store/fixtures';
+import { seedLegacyDatabase, legacyFacts } from './legacy-fixtures';
 
 /**
  * Roadmap Stage 20 — the whole migration chain, from every schema version a
@@ -59,25 +59,27 @@ describe('migration chain (roadmap Stage 20)', () => {
 
   const fresh = (async () => {
     const conn = await openNodeConnection();
-    await createStore({ connection: conn });
-    return schemaSignature(conn);
+    const store = await createStore({ connection: conn });
+    try { return await schemaSignature(conn); } finally { await store.close(); }
   })();
 
   for (const version of MIGRATIONS.map((m) => m.version)) {
     it(`a version ${version} database with data migrates to version ${SCHEMA_VERSION} intact`, async () => {
       const conn = await databaseAt(version);
       const seed = acceptanceSeed();
-      await seedStore(new SqlitePersistenceStore(conn), seed);
-      const accountsBefore = await new SqlitePersistenceStore(conn).accounts.list();
-      const transactionsBefore = await new SqlitePersistenceStore(conn).transactions.list();
+      await seedLegacyDatabase(conn, seed);
+      const factsBefore = await legacyFacts(conn);
 
       const store = await createStore({ connection: conn });
       expect(store.schemaVersion).toBe(SCHEMA_VERSION);
       expect(await conn.userVersion()).toBe(SCHEMA_VERSION);
       expect(await schemaSignature(conn)).toEqual(await fresh);
 
-      expect(await store.accounts.list()).toEqual(accountsBefore);
-      expect(await store.transactions.list()).toEqual(transactionsBefore);
+      expect(await legacyFacts(conn)).toEqual(factsBefore);
+      expect(await store.accounts.list()).toHaveLength(seed.accounts.length);
+      expect(await store.transactions.list()).toHaveLength(seed.transactions.length);
+      for (const account of seed.accounts) expect(await store.accounts.get(account.id)).toEqual(account);
+      for (const transaction of seed.transactions) expect(await store.transactions.get(transaction.id)).toEqual(transaction);
       expect((await store.budgetAssignments.list()).length).toBe(seed.assignments.length);
       expect(await store.integrity()).toBe('');
       expect(await conn.all('PRAGMA foreign_key_check')).toEqual([]);

@@ -107,8 +107,9 @@ from an independent one. Ownership is therefore passed as a handle.
   - `store/repositories.ts` (holdings, prices, transaction create, update,
     transfer and saveMany), `import-repository.ts` (commit, undo) and
     `plan-repository.ts`;
-  - `persistence/migrations.ts`, `store/backup.ts` restore, and the spike
-    `sqlite-repos.ts` / `persistence/backup.ts`;
+  - `persistence/migrations.ts`, `store/backup.ts` restore, and the then-existing
+    spike `sqlite-repos.ts` / `persistence/backup.ts` (deleted in #67 on
+    2026-10-14; [coverage preserved on production paths](PERSISTENCE_SPIKE_COVERAGE.md));
   - `app/transactions/categorization-commands.ts` and Settings rule
     reordering.
 - **Contract:** inside a transaction callback, write through `tx`. Awaiting

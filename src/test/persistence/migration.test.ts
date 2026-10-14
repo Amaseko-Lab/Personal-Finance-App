@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { openNodeConnection } from '../../persistence/node/open-node';
-import { openPersistence } from '../../persistence/open';
+import { createStore } from '../../store';
 import { runMigrations, SCHEMA_VERSION } from '../../persistence/migrations';
 import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS } from '../../persistence/schema';
 import { DatabaseTooNewError, MigrationError, isDatabaseTooNewError } from '../../persistence/errors';
-import { SqlitePersistenceStore } from '../../persistence/sqlite-repos';
 import type { SqliteConnection } from '../../persistence/connection';
-import { acceptanceSeed, seedStore } from './spike-fixtures';
+import { acceptanceSeed, seedStore } from '../store/fixtures';
+import { seedLegacyDatabase } from './legacy-fixtures';
 
 /**
- * Spike §12/§13 — schema versioning via `PRAGMA user_version`:
- *   - initial (V1) schema migrates to V2 exactly once, keeping data;
- *   - a V2 database does not re-run the migrations;
+ * Production migration runner — schema versioning via `PRAGMA user_version`:
+ *   - initial (V1) schema migrates to the current version exactly once, keeping data;
+ *   - an up-to-date database does not re-run the migrations;
  *   - a failed migration rolls back and leaves the DB at its prior, openable
  *     version;
  *   - a DB newer than this build is refused (no silent downgrade).
@@ -41,13 +41,12 @@ describe('schema versioning & migration', () => {
 
   it('a V1 database migrates to the current version exactly once and keeps its data', async () => {
     const v1 = await buildV1Db();
-    // Seed through the repo layer directly (no migration yet — the DB is V1).
-    const v1Store = new SqlitePersistenceStore(v1);
-    await seedStore(v1Store, acceptanceSeed());
+    // Insert V1 facts before the production initializer runs migrations.
+    await seedLegacyDatabase(v1, acceptanceSeed());
 
     // Now the normal open path runs the pending migration.
-    const { store, schemaVersion } = await openPersistence(v1);
-    expect(schemaVersion).toBe(SCHEMA_VERSION);
+    const store = await createStore({ connection: v1 });
+    expect(store.schemaVersion).toBe(SCHEMA_VERSION);
     expect(await v1.userVersion()).toBe(SCHEMA_VERSION);
 
     // The V2 column now exists; pre-migration data is untouched.
@@ -62,7 +61,7 @@ describe('schema versioning & migration', () => {
 
   it('opening an up-to-date database does not re-run the migrations', async () => {
     const conn = await buildV1Db();
-    const { store } = await openPersistence(conn); // V1 -> V2
+    const store = await createStore({ connection: conn }); // V1 -> current
     await seedStore(store, acceptanceSeed());
     expect(await conn.userVersion()).toBe(SCHEMA_VERSION);
 

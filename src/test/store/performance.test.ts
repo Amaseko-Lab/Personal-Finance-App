@@ -1,16 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { openNodeConnection } from '../../persistence/node/open-node';
-import { openPersistence } from '../../persistence/open';
+import { createMemoryStore } from '../../store';
 import { Ledger } from '../../domain/ledger/ledger';
 import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
 import { Money } from '../../domain/money/money';
 
 /**
- * Spike §25 — lightweight performance sanity check. The goal is to detect an
+ * Production Store — lightweight performance sanity check. The goal is to detect an
  * obviously impractical architecture, not to micro-benchmark. Results are
- * reported in the PERSISTENCE_SPIKE_REPORT; thresholds here are deliberately
- * loose so the test is not flaky on slow CI.
+ * printed for comparison with the historical PERSISTENCE_SPIKE_REPORT;
+ * thresholds remain deliberately loose for slow CI.
  *
  * Environment: Node-WASM (official @sqlite.org/sqlite-wasm), in-memory DB.
  * Browser/OPFS numbers differ (see report).
@@ -47,11 +46,10 @@ describe('performance sanity (§25)', () => {
       }
     }
 
-    const conn = await openNodeConnection();
-    const { store } = await openPersistence(conn);
+    const store = await createMemoryStore();
     try {
-      await store.accounts.save(checking);
-      await store.accounts.save(savings);
+      await store.accounts.create(checking);
+      await store.accounts.create(savings);
 
       // Build domain transactions from inputs (domain construction is the same
       // path the app uses; it also validates, so it is part of the "insert" cost).
@@ -82,7 +80,7 @@ describe('performance sanity (§25)', () => {
       expect(loadMs).toBeLessThan(5_000);
       expect(ledgerMs).toBeLessThan(5_000);
 
-      // Report for the spike doc.
+      // Report production Store timings.
       console.log(`[perf] ${N} transactions: insert=${insertMs.toFixed(0)}ms, load=${loadMs.toFixed(0)}ms, ledger=${ledgerMs.toFixed(0)}ms`);
     } finally {
       await store.close();
