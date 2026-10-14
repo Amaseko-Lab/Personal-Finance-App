@@ -21,6 +21,7 @@ describe('backup export / restore (production Store)', () => {
       const b = await s.backup.export({ created: '2026-08-01T00:00:00Z' });
       expect(b.formatVersion).toBe(BACKUP_FORMAT_VERSION);
       expect(b.schemaVersion).toBe(SCHEMA_VERSION);
+      expect(b.created).toBe('2026-08-01T00:00:00Z');
       expect(b.currency).toBe('USD');
       const salary = b.transactions.find((t) => t.id === 't-salary')!;
       expect(salary.amount).toEqual({ minorUnits: '500000', currency: 'USD' });
@@ -46,6 +47,9 @@ describe('backup export / restore (production Store)', () => {
 
     const restored = await freshStore();
     try {
+      expect(await restored.accounts.list()).toHaveLength(0);
+      expect(await restored.transactions.list()).toHaveLength(0);
+      expect(await restored.budgetAssignments.list()).toHaveLength(0);
       await restored.backup.restoreJSON(backup);
       const [accounts, transactions, assignments] = await Promise.all([
         restored.accounts.list(),
@@ -53,6 +57,12 @@ describe('backup export / restore (production Store)', () => {
         restored.budgetAssignments.list(),
       ]);
       const afterLedger = Ledger.from(accounts, transactions);
+      expect(accounts).toHaveLength(2);
+      expect(transactions).toHaveLength(5);
+      expect(assignments).toHaveLength(3);
+      for (const t of seed.transactions) {
+        expect(transactions.find((r) => r.id === t.id)?.amount.equals(t.amount)).toBe(true);
+      }
       const afterBudget = Budget.from(assignments, afterLedger);
 
       expect(afterLedger.accountBalance('acc-checking').minorUnits).toBe(375000n);
