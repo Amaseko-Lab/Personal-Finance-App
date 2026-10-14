@@ -250,10 +250,10 @@ test('bulk delete confirmation by keyboard: modal, Escape and Cancel keep the ro
     await page.keyboard.press('Tab');
     expect(await focusInsideOpenDialog(page)).toBe(true);
   }
-  const exportCsv = page.getByRole('button', { name: 'Export CSV' });
-  await exportCsv.evaluate((element) => (element as HTMLElement).focus());
-  await expect(exportCsv).not.toBeFocused();
-  expect(await pointerBlockedByDialog(exportCsv)).toBe(true);
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  await more.evaluate((element) => (element as HTMLElement).focus());
+  await expect(more).not.toBeFocused();
+  expect(await pointerBlockedByDialog(more)).toBe(true);
   // Shortcuts are off while a dialog is open.
   await page.keyboard.press('n');
   await expect(page.getByRole('form', { name: 'Add transaction' })).toHaveCount(0);
@@ -384,8 +384,9 @@ test('investments: a holding delete confirms, Keep keeps it, confirmation delete
 
 test('the import dialogs: focus starts inside, Escape closes them, focus returns to the trigger', async ({ page }) => {
   await gotoSeededTransactions(page);
-  const csvTrigger = page.getByRole('button', { name: 'Import CSV' });
+  const csvTrigger = page.getByRole('button', { name: 'Import', exact: true });
   await activateWithKeyboard(csvTrigger);
+  await activateWithKeyboard(page.getByRole('button', { name: 'CSV', exact: true }));
   const csv = page.getByRole('dialog', { name: 'Import transactions from CSV' });
   await expect(csv.getByLabel('CSV file')).toBeFocused();
   expect(await pointerBlockedByDialog(page.getByRole('button', { name: 'Add transaction' }))).toBe(true);
@@ -397,8 +398,9 @@ test('the import dialogs: focus starts inside, Escape closes them, focus returns
   await expect(csv).toBeHidden();
   await expect(csvTrigger).toBeFocused();
 
-  const statementTrigger = page.getByRole('button', { name: 'Import OFX / QFX / QIF' });
+  const statementTrigger = page.getByRole('button', { name: 'Import', exact: true });
   await activateWithKeyboard(statementTrigger);
+  await activateWithKeyboard(page.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' }));
   const statement = page.getByRole('dialog', { name: 'Import a bank statement' });
   await expect(statement.getByLabel('Statement file (OFX, QFX or QIF)')).toBeFocused();
   await page.keyboard.press('Escape');
@@ -432,7 +434,8 @@ test('open dialogs have no serious accessibility violations', async ({ page }) =
   await expect(page.getByRole('alertdialog', { name: 'Delete 2 records?' })).toBeVisible();
   await audit('confirm-dialog');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Import CSV' }).click();
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page.getByRole('button', { name: 'CSV', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Import transactions from CSV' })).toBeVisible();
   await audit('import-dialog');
   await page.keyboard.press('Escape');

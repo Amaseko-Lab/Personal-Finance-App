@@ -14,13 +14,14 @@ async function mount(): Promise<Store> {
   const store = await createMemoryStore(); stores.push(store);
   await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking' }));
   render(<StoreProvider boot={() => Promise.resolve(store)}><MemoryRouter><StoreReady loading={null} failed={(e) => e.message}><TransactionsPage /></StoreReady></MemoryRouter></StoreProvider>);
-  await screen.findByRole('button', { name: 'Import CSV' });
+  await screen.findByRole('button', { name: 'Import' });
   await waitFor(() => expect(screen.queryByText('Loading transactions…')).toBeNull());
   return store;
 }
 const csv = `Date,Description,Amount,Status,ID\n2026-09-01,Coffee,4.50,cleared,a\n2026-09-02,Salary,-1000.00,pending,b\nwrong,Bad,nope,cleared,c\n2026-09-02,Salary,-1000.00,pending,b`;
 async function reachReview(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+  await user.click(screen.getByRole('button', { name: 'Import' }));
+  await user.click(screen.getByRole('button', { name: 'CSV' }));
   const input = screen.getByLabelText('CSV file');
   expect(input.getAttribute('accept')).toBe('.csv,text/csv');
   await user.upload(input, new File([csv], 'bank.csv', { type: 'text/csv' }));
@@ -36,11 +37,14 @@ async function reachReview(user: ReturnType<typeof userEvent.setup>): Promise<vo
 describe('CSV import journey', () => {
   it('maps, reviews every exclusion, previews exact values, and commits atomically', async () => {
     const user = userEvent.setup(); const store = await mount();
-    await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'CSV' }));
     await user.upload(screen.getByLabelText('CSV file'), new File([csv], 'bank.csv', { type: 'text/csv' }));
     expect(screen.getByRole('button', { name: 'Validate rows' }).hasAttribute('disabled')).toBe(true);
     expect(await store.transactions.list()).toHaveLength(0);
     await user.selectOptions(screen.getByLabelText('Date column'), 'Date');
+    const memoOptions = (screen.getByLabelText('Memo or payee column') as HTMLSelectElement).options;
+    expect([...memoOptions].find((option) => option.value === 'Date')?.disabled).toBe(true);
     await user.selectOptions(screen.getByLabelText('Memo or payee column'), 'Description');
     await user.selectOptions(screen.getByLabelText('Amount column'), 'Amount');
     await user.selectOptions(screen.getByLabelText('Status column'), 'Status');
