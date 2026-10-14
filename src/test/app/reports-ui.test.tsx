@@ -79,14 +79,14 @@ describe('Reports screen — populated', () => {
     renderReports(await createStore());
     expect(await screen.findByRole('heading', { level: 2, name: 'Spending by category · August 2026' })).toBeTruthy();
     expect(await mixRows()).toEqual([
-      ['Travel (archived)', '$275.00', 'Charge'],
-      ['Groceries', '$274.00', 'Charge'],
-      ['Dining', '$70.00', 'Charge'],
-      ['Home', '$60.00', 'Charge'],
-      ['Utilities', '$60.00', 'Charge'],
-      ['Uncategorized', '$42.10', 'Charge'],
-      ['Electronics', '−$49.99', 'Net refund'],
-      ['Net spending, all categories', '$731.11', 'Charge'],
+      ['Travel (archived)', '$275.00', 'Spending'],
+      ['Groceries', '$274.00', 'Spending'],
+      ['Dining', '$70.00', 'Spending'],
+      ['Home', '$60.00', 'Spending'],
+      ['Utilities', '$60.00', 'Spending'],
+      ['Uncategorized', '$42.10', 'Spending'],
+      ['Electronics', '−$49.99', 'Refund'],
+      ['Net spending, all categories', '$731.11', 'Spending'],
     ]);
     expect(screen.getByText('Net spending by category, 2026-08-01 to 2026-08-31 (USD)')).toBeTruthy();
     expect(screen.getByText(/Net refunds use the same signed spending on the Budget page/)).toBeTruthy();
@@ -169,9 +169,9 @@ describe('Reports screen — populated', () => {
     await waitFor(() => expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-07'));
     expect(await screen.findByRole('heading', { level: 2, name: 'Spending by category · July 2026' })).toBeTruthy();
     expect(await mixRows()).toEqual([
-      ['Electronics', '$49.99', 'Charge'],
-      ['Dining', '$33.00', 'Charge'],
-      ['Net spending, all categories', '$82.99', 'Charge'],
+      ['Electronics', '$49.99', 'Spending'],
+      ['Dining', '$33.00', 'Spending'],
+      ['Net spending, all categories', '$82.99', 'Spending'],
     ]);
     // A drill opened for August never carries over to July.
     expect(screen.queryByTestId('reports-drill')).toBeNull();
@@ -183,8 +183,8 @@ describe('Reports screen — populated', () => {
     renderReports(await createStore(), '/reports?month=2026-09');
     const user = userEvent.setup();
     expect(await mixRows()).toEqual([
-      ['Groceries', '$77.00', 'Charge'],
-      ['Net spending, all categories', '$77.00', 'Charge'],
+      ['Groceries', '$77.00', 'Spending'],
+      ['Net spending, all categories', '$77.00', 'Spending'],
     ]);
     await user.click(screen.getByRole('button', { name: 'Previous month' }));
     await screen.findByRole('heading', { level: 2, name: 'Spending by category · August 2026' });
@@ -291,10 +291,10 @@ describe('Reports screen — honest states', () => {
     renderReports(store, '/reports?month=2026-09');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Previous month' }));
-    expect(await mixRows()).toContainEqual(['Net spending, all categories', '$731.11', 'Charge']);
+    expect(await mixRows()).toContainEqual(['Net spending, all categories', '$731.11', 'Spending']);
     releaseFirst();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.getByRole('heading', { level: 2, name: 'Spending by category · August 2026' })).toBeTruthy();
-    expect(await mixRows()).toContainEqual(['Net spending, all categories', '$731.11', 'Charge']);
+    expect(await mixRows()).toContainEqual(['Net spending, all categories', '$731.11', 'Spending']);
   });
 });

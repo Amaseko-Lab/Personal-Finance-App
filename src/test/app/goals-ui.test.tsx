@@ -68,8 +68,11 @@ describe('Goals screen', () => {
     expect(document.activeElement).toBe(delContribution);
     expect(await store.goalContributions.list('reserve')).toHaveLength(1);
 
-    // Goal: Escape keeps it.
-    await user.click(screen.getByRole('button', { name: 'Delete Reserve' }));
+    // Goal: Escape keeps it. The card action is a quiet ghost button, not destructive.
+    const delGoal = screen.getByRole('button', { name: 'Delete Reserve' });
+    expect(delGoal.className).toContain('meridian-btn--ghost');
+    expect(delGoal.className).not.toContain('meridian-btn--destructive');
+    await user.click(delGoal);
     expect(screen.getByRole('alertdialog').textContent).toContain('1 recorded contribution are deleted');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -229,5 +232,16 @@ describe('Goals screen', () => {
 
     expect(await screen.findByText("We couldn't load your goals")).toBeDefined();
     expect(screen.getByText(/Reload the page to try again/)).toBeDefined();
+  });
+
+  it('renders a quiet ghost delete button with the goal name as its accessible name', async () => {
+    await renderGoals(async (seedStore) => {
+      await seedStore.goals.create(createGoal({ id: 'vacation', name: 'Summer vacation', target: usd('1500') }));
+    });
+
+    const deleteButton = screen.getByRole('button', { name: 'Delete Summer vacation' });
+    expect(deleteButton).toBeDefined();
+    expect(deleteButton.className).toContain('meridian-btn--ghost');
+    expect(deleteButton.className).not.toContain('meridian-btn--destructive');
   });
 });

@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Changed (design round 2, batch 5)
+- **Budget uses the shared page parts.** A summary row (Assigned, Carry in,
+  Spent, Remaining), the shared month control with a month picker, category
+  names instead of ids, and no "no assignment" badge. Figures, rollover and
+  the drill-down are unchanged (#69).
+- **Settings is titled "Settings" and has section links** (Accounts,
+  Categories, Rules, Data, Sync, AI providers, Appearance), with links such
+  as /settings#rules. Data-management buttons are no longer full width (#70).
+- **Transactions has one Import button** that asks CSV or bank statement, and
+  a More menu for Export CSV and Shortcuts (Shortcuts is hidden on touch-only
+  devices). A row's Delete shows on hover or keyboard focus and is always
+  shown on touch screens. The import dialogs use the shared form controls and
+  notes (#71).
+- **Calmer chart colours and plainer labels.** Overview and Reports charts use
+  a muted palette that still meets contrast in light and dark. A category that
+  no longer exists shows as "Deleted category", and the Reports Type column
+  says "Spending" or "Refund" instead of "Charge" or "Net refund". No figures
+  change (#72).
+- The Delete button on each goal is a quiet button; deleting still asks for
+  confirmation (#73).
+
+### Security
+- **Security sweep of the app, sync, AI and Android code** found no serious
+  issues. Three hardening fixes are tracked (#77–#79) and smaller notes in
+  #80. See docs/SECURITY_SWEEP_2026-10-14.md (#64).
+
 ### Fixed
 - **Budget now uses net spending, so a refund refills the envelope.** A
   category whose refunds outweigh its charges used to count as spending, which

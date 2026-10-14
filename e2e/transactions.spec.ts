@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
 import { gotoSeededTransactions, waitForAppState, waitForReadyState } from './helpers';
 
 /**
@@ -15,6 +16,83 @@ import { gotoSeededTransactions, waitForAppState, waitForReadyState } from './he
 
 const SUMMARY = '.txn-pagination__summary';
 
+test('row Delete appears on hover and keyboard focus while retaining its accessible name', async ({ page }) => {
+  await gotoSeededTransactions(page);
+  const edit = page.getByRole('button', { name: 'Edit Seed groceries' });
+  const row = page.locator('tr[data-ledger-row]').filter({ has: edit });
+  const del = row.getByRole('button', { name: /^Delete Seed groceries/ });
+  await page.mouse.move(0, 0);
+  await expect(del).toHaveCSS('opacity', '0');
+  await expect(del).toHaveCSS('pointer-events', 'none');
+  await page.screenshot({ path: test.info().outputPath('ledger-desktop.png') });
+  await row.hover();
+  await expect(del).toHaveCSS('opacity', '1');
+  await expect(del).toHaveCSS('pointer-events', 'auto');
+  await page.mouse.move(0, 0);
+  await expect(del).toHaveCSS('opacity', '0');
+  await expect(del).toHaveCSS('pointer-events', 'none');
+  await edit.focus();
+  await expect(del).toHaveCSS('opacity', '1');
+  await expect(del).toHaveCSS('pointer-events', 'auto');
+  await page.keyboard.press('Tab');
+  await expect(del).toBeFocused();
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Import chooser and More support keyboard, focus, contrast and 375px layout in ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await gotoSeededTransactions(page);
+    await page.evaluate((value) => document.documentElement.dataset.theme = value, theme);
+    for (const [triggerName, dialogName] of [['Import', 'Import transactions'], ['More', 'More actions']] as const) {
+      const trigger = page.getByRole('main').getByRole('button', { name: triggerName, exact: true });
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: dialogName, exact: true });
+      await expect(dialog).toBeVisible();
+      for (let index = 0; index < 5; index += 1) {
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement?.closest('dialog[open]') !== null)).toBe(true);
+      }
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+      expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: test.info().outputPath(`${theme}-${triggerName}.png`) });
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await page.getByRole('button', { name: 'CSV', exact: true }).click();
+    await page.getByLabel('CSV file').setInputFiles('src/test/fixtures/import/supported.csv');
+    await expect(page.getByLabel('Destination account')).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath(`${theme}-csv-mapping.png`) });
+    await page.keyboard.press('Escape');
+  });
+}
+
+test('touch-only devices hide Shortcuts and keep row Delete visible without hover or row focus', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await gotoSeededTransactions(page);
+    expect(await page.evaluate(() => matchMedia('(hover: none) and (pointer: coarse) and (any-hover: none)').matches)).toBe(true);
+    await page.getByRole('main').focus();
+    const del = page.getByRole('button', { name: /^Delete Seed groceries/ });
+    await expect(del).toHaveCSS('opacity', '1');
+    await expect(del).toHaveCSS('pointer-events', 'auto');
+    await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Shortcuts' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close', exact: true }).tap();
+    const checkbox = page.getByRole('checkbox', { name: /^Select Seed groceries/ });
+    await checkbox.tap();
+    const row = page.locator('tr[data-ledger-row]').filter({ has: checkbox });
+    await expect(row.getByRole('button', { name: /^Delete Seed groceries/ })).toHaveCSS('opacity', '1');
+  } finally {
+    await context.close();
+  }
+});
+
 test('exports the current filtered ledger view as a CSV download', async ({ page }) => {
   await gotoSeededTransactions(page);
 
@@ -22,6 +100,7 @@ test('exports the current filtered ledger view as a CSV download', async ({ page
   await expect(page.locator(SUMMARY)).toContainText('1 record');
 
   const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Export CSV' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^meridian-ledger-\d{4}-\d{2}-\d{2}\.csv$/);
@@ -98,6 +177,7 @@ test('deleting a transaction removes it from disk', async ({ page }) => {
 
   const row = page.getByRole('row', { name: /Seed groceries/ });
   // One row deletes at once (UX_RULES §4); the toast offers Undo instead of a confirmation.
+  await row.hover();
   await row.getByRole('button', { name: 'Delete Seed groceries Aug 2, 2026' }).click();
   await expect(page.getByTestId('toast-message')).toHaveText('Deleted “Seed groceries” (Aug 2, 2026).');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
@@ -151,6 +231,7 @@ test('transfers stay a linked pair through edit and delete', async ({ page }) =>
 
   // Deleting either leg removes both.
   const transferRow = page.getByRole('row', { name: /Seed transfer/ }).first();
+  await transferRow.hover();
   await transferRow.getByRole('button', { name: /^Delete Seed transfer/ }).click();
   await expect(page.getByTestId('toast-message')).toHaveText('Deleted transfer “Seed transfer” (Aug 3, 2026), both sides.');
   await expect(page.locator(SUMMARY)).toContainText('3 records');

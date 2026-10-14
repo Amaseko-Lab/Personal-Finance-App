@@ -130,7 +130,7 @@ export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement
   readonly helper?: ReactNode;
   readonly error?: ReactNode;
   readonly validation?: FieldValidation;
-  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly options: readonly { readonly value: string; readonly label: string; readonly disabled?: boolean }[];
 }
 
 export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(function SelectField(
@@ -153,7 +153,7 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(funct
         {...rest}
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}
           </option>
         ))}

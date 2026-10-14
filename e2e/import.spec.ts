@@ -6,7 +6,8 @@ const supported = path.resolve('src/test/fixtures/import/supported.csv');
 const mixed = path.resolve('e2e/fixtures/import-mixed.csv');
 
 async function mapAndReview(page: Page, file: string): Promise<void> {
-  await page.getByRole('button', { name: 'Import CSV' }).click();
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page.getByRole('button', { name: 'CSV', exact: true }).click();
   await page.getByLabel('CSV file').setInputFiles(file);
   await page.getByLabel('Date column').selectOption('Date');
   await page.getByLabel('Memo or payee column').selectOption('Memo');
@@ -48,7 +49,8 @@ test('Stage 6 import is compact and completes by keyboard in the production OPFS
   await setup.getByLabel('Account name').fill('Keyboard Checking');
   await setup.getByRole('button', { name: 'Create account' }).click();
 
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Import CSV' }));
+  await activateWithKeyboard(page, page.getByRole('button', { name: 'Import', exact: true }));
+  await activateWithKeyboard(page, page.getByRole('button', { name: 'CSV', exact: true }));
   // Repository Stage 16: the wizard is a modal dialog; keyboard focus starts inside it.
   const panel = page.getByRole('dialog', { name: 'Import transactions from CSV' });
   await expect(panel).toHaveCount(1);
@@ -98,7 +100,7 @@ test('Stage 6 CSV import persists, dedupes, recovers result, and undoes only its
   const setup = page.getByRole('form', { name: 'Add your first account' });
   await setup.getByLabel('Account name').fill('Everyday Checking');
   await setup.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('button', { name: 'Import CSV' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Add transaction' }).click();
   const add = page.getByRole('form', { name: 'Add transaction' });
