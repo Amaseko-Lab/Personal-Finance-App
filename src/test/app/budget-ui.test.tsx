@@ -8,7 +8,7 @@
  * invalid-input surface.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, within, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, within, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { BudgetRoute } from '../../app/budget/BudgetRoute';
@@ -147,6 +147,7 @@ describe('Budget screen — loading & error states', () => {
     // The stale model must not show: stay on the loading skeleton instead.
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByTestId('budget-summary')).toBeNull();
   });
 
   it('surfaces a budget load error instead of rendering rows', async () => {
@@ -171,6 +172,75 @@ describe('Budget screen — loading & error states', () => {
 });
 
 describe('Budget screen — structure', () => {
+  it('summarizes exact assignments, signed carry, net spending and remaining across categories', async () => {
+    await renderBudget(async (store) => {
+      await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: '2026-02', assigned: usd('100.00'), rollover: 'full' }));
+      await store.transactions.create(expense('feb', '2026-02-01', '-60.00', 'food'));
+      await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd('10.01'), rollover: 'full' }));
+      await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'fun', month: MONTH, assigned: usd('20.02'), rollover: 'none' }));
+      await store.transactions.create(expense('charge', '2026-03-01', '-10.01', 'food'));
+      await store.transactions.create(expense('refund', '2026-03-02', '60.00', 'food'));
+      await store.transactions.create(expense('fun', '2026-03-03', '-5.00', 'fun'));
+    });
+    const summary = screen.getByTestId('budget-summary');
+    expect(summary.tagName).toBe('DL');
+    for (const [label, value] of [
+      ['Assigned', '$30.03'], ['Carry in', '+$40.00'],
+      ['Spent', 'Refunded $44.99'], ['Remaining', '+$115.02'],
+    ] as const) {
+      expect(within(summary).getByText(label).nextElementSibling?.textContent).toBe(value);
+    }
+    expect(foodRow().querySelector('[data-budget-cell="spent"]')?.textContent).toBe('Refunded $49.99');
+  });
+
+  it('names plain row controls by category without repeated visible labels or no-assignment badges', async () => {
+    const user = userEvent.setup();
+    await renderBudget();
+    const row = foodRow();
+    const amount = within(row).getByRole('textbox', { name: 'Assigned for Food' });
+    const rollover = within(row).getByRole('combobox', { name: 'Rollover for Food' });
+    expect((amount as HTMLInputElement).value).toBe('');
+    expect(row.querySelector('label')).toBeNull();
+    expect(screen.queryByText('no assignment')).toBeNull();
+    amount.focus();
+    await user.tab();
+    expect(document.activeElement).toBe(rollover);
+    await user.tab();
+    expect(document.activeElement).toBe(within(row).getByRole('button', { name: 'Save' }));
+  });
+
+  it('uses stored category names and readable legacy labels in row controls and drills', async () => {
+    const user = userEvent.setup();
+    await renderBudget(async (store) => {
+      await store.categories.create(createCategory({ id: 'category-123', name: 'weekly shop' }));
+      await store.transactions.create(expense('legacy', '2026-03-02', '-12.00', 'pet_care'));
+    });
+    expect(screen.getByText('weekly shop')).toBeDefined();
+    expect(screen.queryByText('category-123')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Assigned for Pet Care' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'View 12.00 spent on Pet Care' }));
+    expect(screen.getByLabelText(/Transactions behind Pet Care/)).toBeDefined();
+  });
+
+  it('uses shared month controls to jump, announce the month and return to this month', async () => {
+    const user = userEvent.setup();
+    await renderBudget();
+    const controls = screen.getByRole('group', { name: 'Budget month controls' });
+    const input = within(controls).getByLabelText('Jump to month') as HTMLInputElement;
+    expect(input.type).toBe('month');
+    expect(input.value).toBe('2026-03');
+    fireEvent.change(input, { target: { value: '2025-12' } });
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Budget for December 2025' })).toBeDefined());
+    const label = within(controls).getByText('December 2025');
+    expect(label.getAttribute('aria-live')).toBe('polite');
+    expect(label.getAttribute('aria-atomic')).toBe('true');
+    await user.click(within(controls).getByRole('button', { name: 'This month' }));
+    const now = new Date();
+    const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    await waitFor(() => expect(input.value).toBe(current));
+    await waitFor(() => expect(screen.getByTestId('budget-summary')).toBeDefined());
+  });
+
   it.each([
     ['charge only', '0.00', '$10.01', '+$89.99'],
     ['mixed charge and refund', '3.00', '$7.01', '+$92.99'],
@@ -185,6 +255,9 @@ describe('Budget screen — structure', () => {
     });
     expect(foodRow().querySelector('[data-budget-cell="spent"]')!.textContent).toBe(spentText);
     expect(foodRow().querySelector('[data-budget-cell="remaining"]')!.textContent).toBe(remainingText);
+    const summary = screen.getByTestId('budget-summary');
+    expect(within(summary).getByText('Spent').nextElementSibling?.textContent).toBe(spentText);
+    expect(within(summary).getByText('Remaining').nextElementSibling?.textContent).toBe(remainingText);
     await user.click(within(foodRow()).getByRole('button', { name: /View .* (spent on|refunded to) Food/ }));
     const panel = screen.getByLabelText(/Transactions behind Food/);
     expect(within(panel).getByText('+$10.01')).toBeDefined();
@@ -200,6 +273,8 @@ describe('Budget screen — structure', () => {
     const expected = rollover === 'none' ? '+$0.00' : '+$149.99';
     expect(foodRow().querySelector('[data-budget-cell="carry"]')!.textContent).toBe(expected);
     expect(foodRow().querySelector('[data-budget-cell="remaining"]')!.textContent).toBe(expected);
+    const summary = screen.getByTestId('budget-summary');
+    expect(within(summary).getByText('Carry in').nextElementSibling?.textContent).toBe(expected);
   });
 
   it('shows the selected month and exactly one row per category', async () => {
@@ -260,6 +335,9 @@ describe('Budget screen — assignment editing', () => {
     await renderStoredBudget(store);
     expect((within(foodRow()).getByLabelText('Assigned for Food') as HTMLInputElement).value).toBe('120.50');
     expect(within(foodRow()).getByText(/\+?€120\.50/)).toBeDefined();
+    const summary = screen.getByTestId('budget-summary');
+    expect(within(summary).getByText('Assigned').nextElementSibling?.textContent).toBe('€120.50');
+    expect(within(summary).getByText('Remaining').nextElementSibling?.textContent).toBe('+€120.50');
     const [budget, goals, plan, overview] = await Promise.all([
       loadBudgetMonth(store, MONTH), loadGoals(store, MONTH),
       loadPlan(store, MONTH, null), loadOverview(store, MONTH),
@@ -297,7 +375,10 @@ describe('Budget screen — assignment editing', () => {
     await user.clear(amount);
     await user.type(amount, '12,0');
     await user.click(within(foodRow()).getByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('alert')).toBeDefined();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Enter an exact amount like 120.00 (no symbols).');
+    expect(amount.getAttribute('aria-invalid')).toBe('true');
+    expect(amount.getAttribute('aria-describedby')).toBe(alert.id);
   });
 
   it('clears an existing assignment back to $0', async () => {
