@@ -27,10 +27,20 @@
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
   [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
+- **Design round 2, P1–P2 done** (batch 5: #69–#73): Budget, Settings, the
+  ledger header and import dialogs, and chart colours are on the shared
+  design system. What is left of the brief is the P3 list and the deferred
+  ledger features in
+  [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+- **Security sweep (2026-10-14, #64):** no P0/P1 findings. Fixes tracked:
+  exact DBS package names for capture (#77), PDF receipts sent with their
+  original name (#78), no CSP in the Android bundle (#79), P3 clean-ups
+  (#80). Owner decision pending: web sign-out does not revoke the Google
+  token (revoking needs a new CSP host). Report:
+  [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
-  (top table); the UI brief in
-  [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md);
-  moving the assistant onto the shared AI providers.
+  (top table); the sweep fixes above; moving the assistant onto the shared AI
+  providers.
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -68,6 +78,72 @@
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
+---
+
+# Design round 2, batch 5 (2026-10-14, issues #69–#73 and #64)
+
+P1–P2 of the design round 2 brief and a security sweep. Agents in Orca: Codex
+(gpt-6.1-sol) for Budget and the ledger, Claude Sonnet for Settings, charts
+and the sweep, Gemini 3.8 Flash (Antigravity) for Goals. Gemini also started
+charts and the sweep but hit its weekly quota before changing anything; Claude
+redid both. The lead reviewed every diff. No schema or backup-format change.
+
+## Budget on the shared components (#69)
+- `ReadoutRow` summary (Assigned, Carry in, Spent, Remaining): sums of the
+  authoritative row results with `Money`, no new budget maths. Shared
+  `MonthNav` with a month picker. Rows are plain inputs named "Assigned for
+  <category>" and "Rollover for <category>"; no visible per-row labels and no
+  "no assignment" badge. A category without a saved name is title-cased from
+  its id.
+- Save/Clear, rollover, validation and focus moving to Save after Clear are
+  unchanged. Agent verified: 1,596 unit tests, typecheck, build, seven Budget
+  Chromium tests including a new 375px test.
+
+## Settings sections (#70)
+- Titled "Settings"; section links with `aria-current="location"`; hash deep
+  links (`#accounts`, `#categories`, `#rules`, `#data`, `#sync`,
+  `#ai-providers`, `#appearance`, and the older `#sync-title`); a malformed
+  hash is tolerated (lead review). Data now comes before Sync. No panel
+  behaviour changed. The highlight follows clicks and the hash, not scrolling.
+
+## Ledger header, import dialogs, CSS tokens (#71)
+- One Import button opens a chooser (CSV or bank statement); Export CSV and
+  Shortcuts sit in a More dialog; focus returns to the trigger. Import
+  dialogs use `SelectField`, `TextField`, `Checkbox` and `Callout`;
+  `SelectField` options can now be disabled. Transactions CSS uses tokens.
+- Row Delete is hidden (opacity and `pointer-events`) until row hover or
+  focus-within, and always visible on devices without hover. Lead review
+  caught an invisible but tappable Delete on phones; fixed in `a0ed2d2`.
+- Import parsing, dedupe, provenance, the currency-symbol guard, shortcuts,
+  bulk actions and ordering are unchanged. Agent verified: 1,595 unit tests
+  (four load-sensitive timeouts passed alone), 31 Chromium tests across the
+  transactions and import specs. Not verified: a physical phone, a screen
+  reader, Firefox/WebKit.
+
+## Chart colours and labels (#72)
+- `--c-series-1…5` now reference `--c-chart-1…5`; `--c-series-6` and
+  `--c-series-other` are new muted values. The lowest contrast against the
+  chart surface is 4.45:1. "Unknown category" is now "Deleted category"; the
+  Reports Type column says "Spending" / "Refund" / "No net spending". No
+  figures change. In the Overview category history, "Deleted category" may
+  sort differently than "Unknown category" did.
+
+## Goals quiet delete (#73)
+- The goal card's Delete is a ghost button with the same accessible name; the
+  confirm dialog and its destructive confirm are unchanged.
+
+## Security sweep (#64)
+- Report: [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
+  No P0/P1. The lead checked every finding against the code and opened #77
+  (DBS package prefix), #78 (PDF receipt name and metadata), #79 (Android
+  CSP) and #80 (P3 clean-ups). Web sign-out not revoking the Google token
+  (S-04) waits for an owner decision.
+
+## Agent notes
+- Antigravity (`agy`) on Windows asks before almost every shell command,
+  whatever its allow rules say, and its Starter quota lasted about an hour of
+  three agents. Use it for small or read-only tasks.
 
 ---
 
