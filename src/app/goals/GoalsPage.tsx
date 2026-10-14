@@ -346,7 +346,7 @@ function GoalCard({
       <div className="goal-card__actions">
         <Button size="sm" onClick={onEdit}>Edit {row.goal.name}</Button>
         <Button size="sm" onClick={onAddContribution}>Add contribution to {row.goal.name}</Button>
-        <Button size="sm" variant="destructive" onClick={onDelete}>Delete {row.goal.name}</Button>
+        <Button size="sm" variant="ghost" onClick={onDelete}>Delete {row.goal.name}</Button>
       </div>
 
       <section className="goal-card__contributions" aria-labelledby={`contributions-title-${row.goal.id}`}>
