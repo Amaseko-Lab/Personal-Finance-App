@@ -58,19 +58,19 @@
   --c-chart-grid: #ddd9d0;
   --c-chart-forecast: #b9b4a9;
 
-  /* Categorical data series (roadmap Stage 14). Validated with the dataviz
-     palette checks against --c-surface in both themes (adjacent CVD ΔE ≥ 8,
-     normal-vision ΔE ≥ 15). Slots 3–5 sit below 3:1 on paper, so every chart
-     that uses them also renders its values as text and a table. Assign in
-     fixed order; a 7th category folds into --c-series-other. Text never wears
-     these colours. */
-  --c-series-1: #2a78d6;
-  --c-series-2: #eb6834;
-  --c-series-3: #1baf7a;
-  --c-series-4: #eda100;
-  --c-series-5: #e87ba4;
-  --c-series-6: #008300;
-  --c-series-other: #a8a39a;
+  /* Categorical data series: a muted ramp built from the --c-chart-* tokens
+     (slot 6 and "other" are muted teal and warm grey). Every slot is at least
+     4.4:1 against --c-surface in both themes (WCAG 2.2 non-text 3:1). Assign in
+     fixed order, and use a single series colour wherever series need not be
+     told apart; a 7th category folds into --c-series-other. Charts still
+     render values as text and a table. Text never wears these colours. */
+  --c-series-1: var(--c-chart-1);
+  --c-series-2: var(--c-chart-2);
+  --c-series-3: var(--c-chart-3);
+  --c-series-4: var(--c-chart-4);
+  --c-series-5: var(--c-chart-5);
+  --c-series-6: #477a82;
+  --c-series-other: #6e6960;
 
   /* ---- Typography -------------------------------------------------------- */
   /* Body/UI: system grotesque stack (excellent tabular numerals, zero download,
@@ -184,13 +184,13 @@
     --c-chart-grid: #323136;
     --c-chart-forecast: #4a494f;
 
-    --c-series-1: #3987e5;
-    --c-series-2: #d95926;
-    --c-series-3: #199e70;
-    --c-series-4: #c98500;
-    --c-series-5: #d55181;
-    --c-series-6: #008300;
-    --c-series-other: #6d6a64;
+    --c-series-1: var(--c-chart-1);
+    --c-series-2: var(--c-chart-2);
+    --c-series-3: var(--c-chart-3);
+    --c-series-4: var(--c-chart-4);
+    --c-series-5: var(--c-chart-5);
+    --c-series-6: #7fb0b5;
+    --c-series-other: #88837a;
 
     --elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 6px rgb(0 0 0 / 0.35);
     --elev-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.4);
@@ -240,13 +240,13 @@
   --c-chart-grid: #323136;
   --c-chart-forecast: #4a494f;
 
-  --c-series-1: #3987e5;
-  --c-series-2: #d95926;
-  --c-series-3: #199e70;
-  --c-series-4: #c98500;
-  --c-series-5: #d55181;
-  --c-series-6: #008300;
-  --c-series-other: #6d6a64;
+  --c-series-1: var(--c-chart-1);
+  --c-series-2: var(--c-chart-2);
+  --c-series-3: var(--c-chart-3);
+  --c-series-4: var(--c-chart-4);
+  --c-series-5: var(--c-chart-5);
+  --c-series-6: #7fb0b5;
+  --c-series-other: #88837a;
 
   --elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 6px rgb(0 0 0 / 0.35);
   --elev-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.4);

@@ -333,7 +333,7 @@ export async function loadOverview(
   const spendingByCategory: OverviewCategorySpend[] = [];
   for (const [categoryId, value] of ledger.categoryNetSpendingForMonth(asOfMonth)) {
     if (value.isZero()) continue;
-    spendingByCategory.push({ categoryId, label: categoryNames.get(categoryId) ?? 'Unknown category', value });
+    spendingByCategory.push({ categoryId, label: categoryNames.get(categoryId) ?? 'Deleted category', value });
   }
   const uncategorized = ledger.uncategorizedNetSpendingForMonth(asOfMonth);
   if (!uncategorized.isZero()) spendingByCategory.push({ categoryId: UNCATEGORIZED_SPEND_ID, label: 'Uncategorized', value: uncategorized });
@@ -347,7 +347,7 @@ export async function loadOverview(
     .filter((row) => !row.available.isZero() || !row.spent.isZero())
     .map((row) => ({
       categoryId: row.categoryId,
-      name: categoryNames.get(row.categoryId) ?? 'Unknown category',
+      name: categoryNames.get(row.categoryId) ?? 'Deleted category',
       available: row.available,
       spent: row.spent,
       remaining: row.remaining,
@@ -422,7 +422,7 @@ export async function loadOverview(
     rows: [...historyRows.entries()]
       .map(([categoryId, values]) => ({
         categoryId,
-        label: categoryId === UNCATEGORIZED_SPEND_ID ? 'Uncategorized' : categoryNames.get(categoryId) ?? 'Unknown category',
+        label: categoryId === UNCATEGORIZED_SPEND_ID ? 'Uncategorized' : categoryNames.get(categoryId) ?? 'Deleted category',
         values,
       }))
       .sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0)),
