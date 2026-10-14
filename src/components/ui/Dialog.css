@@ -1,7 +1,10 @@
 /* Dialog — a transient raised surface (the one place elevation is allowed). */
 
-/* Reserve the page scrollbar's space before opening, so locking causes no jump. */
-html {
+/*
+ * Lock the page behind an open modal. The gutter is reserved only while locked,
+ * so hiding the scrollbar causes no jump and normal page width is unchanged.
+ */
+html.meridian-dialog-open {
   scrollbar-gutter: stable;
 }
 
