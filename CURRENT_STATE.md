@@ -72,6 +72,19 @@
 
 ---
 
+# Restore dialog fix (2026-10-14, issue #75)
+
+Found by the owner on the Android app after sync started working there.
+`SyncEngine.restoreConflictCopy` now resolves once the replaced data is saved
+as a copy and the restored data is in place; the follow-up sync runs in the
+background and reports through the normal sync status (it used to hold the
+dialog's busy state). The shared `Dialog` locks page scrolling while any modal
+is open (reference-counted per dialog, released on close, late native close
+events and unmount) and reserves the scrollbar gutter so nothing jumps.
+Implemented by a Codex agent (gpt-6.1-sol) in Orca, reviewed by the lead.
+Verified: typecheck, production build, sync/ui/app tests under Node 24 (702),
+two Chromium scroll tests at 1280px and 375px. Not yet checked on the phone.
+
 # Bug hunt decisions, batch 4 (2026-10-13, issues #65 and #66)
 
 Two of the three decisions at the end of the bug hunt report, taken by the
