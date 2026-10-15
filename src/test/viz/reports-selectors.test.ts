@@ -34,7 +34,8 @@ describe('spendingDirectionOf', () => {
     expect(spendingDirectionOf(usd('0.01'))).toBe('charge');
     expect(spendingDirectionOf(usd('-0.01'))).toBe('net-refund');
     expect(spendingDirectionOf(usd('0.00'))).toBe('zero');
-    expect(spendingDirectionText('net-refund')).toBe('Net refund');
+    expect(spendingDirectionText('charge')).toBe('Spending');
+    expect(spendingDirectionText('net-refund')).toBe('Refund');
   });
 });
 
@@ -95,8 +96,8 @@ describe('categorySeriesTable', () => {
     const table = categorySeriesTable(series);
     expect(table.caption).toBe('Net spending by category, 2026-08-01 to 2026-08-31 (USD)');
     expect(table.rows.map((row) => row.cells.map((cell) => cell.text))).toEqual([
-      ['Travel (archived)', '$275.00', 'Charge'],
-      ['Electronics', '−$49.99', 'Net refund'],
+      ['Travel (archived)', '$275.00', 'Spending'],
+      ['Electronics', '−$49.99', 'Refund'],
     ]);
     expect(table.rows[0]!.cells[1]!.money).toBe(series.items[0]!.value);
     expect(table.rows[1]!.cells[1]!.money).toBe(series.items[1]!.value);
@@ -127,7 +128,7 @@ describe('monthlySpendingTable', () => {
     expect(table.caption).toBe('Net spending by month, 2026-07 to 2026-08 (USD)');
     expect(table.rows.map((row) => row.cells.map((cell) => cell.text))).toEqual([
       ['Jul 2026', '$0.00', 'No net spending'],
-      ['Aug 2026', '$731.11', 'Charge'],
+      ['Aug 2026', '$731.11', 'Spending'],
     ]);
     expect(table.rows[1]!.cells[1]!.money).toBe(aug);
   });

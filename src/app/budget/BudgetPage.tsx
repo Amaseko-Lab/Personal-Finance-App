@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, type ReactElement } from 'react';
+import { useState, useMemo, useEffect, useRef, useId, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { Money } from '../../domain/money/money';
 import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
@@ -13,12 +13,12 @@ import {
   EmptyState,
   ErrorNote,
   MoneyText,
-  SelectField,
+  Readout,
+  ReadoutRow,
   Skeleton,
   Table,
   TBody,
   TD,
-  TextField,
   TH,
   THead,
   TR,
@@ -30,6 +30,15 @@ const POLICY_LABELS: Readonly<Record<RolloverPolicy, string>> = {
   surplus_only: 'Surplus only',
   full: 'Full',
 };
+
+/** Old ledgers may reference a category without a saved name. */
+function displayRow(row: BudgetRow): BudgetRow {
+  if (row.name !== row.categoryId) return row;
+  return {
+    ...row,
+    name: row.name.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+  };
+}
 
 /** Per-category inline editor: amount (exact decimal) + rollover policy. */
 function RowEditor({
@@ -51,6 +60,8 @@ function RowEditor({
   const [rollover, setRollover] = useState<RolloverPolicy>(row.rollover);
   const [validation, setValidation] = useState<string | null>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
+  const errorId = useId();
+  const fieldError = validation ?? error;
 
   // The state above is seeded once, so follow the persisted assignment: Clear
   // (or any reload that changes it) resets the fields. No remount, so focus stays.
@@ -80,9 +91,9 @@ function RowEditor({
   return (
     <TD numeric={false} className="meridian-budget__editor" data-budget-cell="assignment">
       <div className="meridian-budget__editor-row">
-        <TextField
-          label={`Assigned for ${row.name}`}
-          className="meridian-budget__amount"
+        <input
+          aria-label={`Assigned for ${row.name}`}
+          className="meridian-input meridian-budget__amount"
           inputMode="decimal"
           autoComplete="off"
           value={amount}
@@ -90,15 +101,19 @@ function RowEditor({
           onKeyDown={(event) => {
             if (event.key === 'Enter') submit();
           }}
-          validation={validation !== null || error !== undefined ? 'invalid' : 'default'}
-          error={validation ?? error}
+          aria-invalid={fieldError !== undefined || undefined}
+          aria-describedby={fieldError !== undefined ? errorId : undefined}
         />
-        <SelectField
-          label={`Rollover for ${row.name}`}
+        <select
+          aria-label={`Rollover for ${row.name}`}
+          className="meridian-input meridian-select meridian-budget__rollover"
           value={rollover}
           onChange={(event) => setRollover(event.currentTarget.value as RolloverPolicy)}
-          options={ROLLOVER_POLICIES.map((policy) => ({ value: policy, label: POLICY_LABELS[policy] }))}
-        />
+        >
+          {ROLLOVER_POLICIES.map((policy) => (
+            <option key={policy} value={policy}>{POLICY_LABELS[policy]}</option>
+          ))}
+        </select>
         <Button ref={saveRef} variant="secondary" size="sm" disabled={busy} onClick={submit}>
           Save
         </Button>
@@ -118,9 +133,9 @@ function RowEditor({
           </Button>
         )}
       </div>
-      {error !== undefined && (
-        <div className="meridian-budget__write-error" role="alert">
-          {error}
+      {fieldError !== undefined && (
+        <div id={errorId} className="meridian-field__error meridian-budget__write-error" role="alert">
+          {fieldError}
         </div>
       )}
     </TD>
@@ -141,9 +156,10 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     closeDrill,
   } = data;
 
+  const rows = useMemo(() => model?.rows.map(displayRow) ?? [], [model]);
   const drillRow = useMemo(
-    () => model?.rows.find((row) => row.categoryId === drillCategoryId) ?? null,
-    [model, drillCategoryId],
+    () => rows.find((row) => row.categoryId === drillCategoryId) ?? null,
+    [rows, drillCategoryId],
   );
   const drillContributions = useMemo(
     () =>
@@ -193,8 +209,21 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     );
   }
 
+  // Presentation totals only: sum the authoritative row results, without
+  // reimplementing the budget equations or converting Money to numbers.
+  const assigned = model.rows.reduce((sum, row) => sum.plus(row.assigned), Money.zero(model.currency));
+  const carryIn = model.rows.reduce((sum, row) => sum.plus(row.carryIn), Money.zero(model.currency));
+  const spent = model.rows.reduce((sum, row) => sum.plus(row.spent), Money.zero(model.currency));
+  const remaining = model.rows.reduce((sum, row) => sum.plus(row.remaining), Money.zero(model.currency));
+
   return (
     <section className="meridian-budget" aria-label={`Budget for ${formatMonthLabel(selected)}`}>
+      <ReadoutRow minWidth="9rem" testId="budget-summary">
+        <Readout label="Assigned" value={<MoneyText value={assigned} mutedZero />} />
+        <Readout label="Carry in" value={<MoneyText value={carryIn} sign="signed" mutedZero />} />
+        <Readout label="Spent" value={<>{spent.isNegative() && 'Refunded '}<MoneyText value={spent.abs()} mutedZero /></>} />
+        <Readout label="Remaining" value={<MoneyText value={remaining} sign="signed" tone={remaining.isNegative() ? 'negative' : remaining.isPositive() ? 'positive' : 'muted'} />} />
+      </ReadoutRow>
       <Table>
         <THead>
           <TR>
@@ -207,7 +236,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
           </TR>
         </THead>
         <TBody>
-          {model.rows.map((row) => {
+          {rows.map((row) => {
             const rowError =
               writeError?.categoryId === row.categoryId ? writeError.message : undefined;
             return (
@@ -298,8 +327,8 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
   );
 }
 
-function StatusBadge({ row }: { readonly row: BudgetRow }): ReactElement {
-  if (row.assignment === undefined && row.spent.isZero()) return <Badge tone="neutral">no assignment</Badge>;
+function StatusBadge({ row }: { readonly row: BudgetRow }): ReactElement | null {
+  if (row.assignment === undefined && row.spent.isZero()) return null;
   if (row.isOverspent) return <Badge tone="negative">overspent</Badge>;
   if (row.remaining.isZero() && !row.spent.isZero()) return <Badge tone="info">exhausted</Badge>;
   if (row.carryIn.isNegative()) return <Badge tone="attention">carried deficit</Badge>;

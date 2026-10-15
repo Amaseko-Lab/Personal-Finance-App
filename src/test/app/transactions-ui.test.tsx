@@ -26,6 +26,58 @@ import { ToastProvider } from '../../components/ui';
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
 
+describe('ledger header actions', () => {
+  it('chooses either importer by keyboard and returns focus to Import on Escape', async () => {
+    await renderPage();
+    const user = userEvent.setup();
+    const trigger = screen.getByRole('button', { name: 'Import' });
+    expect(screen.queryByRole('button', { name: 'Import CSV' })).toBeNull();
+    for (const [choice, title, field] of [
+      ['CSV', 'Import transactions from CSV', 'CSV file'],
+      ['Bank statement (OFX, QFX or QIF)', 'Import a bank statement', 'Statement file (OFX, QFX or QIF)'],
+    ] as const) {
+      trigger.focus();
+      await user.keyboard('{Enter}');
+      const chooser = screen.getByRole('dialog', { name: 'Import transactions' });
+      const button = within(chooser).getByRole('button', { name: choice });
+      button.focus();
+      await user.keyboard('{Enter}');
+      const importer = screen.getByRole('dialog', { name: title });
+      expect(document.activeElement).toBe(within(importer).getByLabelText(field));
+      await user.keyboard('{Escape}');
+      expect(document.activeElement).toBe(trigger);
+    }
+    await user.click(trigger);
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('discloses Export and Shortcuts in More and restores focus after each dialog', async () => {
+    await renderPage();
+    const user = userEvent.setup();
+    const trigger = screen.getByRole('button', { name: 'More' });
+    expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Shortcuts' })).toBeNull();
+    await user.click(trigger);
+    expect(within(screen.getByRole('dialog', { name: 'More actions' })).getByRole('button', { name: 'Export CSV' })).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(trigger);
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Shortcuts' }));
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('keeps row Delete named and reachable by Tab from the payee', async () => {
+    await renderPage(wholeFoods);
+    const user = userEvent.setup();
+    screen.getByRole('button', { name: 'Edit Whole Foods' }).focus();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+  });
+});
+
 /** The toast's live region (always present under a ToastProvider). */
 const toastText = (): string => document.querySelector('[data-testid="toast-message"]')?.textContent ?? '';
 
@@ -1066,6 +1118,7 @@ describe('Transactions screen — keyboard shortcuts', () => {
     await renderPage(threeRows);
     await user.keyboard('n');
     expect(screen.queryByRole('form')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(screen.getByRole('button', { name: 'Shortcuts' }));
     expect((screen.getByRole('checkbox', { name: 'Single-key shortcuts' }) as HTMLInputElement).checked).toBe(false);
   });

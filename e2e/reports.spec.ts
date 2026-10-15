@@ -9,14 +9,14 @@ import { waitForReadyState } from './helpers';
  */
 
 const AUGUST_ROWS = [
-  ['Travel (archived)', '$275.00', 'Charge'],
-  ['Groceries', '$274.00', 'Charge'],
-  ['Dining', '$70.00', 'Charge'],
-  ['Home', '$60.00', 'Charge'],
-  ['Utilities', '$60.00', 'Charge'],
-  ['Uncategorized', '$42.10', 'Charge'],
-  ['Electronics', '−$49.99', 'Net refund'],
-  ['Net spending, all categories', '$731.11', 'Charge'],
+  ['Travel (archived)', '$275.00', 'Spending'],
+  ['Groceries', '$274.00', 'Spending'],
+  ['Dining', '$70.00', 'Spending'],
+  ['Home', '$60.00', 'Spending'],
+  ['Utilities', '$60.00', 'Spending'],
+  ['Uncategorized', '$42.10', 'Spending'],
+  ['Electronics', '−$49.99', 'Refund'],
+  ['Net spending, all categories', '$731.11', 'Spending'],
 ];
 
 async function mixRows(page: Page): Promise<string[][]> {
@@ -90,9 +90,9 @@ test('seeded report shows the exact signed category mix, drills to source transa
   await expect(page).toHaveURL(/\/reports\?month=2026-07$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Spending by category · July 2026' })).toBeVisible();
   expect(await mixRows(page)).toEqual([
-    ['Electronics', '$49.99', 'Charge'],
-    ['Dining', '$33.00', 'Charge'],
-    ['Net spending, all categories', '$82.99', 'Charge'],
+    ['Electronics', '$49.99', 'Spending'],
+    ['Dining', '$33.00', 'Spending'],
+    ['Net spending, all categories', '$82.99', 'Spending'],
   ]);
 
   // Period drill: the locked /transactions contract lists exactly August's cleared expenses.

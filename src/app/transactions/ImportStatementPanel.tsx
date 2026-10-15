@@ -34,7 +34,7 @@ import {
 } from '../../import';
 import type { ImportBatch } from '../../store/import-repository';
 import type { Store } from '../../store';
-import { Button, Dialog, MoneyText } from '../../components/ui';
+import { Button, Callout, Dialog, MoneyText, SelectField, TextField } from '../../components/ui';
 import {
   commitImport,
   createOfxImportPreview,
@@ -78,7 +78,7 @@ function periodText(statement: OfxStatement): string {
   return 'period not stated';
 }
 
-export function ImportStatementPanel({ store, accounts, reload }: { readonly store: Store; readonly accounts: readonly Account[]; readonly reload: () => Promise<void> }): ReactElement {
+export function ImportStatementPanel({ store, accounts, reload, openRequest, returnFocus }: { readonly store: Store; readonly accounts: readonly Account[]; readonly reload: () => Promise<void>; readonly openRequest?: number; readonly returnFocus?: () => HTMLElement | null }): ReactElement {
   const activeAccounts = useMemo(() => accounts.filter((a) => !(a.archived ?? false)), [accounts]);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('file');
@@ -128,6 +128,11 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
   function reset(): void {
     setStep('file'); setError(null); setPreview(null); setSource(null); setAccountId(null); setInclude(new Set()); setReconciliation(null);
   }
+
+  useEffect(() => {
+    if (openRequest === undefined || openRequest === 0) return;
+    setOpen(true); reset();
+  }, [openRequest]);
 
   async function chooseFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0]; if (file === undefined) return;
@@ -240,7 +245,7 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
   }
 
   return <div className="csv-import">
-    <Button ref={importButtonRef} onClick={() => { setOpen(true); reset(); }}>Import OFX / QFX / QIF</Button>
+    {openRequest === undefined && <Button ref={importButtonRef} onClick={() => { setOpen(true); reset(); }}>Import OFX / QFX / QIF</Button>}
     {undone && <p role="status" className="csv-import__result">Statement import undone</p>}
     {result !== null && <section className="csv-import__result" aria-label="Latest statement import result">
       <h2 ref={resultHeadingRef} tabIndex={-1}>Statement imported</h2>
@@ -255,7 +260,7 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
       )}
       <div className="csv-import__actions">
         <Button disabled={busy} onClick={() => void undo()}>Undo statement import</Button>
-        <Button disabled={busy} variant="ghost" onClick={() => { setResult(null); setReconciliation(null); writeStored(null); importButtonRef.current?.focus(); }}>Close</Button>
+        <Button disabled={busy} variant="ghost" onClick={() => { setResult(null); setReconciliation(null); writeStored(null); (returnFocus?.() ?? importButtonRef.current)?.focus(); }}>Close</Button>
       </div>
     </section>}
     <Dialog
@@ -266,25 +271,22 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
       initialFocus={fileInputRef}
       className="csv-import__panel"
       finalFocus={() => {
-        const target = committed.current ? resultHeadingRef.current : null;
+        const target = committed.current ? resultHeadingRef.current : (returnFocus?.() ?? null);
         committed.current = false;
         return target;
       }}
     >
       <div className="csv-import__panel-head"><h2>Import a bank statement</h2><Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancel statement import</Button></div>
       <ol className="csv-import__steps" aria-label="Statement import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select file</li><li aria-current={step === 'setup' ? 'step' : undefined}>2. Destination</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol>
-      {error !== null && <p role="alert" className="csv-import__error">{error}</p>}
+      {error !== null && <Callout tone="negative" role="alert">{error}</Callout>}
       {step === 'file' && <div><h3 ref={stepHeadingRef} tabIndex={-1}>1. Select a statement</h3>
-        <label className="csv-import__file">Statement file (OFX, QFX or QIF)<input ref={fileInputRef} type="file" accept=".ofx,.qfx,.qif,application/x-ofx,application/vnd.intu.qfx,application/qif" onChange={(e) => void chooseFile(e)} /></label>
+        <TextField label="Statement file (OFX, QFX or QIF)" ref={fileInputRef} type="file" accept=".ofx,.qfx,.qif,application/x-ofx,application/vnd.intu.qfx,application/qif" onChange={(e) => void chooseFile(e)} />
         <p>The file is read on this device only. Its contents are not stored, logged or sent anywhere.</p></div>}
       {step === 'setup' && source !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>2. Choose where the transactions go</h3>
         <p>File: {fileName} · {source.kind === 'ofx' ? `OFX (${source.parsed.version === 'xml' ? 'XML' : 'SGML'})` : `QIF · ${source.parsed.type}`}</p>
         {source.kind === 'ofx' && source.parsed.statements.length > 1 && (
-          <label className="csv-import__file">Statement in this file
-            <select value={statementIndex} onChange={(e) => selectStatement(Number(e.target.value))}>
-              {source.parsed.statements.map((s) => <option key={s.index} value={s.index}>{s.kind === 'credit-card' ? 'Credit card' : (s.accountType ?? 'Bank')} {maskedAccountId(s.accountId)} · {s.transactions.length} transactions</option>)}
-            </select>
-          </label>
+          <SelectField label="Statement in this file" value={statementIndex} onChange={(e) => selectStatement(Number(e.target.value))}
+            options={source.parsed.statements.map((s) => ({ value: String(s.index), label: `${s.kind === 'credit-card' ? 'Credit card' : (s.accountType ?? 'Bank')} ${maskedAccountId(s.accountId)} · ${s.transactions.length} transactions` }))} />
         )}
         {statement !== undefined && (
           <dl className="csv-import__facts" data-testid="statement-facts">
@@ -297,23 +299,19 @@ export function ImportStatementPanel({ store, accounts, reload }: { readonly sto
         )}
         {source.kind === 'qif' && <p>{source.parsed.records.length} records in a {source.parsed.type.toLowerCase()} register.</p>}
         <div className="csv-import__mapping">
-          <label>Destination account
-            <select value={destination} disabled={accountId !== null} onChange={(e) => setDestination(e.target.value)}>
-              {activeAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              <option value={NEW_ACCOUNT}>Create a new account from this statement</option>
-            </select>
-          </label>
+          <SelectField label="Destination account" value={destination} disabled={accountId !== null} onChange={(e) => setDestination(e.target.value)}
+            options={[...activeAccounts.map((a) => ({ value: a.id, label: a.name })), { value: NEW_ACCOUNT, label: 'Create a new account from this statement' }]} />
           {destination === NEW_ACCOUNT && accountId === null && <>
-            <label>New account name<input className="meridian-input" value={newName} onChange={(e) => setNewName(e.target.value)} /></label>
-            <label>New account type<select value={newType} onChange={(e) => setNewType(e.target.value as AccountType)}>{ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{accountTypeLabel(t)}</option>)}</select></label>
+            <TextField label="New account name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            <SelectField label="New account type" value={newType} onChange={(e) => setNewType(e.target.value as AccountType)} options={ACCOUNT_TYPES.map((t) => ({ value: t, label: accountTypeLabel(t) }))} />
           </>}
         </div>
-        {source.kind === 'ofx' && <p className="csv-import__hint">In OFX files the bank shows money in as positive and money out as negative. Every row is a posted (cleared) transaction and the bank's transaction id prevents re-imports.</p>}
+        {source.kind === 'ofx' && <Callout role="note">In OFX files the bank shows money in as positive and money out as negative. Every row is a posted (cleared) transaction and the bank's transaction id prevents re-imports.</Callout>}
         {source.kind === 'qif' && <fieldset><legend>Date order in this file</legend>
           <label><input type="radio" checked={dateOrder === 'month-first'} onChange={() => setDateOrder('month-first')} />Month first (MM/DD/YYYY)</label>
           <label><input type="radio" checked={dateOrder === 'day-first'} onChange={() => setDateOrder('day-first')} />Day first (DD/MM/YYYY)</label>
         </fieldset>}
-        {source.kind === 'qif' && <p className="csv-import__hint">In QIF files, positive amounts are money into the account. QIF has no pending state, so rows import as cleared.</p>}
+        {source.kind === 'qif' && <Callout role="note">In QIF files, positive amounts are money into the account. QIF has no pending state, so rows import as cleared.</Callout>}
         <Button disabled={busy || (destination === NEW_ACCOUNT && accountId === null && newName.trim() === '')} onClick={() => void validate()}>Validate statement</Button>
       </div>}
       {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Review</h3><ReviewCounts preview={preview} />

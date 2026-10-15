@@ -40,7 +40,7 @@ async function renderPage(
       </MemoryRouter>
     </StoreProvider>,
   );
-  await screen.findByRole('button', { name: 'Export CSV' });
+  await screen.findByRole('button', { name: 'More' });
   await waitFor(() => expect(screen.queryByText('Loading transactions…')).toBeNull());
   return download;
 }
@@ -60,6 +60,7 @@ describe('Transactions CSV export', () => {
       }
     });
     const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'More' }));
     const button = screen.getByRole('button', { name: 'Export CSV' });
 
     button.focus();
@@ -84,6 +85,7 @@ describe('Transactions CSV export', () => {
     await user.type(screen.getByLabelText('Search'), 'nothing matches');
     await screen.findByText('No transactions match these filters');
 
+    await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
 
     await screen.findByRole('status');
@@ -104,6 +106,7 @@ describe('Transactions CSV export', () => {
     }, download);
     const user = userEvent.setup();
 
+    await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
 
     expect((await screen.findByRole('alert')).textContent).toContain('download blocked');

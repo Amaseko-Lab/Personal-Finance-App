@@ -36,6 +36,7 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  Dialog,
   EmptyState,
   ErrorNote,
   MoneyText,
@@ -183,6 +184,11 @@ export function TransactionsPage({
   const [confirmingBulk, setConfirmingBulk] = useState(false);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [importChooserOpen, setImportChooserOpen] = useState(false);
+  const [csvOpenRequest, setCsvOpenRequest] = useState(0);
+  const [statementOpenRequest, setStatementOpenRequest] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const importButtonRef = useRef<HTMLButtonElement>(null);
   const [singleKey, setSingleKey] = useState(loadSingleKeyShortcuts);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const pendingUndo = useRef<PendingUndo | null>(null);
@@ -689,6 +695,7 @@ export function TransactionsPage({
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="txn-row__delete"
                       aria-label={`Delete ${payee} ${formatDate(String(t.date))}`}
                       onClick={() => void deleteRow(t)}
                     >
@@ -713,17 +720,11 @@ export function TransactionsPage({
         context={`${result.total} ${result.total === 1 ? 'record' : 'records'}${filtersActive ? ' · filtered' : ''}`}
         actions={
           <>
-            <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} />
-            <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} />
+            <Button ref={importButtonRef} aria-haspopup="dialog" onClick={() => setImportChooserOpen(true)}>Import</Button>
             <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload} />
             {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
               openRequest={captureOpenRequest} />}
-            <Button disabled={data.loading || data.error !== null || exporting} onClick={exportCsv}>
-              {exporting ? 'Preparing CSV…' : 'Export CSV'}
-            </Button>
-            <Button variant="ghost" aria-keyshortcuts={singleKey ? '?' : undefined} onClick={() => setHelpOpen(true)}>
-              Shortcuts
-            </Button>
+            <Button variant="ghost" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>
             <Button
               ref={addButtonRef}
               variant="primary"
@@ -735,6 +736,28 @@ export function TransactionsPage({
           </>
         }
       />
+
+      <Dialog open={importChooserOpen} label="Import transactions" onDismiss={() => setImportChooserOpen(false)}>
+        <h2 className="meridian-dialog__title">Import transactions</h2>
+        <div className="meridian-dialog__body txn-action-choices">
+          <Button onClick={() => { setImportChooserOpen(false); setCsvOpenRequest((request) => request + 1); }}>CSV</Button>
+          <Button onClick={() => { setImportChooserOpen(false); setStatementOpenRequest((request) => request + 1); }}>Bank statement (OFX, QFX or QIF)</Button>
+        </div>
+        <div className="meridian-dialog__actions"><Button variant="ghost" onClick={() => setImportChooserOpen(false)}>Cancel</Button></div>
+      </Dialog>
+      <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} openRequest={csvOpenRequest} returnFocus={() => importButtonRef.current} />
+      <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} openRequest={statementOpenRequest} returnFocus={() => importButtonRef.current} />
+
+      <Dialog open={moreOpen} label="More actions" onDismiss={() => setMoreOpen(false)}>
+        <h2 className="meridian-dialog__title">More actions</h2>
+        <div className="meridian-dialog__body txn-action-choices">
+          <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); exportCsv(); }}>
+            {exporting ? 'Preparing CSV…' : 'Export CSV'}
+          </Button>
+          <Button className="txn-shortcuts-trigger" variant="ghost" aria-keyshortcuts={singleKey ? '?' : undefined} onClick={() => { setMoreOpen(false); setHelpOpen(true); }}>Shortcuts</Button>
+        </div>
+        <div className="meridian-dialog__actions"><Button variant="ghost" onClick={() => setMoreOpen(false)}>Close</Button></div>
+      </Dialog>
 
       {exportStatus !== null && <p role="status">{exportStatus}</p>}
       {exportError !== null && <ErrorNote title="CSV export failed" detail={exportError} />}

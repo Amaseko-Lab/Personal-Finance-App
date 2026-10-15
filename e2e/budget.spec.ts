@@ -28,7 +28,7 @@ async function goToSeedMonth(page: Page): Promise<void> {
   await expect(page.getByText('August 2026')).toBeVisible();
 }
 
-const groceriesRow = (page: Page) => page.locator('tr').filter({ hasText: 'groceries' }).first();
+const groceriesRow = (page: Page) => page.locator('tr').filter({ hasText: 'Groceries' }).first();
 
 test('budget table column model is consistent: header and body cells match 1:1', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -79,7 +79,7 @@ test('assignment edit persists and reloads from the Store, incl. over a page rel
   await goToSeedMonth(page);
 
   const row = groceriesRow(page);
-  const amount = row.getByLabel('Assigned for groceries');
+  const amount = row.getByLabel('Assigned for Groceries');
   await amount.fill('200.00');
   await amount.press('Enter');
   // available = 200, spent = 150 → remaining +$50.00
@@ -97,8 +97,8 @@ test('assignment edit persists and reloads from the Store, incl. over a page rel
 test('drill-through shows the exact transactions behind spent, and only that month', async ({ page }) => {
   await goBudget(page);
   await goToSeedMonth(page);
-  await groceriesRow(page).getByRole('button', { name: /View .* spent on groceries/ }).click();
-  const panel = page.getByLabel(/Transactions behind groceries/);
+  await groceriesRow(page).getByRole('button', { name: /View .* spent on Groceries/ }).click();
+  const panel = page.getByLabel(/Transactions behind Groceries/);
   await expect(panel.getByText('Seed groceries')).toBeVisible();
   // The two-leg transfer and income are never enumerated as groceries spending.
   await expect(panel.getByText('Seed transfer')).toHaveCount(0);
@@ -119,7 +119,7 @@ test('budget table stays within the viewport at a compact width (no horizontal o
 test('keyboard reaches an assigned field and commits with Enter', async ({ page }) => {
   await goBudget(page);
   await goToSeedMonth(page);
-  const amount = groceriesRow(page).getByLabel('Assigned for groceries');
+  const amount = groceriesRow(page).getByLabel('Assigned for Groceries');
   await amount.focus();
   await expect(amount).toBeFocused();
   await page.keyboard.type('100.00');
@@ -127,4 +127,40 @@ test('keyboard reaches an assigned field and commits with Enter', async ({ page 
   // available = 100, spent = 150 → overspent −$50.00
   await expect(groceriesRow(page).getByText('overspent')).toBeVisible();
   await expect(groceriesRow(page)).toContainText('−$50.00');
+});
+
+test('shared summary, month jump and row editing work at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await goBudget(page);
+  const controls = page.getByRole('group', { name: 'Budget month controls' });
+  const month = controls.getByLabel('Jump to month');
+  await month.fill('2026-08');
+  await expect(controls.getByText('August 2026')).toBeVisible();
+  const summary = page.getByTestId('budget-summary');
+  await expect(summary).toContainText('$150.00');
+  await expect(summary).toContainText('−$150.00');
+  const row = groceriesRow(page);
+  await expect(row.locator('label')).toHaveCount(0);
+  await expect(row.getByText('no assignment')).toHaveCount(0);
+  const amount = row.getByLabel('Assigned for Groceries');
+  await amount.fill('200.00');
+  await amount.press('Tab');
+  const rollover = row.getByLabel('Rollover for Groceries');
+  await expect(rollover).toBeFocused();
+  await rollover.selectOption('full');
+  await rollover.press('Tab');
+  const save = row.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeFocused();
+  await save.press('Enter');
+  await expect(summary).toContainText('$200.00');
+  await expect(summary).toContainText('+$50.00');
+  await row.getByRole('button', { name: 'Clear assignment for Groceries' }).click();
+  await expect(amount).toHaveValue('');
+  await expect(rollover).toHaveValue('none');
+  await expect(save).toBeFocused();
+  await expect(summary).toContainText('−$150.00');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+  await controls.getByRole('button', { name: 'This month' }).click();
+  const now = new Date();
+  await expect(month).toHaveValue(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
 });
