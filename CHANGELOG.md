@@ -29,6 +29,14 @@
   #80. See docs/SECURITY_SWEEP_2026-10-14.md (#64).
 
 ### Fixed
+- **Restoring a sync conflict copy closes its dialog.** The confirmation used
+  to wait for the next sync to finish, so a slow or failed sync left it stuck
+  open with Cancel and Restore copy not responding. It now closes once your
+  data is restored; the sync carries on in the background and any problem
+  shows in Settings → Sync as usual (#75).
+- **The page behind an open dialog no longer scrolls.** This applies to every
+  dialog; long dialogs still scroll inside themselves, including on phones
+  (#75).
 - **Budget now uses net spending, so a refund refills the envelope.** A
   category whose refunds outweigh its charges used to count as spending, which
   shrank the envelope; it now shows "Refunded $X", raises what is left, and

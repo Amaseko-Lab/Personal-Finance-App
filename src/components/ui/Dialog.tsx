@@ -62,6 +62,21 @@ export type DialogProps = DialogBaseProps &
 const FOCUSABLE =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
+// A set makes acquisition/release idempotent, including StrictMode cleanup.
+// Closing one modal must not unlock the page behind another modal.
+const scrollLocks = new Set<HTMLDialogElement>();
+
+function lockScroll(dialog: HTMLDialogElement): void {
+  scrollLocks.add(dialog);
+  document.documentElement.classList.add('meridian-dialog-open');
+}
+
+function unlockScroll(dialog: HTMLDialogElement): void {
+  if (scrollLocks.delete(dialog) && scrollLocks.size === 0) {
+    document.documentElement.classList.remove('meridian-dialog-open');
+  }
+}
+
 function show(dialog: HTMLDialogElement): void {
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
@@ -98,10 +113,12 @@ export function Dialog({
       const active = document.activeElement;
       opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
       show(dialog);
+      lockScroll(dialog);
       const target = initialFocus?.current ?? dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog;
       target.focus();
     } else if (!open && dialog.hasAttribute('open')) {
       hide(dialog);
+      unlockScroll(dialog);
       const target =
         latest.current.finalFocus?.() ??
         (opener.current !== null && opener.current.isConnected ? opener.current : null) ??
@@ -116,6 +133,7 @@ export function Dialog({
     const dialog = ref.current;
     return () => {
       if (dialog !== null && dialog.hasAttribute('open')) hide(dialog);
+      if (dialog !== null) unlockScroll(dialog);
     };
   }, []);
 
@@ -146,6 +164,11 @@ export function Dialog({
       // A platform close request that bypassed keydown (e.g. a back gesture).
       onCancel={requestDismiss}
       onClose={() => {
+        const dialog = ref.current;
+        // Native close events are queued: a previous close may arrive after
+        // this element reopened (including StrictMode's effect replay).
+        if (dialog === null || dialog.open) return;
+        unlockScroll(dialog);
         // Closed by the browser while the app still considers it open.
         if (latest.current.open && latest.current.dismissible) latest.current.onDismiss();
       }}
