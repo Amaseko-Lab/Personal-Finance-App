@@ -31,13 +31,15 @@ final class CaptureNotificationText {
         String body = GENERIC;
         Matcher match = null;
         String merchant = null;
-        if (packageName.startsWith("com.dbs.")) {
-            match = DBS.matcher(text);
-            if (!match.matches()) match = DBS.matcher(title.trim() + " " + text);
-            if (match.matches()) merchant = match.group(3).trim();
-        } else if ("com.google.android.apps.walletnfcrel".equals(packageName)) {
-            match = WALLET.matcher(text);
-            if (match.matches()) merchant = title.trim();
+        if (NotificationCaptureListener.isAllowed(packageName)) {
+            if (NotificationCaptureListener.WALLET_PACKAGE.equals(packageName)) {
+                match = WALLET.matcher(text);
+                if (match.matches()) merchant = title.trim();
+            } else {
+                match = DBS.matcher(text);
+                if (!match.matches()) match = DBS.matcher(title.trim() + " " + text);
+                if (match.matches()) merchant = match.group(3).trim();
+            }
         }
         if (merchant != null && !merchant.isEmpty() && merchant.length() <= 80
                 && merchant.chars().noneMatch(Character::isISOControl)) {
