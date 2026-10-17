@@ -165,6 +165,11 @@ describe('Android Google authorization seam', () => {
     expect(await signIn()).toMatchObject({ kind: 'failed', reason: 'Allow Meridian to use its Google Drive app folder to sync.' });
   });
 
+  it('rejects a native token carrying a scope the app did not request', async () => {
+    native.authorize.mockResolvedValue({ ...authorized(), scopes: [...authorized().scopes, 'https://www.googleapis.com/auth/drive'] });
+    expect(await signIn()).toMatchObject({ kind: 'failed', reason: expect.stringMatching(/^Meridian only needs/) });
+  });
+
   it.each([{ accessToken: '' }, { expiresIn: 0 }, { expiresIn: Number.NaN }])('rejects an unusable native token: %j', async (invalid) => {
     native.authorize.mockResolvedValue({ ...authorized(), ...invalid });
     expect(await signIn()).toMatchObject({ kind: 'failed', reason: 'Google did not return a usable sign-in.' });
