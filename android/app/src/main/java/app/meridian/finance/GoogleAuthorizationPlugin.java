@@ -50,7 +50,12 @@ public class GoogleAuthorizationPlugin extends Plugin {
                 return;
             }
             pendingCall = call;
-            AuthorizationRequest.Builder request = AuthorizationRequest.builder().setRequestedScopes(SCOPES);
+            // Opt out of scopes granted earlier: src/sync/google-auth.ts rejects a result
+            // that carries any scope beyond the three requested here, and Play services
+            // adds previously granted ones by default.
+            AuthorizationRequest.Builder request = AuthorizationRequest.builder()
+                .setRequestedScopes(SCOPES)
+                .setOptOutIncludingGrantedScopes(true);
             String email = call.getString("loginHint");
             if (email != null && !email.isEmpty()) request.setAccount(new Account(email, "com.google"));
             if (Boolean.TRUE.equals(call.getBoolean("chooseAccount", false))) {

@@ -119,7 +119,10 @@ change, no new dependency, no new network host.
 - **#80 clean-ups (S-05, S-06, S-07).** `include_granted_scopes` is gone from
   the web sign-in URL, and web and native sign-in reject a token with a scope
   outside `drive.appdata`, `openid` and `email` (Google's
-  `userinfo.email` form is accepted). The FileProvider is kept, because
+  `userinfo.email` form is accepted). The native request also opts out of
+  previously granted scopes (`setOptOutIncludingGrantedScopes(true)`, found
+  by Codex's review of #83), because Play services adds them by default and
+  the check would otherwise reject a real sign-in. The FileProvider is kept, because
   Capacitor's file chooser uses it for camera captures, but
   `file_paths.xml` now maps only `Pictures/` under the app's own external
   files folder instead of all external storage. SYNC_DECISION names what
