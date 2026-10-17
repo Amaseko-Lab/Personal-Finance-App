@@ -25,8 +25,26 @@
 
 ### Security
 - **Security sweep of the app, sync, AI and Android code** found no serious
-  issues. Three hardening fixes are tracked (#77–#79) and smaller notes in
-  #80. See docs/SECURITY_SWEEP_2026-10-14.md (#64).
+  issues, and its hardening fixes are listed below (#77–#80). One finding
+  waits for an owner decision (web sign-out does not revoke the Google token).
+  See docs/SECURITY_SWEEP_2026-10-14.md (#64).
+- **Captured bank alerts are accepted only from the exact apps.** The Android
+  app and the app code now take DBS digibank (`com.dbs.sg.dbsmbanking`), POSB
+  digibank (`com.dbs.sg.posbmbanking`) and Google Wallet by their full package
+  names, so another app whose name merely starts with `com.dbs.` can no longer
+  queue a purchase to confirm. If a real alert stops appearing, check the
+  package name first (#77).
+- **PDF receipts go to the AI provider as `receipt.pdf`**, not under their own
+  file name, and the scan dialog now says a PDF is sent exactly as chosen
+  (nothing inside it is removed, unlike a photo) (#78).
+- **The Android app now has a Content-Security-Policy.** It is built from the
+  same policy as the website and adds no hosts. It has not been checked on a
+  phone yet (#79).
+- **Google sign-in asks only for what sync needs** and refuses a sign-in whose
+  token carries any other permission, on the web and in the Android app. The
+  Android file-sharing paths used for receipt camera photos are narrowed to the
+  app's own Pictures folder. The security docs now say which details of a sync
+  conflict copy Google can read, and list `@capacitor/core` and `uqr` (#80).
 
 ### Fixed
 - **Restoring a sync conflict copy closes its dialog.** The confirmation used
