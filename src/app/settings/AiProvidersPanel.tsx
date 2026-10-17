@@ -1,6 +1,7 @@
 /**
  * Settings → AI providers: connect Anthropic or OpenRouter with your own key
- * and choose the model that reads scanned receipts.
+ * and choose the model used to read scanned receipts and, if the person
+ * chooses it on the Assistant page, to answer their questions.
  *
  * Keys and choices live in browser storage only (see `src/ai/settings.ts`);
  * nothing here is written to the database, backups or sync. Loading
@@ -87,9 +88,9 @@ export function AiProvidersPanel({ settingsStore, loadOpenRouterModels = () => l
   return (
     <section className="settings-section" aria-labelledby="ai-providers-title">
       <h2 id="ai-providers-title">AI providers</h2>
-      <p>Used to read scanned receipts. Optional: without a provider you can still scan a receipt and type its details in yourself.</p>
+      <p>Used to read scanned receipts, and by the Assistant if you choose it there. Optional: without a provider you can still scan a receipt and type its details in yourself, and the Assistant answers on this device.</p>
       <div className="settings-form">
-        <SelectField label="Provider for receipt scanning" value={provider ?? ''}
+        <SelectField label="AI provider" value={provider ?? ''}
           onChange={(e) => store.setProvider(isAiProviderId(e.target.value) ? e.target.value : null)}
           options={[{ value: '', label: 'None' }, { value: 'anthropic', label: 'Anthropic' }, { value: 'openrouter', label: 'OpenRouter' }]} />
       </div>
@@ -100,7 +101,7 @@ export function AiProvidersPanel({ settingsStore, loadOpenRouterModels = () => l
             onChange={(e) => { const next = ANTHROPIC_MODELS.find((m) => m.id === e.target.value); if (next !== undefined) store.setModel('anthropic', next); }}
             options={ANTHROPIC_MODELS.map((m) => ({ value: m.id, label: m.label }))} helper="All of these read photos and PDFs." /></div>
           : <OpenRouterModelPicker store={store} load={loadOpenRouterModels} />}
-        <p className="settings-help">Before a receipt is sent, the scan screen names where it goes and asks you to agree, once per session. A receipt sent to {AI_PROVIDERS[provider].label} is seen by {AI_PROVIDERS[provider].recipients}</p>
+        <p className="settings-help">Before a receipt is sent, the scan screen names where it goes and asks you to agree, once per session. The Assistant asks separately before it sends a summary of your totals. Anything sent to {AI_PROVIDERS[provider].label} is seen by {AI_PROVIDERS[provider].recipients}</p>
       </>}
     </section>
   );

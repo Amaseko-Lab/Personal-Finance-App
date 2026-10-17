@@ -16,6 +16,7 @@ export {
   createAiSettingsStore,
   readiness,
   useAiSettings,
+  type AiPurpose,
   type AiReadiness,
   type AiSettings,
   type AiSettingsStore,
@@ -30,4 +31,14 @@ export {
   readReceiptWithOpenRouter,
   type FetchLike,
 } from './openrouter';
+export {
+  buildAnthropicChatRequest,
+  buildOpenRouterChatRequest,
+  chat,
+  type AnthropicChatClient,
+  type ChatDeps,
+  type ChatInput,
+  type ChatMessage,
+  type ChatRequest,
+} from './chat';
 export { readReceipt, type ReadReceiptRequest, type ReceiptReaderDeps } from './receipt-reader';

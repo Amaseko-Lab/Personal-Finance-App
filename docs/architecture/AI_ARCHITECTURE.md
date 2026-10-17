@@ -77,11 +77,14 @@ The conversational assistant shipped on the principles above, with this shape:
 - **Two layers per reply.** Prose (from the engine, or from Claude marked
   "AI-generated") and **fact cards** that are always computed by the engine,
   each with its source and a link. Model output never becomes a figure.
-- **Optional cloud provider.** Claude through the official `@anthropic-ai/sdk`,
-  loaded lazily, with the person's own key (`sessionStorage` only, never the
-  database or backups), explicit per-session consent, and a preview of exactly
-  what is sent. Refusals, failures and cut-off answers are handled, and the
-  built-in answer is shown when Claude cannot answer.
+- **Optional cloud provider.** Through the shared providers (see "Shared
+  providers" below; since 2026-10-17 the assistant has no key entry of its
+  own): Anthropic via the official `@anthropic-ai/sdk`, loaded lazily, or
+  OpenRouter via `fetch`, with the person's own key from Settings → AI
+  providers, explicit per-session consent that names the chosen provider and
+  model, and a preview of exactly what is sent (`src/ai/chat.ts`,
+  `src/app/assistant/cloud.ts`). Refusals, failures and cut-off answers are
+  handled, and the built-in answer is shown when the provider cannot answer.
 - **Minimal slice.** `data-slice.ts` sends monthly aggregates only: no account
   or institution names, payees, memos or individual transactions.
 - **Nothing is written.** The assistant never writes to the ledger and does not
@@ -97,14 +100,18 @@ The first feature where AI output can reach the ledger. Shape:
 - **Shared providers.** `src/ai/` holds the provider seam used by receipt
   scanning: Anthropic (official SDK, loaded lazily) and OpenRouter (plain
   `fetch`; it allows cross-origin requests), each with the person's own key.
-  Settings → AI providers chooses the provider and model. The assistant still
-  has its own Claude key entry and moves onto this seam later.
+  Settings → AI providers chooses the provider and model. The assistant uses
+  the same settings (`readiness(settings, 'assistant')`, `chat()` in
+  `src/ai/chat.ts`) and has no key entry of its own.
 - **Keys.** `sessionStorage` by default; `localStorage` (unencrypted) only when
   the person ticks "Remember on this device". Never in the database, backups,
   sync or logs.
-- **Consent per session, per provider and model.** The scan screen names where
-  the image goes before anything is sent, including that OpenRouter passes it
-  on to the model's own company.
+- **Consent per session, per provider, model and feature.** The scan screen
+  names where the image goes before anything is sent, including that
+  OpenRouter passes it on to the model's own company. The assistant asks
+  separately (`AiPurpose` "assistant"; stored as `assistant:provider:model`),
+  because it sends a different thing, a monthly summary plus the questions, and
+  agreeing to one never counts as agreeing to the other.
 - **Minimal input.** One receipt image (shrunk and re-encoded on the device,
   which drops EXIF location) or PDF, plus fixed instructions. The category
   list is never sent: the category comes from the person's own rules on this

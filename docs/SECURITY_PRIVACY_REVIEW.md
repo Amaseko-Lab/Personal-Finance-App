@@ -11,10 +11,9 @@ served with the production headers.
 |---|---|---|
 | Ledger, budgets, goals, holdings, plans | SQLite-WASM database in the browser's origin-private file system (OPFS) | Never, except in a backup file the person exports, or as the assistant's aggregate data slice when they opt in (§4) |
 | Backup files | Wherever the person saves them (plain JSON) | Only as the person moves them |
-| Anthropic API key (optional) | `sessionStorage` for the browser session | Only to `api.anthropic.com`, as the request credential |
-| AI provider keys for receipt scanning (optional, Anthropic or OpenRouter) | `sessionStorage` by default; `localStorage`, unencrypted, only when the person ticks "Remember on this device". Never in the database, backups or sync | Only to the provider it belongs to, as the request credential |
+| AI provider keys (optional, Anthropic or OpenRouter), used by receipt scanning and the assistant | `sessionStorage` by default; `localStorage`, unencrypted, only when the person ticks "Remember on this device". One entry in Settings → AI providers serves both features; the assistant has no key entry of its own. Never in the database, backups, sync or logs | Only to the provider it belongs to, as the request credential |
 | Receipt photo or PDF being scanned | Memory, while the scan dialog is open; never stored. Photos are re-encoded on the device first, which drops EXIF metadata including location. PDFs are sent as chosen (contents and metadata are not removed) under the fixed file name `receipt.pdf`; the real file name is never sent. The consent text says so | Only after per-session consent naming the provider and model, to `api.anthropic.com` or `openrouter.ai` (which passes it to the model's company) |
-| Preferences (theme, CSV column mappings, assistant provider/model) | `localStorage` | Never |
+| Preferences (theme, CSV column mappings, AI provider and model choice, whether the assistant uses AI or the built-in answers) | `localStorage` | Never |
 | In-progress import batch ids (recovery) | `sessionStorage` / `localStorage` | Never |
 | Application files | Service worker cache (app shell only) | n/a, no financial data is cached |
 
@@ -94,7 +93,9 @@ Verified by:
   under the CSP with **no console errors, page errors or CSP violations**
   (SQLite WASM, both workers and the service worker included);
 - `e2e/assistant.spec.ts`: the built-in assistant makes **no request** to
-  anthropic.com;
+  anthropic.com or openrouter.ai, and an AI answer is sent only after the
+  assistant's own consent (against a simulated OpenRouter, with no console
+  errors or CSP violations);
 - `src/test/security/headers.test.ts`: `vercel.json` and the module stay
   identical; the CSP never gains `unsafe-eval` or extra hosts; the Android
   policy removes only meta-ignored directives;
@@ -136,16 +137,39 @@ Verified by:
 ## 4. The assistant
 
 - The default assistant is deterministic and on-device.
-- Claude is used only when the person selects it, enters their own key **and**
-  ticks consent for the session. The page shows exactly what will be sent
-  before anything is sent.
+- An AI provider is used only when the person has set one up in Settings → AI
+  providers (provider, model and their own key), chooses "AI provider" on the
+  Assistant page **and** ticks the assistant's own consent for the session. The
+  page shows exactly what will be sent before anything is sent.
+- The consent names the provider and model that are actually chosen, and who
+  receives the data (`AI_PROVIDERS[...].recipients`): for OpenRouter that is
+  OpenRouter and the company that runs the model ("Two companies see it"). It
+  is kept per provider, model and feature in `sessionStorage`: agreeing to
+  scan receipts does not agree to send the assistant's data summary, a
+  different model or provider asks again, and forgetting a key withdraws it.
 - The data slice is monthly aggregates only: no account or institution names,
   payees, memos, dates or amounts of individual transactions
-  (`src/test/app/assistant-claude.test.ts` asserts the exclusions).
-- The key is kept in `sessionStorage` only (never the database, backups or
-  `localStorage`) and can be cleared with "Forget key". Any script running in
-  the origin could read it. The CSP's lack of inline or foreign scripts is the
-  mitigation, and `connect-src` limits where it could be sent.
+  (`src/test/app/assistant-cloud.test.ts` asserts the exclusions).
+- The key is whatever Settings → AI providers holds: `sessionStorage`, or
+  `localStorage` (unencrypted) only if the person ticked "Remember on this
+  device". Never the database, backups, sync or logs; the assistant's own
+  preference entry holds no key or consent. It is forgotten in Settings. Any
+  script running in the origin could read it. The CSP's lack of inline or
+  foreign scripts is the mitigation, and `connect-src` limits where it could
+  be sent.
+- An earlier version kept its own Anthropic key and consent in `sessionStorage`
+  (`meridian.assistant.session.v1`) and its provider and model in
+  `localStorage` (`meridian.assistant.settings.v1`). On the first visit to the
+  Assistant after the change, the key moves into the shared settings (for the
+  session only, as before), the model maps to the same tier, and both old
+  entries are removed even if unreadable. The old consent is not carried over.
+  The migration never overrides a key or model already set in Settings, and
+  never switches someone who chose Claude to another company
+  (`src/test/app/assistant-preferences.test.ts`).
+- The request goes directly from the browser to `api.anthropic.com` (official
+  SDK, loaded only when used) or `openrouter.ai` (`fetch`), both already in the
+  CSP. No new network destination was added for the assistant moving onto the
+  shared providers.
 - Model output is displayed as labelled prose and never becomes a figure or a
   write (`docs/roadmap/STAGE18_ASSISTANT_REPORT.md`).
 

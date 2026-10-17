@@ -56,12 +56,13 @@ with the owner on 2026-10-10; every decision below is the owner's.
 - Review is the gate for AI output reaching the ledger, so no `ai_log` is kept
   for receipts; `AI_ARCHITECTURE.md` now says `ai_log` is required where AI
   output lands on data without a per-item review.
-- The assistant keeps its own Claude key entry for now and moves onto the
-  shared providers in its own piece of work.
+- The assistant kept its own Claude key entry at first and moved onto the
+  shared providers on 2026-10-17 (see
+  [the Stage 18 report](STAGE18_ASSISTANT_REPORT.md#update-2026-10-17-shared-ai-providers)).
 
 ## Out of scope (recorded in NEXT_STAGES_PLAN.md)
 
-The assistant using the shared providers; a custom OpenAI-compatible address
+A custom OpenAI-compatible address
 (for example a local Ollama model, which needs the CSP to allow `localhost`);
 several receipts at once; keeping receipt images; line items as splits.
 

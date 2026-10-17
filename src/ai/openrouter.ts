@@ -70,7 +70,8 @@ export function buildOpenRouterReceiptRequest(model: AiModel, file: ReceiptFile)
   };
 }
 
-function statusMessage(status: number): string {
+/** What a failed OpenRouter response means for the person, shared by every OpenRouter call. */
+export function openRouterStatusMessage(status: number): string {
   if (status === 401) return 'OpenRouter rejected the API key. Check it in Settings and try again.';
   if (status === 402) return 'OpenRouter says this account has no credit left for that model.';
   if (status === 403) return 'OpenRouter refused this request for that model.';
@@ -115,7 +116,7 @@ export async function readReceiptWithOpenRouter(options: OpenRouterReceiptOption
   } catch {
     throw new AiProviderError('Could not reach OpenRouter. Check your connection.');
   }
-  if (!response.ok) throw new AiProviderError(statusMessage(response.status));
+  if (!response.ok) throw new AiProviderError(openRouterStatusMessage(response.status));
   let json: unknown;
   try {
     json = await response.json();
