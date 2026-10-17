@@ -16,6 +16,7 @@ const usd = (value: string): Money => Money.fromDecimalString(value, 'USD');
 const photo: ReceiptFile = { kind: 'image', mediaType: 'image/jpeg', base64: 'QUJD' };
 const pdf: ReceiptFile = { kind: 'pdf', mediaType: 'application/pdf', base64: 'JVBE', fileName: 'r.pdf' };
 const visionModel = { id: 'acme/vision', label: 'Acme Vision', readsPdf: false, structuredOutput: true };
+const pdfModel = { id: 'acme/docs', label: 'Acme Docs', readsPdf: true, structuredOutput: false };
 
 let store: Store;
 let settings: AiSettingsStore;
@@ -143,6 +144,17 @@ describe('scanning a receipt', () => {
     await user.click(screen.getByRole('button', { name: 'Read receipt' }));
     expect(await screen.findByText(/could not be read: OpenRouter rejected the API key/)).toBeDefined();
     expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('');
+  });
+
+  it('tells the person a PDF is sent as chosen, and a photo is cleaned first', async () => {
+    connectOpenRouter(pdfModel);
+    await mount(pdf, openRouterReply('{}').fetch);
+    expect(screen.getByText(/A PDF is sent exactly as you chose it/)).toBeDefined();
+    expect(screen.getByText(/author and any embedded images/)).toBeDefined();
+    cleanup();
+    await mount(photo, openRouterReply('{}').fetch);
+    expect(screen.getByText(/re-saved on this device first/)).toBeDefined();
+    expect(screen.queryByText(/A PDF is sent exactly/)).toBeNull();
   });
 
   it('does not send a PDF to a model that cannot read one', async () => {

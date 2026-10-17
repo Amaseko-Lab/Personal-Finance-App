@@ -14,6 +14,7 @@ export {
 } from './duplicates';
 export {
   MAX_IMAGE_SIDE,
+  RECEIPT_PDF_REQUEST_FILE_NAME,
   ReceiptFileError,
   fitWithin,
   isPdf,
