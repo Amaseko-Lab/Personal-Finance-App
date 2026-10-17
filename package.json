@@ -13,7 +13,7 @@
     "test:e2e": "npm run typecheck && vite build --mode e2e && playwright test",
     "test:e2e:matrix": "npm run typecheck && vite build --mode e2e && playwright test -c playwright.matrix.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.e2e.json",
-    "android:sync": "vite build && cap sync android"
+    "android:sync": "vite build --mode android && cap sync android"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",

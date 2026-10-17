@@ -26,6 +26,9 @@ export function meridianPwaPlugin(): Plugin {
   return {
     name: 'meridian-pwa',
     apply: 'build',
+    // Vite emits transformed HTML in its own generateBundle hook. Run after
+    // that hook so the cache fingerprint includes the bundled Android CSP.
+    enforce: 'post',
     generateBundle(_options: unknown, bundle: Record<string, unknown>) {
       const root = process.cwd();
       const outputs = Object.values(bundle).filter(isBuildOutput);
