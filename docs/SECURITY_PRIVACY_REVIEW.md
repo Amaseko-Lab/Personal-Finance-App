@@ -150,6 +150,11 @@ Verified by:
 - Runtime dependencies: `react`, `react-dom`, `react-router`, `lucide-react`,
   `@sqlite.org/sqlite-wasm`, and `@anthropic-ai/sdk` (loaded only when Claude
   is used).
+- `@capacitor/core` is the bridge between the web code and the Android app's
+  native plugins (Google sign-in, notification capture). It has no network
+  access of its own.
+- `uqr` draws the QR code for the sync recovery code, in the browser, from the
+  text it is given. It has no network access of its own.
 - `npm audit` reported 0 vulnerabilities when dependencies were last installed
   (Stage 20).
 - No third-party scripts, fonts, CDNs or trackers are loaded.
