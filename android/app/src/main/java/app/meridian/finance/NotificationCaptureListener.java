@@ -4,6 +4,10 @@ import android.app.Notification;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -17,9 +21,14 @@ import org.json.JSONObject;
  */
 public class NotificationCaptureListener extends NotificationListenerService {
     static final String WALLET_PACKAGE = "com.google.android.apps.walletnfcrel";
+    // Keep this exact list in sync with sourceForPackage() in src/capture/alerts.ts.
+    private static final Set<String> DBS_PACKAGES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+        "com.dbs.sg.dbsmbanking",
+        "com.dbs.sg.posbmbanking"
+    )));
 
     static boolean isAllowed(String packageName) {
-        return WALLET_PACKAGE.equals(packageName) || packageName.startsWith("com.dbs.");
+        return WALLET_PACKAGE.equals(packageName) || DBS_PACKAGES.contains(packageName);
     }
 
     @Override

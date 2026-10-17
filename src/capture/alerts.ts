@@ -61,6 +61,11 @@ export interface CapturedPurchase {
 export const SAME_PURCHASE_WINDOW_MS = 10 * 60 * 1000;
 
 const WALLET_PACKAGE = 'com.google.android.apps.walletnfcrel';
+// Keep this exact list in sync with NotificationCaptureListener.java.
+const DBS_PACKAGES = new Set([
+  'com.dbs.sg.dbsmbanking',
+  'com.dbs.sg.posbmbanking',
+]);
 
 // Keep this rule in sync with CurrencyAmountFilter.java. Matches an ISO-style
 // three-letter currency code or S$/$ immediately before a numeric amount.
@@ -85,10 +90,10 @@ export function filterQueuedAlerts(alerts: readonly CapturedAlert[]): {
   return { kept, dropped };
 }
 
-/** The allowlist rule, shared with the native listener (see NotificationCaptureListener.java). */
+/** The allowlist rule; keep the exact package list in sync with NotificationCaptureListener.java. */
 export function sourceForPackage(packageName: string): AlertSource | undefined {
   if (packageName === WALLET_PACKAGE) return 'wallet';
-  if (packageName.startsWith('com.dbs.')) return 'dbs';
+  if (DBS_PACKAGES.has(packageName)) return 'dbs';
   return undefined;
 }
 

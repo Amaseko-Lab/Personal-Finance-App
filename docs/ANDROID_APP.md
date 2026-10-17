@@ -8,10 +8,14 @@ background: [NEXT_STAGES_PLAN.md](NEXT_STAGES_PLAN.md#android-app-capturing-bank
 
 ## What it captures, and what it does not
 
-- **Kept:** notifications from the DBS / POSB digibank apps (any package
-  starting `com.dbs.`) and Google Wallet (`com.google.android.apps.walletnfcrel`)
-  only when the title or text contains an ISO currency code or `S$` / `$`
-  followed by a number. The native package and amount rules are in
+- **Kept:** notifications from DBS digibank (`com.dbs.sg.dbsmbanking`), POSB
+  digibank (`com.dbs.sg.posbmbanking`) and Google Wallet
+  (`com.google.android.apps.walletnfcrel`) only when the title or text
+  contains an ISO currency code or `S$` / `$` followed by a number. The list
+  is exact on purpose: another app that merely starts with `com.dbs.` is
+  ignored, and so is any DBS/POSB app package not on the list. If a real alert
+  stops arriving after an app change, check the package name first. The native
+  package and amount rules are in
   `NotificationCaptureListener` and `CurrencyAmountFilter`; the web layer
   repeats the amount check in `src/capture/alerts.ts` and removes queued alerts
   that do not contain an amount.

@@ -28,6 +28,7 @@ describe('allowlist', () => {
     expect(sourceForPackage('com.google.android.apps.walletnfcrel')).toBe('wallet');
     expect(sourceForPackage('com.google.android.apps.messaging')).toBeUndefined();
     expect(sourceForPackage('org.telegram.messenger')).toBeUndefined();
+    expect(sourceForPackage('com.dbs.fake')).toBeUndefined();
     expect(sourceForPackage('com.dbsfake.app')).toBeUndefined();
   });
 });
