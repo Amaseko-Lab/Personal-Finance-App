@@ -183,6 +183,32 @@ describe('Settings → Sync', () => {
     expect(screen.getByText(await engine.recoveryCode())).toBeTruthy();
   });
 
+  // S-04: the web build cannot revoke the Google grant, so the wording must not imply it does.
+  it('says web sign-out is local only, and where to remove Meridian from the Google Account', async () => {
+    const { engine } = await makeEngine(new FakeDriveAccount());
+    await engine.createVault();
+    const user = userEvent.setup();
+    render(<Harness engine={engine} />);
+    const note = await screen.findByTestId('sync-google-access-note');
+    expect(note.textContent).toMatch(/Sign out and Turn off sync only sign out on this device/);
+    expect(note.textContent).toMatch(/stays on the list of apps with access to your Google Account/);
+    expect(note.textContent).toMatch(/within about an hour/);
+    expect(note.textContent).not.toMatch(/ask Google/);
+    const link = within(note).getByRole('link', { name: 'your Google Account permissions' });
+    expect(link.getAttribute('href')).toBe('https://myaccount.google.com/permissions');
+    expect(link.getAttribute('rel')).toBe('noreferrer noopener');
+
+    await user.click(screen.getByRole('button', { name: 'Turn off sync on this device…' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Turn off sync on this device?' });
+    const dialogNote = within(dialog).getByTestId('sync-off-google-access-note');
+    expect(dialogNote.textContent).toMatch(/only sign out on this device/);
+    expect(dialogNote.textContent).not.toMatch(/ask Google/);
+    expect(within(dialogNote).getByRole('link', { name: 'your Google Account permissions' })).toBeTruthy();
+    // The existing promises stay true: the ledger and the cloud copy are kept.
+    expect(dialog.textContent).toMatch(/Your data stays on this device/);
+    expect(dialog.textContent).toMatch(/synced copy stays in Google Drive/);
+  });
+
   it('asks which copy to keep when both devices changed, and applies the choice', async () => {
     const account = new FakeDriveAccount();
     const a = await makeEngine(account);

@@ -148,3 +148,31 @@ not proof of browser/device interoperability or of a secure composition:
 No browser capability experiment, provider deployment, cryptographic prototype,
 application test rerun or live-service verification was performed in this study.
 Independent review results are recorded in the delivery plan after draft review.
+
+## Addendum, 2026-10-17: web sign-out is local only (sweep finding S-04)
+
+The review above is the 2026-10-02 baseline and was written before sync existed.
+This addendum records one decision about the sync that was built later; it does
+not change the findings above.
+
+**Decision (owner, 2026-10-17): on the web, signing out of Google or turning off
+sync is local only.** It deletes the access token and sign-in state from the
+device but does not call Google's revoke endpoint. Android does revoke, through
+Play services. The finding is S-04 in
+[the 2026-10-14 sweep](../SECURITY_SWEEP_2026-10-14.md); the full reasoning is in
+[SECURITY_PRIVACY_REVIEW.md](../SECURITY_PRIVACY_REVIEW.md#google-sign-out-on-the-web-is-local-only-2026-10-17-s-04-accepted).
+In short:
+
+- The web token is an implicit-flow access token that lasts about an hour, with
+  `drive.appdata`, `openid` and `email` scopes, and no refresh token.
+- Sync data in Drive is encrypted under the vault key, which Google and the token
+  never see. A token leaked before sign-out could therefore delete or replace the
+  cloud copy for up to an hour but not read the ledger. This sits inside the T1
+  model in [SYNC_DECISION.md](SYNC_DECISION.md) ("a stolen Drive token alone").
+- Revoking would add `https://oauth2.googleapis.com` to the CSP, which needs an
+  owner decision under `AGENTS.md`, and would shorten exposure by at most an hour.
+- The Google Account keeps a list entry for Meridian until the person removes it
+  at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+  Settings → Sync tells them so on the web build.
+- Revisit if the CSP is widened for another reason, the web build gains a
+  long-lived grant or refresh token, or the threat model changes.

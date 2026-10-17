@@ -87,5 +87,11 @@ checked once after deploying:
   new code on your other devices. Also consider changing your Google password.
 - **Stop syncing on one device** — More sync options → **Turn off sync on this
   device**. Local data and the copy in Drive are kept.
+- **Take Meridian's access out of your Google Account** — in the web app, Sign out
+  and Turn off sync only forget the sign-in on that device; Google still lists
+  Meridian until you remove it at
+  [myaccount.google.com/permissions](https://myaccount.google.com/permissions)
+  (choose Meridian, then Remove access). The Android app asks Google to remove
+  it for you and tells you if that did not work.
 - **Remove everything from Google** — Google Drive → Settings → Manage apps →
   Meridian → Delete hidden app data.
