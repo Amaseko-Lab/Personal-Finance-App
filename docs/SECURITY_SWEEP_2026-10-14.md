@@ -181,7 +181,7 @@ reviewed, up to 500 alerts. App-private and excluded from backup and transfer
 device. Matches the doc; noted for completeness.
 
 **Status (2026-10-17): open, waiting for an owner decision; not changed.** The
-options were written up for a GitHub issue: (a) accept and document, (b) encrypt
+options are written up in issue #84: (a) accept and document, (b) encrypt
 the stored JSON with the platform Android Keystore (AES-GCM, no new
 dependency), (c) `androidx.security:security-crypto` (a new dependency, which
 `AGENTS.md` sends to the owner, and a library Google now marks deprecated).
