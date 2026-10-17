@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CONTENT_SECURITY_POLICY, SECURITY_HEADERS } from '../../security/headers';
+import { CONTENT_SECURITY_POLICY, SECURITY_HEADERS, contentSecurityPolicyForMeta } from '../../security/headers';
 
 interface VercelConfig {
   readonly headers: readonly { readonly source: string; readonly headers: readonly { readonly key: string; readonly value: string }[] }[];
@@ -10,6 +10,17 @@ interface VercelConfig {
 const vercel = JSON.parse(readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8')) as VercelConfig;
 
 describe('security headers (roadmap Stage 20)', () => {
+  it('the meta policy removes only frame-ancestors from the current header policy', () => {
+    expect(contentSecurityPolicyForMeta()).toBe(
+      CONTENT_SECURITY_POLICY.split('; ').filter((directive) => !directive.startsWith('frame-ancestors ')).join('; '),
+    );
+  });
+
+  it('also removes report-uri and sandbox, which meta policies ignore', () => {
+    expect(contentSecurityPolicyForMeta("default-src 'self'; report-uri /csp; sandbox; frame-ancestors 'none'; worker-src 'self'"))
+      .toBe("default-src 'self'; worker-src 'self'");
+  });
+
   it('production (vercel.json) serves exactly the headers the E2E suite runs under', () => {
     const all = vercel.headers.find((h) => h.source === '/(.*)');
     expect(Object.fromEntries(all!.headers.map((h) => [h.key, h.value]))).toEqual(SECURITY_HEADERS);

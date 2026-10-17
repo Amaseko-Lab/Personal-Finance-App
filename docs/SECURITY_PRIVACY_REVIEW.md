@@ -48,10 +48,11 @@ requires explicit sign-in when renewal is due, so another account is never
 guessed. Sign-out invalidates pending sign-in immediately, before queued
 engine work finishes, to prevent a late response from reconnecting the device.
 
-The bundled app does not receive Vercel's CSP. Native authorization is outside
-that policy regardless; this change does not widen web CSP or repair the
-missing WebView policy. Google Play services manages native Google traffic;
-the app's Drive and userinfo requests remain on `www.googleapis.com`.
+The bundled Android app now receives a build-time meta CSP derived from the
+same header constant (issue #79); it is **not verified on a device or emulator**.
+Native authorization is outside that policy. Google Play services manages
+native Google traffic; the app's Drive and userinfo requests remain on
+`www.googleapis.com`.
 TypeScript tests mock the native boundary. Real-phone authorization and
 phone-to-desktop sync still require owner verification after Cloud Console
 setup; this is not a live-service or independent cryptographic audit.
@@ -72,6 +73,18 @@ worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self';
 form-action 'self'; frame-ancestors 'none'
 ```
 
+For Android, `npm run android:sync` uses `vite build --mode android`. The
+build-only plugin prepends the meta policy before scripts and links in the
+emitted HTML, removing only the directives ignored by meta delivery
+(`frame-ancestors`, `report-uri`, `sandbox`; currently only the first is
+present). Normal web/e2e HTML is unchanged. No host or script permission is
+added. The generated service worker fingerprints the transformed HTML.
+See [the Android policy review](ANDROID_APP.md#bundled-content-security-policy-issue-79)
+for the `https://localhost`, worker/WASM, styles and native bridge analysis.
+Android boot, ledger opening and CSP console checks are **not verified on a
+device or emulator**. This policy cannot govern native SDK traffic or
+Capacitor's bootstrap before the meta tag.
+
 Also served: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
 a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`
 and `X-Frame-Options: DENY`.
@@ -83,7 +96,12 @@ Verified by:
 - `e2e/assistant.spec.ts`: the built-in assistant makes **no request** to
   anthropic.com;
 - `src/test/security/headers.test.ts`: `vercel.json` and the module stay
-  identical; the CSP never gains `unsafe-eval` or extra hosts.
+  identical; the CSP never gains `unsafe-eval` or extra hosts; the Android
+  policy removes only meta-ignored directives;
+- `src/test/security/android-csp.test.ts`: real Vite fixture builds check one
+  Android meta tag before scripts/links and byte-identical web/e2e HTML;
+- `src/test/app/pwa-vite-plugin.test.ts`: changing emitted HTML changes the
+  service worker cache version while retaining the same precache URLs.
 
 ## 3. Injection and untrusted input
 
@@ -161,6 +179,7 @@ Verified by:
 | Backups are unencrypted | Documented; the person controls the file | Optional passphrase-encrypted backups (WebCrypto AES-GCM) |
 | Database unencrypted at rest | Relies on the OS and browser profile | Revisit if multi-user devices become a target |
 | API key readable by same-origin script | Session-only; CSP blocks injected scripts | Consider a local proxy mode for keys |
+| Android bundled meta CSP | Generated from the shared header policy; not verified on a device or emulator; native SDK traffic/bootstrap is outside its scope | Check boot, ledger opening and CSP console violations on Android |
 | ~~`style-src 'unsafe-inline'`~~ | Dropped (2026-10-08): the offline page and persistence harness link stylesheets; React style props use the CSSOM, which CSP allows | Keep the E2E hardening check, which fails on any CSP violation |
 | Browser storage eviction | Persistent-storage request and backups | Remind people to back up periodically |
 | Test seeds and the persistence harness ship in the build | Inert off loopback; someone using real data on a local server could still be wiped by a `localhost` seed link | Exclude them from production builds at build time |
