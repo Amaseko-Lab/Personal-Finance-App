@@ -10,7 +10,10 @@
 
 export type ReceiptFile =
   | { readonly kind: 'image'; readonly mediaType: 'image/jpeg'; readonly base64: string }
-  | { readonly kind: 'pdf'; readonly mediaType: 'application/pdf'; readonly base64: string; readonly fileName: string };
+  | { readonly kind: 'pdf'; readonly mediaType: 'application/pdf'; readonly base64: string; /** The chosen file's real name. Kept in memory only; never put it in a request. */ readonly fileName: string };
+
+/** The only file name a provider request ever carries for a PDF. The person's real name never leaves this device. */
+export const RECEIPT_PDF_REQUEST_FILE_NAME = 'receipt.pdf';
 
 export const MAX_IMAGE_SIDE = 1600;
 /** Larger photos are refused before decoding (phone photos are far smaller). */

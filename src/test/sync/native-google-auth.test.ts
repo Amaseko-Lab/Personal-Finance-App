@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryStore, type Store } from '../../store';
 import { SyncEngine } from '../../sync/engine';
@@ -163,6 +166,19 @@ describe('Android Google authorization seam', () => {
   it('requires the app-folder scope', async () => {
     native.authorize.mockResolvedValue({ ...authorized(), scopes: ['email', 'openid'] });
     expect(await signIn()).toMatchObject({ kind: 'failed', reason: 'Allow Meridian to use its Google Drive app folder to sync.' });
+  });
+
+  it('asks Play services to leave out previously granted scopes, so the exact-scope check cannot reject a real sign-in', () => {
+    const java = readFileSync(
+      resolve(dirname(fileURLToPath(import.meta.url)), '../../../android/app/src/main/java/app/meridian/finance/GoogleAuthorizationPlugin.java'),
+      'utf8',
+    );
+    expect(java).toMatch(/AuthorizationRequest\.builder\(\)[\s\S]*?\.setOptOutIncludingGrantedScopes\(true\)/);
+  });
+
+  it('rejects a native token carrying a scope the app did not request', async () => {
+    native.authorize.mockResolvedValue({ ...authorized(), scopes: [...authorized().scopes, 'https://www.googleapis.com/auth/drive'] });
+    expect(await signIn()).toMatchObject({ kind: 'failed', reason: expect.stringMatching(/^Meridian only needs/) });
   });
 
   it.each([{ accessToken: '' }, { expiresIn: 0 }, { expiresIn: Number.NaN }])('rejects an unusable native token: %j', async (invalid) => {

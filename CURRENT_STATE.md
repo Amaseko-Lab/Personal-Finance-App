@@ -1,4 +1,4 @@
-# Current state (2026-10-14)
+# Current state (2026-10-17)
 
 ## Where things stand
 
@@ -32,15 +32,17 @@
   design system. What is left of the brief is the P3 list and the deferred
   ledger features in
   [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
-- **Security sweep (2026-10-14, #64):** no P0/P1 findings. Fixes tracked:
-  exact DBS package names for capture (#77), PDF receipts sent with their
-  original name (#78), no CSP in the Android bundle (#79), P3 clean-ups
-  (#80). Owner decision pending: web sign-out does not revoke the Google
-  token (revoking needs a new CSP host). Report:
+- **Security sweep (2026-10-14, #64):** no P0/P1 findings, and its fixes are
+  done (batch 6: exact DBS/POSB package names for capture, #77; PDF receipts
+  sent as `receipt.pdf`, #78; meta CSP in the Android bundle, #79; token
+  scope check, narrower FileProvider and doc clean-ups, #80). Still open:
+  web sign-out does not revoke the Google token (S-04, an owner decision:
+  revoking needs a new CSP host) and captured alert text is stored as plain
+  JSON in the app's preferences (S-08). Report:
   [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
-  (top table); the sweep fixes above; moving the assistant onto the shared AI
-  providers.
+  (top table); the Meridian 2.0 redesign audit (#82, waiting for the owner's
+  go-ahead); moving the assistant onto the shared AI providers.
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -54,7 +56,10 @@
   check, and sync needs the owner's Android OAuth client in Cloud Console.
   See [docs/ANDROID_APP.md](docs/ANDROID_APP.md).
 - **Not verified:** a real Anthropic or OpenRouter receipt read, and phone
-  camera capture; no independent crypto review of sync.
+  camera capture; no independent crypto review of sync. After batch 6, check
+  on the phone: a real DBS/POSB alert is still captured, a receipt photo
+  still attaches from the camera, the Android app boots with its new CSP, and
+  Google sign-in still works on the web and on the phone.
 - Older entries (Secure Sync Phase 0, the 1.0.0 release record and the
   repository-stage history) are in
   [docs/archive/CURRENT_STATE_HISTORY.md](docs/archive/CURRENT_STATE_HISTORY.md).
@@ -78,6 +83,58 @@
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
+---
+
+# Security sweep fixes, batch 6 (2026-10-17, issues #77–#80)
+
+The fixes for the 2026-10-14 sweep, each by an agent in Orca (Codex
+gpt-6-luna for #77, Codex gpt-6.1-sol for #79, Claude Sonnet 5.5 for #78 and
+#80), reviewed and combined by the lead session. No schema or backup-format
+change, no new dependency, no new network host.
+
+- **#77 capture allowlist (S-01).** One exact list in
+  `NotificationCaptureListener.java` and `src/capture/alerts.ts`
+  (`com.dbs.sg.dbsmbanking`, `com.dbs.sg.posbmbanking`, plus Google Wallet);
+  the notification summary helper `CaptureNotificationText.java` reuses the
+  listener's check (it had a third prefix match the issue did not mention).
+  Both DBS names were confirmed from public Play listings, not from the
+  phone. A real DBS app that uses another package name would now be dropped
+  silently.
+- **#78 PDF receipts (S-02).** Every provider request carries
+  `RECEIPT_PDF_REQUEST_FILE_NAME` (`receipt.pdf`); the Anthropic document
+  block has no name field. `ReceiptFile.fileName` stays in memory only (no
+  screen shows it). The scan dialog and SECURITY_PRIVACY_REVIEW say a PDF is
+  sent as chosen, with contents and metadata. The lead corrected the agent's
+  claim that the name "stays on screen".
+- **#79 Android CSP (S-03).** `npm run android:sync` now builds with
+  `--mode android`; `src/security/android-csp-plugin.ts` prepends a meta CSP
+  generated from `CONTENT_SECURITY_POLICY` minus `frame-ancestors`,
+  `report-uri` and `sandbox` (`contentSecurityPolicyForMeta`). Web and e2e
+  `index.html` are byte-identical to before. The PWA plugin now runs after
+  Vite's HTML step (`enforce: 'post'`) so the service worker's cache name
+  fingerprints the final HTML; on the web this changes the cache name once
+  and nothing else (the lead compared the web `sw.js` against `main`: same
+  precache list, same assets). No host or script permission was added.
+- **#80 clean-ups (S-05, S-06, S-07).** `include_granted_scopes` is gone from
+  the web sign-in URL, and web and native sign-in reject a token with a scope
+  outside `drive.appdata`, `openid` and `email` (Google's
+  `userinfo.email` form is accepted). The native request also opts out of
+  previously granted scopes (`setOptOutIncludingGrantedScopes(true)`, found
+  by Codex's review of #83), because Play services adds them by default and
+  the check would otherwise reject a real sign-in. The FileProvider is kept, because
+  Capacitor's file chooser uses it for camera captures, but
+  `file_paths.xml` now maps only `Pictures/` under the app's own external
+  files folder instead of all external storage. SYNC_DECISION names what
+  Google can read on a conflict copy (file name, `savedAt`, `source`, size)
+  and SECURITY_PRIVACY_REVIEW lists `@capacitor/core` and `uqr`.
+- **Verified locally (Node 24.19):** typecheck, all 1,613 unit tests (163
+  files), the production build (no meta CSP in the web `dist/index.html`),
+  Android `assembleDebug` and `testDebugUnitTest` (by the agents). **Not
+  verified:** a real DBS/POSB alert after #77; camera capture of a receipt
+  photo after #80; Android boot, ledger and CSP console on a phone or
+  emulator (#79); real Google sign-in on the web and the phone after the
+  scope check (#80); Chromium E2E before CI.
 
 ---
 

@@ -13,7 +13,7 @@ served with the production headers.
 | Backup files | Wherever the person saves them (plain JSON) | Only as the person moves them |
 | Anthropic API key (optional) | `sessionStorage` for the browser session | Only to `api.anthropic.com`, as the request credential |
 | AI provider keys for receipt scanning (optional, Anthropic or OpenRouter) | `sessionStorage` by default; `localStorage`, unencrypted, only when the person ticks "Remember on this device". Never in the database, backups or sync | Only to the provider it belongs to, as the request credential |
-| Receipt photo or PDF being scanned | Memory, while the scan dialog is open; never stored. Photos are re-encoded on the device first, which drops EXIF metadata including location | Only after per-session consent naming the provider and model, to `api.anthropic.com` or `openrouter.ai` (which passes it to the model's company) |
+| Receipt photo or PDF being scanned | Memory, while the scan dialog is open; never stored. Photos are re-encoded on the device first, which drops EXIF metadata including location. PDFs are sent as chosen (contents and metadata are not removed) under the fixed file name `receipt.pdf`; the real file name is never sent. The consent text says so | Only after per-session consent naming the provider and model, to `api.anthropic.com` or `openrouter.ai` (which passes it to the model's company) |
 | Preferences (theme, CSV column mappings, assistant provider/model) | `localStorage` | Never |
 | In-progress import batch ids (recovery) | `sessionStorage` / `localStorage` | Never |
 | Application files | Service worker cache (app shell only) | n/a, no financial data is cached |
@@ -48,10 +48,11 @@ requires explicit sign-in when renewal is due, so another account is never
 guessed. Sign-out invalidates pending sign-in immediately, before queued
 engine work finishes, to prevent a late response from reconnecting the device.
 
-The bundled app does not receive Vercel's CSP. Native authorization is outside
-that policy regardless; this change does not widen web CSP or repair the
-missing WebView policy. Google Play services manages native Google traffic;
-the app's Drive and userinfo requests remain on `www.googleapis.com`.
+The bundled Android app now receives a build-time meta CSP derived from the
+same header constant (issue #79); it is **not verified on a device or emulator**.
+Native authorization is outside that policy. Google Play services manages
+native Google traffic; the app's Drive and userinfo requests remain on
+`www.googleapis.com`.
 TypeScript tests mock the native boundary. Real-phone authorization and
 phone-to-desktop sync still require owner verification after Cloud Console
 setup; this is not a live-service or independent cryptographic audit.
@@ -72,6 +73,18 @@ worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self';
 form-action 'self'; frame-ancestors 'none'
 ```
 
+For Android, `npm run android:sync` uses `vite build --mode android`. The
+build-only plugin prepends the meta policy before scripts and links in the
+emitted HTML, removing only the directives ignored by meta delivery
+(`frame-ancestors`, `report-uri`, `sandbox`; currently only the first is
+present). Normal web/e2e HTML is unchanged. No host or script permission is
+added. The generated service worker fingerprints the transformed HTML.
+See [the Android policy review](ANDROID_APP.md#bundled-content-security-policy-issue-79)
+for the `https://localhost`, worker/WASM, styles and native bridge analysis.
+Android boot, ledger opening and CSP console checks are **not verified on a
+device or emulator**. This policy cannot govern native SDK traffic or
+Capacitor's bootstrap before the meta tag.
+
 Also served: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
 a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`
 and `X-Frame-Options: DENY`.
@@ -83,7 +96,12 @@ Verified by:
 - `e2e/assistant.spec.ts`: the built-in assistant makes **no request** to
   anthropic.com;
 - `src/test/security/headers.test.ts`: `vercel.json` and the module stay
-  identical; the CSP never gains `unsafe-eval` or extra hosts.
+  identical; the CSP never gains `unsafe-eval` or extra hosts; the Android
+  policy removes only meta-ignored directives;
+- `src/test/security/android-csp.test.ts`: real Vite fixture builds check one
+  Android meta tag before scripts/links and byte-identical web/e2e HTML;
+- `src/test/app/pwa-vite-plugin.test.ts`: changing emitted HTML changes the
+  service worker cache version while retaining the same precache URLs.
 
 ## 3. Injection and untrusted input
 
@@ -150,6 +168,11 @@ Verified by:
 - Runtime dependencies: `react`, `react-dom`, `react-router`, `lucide-react`,
   `@sqlite.org/sqlite-wasm`, and `@anthropic-ai/sdk` (loaded only when Claude
   is used).
+- `@capacitor/core` is the bridge between the web code and the Android app's
+  native plugins (Google sign-in, notification capture). It has no network
+  access of its own.
+- `uqr` draws the QR code for the sync recovery code, in the browser, from the
+  text it is given. It has no network access of its own.
 - `npm audit` reported 0 vulnerabilities when dependencies were last installed
   (Stage 20).
 - No third-party scripts, fonts, CDNs or trackers are loaded.
@@ -161,6 +184,7 @@ Verified by:
 | Backups are unencrypted | Documented; the person controls the file | Optional passphrase-encrypted backups (WebCrypto AES-GCM) |
 | Database unencrypted at rest | Relies on the OS and browser profile | Revisit if multi-user devices become a target |
 | API key readable by same-origin script | Session-only; CSP blocks injected scripts | Consider a local proxy mode for keys |
+| Android bundled meta CSP | Generated from the shared header policy; not verified on a device or emulator; native SDK traffic/bootstrap is outside its scope | Check boot, ledger opening and CSP console violations on Android |
 | ~~`style-src 'unsafe-inline'`~~ | Dropped (2026-10-08): the offline page and persistence harness link stylesheets; React style props use the CSSOM, which CSP allows | Keep the E2E hardening check, which fails on any CSP violation |
 | Browser storage eviction | Persistent-storage request and backups | Remind people to back up periodically |
 | Test seeds and the persistence harness ship in the build | Inert off loopback; someone using real data on a local server could still be wiped by a `localhost` seed link | Exclude them from production builds at build time |

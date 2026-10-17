@@ -8,10 +8,14 @@ background: [NEXT_STAGES_PLAN.md](NEXT_STAGES_PLAN.md#android-app-capturing-bank
 
 ## What it captures, and what it does not
 
-- **Kept:** notifications from the DBS / POSB digibank apps (any package
-  starting `com.dbs.`) and Google Wallet (`com.google.android.apps.walletnfcrel`)
-  only when the title or text contains an ISO currency code or `S$` / `$`
-  followed by a number. The native package and amount rules are in
+- **Kept:** notifications from DBS digibank (`com.dbs.sg.dbsmbanking`), POSB
+  digibank (`com.dbs.sg.posbmbanking`) and Google Wallet
+  (`com.google.android.apps.walletnfcrel`) only when the title or text
+  contains an ISO currency code or `S$` / `$` followed by a number. The list
+  is exact on purpose: another app that merely starts with `com.dbs.` is
+  ignored, and so is any DBS/POSB app package not on the list. If a real alert
+  stops arriving after an app change, check the package name first. The native
+  package and amount rules are in
   `NotificationCaptureListener` and `CurrencyAmountFilter`; the web layer
   repeats the amount check in `src/capture/alerts.ts` and removes queued alerts
   that do not contain an amount.
@@ -78,7 +82,7 @@ Needs JDK 21 and the Android SDK (platform 36).
 The Android launcher icon and splash use the mark in `public/icons/icon-512.svg` and the page background token in `src/design-system/tokens.css`; regenerate their Android PNG assets with `powershell -ExecutionPolicy Bypass -File scripts/regenerate-android-assets.ps1` (Windows PowerShell and System.Drawing, no npm packages).
 
 ```bash
-npm run android:sync                       # vite build + copy into android/
+npm run android:sync                       # vite build --mode android + copy into android/
 cd android && ./gradlew assembleDebug      # → app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -109,8 +113,9 @@ point the JDK's socket directory at a path with no spaces, for example:
   because Google blocks OAuth sign-in inside embedded WebViews. The owner
   must register the Android OAuth client below before testing on a phone.
   Real-phone consent, renewal and phone-to-desktop sync remain unverified.
-- The web build's security headers (CSP) come from Vercel and are not applied
-  inside the app.
+- The bundled app now has a build-time meta CSP derived from the web policy;
+  it is **not verified on a device or emulator**. Other Vercel response
+  headers are not applied inside the app. See the policy review below.
 - No per-source on/off switch yet, and no "clear queue" button besides
   dismissing.
 - A Meridian setting to turn purchase reminders on or off is a follow-up;
@@ -201,10 +206,46 @@ client ID from `VITE_GOOGLE_CLIENT_ID`; Android authorization does not use it.
   another device may need to sign in again. Local and cloud ledger data are kept.
 - No new application network hosts are added: the existing Google account
   authorization and `www.googleapis.com` Drive/userinfo destinations are used
-  through Google Play services and the existing Drive client. Vercel's CSP is
-  absent in the bundled app and cannot govern native SDK traffic; it neither
-  enables nor blocks this native authorization flow. The known missing WebView
-  CSP protection remains a separate limitation.
+  through Google Play services and the existing Drive client. The bundled
+  meta CSP governs WebView content, not native SDK traffic; native
+  authorization does not need an additional CSP host.
+
+### Bundled Content Security Policy (issue #79)
+
+`android:sync` builds with `--mode android`. A build-only Vite HTML plugin
+adds the CSP as the first element in the emitted `<head>`, before scripts
+and links. The value comes from `CONTENT_SECURITY_POLICY` in
+`src/security/headers.ts`, excluding `frame-ancestors`, `report-uri` and
+`sandbox`, which [meta policies ignore](https://www.w3.org/TR/CSP3/#meta-element).
+Only `frame-ancestors` is present in the current header policy. Web and e2e
+builds keep their existing HTML and Vercel/preview response-header policy.
+The PWA plugin fingerprints the transformed HTML, so policy changes also
+change the generated service worker's cache version. Because the mode is
+`android`, Vite reads `.env.android` for this build, not `.env.production`;
+put any `VITE_` value the APK needs in `.env.local` or `.env.android`.
+
+Code review against Capacitor's default `https://localhost` origin found no
+required policy expansion:
+
+- App scripts, styles, fonts, SQLite worker/WASM assets and the service
+  worker load from the same origin. `worker-src 'self'` covers the emitted
+  worker files; no blob worker is created. `wasm-unsafe-eval` permits WASM
+  compilation without enabling JavaScript eval.
+- Drive, uploads and account userinfo use `www.googleapis.com`; Anthropic
+  and OpenRouter use the existing allowed AI hosts. Android Google consent,
+  renewal and revocation run through native `GoogleAuthorization`/Play
+  services, outside WebView CSP. The web OAuth flow navigates to Google;
+  it does not fetch a Google script into the page.
+- React style properties use the CSSOM; linked stylesheets are same-origin.
+  No inline script/style allowance is added. Receipt previews use the
+  already permitted image `blob:`/`data:` sources.
+
+Capacitor 8.5.3 installs its bridge at document start where supported. Its
+fallback injects a trusted bootstrap script immediately after `<head>`,
+before the bundled meta tag; the meta policy applies to subsequent content.
+This is defence in depth, not a restriction on the native bridge itself.
+Boot, opening the ledger and absence of CSP console violations are
+**not verified on a device or emulator** and still require that check.
 
 ### Check on the owner's phone after merge
 

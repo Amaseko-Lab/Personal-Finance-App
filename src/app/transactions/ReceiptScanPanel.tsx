@@ -203,6 +203,9 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
     }
     return <>
       <p>To read it, this {what} will be sent to <strong>{provider.label} → {ready.model.label}</strong>. It is seen by {provider.recipients}</p>
+      {file?.kind === 'pdf'
+        ? <p>A PDF is sent exactly as you chose it. Unlike a photo, nothing is removed from it: its text, and details inside the file such as the author and any embedded images, all go too.</p>
+        : <p>The photo is shrunk and re-saved on this device first, which removes hidden details such as the location.</p>}
       {ready.state === 'needs-consent' && (
         <label className="receipt-scan__consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />

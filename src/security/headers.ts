@@ -2,7 +2,8 @@
  * HTTP security headers (roadmap Stage 20) — the single source for both the
  * production host (`vercel.json`, kept identical by a unit test) and the
  * `vite preview` server that the E2E suite runs against, so every browser
- * test exercises the real policy.
+ * test exercises the real policy. Android derives its bundled meta policy
+ * from the same constant using contentSecurityPolicyForMeta().
  *
  * Content Security Policy, directive by directive:
  *   - scripts only from this origin, plus `wasm-unsafe-eval` to compile the
@@ -34,6 +35,13 @@ export const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join('; ');
+
+/** Meta CSP ignores these directives (https://www.w3.org/TR/CSP3/#meta-element). */
+export function contentSecurityPolicyForMeta(policy = CONTENT_SECURITY_POLICY): string {
+  return policy.split(';').map((directive) => directive.trim())
+    .filter((directive) => !/^(frame-ancestors|report-uri|sandbox)(?:\s|$)/i.test(directive))
+    .join('; ');
+}
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Content-Security-Policy': CONTENT_SECURITY_POLICY,

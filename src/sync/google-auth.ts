@@ -24,7 +24,21 @@ import type { SyncAuth } from './engine';
 import { DriveError } from './drive';
 
 export const CALLBACK_PATH = '/sync/callback';
-const SCOPES = 'https://www.googleapis.com/auth/drive.appdata openid email';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const SCOPES = `${DRIVE_SCOPE} openid email`;
+/** What this app requests, plus the form Google documents for `email`. */
+const ALLOWED_SCOPES: ReadonlySet<string> = new Set([
+  DRIVE_SCOPE, 'openid', 'email', 'https://www.googleapis.com/auth/userinfo.email',
+]);
+const SCOPE_NEEDED = 'Allow Meridian to use its Google Drive app folder to sync.';
+const SCOPE_EXTRA = 'Meridian only needs its Google Drive app folder and your email. Sign in again without extra access.';
+
+/** Why a token's scopes are unacceptable, or null when they are exactly what was requested. */
+function scopeProblem(scopes: readonly string[]): string | null {
+  if (!scopes.includes(DRIVE_SCOPE)) return SCOPE_NEEDED;
+  if (scopes.some((s) => s !== '' && !ALLOWED_SCOPES.has(s))) return SCOPE_EXTRA;
+  return null;
+}
 const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 const PENDING_KEY = 'meridian.sync.oauth';
 const SILENT_TRIED_KEY = 'meridian.sync.silentTried';
@@ -68,9 +82,8 @@ async function authorizeNative(options: SignInOptions): Promise<CallbackResult> 
     const result = await nativePlugin.authorize({
       silent, chooseAccount: options.chooseAccount === true, loginHint: options.loginHint ?? null,
     });
-    if (!Array.isArray(result.scopes) || !result.scopes.includes('https://www.googleapis.com/auth/drive.appdata')) {
-      return { kind: 'failed', silent, reason: 'Allow Meridian to use its Google Drive app folder to sync.' };
-    }
+    const problem = Array.isArray(result.scopes) ? scopeProblem(result.scopes) : SCOPE_NEEDED;
+    if (problem !== null) return { kind: 'failed', silent, reason: problem };
     if (typeof result.accessToken !== 'string' || result.accessToken.length === 0 ||
         !Number.isFinite(result.expiresIn) || result.expiresIn <= 0) {
       return { kind: 'failed', silent, reason: 'Google did not return a usable sign-in.' };
@@ -78,7 +91,7 @@ async function authorizeNative(options: SignInOptions): Promise<CallbackResult> 
     return { kind: 'signed-in', token: { accessToken: result.accessToken, expiresAt: Date.now() + result.expiresIn * 1000 } };
   } catch (err) {
     const code = typeof err === 'object' && err !== null && 'code' in err ? err.code : null;
-    const reason = code === 'MISSING_SCOPE' ? 'Allow Meridian to use its Google Drive app folder to sync.' :
+    const reason = code === 'MISSING_SCOPE' ? SCOPE_NEEDED :
       code === 'CANCELLED' ? 'Google access was not granted.' :
       code === 'INTERACTION_REQUIRED' ? 'Sign in to Google to sync.' : 'Google sign-in did not finish.';
     return { kind: 'failed', silent, reason };
@@ -147,7 +160,6 @@ export function buildAuthUrl(clientId: string, origin: string, state: string, op
     response_type: 'token',
     scope: SCOPES,
     state,
-    include_granted_scopes: 'true',
   });
   if (options.silent === true) params.set('prompt', 'none');
   else if (options.chooseAccount === true) params.set('prompt', 'select_account');
@@ -219,9 +231,8 @@ export function parseCallback(hash: string, stored: string | null, now: number):
   if (accessToken === null || accessToken.length === 0 || !Number.isFinite(expiresIn) || expiresIn <= 0) {
     return { kind: 'failed', silent, reason: 'Google did not return a usable sign-in.' };
   }
-  if (!scope.split(' ').includes('https://www.googleapis.com/auth/drive.appdata')) {
-    return { kind: 'failed', silent, reason: 'Allow Meridian to use its Google Drive app folder to sync.' };
-  }
+  const problem = scopeProblem(scope.split(' '));
+  if (problem !== null) return { kind: 'failed', silent, reason: problem };
   return { kind: 'signed-in', token: { accessToken, expiresAt: now + expiresIn * 1000 } };
 }
 
