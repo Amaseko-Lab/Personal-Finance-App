@@ -57,6 +57,40 @@ TypeScript tests mock the native boundary. Real-phone authorization and
 phone-to-desktop sync still require owner verification after Cloud Console
 setup; this is not a live-service or independent cryptographic audit.
 
+### Google sign-out on the web is local only (2026-10-17, S-04, accepted)
+
+On the web, **Sign out of Google** and **Turn off sync** delete the access token
+and sign-in state from this device (the `meridian-sync` IndexedDB) but do not
+call Google to revoke anything. The owner chose on 2026-10-17 to accept this and
+say so, rather than add `https://oauth2.googleapis.com` to `connect-src`
+([sweep finding S-04](SECURITY_SWEEP_2026-10-14.md)). Reasons:
+
+- The web flow gets an implicit-flow access token that lasts about an hour. It
+  covers `drive.appdata` (Meridian's hidden Drive folder) plus `openid email`;
+  there is no refresh token on the web.
+- A token that leaked before sign-out could, for that hour, list, read,
+  overwrite or delete Meridian's files in the hidden folder. It cannot read the
+  ledger: the files are encrypted under the vault key, which Google never sees
+  and which Sign out keeps only on this device. The exposure is the cloud copy
+  being deleted or replaced, which sync already repairs or flags (see
+  [SYNC_DECISION.md](security/SYNC_DECISION.md), accepted risks).
+- Revoking would need a new network destination in the CSP, `vercel.json` and
+  this review, an owner decision under `AGENTS.md`, to shorten at most an hour.
+- After signing out, Meridian stays in the person's Google Account list of apps
+  with access until they remove it there. That entry lets only Meridian's own
+  registered address ask Google for a new token without a prompt; no other site
+  can use it.
+
+**What a person can do:** open their Google Account's third-party access page
+([myaccount.google.com/permissions](https://myaccount.google.com/permissions)),
+choose Meridian and remove access. Settings → Sync says so on the web build, next
+to **Sign out of Google** and in the **Turn off sync** confirmation. The Android
+app is different: it asks Google to revoke through Play services (section above),
+and says to use the same page if that fails.
+
+Revisit if the CSP is widened for another reason, if the web build ever gets a
+long-lived grant or refresh token, or if the sync threat model (T1) changes.
+
 ## 2. Network boundary
 
 The Content Security Policy (`src/security/headers.ts`, served by
@@ -183,6 +217,7 @@ Verified by:
 |---|---|---|
 | Backups are unencrypted | Documented; the person controls the file | Optional passphrase-encrypted backups (WebCrypto AES-GCM) |
 | Database unencrypted at rest | Relies on the OS and browser profile | Revisit if multi-user devices become a target |
+| Web sign-out does not revoke the Google token or grant (S-04) | Accepted 2026-10-17: the token lasts about an hour and covers only the hidden app folder; Settings says sign-out is local on the web and where to remove access | Revisit if the CSP is widened for another reason or the web flow gains a long-lived grant |
 | API key readable by same-origin script | Session-only; CSP blocks injected scripts | Consider a local proxy mode for keys |
 | Android bundled meta CSP | Generated from the shared header policy; not verified on a device or emulator; native SDK traffic/bootstrap is outside its scope | Check boot, ledger opening and CSP console violations on Android |
 | ~~`style-src 'unsafe-inline'`~~ | Dropped (2026-10-08): the offline page and persistence harness link stylesheets; React style props use the CSSOM, which CSP allows | Keep the E2E hardening check, which fails on any CSP violation |

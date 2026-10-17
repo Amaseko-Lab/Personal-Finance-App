@@ -93,6 +93,12 @@ be resolved by choosing one copy.
   copy is detected and the person is asked.
 - Two devices editing offline produce a conflict; the person chooses one copy
   and can restore the other from Settings → Sync.
+- On the web, Sign out of Google and Turn off sync are local only (decided
+  2026-10-17, sweep finding S-04): the access token is deleted from the device
+  but not revoked at Google, so it stays valid for the rest of its hour and
+  Meridian stays on the Google Account's list of apps with access until the
+  person removes it at myaccount.google.com/permissions. The Android app asks
+  Google to revoke. See [SECURITY_PRIVACY_REVIEW.md](../SECURITY_PRIVACY_REVIEW.md#google-sign-out-on-the-web-is-local-only-2026-10-17-s-04-accepted).
 
 ## Not covered
 
