@@ -118,7 +118,7 @@ function AiProviderDetails({ data }: { readonly data: AssistantData }): ReactEle
       </p>
       <Checkbox
         label={`Send the data summary below to ${provider.label} (${ai.model.label}) with each question`}
-        hint={`For this browser session. Totals only: no account names, payees or transaction details. Your questions and up to six earlier answers go too. It is seen by ${provider.recipients}`}
+        hint={`For this browser session. A summary of your figures: totals, balances by account type, and budget, goal and plan figures. It includes your category, goal and plan names, but no account names, payees or individual transactions. Your questions and up to six earlier answers go too. It is seen by ${provider.recipients}`}
         checked={ai.state === 'ready'}
         onChange={(e) => data.setConsent(e.target.checked)}
       />

@@ -23,6 +23,10 @@
   asks Google to remove its access. Web sign-out stays local only by decision
   (sweep finding S-04); no new network host. Docs: `SECURITY_PRIVACY_REVIEW.md`,
   `SYNC_DECISION.md`, `SYNC_SECURITY_REVIEW.md`, `SYNC_SETUP.md`.
+- The Assistant's consent text now says what the summary really includes: your
+  category, goal and plan names as well as the figures, but no account names,
+  payees or individual transactions (it said "Totals only"). The README and the
+  security docs say the same.
 
 ### Changed (design round 2, batch 5)
 - **Budget uses the shared page parts.** A summary row (Assigned, Carry in,
