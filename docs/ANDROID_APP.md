@@ -66,7 +66,7 @@ notification count reflects queued alerts, while the review panel still groups
 matching DBS and Wallet alerts into one purchase.
 
 **Android 13+:** Captured spending shows **Turn on notifications** when
-Meridian's posting permission is missing. This permission is separate from
+Meridian's posting permission is missing and reminders are on in Meridian. This permission is separate from
 **Turn on notification access**, which lets the listener capture alerts.
 Declining posting permission leaves capture working and the panel says
 "Notifications are off". If permission has been permanently denied, or
@@ -74,6 +74,28 @@ notifications are disabled for the app or channel, the action opens Android's
 notification settings instead. Returning to Meridian refreshes the status and
 the reminder from the queue. Older Android versions use the system settings
 when notifications are disabled.
+
+**Turning reminders on or off in Meridian:** Captured spending has a
+**Remind me about purchases to confirm** switch (a labelled checkbox; Space
+toggles it from the keyboard). It appears only in the Android app, below the
+status messages, and is **on by default**, including for people who update from
+an earlier version. The choice is a device-only flag in the app's private
+SharedPreferences (`meridian_capture`, key `remindersEnabled`) read by the Java
+side whenever it would post or update the reminder. It is not in the ledger,
+backups or sync, and an uninstall clears it.
+
+- **Off:** no purchase reminder is posted, and a reminder already showing is
+  cleared at once. Capture is unchanged: alerts still go into the queue and the
+  purchases are still listed in Captured spending. The "Notifications are off"
+  prompt and its **Turn on notifications** button are hidden, because the
+  person chose not to be reminded.
+- **Back on:** the reminder for any purchases still waiting is posted again
+  straight away (if Android allows it).
+- **Android still has the last word.** The switch sits on top of Android's own
+  permission; it cannot override it. With the switch on but Android notifications
+  blocked for Meridian or for the **Purchases to confirm** channel, no reminder
+  appears and the panel shows **Turn on notifications**. The switch's help text
+  says this in plain words.
 
 ## Build
 
@@ -98,7 +120,9 @@ point the JDK's socket directory at a path with no spaces, for example:
 3. Open Meridian → Transactions → Captured spending → "Turn on notification
    access", and switch Meridian on.
    In the same panel, choose "Turn on notifications" to get Meridian's local
-   purchase reminders (Android 13+ asks for permission).
+   purchase reminders (Android 13+ asks for permission). The **Remind me about
+   purchases to confirm** switch in the same panel turns them off again without
+   changing Android's settings.
 4. **Android 13+:** if the switch is greyed out ("restricted setting"), open
    Settings → Apps → Meridian → ⋮ menu → "Allow restricted settings", then
    repeat step 3.
@@ -118,8 +142,6 @@ point the JDK's socket directory at a path with no spaces, for example:
   headers are not applied inside the app. See the policy review below.
 - No per-source on/off switch yet, and no "clear queue" button besides
   dismissing.
-- A Meridian setting to turn purchase reminders on or off is a follow-up;
-  Android's app/channel notification settings control them for now.
 - iOS has no equivalent of the notification listener.
 
 ## Google Drive sync on Android
@@ -267,6 +289,12 @@ cd android && ./gradlew testDebugUnitTest assembleDebug
 The TypeScript tests mock the native bridge for permission grant/denial and
 retained cold-start/live tap events, including the actual Transactions route.
 `CaptureNotificationTextTest` checks pure Java text/count presentation and
-generic fallbacks without floating-point amounts. Real-device permission
-prompts, notification display, lock-screen behavior and taps still need a phone
-check before distribution.
+generic fallbacks without floating-point amounts. `CaptureNotificationsTest`
+checks the rule that decides whether a reminder exists (queued alerts and the
+Meridian switch on); the SharedPreferences read/write and the notification post
+itself need a device and are not unit-tested. The TypeScript tests cover the
+switch (on by default, keyboard toggle, failure message, hidden permission
+prompt while off, absent in the web app) and the bridge call. Real-device
+permission prompts, notification display, lock-screen behavior, taps, and the
+switch clearing and restoring a showing reminder still need a phone check before
+distribution.

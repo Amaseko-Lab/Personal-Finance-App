@@ -98,10 +98,23 @@ public class NotificationCapturePlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("accessGranted", accessGranted());
         result.put("notificationsGranted", CaptureNotifications.granted(getContext()));
+        result.put("remindersEnabled", CaptureQueue.remindersEnabled(getContext()));
         result.put("queued", CaptureQueue.list(getContext()).length());
         result.put("lastCaptureAt", CaptureQueue.lastCaptureAt(getContext()));
         result.put("listenerConnectedAt", CaptureQueue.listenerConnectedAt(getContext()));
         call.resolve(result);
+    }
+
+    /** Meridian's own on/off for the purchase reminder. Android's notification permission still applies on top. */
+    @PluginMethod
+    public void setRemindersEnabled(PluginCall call) {
+        Boolean enabled = call.getBoolean("enabled");
+        if (enabled == null) {
+            call.reject("enabled is required");
+            return;
+        }
+        CaptureQueue.setRemindersEnabled(getContext(), enabled);
+        call.resolve();
     }
 
     @PluginMethod

@@ -13,9 +13,9 @@ import { ToastProvider } from '../../components/ui';
 const native = vi.hoisted(() => ({
   isNativeApp: vi.fn(() => true), onCaptureNotificationTap: vi.fn(),
   nativeCaptureQueue: {
-    status: async () => ({ accessGranted: true, notificationsGranted: true, queued: 1 }),
+    status: async () => ({ accessGranted: true, notificationsGranted: true, remindersEnabled: true, queued: 1 }),
     list: async () => [{ id: 'alert', source: 'wallet', packageName: 'com.google.android.apps.walletnfcrel', title: 'NTUC', text: 'SGD9.57 with DBS Visa', postedAt: 1 }],
-    remove: vi.fn(), openAccessSettings: vi.fn(), requestNotifications: vi.fn(),
+    remove: vi.fn(), openAccessSettings: vi.fn(), requestNotifications: vi.fn(), setRemindersEnabled: vi.fn(),
   },
 }));
 vi.mock('../../capture/native', () => native);
@@ -56,6 +56,23 @@ describe('notification navigation', () => {
       await act(async () => { tap(); });
       expect(await screen.findByRole('dialog', { name: 'Captured spending' })).toBeDefined();
     } finally { view.unmount(); await store.close(); }
+  });
+
+  it('shows no Captured spending panel or reminder switch in the web app', async () => {
+    const store = await createMemoryStore();
+    native.isNativeApp.mockReturnValue(false);
+    const view = render(<StoreProvider boot={() => Promise.resolve(store)}>
+      <MemoryRouter initialEntries={['/transactions']}>
+        <StoreReady loading={<div>Loading</div>} failed={(error) => <div>{error.message}</div>}>
+          <ToastProvider><Routes><Route path="/transactions" element={<TransactionsRoute />} /></Routes></ToastProvider>
+        </StoreReady>
+      </MemoryRouter>
+    </StoreProvider>);
+    try {
+      expect(await screen.findByRole('heading', { name: 'Transactions' })).toBeDefined();
+      expect(screen.queryByRole('button', { name: /^Captured spending/ })).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: 'Remind me about purchases to confirm' })).toBeNull();
+    } finally { native.isNativeApp.mockReturnValue(true); view.unmount(); await store.close(); }
   });
 
   it('routes cold and warm taps to Transactions with a fresh panel-open request', async () => {

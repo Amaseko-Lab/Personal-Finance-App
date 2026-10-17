@@ -40,11 +40,16 @@ final class CaptureNotifications {
         return true;
     }
 
+    /** A reminder exists only while alerts are queued and the person has not turned reminders off in Meridian. */
+    static boolean shouldShow(int queued, boolean remindersEnabled) {
+        return queued > 0 && remindersEnabled;
+    }
+
     /** Called while holding CaptureQueue's lock, so add/remove cannot publish a stale count. */
     static void update(Context context, JSONArray alerts) {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
-        if (alerts.length() == 0) {
-            manager.cancel(ID);
+        if (!shouldShow(alerts.length(), CaptureQueue.remindersEnabled(context))) {
+            manager.cancel(ID); // Also clears a reminder already showing when reminders are turned off.
             return;
         }
         createChannel(context);
