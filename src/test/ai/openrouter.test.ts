@@ -56,6 +56,20 @@ describe('reading a receipt with OpenRouter', () => {
     expect(body.response_format).toBeUndefined();
   });
 
+  it('sends every PDF as receipt.pdf and never the real file name', async () => {
+    const named: ReceiptFile = { ...pdf, fileName: 'Jane Tan NRIC receipt.pdf' };
+    const body = buildOpenRouterReceiptRequest(pdfModel, named);
+    expect(JSON.stringify(body.messages)).toContain('"filename":"receipt.pdf"');
+    expect(JSON.stringify(body)).not.toContain('Jane');
+    expect(JSON.stringify(body)).not.toContain('NRIC');
+    const server = respond(200, { choices: [{ finish_reason: 'stop', message: { content: '{"merchant":"Cafe","date":"2026-05-02","total":"4.5","currency":"eur"}' } }] });
+    await readReceiptWithOpenRouter({ apiKey: 'k', model: pdfModel, file: named, fetch: server.fetch });
+    const sent = String(server.calls[0]!.init!.body);
+    expect(sent).toContain('"filename":"receipt.pdf"');
+    expect(sent).not.toContain('Jane Tan');
+    expect(sent).not.toContain('NRIC');
+  });
+
   it('refuses to send a PDF to a model that cannot read one itself', async () => {
     const server = respond(200, {});
     await expect(readReceiptWithOpenRouter({ apiKey: 'k', model: vision, file: pdf, fetch: server.fetch })).rejects.toThrow('cannot read PDFs');
