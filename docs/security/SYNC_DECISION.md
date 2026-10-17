@@ -78,6 +78,12 @@ be resolved by choosing one copy.
   read the key). This is inherent to a web app.
 - Google can see that a Meridian sync exists, its approximate size, and when
   devices sync. It cannot read the contents or alter them undetected.
+- Sync conflict copies (kept when two devices disagree) are separate files
+  whose name and Drive `appProperties` are not encrypted, because only the file
+  content is. Google can read the name (a fixed prefix, the save time and which
+  side it came from, `this-device` or `other-device`) and the two properties,
+  `savedAt` and `source`, as well as the file's size. The ledger inside is
+  still encrypted.
 - Anyone with the recovery code **and** access to the Google account can read
   the data. Treat the code like a password; replace it if it may have leaked.
 - Losing every device and the recovery code means the synced data cannot be
