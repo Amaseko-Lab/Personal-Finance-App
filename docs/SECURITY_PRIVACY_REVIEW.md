@@ -15,6 +15,7 @@ served with the production headers.
 | AI provider keys for receipt scanning (optional, Anthropic or OpenRouter) | `sessionStorage` by default; `localStorage`, unencrypted, only when the person ticks "Remember on this device". Never in the database, backups or sync | Only to the provider it belongs to, as the request credential |
 | Receipt photo or PDF being scanned | Memory, while the scan dialog is open; never stored. Photos are re-encoded on the device first, which drops EXIF metadata including location. PDFs are sent as chosen (contents and metadata are not removed) under the fixed file name `receipt.pdf`; the real file name is never sent. The consent text says so | Only after per-session consent naming the provider and model, to `api.anthropic.com` or `openrouter.ai` (which passes it to the model's company) |
 | Preferences (theme, CSV column mappings, assistant provider/model) | `localStorage` | Never |
+| Purchase-reminder on/off switch (Android app only) | One boolean in the app-private native SharedPreferences (`meridian_capture`), not in the database, backups or sync | Never |
 | In-progress import batch ids (recovery) | `sessionStorage` / `localStorage` | Never |
 | Application files | Service worker cache (app shell only) | n/a, no financial data is cached |
 

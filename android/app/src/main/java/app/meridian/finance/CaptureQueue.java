@@ -18,6 +18,7 @@ final class CaptureQueue {
     private static final String KEY_ALERTS = "alerts";
     private static final String KEY_LAST_CAPTURE = "lastCaptureAt";
     private static final String KEY_CONNECTED = "listenerConnectedAt";
+    private static final String KEY_REMINDERS = "remindersEnabled";
     /** A cap so a misbehaving app cannot grow the queue without bound. */
     private static final int MAX_ALERTS = 500;
 
@@ -64,6 +65,21 @@ final class CaptureQueue {
     }
 
     static synchronized void refreshNotification(Context context) {
+        CaptureNotifications.update(context, list(context));
+    }
+
+    /**
+     * Whether Meridian may post its purchase reminder. A device-only preference:
+     * never in the ledger, backups or sync. Nothing is stored until the person
+     * changes it, so existing installs keep reminders on.
+     */
+    static boolean remindersEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_REMINDERS, true);
+    }
+
+    /** Store the choice and re-publish (or clear) the reminder from the queue, under the same lock as add/remove. */
+    static synchronized void setRemindersEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_REMINDERS, enabled).apply();
         CaptureNotifications.update(context, list(context));
     }
 
