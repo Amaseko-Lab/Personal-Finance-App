@@ -11,7 +11,7 @@ What it does today:
 - **Reports:** spending, income, cash flow, category trends and net worth, each drilling to its transactions.
 - **Investments:** holdings with manual prices, cost basis, asset classes, contributions, gains and allocation.
 - **Plan:** exact long-term projections and comparable scenarios from your real numbers.
-- **Assistant:** questions about your own numbers, answered on the device with linked sources; optionally Claude with your own API key and explicit consent.
+- **Assistant:** questions about your own numbers, answered on the device with linked sources; optionally an AI model from the provider you set up in Settings (Anthropic or OpenRouter, your own API key), with explicit consent.
 - **Ownership:** JSON backup and validated restore, CSV export, integrity check, an installable offline PWA, light and dark themes.
 
 > **Current: roadmap Stage 20 (production hardening) complete, version `1.0.0`.** `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` pass (see [`docs/roadmap/STAGE20_RELEASE_REPORT.md`](docs/roadmap/STAGE20_RELEASE_REPORT.md) for the release checklist and the one sandbox-only PWA exception). Release-candidate verification: [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md) (normal-profile PWA check passed in headless Chromium; Vercel deployment and a manual install check still open). Stage reports for the product roadmap are in [`docs/roadmap/`](docs/roadmap/README.md); [`CHANGELOG.md`](CHANGELOG.md) summarises them.
@@ -51,7 +51,7 @@ npm test               # unit + component tests (Vitest)
 npm run test:e2e       # production build + Playwright (Chromium, real OPFS)
 ```
 
-All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device. The only exception is one you choose: if you turn on Claude in the Assistant with your own API key and consent, a summary of monthly totals (no account names, payees or individual transactions) is sent to Anthropic with each question. The page previews exactly what is sent. See [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md). **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md`, `docs/STAGE*_REPORT.md`) prevail.**
+All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device. The only exception is one you choose: if you set up an AI provider in Settings (Anthropic or OpenRouter, with your own API key), turn it on in the Assistant and agree, a summary of monthly totals (no account names, payees or individual transactions) is sent to that provider with each question; scanning a receipt with the same provider sends the receipt image after a separate agreement. The Assistant previews exactly what is sent. See [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md). **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md`, `docs/STAGE*_REPORT.md`) prevail.**
 
 ## Install and offline use
 

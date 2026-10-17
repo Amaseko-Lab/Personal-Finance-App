@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAiSettingsStore, readiness, type StorageAccess } from '../../ai';
+import { ANTHROPIC_MODELS, consentKey, createAiSettingsStore, readiness, type StorageAccess } from '../../ai';
 import { AI_REMEMBERED_KEYS_KEY, AI_SESSION_KEY, AI_SETTINGS_KEY } from '../../ai/settings';
 
 class MemoryStorage implements Storage {
@@ -84,6 +84,56 @@ describe('AI provider settings', () => {
     store.setProvider('anthropic');
     store.setKey('anthropic', 'k', false);
     expect(readiness(store.getSnapshot())).toMatchObject({ state: 'needs-consent', model: { id: 'claude-opus-5-5' } });
+  });
+
+  it('asks for consent separately for the assistant and for receipts', () => {
+    const s = storage();
+    const store = createAiSettingsStore(s);
+    store.setProvider('anthropic');
+    store.setKey('anthropic', 'sk-ant-1', false);
+    // Agreeing to send receipts does not agree to send the assistant's data summary, and the other way round.
+    store.grantConsent('anthropic', 'claude-opus-5-5');
+    expect(readiness(store.getSnapshot()).state).toBe('ready');
+    expect(readiness(store.getSnapshot(), 'assistant').state).toBe('needs-consent');
+    store.grantConsent('anthropic', 'claude-opus-5-5', 'assistant');
+    expect(readiness(store.getSnapshot(), 'assistant')).toMatchObject({ state: 'ready', provider: 'anthropic', model: { id: 'claude-opus-5-5' }, apiKey: 'sk-ant-1' });
+    expect(consentKey('anthropic', 'claude-opus-5-5', 'assistant')).toBe('assistant:anthropic:claude-opus-5-5');
+    expect(consentKey('anthropic', 'claude-opus-5-5')).toBe('anthropic:claude-opus-5-5');
+
+    // Each is for a model: another model asks again.
+    store.setModel('anthropic', ANTHROPIC_MODELS[1]!);
+    expect(readiness(store.getSnapshot(), 'assistant').state).toBe('needs-consent');
+    store.setModel('anthropic', ANTHROPIC_MODELS[0]!);
+
+    // Consent is for this session only: a new session starts with none.
+    expect(JSON.parse(s.sessionStore.getItem(AI_SESSION_KEY)!).consents).toEqual(['anthropic:claude-opus-5-5', 'assistant:anthropic:claude-opus-5-5']);
+    s.sessionStore.clear();
+    expect(readiness(createAiSettingsStore(s).getSnapshot(), 'assistant').state).toBe('no-key');
+  });
+
+  it("withdraws the assistant's consent without touching receipts", () => {
+    const store = createAiSettingsStore(storage());
+    store.setProvider('anthropic');
+    store.setKey('anthropic', 'k', false);
+    store.grantConsent('anthropic', 'claude-opus-5-5');
+    store.grantConsent('anthropic', 'claude-opus-5-5', 'assistant');
+    store.revokeConsent('anthropic', 'claude-opus-5-5', 'assistant');
+    expect(readiness(store.getSnapshot(), 'assistant').state).toBe('needs-consent');
+    expect(readiness(store.getSnapshot()).state).toBe('ready');
+    store.revokeConsent('anthropic', 'claude-opus-5-5', 'assistant'); // already withdrawn: nothing happens
+    expect(store.getSnapshot().consents).toEqual(['anthropic:claude-opus-5-5']);
+  });
+
+  it("forgetting a key withdraws every feature's consent for that provider only", () => {
+    const store = createAiSettingsStore(storage());
+    store.setKey('anthropic', 'k1', false);
+    store.setKey('openrouter', 'k2', false);
+    store.grantConsent('anthropic', 'claude-opus-5-5');
+    store.grantConsent('anthropic', 'claude-opus-5-5', 'assistant');
+    store.grantConsent('openrouter', model.id);
+    store.grantConsent('openrouter', model.id, 'assistant');
+    store.forgetKey('anthropic');
+    expect(store.getSnapshot().consents).toEqual(['openrouter:acme/vision', 'assistant:openrouter:acme/vision']);
   });
 
   it('works when storage is unavailable', () => {
