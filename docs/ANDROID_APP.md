@@ -220,7 +220,9 @@ and links. The value comes from `CONTENT_SECURITY_POLICY` in
 Only `frame-ancestors` is present in the current header policy. Web and e2e
 builds keep their existing HTML and Vercel/preview response-header policy.
 The PWA plugin fingerprints the transformed HTML, so policy changes also
-change the generated service worker's cache version.
+change the generated service worker's cache version. Because the mode is
+`android`, Vite reads `.env.android` for this build, not `.env.production`;
+put any `VITE_` value the APK needs in `.env.local` or `.env.android`.
 
 Code review against Capacitor's default `https://localhost` origin found no
 required policy expansion:

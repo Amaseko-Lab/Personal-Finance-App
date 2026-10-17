@@ -61,8 +61,8 @@ export interface CapturedPurchase {
 export const SAME_PURCHASE_WINDOW_MS = 10 * 60 * 1000;
 
 const WALLET_PACKAGE = 'com.google.android.apps.walletnfcrel';
-// Keep this exact list in sync with NotificationCaptureListener.java.
-const DBS_PACKAGES = new Set([
+// Keep this exact list in sync with NotificationCaptureListener.java (a test compares them).
+export const DBS_PACKAGES: ReadonlySet<string> = new Set([
   'com.dbs.sg.dbsmbanking',
   'com.dbs.sg.posbmbanking',
 ]);

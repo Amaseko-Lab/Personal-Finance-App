@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  DBS_PACKAGES,
   groupAlerts,
   filterQueuedAlerts,
   hasCurrencyAmount,
@@ -30,6 +32,17 @@ describe('allowlist', () => {
     expect(sourceForPackage('org.telegram.messenger')).toBeUndefined();
     expect(sourceForPackage('com.dbs.fake')).toBeUndefined();
     expect(sourceForPackage('com.dbsfake.app')).toBeUndefined();
+  });
+
+  it('allows exactly the DBS/POSB packages the Android listener allows', () => {
+    const java = readFileSync(
+      new URL('../../../android/app/src/main/java/app/meridian/finance/NotificationCaptureListener.java', import.meta.url),
+      'utf8',
+    );
+    const list = /DBS_PACKAGES\s*=[\s\S]*?Arrays\.asList\(([\s\S]*?)\)\)\)/.exec(java)?.[1] ?? '';
+    const nativePackages = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+    expect(nativePackages.length).toBeGreaterThan(0);
+    expect(new Set(nativePackages)).toEqual(new Set(DBS_PACKAGES));
   });
 });
 
