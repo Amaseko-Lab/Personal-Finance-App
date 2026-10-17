@@ -17,7 +17,7 @@ import type { Account } from '../../domain/ledger/account';
 import { calendarDate } from '../../domain/ledger/calendar-date';
 import type { Transaction } from '../../domain/ledger/transaction';
 import type { Store } from '../../store';
-import { Button, Callout, Dialog } from '../../components/ui';
+import { Button, Callout, Checkbox, Dialog } from '../../components/ui';
 import { ReceiptDuplicateChoice, type DuplicateDecision } from './ReceiptDuplicateChoice';
 import { ReceiptReviewForm, type ReceiptReviewValues } from './ReceiptReviewForm';
 import {
@@ -113,6 +113,13 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     setBusy(true); setError(null);
     try { await queue.requestNotifications(); await refresh(); }
     catch (caught) { setError(`Notifications could not be turned on: ${errorText(caught)}`); }
+    finally { setBusy(false); }
+  }
+
+  async function setReminders(enabled: boolean): Promise<void> {
+    setBusy(true); setError(null);
+    try { await queue.setRemindersEnabled(enabled); await refresh(); }
+    catch (caught) { setError(`Reminders could not be turned ${enabled ? 'on' : 'off'}: ${errorText(caught)}`); }
     finally { setBusy(false); }
   }
 
@@ -223,10 +230,15 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
       {error !== null && <p role="alert" className="receipt-scan__error">{error}</p>}
       {step === 'list' && <>
         {statusLine()}
-        {status?.notificationsGranted === false && <Callout tone="attention" title="Notifications are off" role="note">
+        {status?.remindersEnabled === true && status.notificationsGranted === false && <Callout tone="attention" title="Notifications are off" role="note">
           <p>Meridian can still capture alerts. Turn on notifications to know when a purchase is waiting to confirm.</p>
           <Button disabled={busy} onClick={() => void turnOnNotifications()}>Turn on notifications</Button>
         </Callout>}
+        {status !== null && <div className="capture__reminders">
+          <Checkbox label="Remind me about purchases to confirm" checked={status.remindersEnabled} disabled={busy}
+            onChange={(event) => void setReminders(event.target.checked)}
+            hint="Meridian shows one notification on this phone while a captured purchase is waiting. Turning this off does not stop capture: purchases still appear here. Android's own notification permission for Meridian still applies, so no reminder appears if Android has notifications blocked." />
+        </div>}
         {outcome !== null && <p role="status">{outcome}</p>}
         {count === 0
           ? <p className="receipt-scan__hint">No captured purchases waiting. New DBS card alerts appear here.</p>

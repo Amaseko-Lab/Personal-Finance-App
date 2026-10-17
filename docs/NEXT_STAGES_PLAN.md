@@ -33,7 +33,7 @@ what is next.
 | Recurring transactions and upcoming bills | A standard card in Monarch-style dashboards; enables in-month forecasting | Stage 17 deferred |
 | Cross-browser E2E (Firefox, WebKit OPFS) | Only Chromium is exercised | Stage 20 deferred |
 | AI categorization suggestions with an `ai_log` audit trail | First AI output that lands on data; needs the audit log | AI_ARCHITECTURE, Stage 18 |
-| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models. Partly done 2026-10-10: Settings → AI providers (Anthropic, OpenRouter, model choice, session or remembered keys) exists for receipt scanning; the assistant still has its own Claude key entry and should move onto it | Owner request (2026-10-03); Stage 18 assistant; [receipt scanning](roadmap/RECEIPT_SCANNING_REPORT.md) |
+| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models. Partly done: Settings → AI providers (Anthropic, OpenRouter, model choice, session or remembered keys) exists (2026-10-10, receipt scanning), and the assistant uses it with no key entry of its own (2026-10-17). Still open: the chat UI/UX work and other providers | Owner request (2026-10-03); Stage 18 assistant; [receipt scanning](roadmap/RECEIPT_SCANNING_REPORT.md) |
 | Custom OpenAI-compatible provider address (e.g. a local Ollama model) | Lets receipts be read entirely on the person's machine; needs the CSP to allow `localhost` | Receipt scanning follow-up |
 | Receipt scanning follow-ups | Several receipts at once; keeping receipt images (schema, backup and sync size); line items as category splits | Receipt scanning, out of scope for v1 |
 | Monte Carlo / sequence-of-returns risk in Plan | Deterministic runs only today | Stage 15 deferred |
@@ -44,14 +44,20 @@ what is next.
 
 ### AI assistant chat UI/UX and provider connections
 
-Requested by the owner on 2026-10-03; recorded as future work, not implemented.
+Requested by the owner on 2026-10-03. The provider part is done (2026-10-17): the
+assistant uses Settings → AI providers (Anthropic or OpenRouter, the chosen model,
+the key, switching and removing a key) and asks for its own consent naming the
+provider and model. What follows is still future work: chat UI/UX, loading and
+retry states, and further providers.
 
 - Improve the assistant's conversation layout, reply readability, composer,
   mobile experience, and loading, error and retry states.
-- Let users connect OpenRouter with their own API key and select a model;
-  extend this to other API providers through explicit provider integrations.
-- Make the active provider and model clear in the chat. Include key entry,
-  connection validation, switching providers/models, and removing a key.
+- ~~Let users connect OpenRouter with their own API key and select a model~~
+  (done: shared providers). Extend this to other API providers through
+  explicit provider integrations.
+- ~~Make the active provider and model clear in the chat~~ (done: the page
+  and each reply name them). Still open: connection validation, and a model
+  picker on the assistant page itself (today the model is chosen in Settings).
 - Preserve explicit consent and the preview of data sent to cloud models,
   keep keys out of the ledger, backups and logs, and retain locally calculated
   fact cards and the built-in assistant fallback.

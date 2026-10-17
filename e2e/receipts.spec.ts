@@ -48,7 +48,7 @@ test('a receipt photo is read by the chosen provider after consent, reviewed, an
 
   await page.goto('/settings');
   await waitForReadyState(page);
-  await page.getByLabel('Provider for receipt scanning').selectOption('openrouter');
+  await page.getByLabel('AI provider', { exact: true }).selectOption('openrouter');
   await page.getByLabel('OpenRouter API key').fill(TEST_KEY);
   await page.getByRole('button', { name: 'Save key' }).click();
   await expect(page.getByText('OpenRouter key saved for this browser session.')).toBeVisible();

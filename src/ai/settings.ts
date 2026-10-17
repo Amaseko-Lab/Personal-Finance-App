@@ -7,7 +7,9 @@
  *     session; `localStorage` only when the person ticks "Remember on this
  *     device" (stored unencrypted on this device);
  *   - consent to send to a provider and model: `sessionStorage`, so it is
- *     asked again in each session.
+ *     asked again in each session. Consent is per feature (`AiPurpose`): what
+ *     a receipt scan sends differs from what the assistant sends, so agreeing
+ *     to one never counts as agreeing to the other.
  * Keys never go into the database, backups, Drive sync or logs.
  *
  * Storage can be unavailable (private mode, blocked); settings then last for
@@ -28,14 +30,19 @@ export const AI_SETTINGS_KEY = 'meridian.ai.settings.v1';
 export const AI_REMEMBERED_KEYS_KEY = 'meridian.ai.keys.v1';
 export const AI_SESSION_KEY = 'meridian.ai.session.v1';
 
+/** Which feature is sending: consent is given, and withdrawn, for each separately. */
+export type AiPurpose = 'receipts' | 'assistant';
+
+const AI_PURPOSES: readonly AiPurpose[] = ['receipts', 'assistant'];
+
 export interface AiSettings {
-  /** The provider used for receipt scanning; `null` until one is chosen. */
+  /** The provider used by the features that send to a cloud model; `null` until one is chosen. */
   readonly provider: AiProviderId | null;
   readonly models: { readonly anthropic: AiModel; readonly openrouter: AiModel | null };
   readonly keys: Readonly<Partial<Record<AiProviderId, string>>>;
   /** Which keys are remembered on this device rather than for the session. */
   readonly remembered: Readonly<Record<AiProviderId, boolean>>;
-  /** `provider:model` pairs the person agreed to send to in this session. */
+  /** The provider and model pairs the person agreed to send to in this session, per feature (see {@link consentKey}). */
   readonly consents: readonly string[];
 }
 
@@ -82,11 +89,16 @@ function readKeys(value: unknown): Partial<Record<AiProviderId, string>> {
   return keys;
 }
 
-export function consentKey(provider: AiProviderId, modelId: string): string {
-  return `${provider}:${modelId}`;
+/**
+ * The stored form of one consent. Receipts keep the plain `provider:model`
+ * form they have always used in the session; the assistant's is prefixed with
+ * its purpose, so the two can never be mistaken for each other.
+ */
+export function consentKey(provider: AiProviderId, modelId: string, purpose: AiPurpose = 'receipts'): string {
+  return purpose === 'receipts' ? `${provider}:${modelId}` : `${purpose}:${provider}:${modelId}`;
 }
 
-/** The model that would read a receipt now, if a provider and model are chosen. */
+/** The model that would be used now, if a provider and model are chosen. */
 export function activeModel(settings: AiSettings): AiModel | null {
   if (settings.provider === null) return null;
   return settings.provider === 'anthropic' ? settings.models.anthropic : settings.models.openrouter;
@@ -99,14 +111,15 @@ export type AiReadiness =
   | { readonly state: 'needs-consent'; readonly provider: AiProviderId; readonly model: AiModel; readonly apiKey: string }
   | { readonly state: 'ready'; readonly provider: AiProviderId; readonly model: AiModel; readonly apiKey: string };
 
-export function readiness(settings: AiSettings): AiReadiness {
+/** Whether the chosen provider and model can be used for `purpose` now, and if not, the next step. */
+export function readiness(settings: AiSettings, purpose: AiPurpose = 'receipts'): AiReadiness {
   const provider = settings.provider;
   if (provider === null) return { state: 'no-provider' };
   const apiKey = settings.keys[provider];
   if (apiKey === undefined || apiKey.trim() === '') return { state: 'no-key', provider };
   const model = activeModel(settings);
   if (model === null) return { state: 'no-model', provider };
-  const consented = settings.consents.includes(consentKey(provider, model.id));
+  const consented = settings.consents.includes(consentKey(provider, model.id, purpose));
   return { state: consented ? 'ready' : 'needs-consent', provider, model, apiKey };
 }
 
@@ -118,7 +131,8 @@ export interface AiSettingsStore {
   /** Store a key for the session, or on this device when `remember` is true. */
   setKey(provider: AiProviderId, key: string, remember: boolean): void;
   forgetKey(provider: AiProviderId): void;
-  grantConsent(provider: AiProviderId, modelId: string): void;
+  grantConsent(provider: AiProviderId, modelId: string, purpose?: AiPurpose): void;
+  revokeConsent(provider: AiProviderId, modelId: string, purpose?: AiPurpose): void;
 }
 
 function load(storage: StorageAccess): AiSettings {
@@ -173,8 +187,8 @@ export function createAiSettingsStore(storage: StorageAccess = browserStorage): 
   function forgetKey(provider: AiProviderId): void {
     const keys = { ...snapshot.keys };
     delete keys[provider];
-    // Consent is asked again once a new key is entered.
-    const consents = snapshot.consents.filter((c) => !c.startsWith(`${provider}:`));
+    // Consent, for every feature, is asked again once a new key is entered.
+    const consents = snapshot.consents.filter((c) => !AI_PURPOSES.some((purpose) => c.startsWith(consentKey(provider, '', purpose))));
     update({ ...snapshot, keys, remembered: { ...snapshot.remembered, [provider]: false }, consents });
   }
 
@@ -201,10 +215,15 @@ export function createAiSettingsStore(storage: StorageAccess = browserStorage): 
       update({ ...snapshot, keys: { ...snapshot.keys, [provider]: trimmed }, remembered: { ...snapshot.remembered, [provider]: remember } });
     },
     forgetKey,
-    grantConsent(provider, modelId) {
-      const key = consentKey(provider, modelId);
+    grantConsent(provider, modelId, purpose = 'receipts') {
+      const key = consentKey(provider, modelId, purpose);
       if (snapshot.consents.includes(key)) return;
       update({ ...snapshot, consents: [...snapshot.consents, key] });
+    },
+    revokeConsent(provider, modelId, purpose = 'receipts') {
+      const key = consentKey(provider, modelId, purpose);
+      if (!snapshot.consents.includes(key)) return;
+      update({ ...snapshot, consents: snapshot.consents.filter((c) => c !== key) });
     },
   };
 }

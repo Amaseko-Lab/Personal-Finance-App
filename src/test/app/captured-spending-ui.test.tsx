@@ -16,14 +16,16 @@ import { createMemoryStore, type Store } from '../../store';
 const DBS_TEXT = 'A card txn of SGD9.57 from DBS/POSB card ending 1702 to NTUC FAIRPRICE on 11 Oct 18:24 (SGT). If unauthorised, call 1800 339 6963.';
 const at = (hh: number, mm: number): number => new Date(2026, 9, 11, hh, mm).getTime();
 
-function fakeQueue(initial: CapturedAlert[], status: Partial<CaptureStatus> = {}): CaptureQueue & { alerts: CapturedAlert[]; openAccessSettings: ReturnType<typeof vi.fn>; requestNotifications: ReturnType<typeof vi.fn> } {
+function fakeQueue(initial: CapturedAlert[], status: Partial<CaptureStatus> = {}): CaptureQueue & { alerts: CapturedAlert[]; remindersEnabled: boolean; openAccessSettings: ReturnType<typeof vi.fn>; requestNotifications: ReturnType<typeof vi.fn>; setRemindersEnabled: ReturnType<typeof vi.fn> } {
   const q = {
     alerts: [...initial],
-    status: async (): Promise<CaptureStatus> => ({ accessGranted: true, notificationsGranted: true, queued: q.alerts.length, ...status }),
+    remindersEnabled: status.remindersEnabled ?? true,
+    status: async (): Promise<CaptureStatus> => ({ accessGranted: true, notificationsGranted: true, queued: q.alerts.length, ...status, remindersEnabled: q.remindersEnabled }),
     list: async () => [...q.alerts],
     remove: async (ids: readonly string[]) => { q.alerts = q.alerts.filter((a) => !ids.includes(a.id)); },
     openAccessSettings: vi.fn(async () => {}),
     requestNotifications: vi.fn(async () => {}),
+    setRemindersEnabled: vi.fn(async (enabled: boolean) => { q.remindersEnabled = enabled; }),
   };
   return q;
 }
@@ -72,6 +74,65 @@ describe('captured spending', () => {
     await user.click(screen.getByRole('button', { name: 'Turn on notifications' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Turn on notifications' })).toBeNull());
     expect(screen.getByRole('button', { name: /^Review/ })).toBeDefined();
+  });
+
+  it('has a labelled purchase reminder switch that is on by default and explains Android permission', async () => {
+    const queue = fakeQueue([dbsAlert]);
+    await mount(queue);
+    const dialog = screen.getByRole('dialog', { name: 'Captured spending' });
+    const toggle = within(dialog).getByRole('checkbox', { name: 'Remind me about purchases to confirm' }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    expect(toggle.disabled).toBe(false);
+    const hint = document.getElementById(toggle.getAttribute('aria-describedby')!)!;
+    expect(hint.textContent).toMatch(/Android's own notification permission for Meridian still applies/);
+    expect(hint.textContent).toMatch(/does not stop capture/);
+    expect(queue.setRemindersEnabled).not.toHaveBeenCalled();
+  });
+
+  it('turns reminders off and on from the keyboard without touching the queue', async () => {
+    const queue = fakeQueue([dbsAlert]);
+    const user = await mount(queue);
+    const toggle = screen.getByRole('checkbox', { name: 'Remind me about purchases to confirm' }) as HTMLInputElement;
+    toggle.focus();
+    await user.keyboard(' ');
+    await waitFor(() => expect(queue.setRemindersEnabled).toHaveBeenLastCalledWith(false));
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Remind me about purchases to confirm' }) as HTMLInputElement).checked).toBe(false));
+    expect(queue.remindersEnabled).toBe(false);
+    // Capture is unchanged: the purchase is still listed and still queued.
+    expect(screen.getByRole('button', { name: /^Review/ })).toBeDefined();
+    expect(queue.alerts).toHaveLength(1);
+
+    screen.getByRole('checkbox', { name: 'Remind me about purchases to confirm' }).focus();
+    await user.keyboard(' ');
+    await waitFor(() => expect(queue.setRemindersEnabled).toHaveBeenLastCalledWith(true));
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Remind me about purchases to confirm' }) as HTMLInputElement).checked).toBe(true));
+    expect(queue.setRemindersEnabled).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the switch off when the device has reminders off, and stops asking for notification permission', async () => {
+    const queue = fakeQueue([dbsAlert], { remindersEnabled: false, notificationsGranted: false });
+    await mount(queue);
+    expect((screen.getByRole('checkbox', { name: 'Remind me about purchases to confirm' }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByText('Notifications are off')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Turn on notifications' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Review/ })).toBeDefined();
+  });
+
+  it('asks for notification permission again once reminders are turned back on', async () => {
+    const queue = fakeQueue([dbsAlert], { remindersEnabled: false, notificationsGranted: false });
+    const user = await mount(queue);
+    await user.click(screen.getByRole('checkbox', { name: 'Remind me about purchases to confirm' }));
+    expect(await screen.findByRole('button', { name: 'Turn on notifications' })).toBeDefined();
+  });
+
+  it('reports a failed reminder change and keeps the previous state', async () => {
+    const queue = fakeQueue([dbsAlert]);
+    queue.setRemindersEnabled.mockRejectedValueOnce(new Error('bridge down'));
+    const user = await mount(queue);
+    await user.click(screen.getByRole('checkbox', { name: 'Remind me about purchases to confirm' }));
+    expect(await screen.findByText('Reminders could not be turned off: bridge down')).toBeDefined();
+    expect((screen.getByRole('checkbox', { name: 'Remind me about purchases to confirm' }) as HTMLInputElement).checked).toBe(true);
+    expect(queue.alerts).toHaveLength(1);
   });
 
   it('opens and reopens the panel on notification launch requests', async () => {

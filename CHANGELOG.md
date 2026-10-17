@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added
+- Android app: Captured spending has a "Remind me about purchases to confirm"
+  switch (on by default) that turns Meridian's local purchase reminders on or
+  off. Capture is unchanged, and Android's own notification permission still
+  applies.
+
+### Changed
+- The Assistant now uses the AI provider, model and API key set up in
+  Settings → AI providers (Anthropic or OpenRouter) and no longer has its own
+  Claude key entry. It asks for its own consent each session, naming the chosen
+  provider and model and who sees the data; consent given for scanning receipts
+  does not count. The old Assistant-only key is moved into Settings for the
+  session and the old entries are removed. The Settings provider selector is
+  now labelled "AI provider".
+- Settings → Sync now says that on the web, Sign out of Google and Turn off
+  sync only sign out on this device: Meridian stays on your Google Account's
+  list of apps with access until you remove it at Google Account permissions,
+  and its access runs out within about an hour. The Android app says it also
+  asks Google to remove its access. Web sign-out stays local only by decision
+  (sweep finding S-04); no new network host. Docs: `SECURITY_PRIVACY_REVIEW.md`,
+  `SYNC_DECISION.md`, `SYNC_SECURITY_REVIEW.md`, `SYNC_SETUP.md`.
+
 ### Changed (design round 2, batch 5)
 - **Budget uses the shared page parts.** A summary row (Assigned, Carry in,
   Spent, Remaining), the shared month control with a month picker, category
@@ -25,8 +47,9 @@
 
 ### Security
 - **Security sweep of the app, sync, AI and Android code** found no serious
-  issues, and its hardening fixes are listed below (#77–#80). One finding
-  waits for an owner decision (web sign-out does not revoke the Google token).
+  issues, and its hardening fixes are listed below (#77–#80). Web sign-out
+  not revoking the Google token (S-04) was accepted and documented (see
+  Changed above); the plain-JSON capture queue (S-08) is open as #84.
   See docs/SECURITY_SWEEP_2026-10-14.md (#64).
 - **Captured bank alerts are accepted only from the exact apps.** The Android
   app and the app code now take DBS digibank (`com.dbs.sg.dbsmbanking`), POSB

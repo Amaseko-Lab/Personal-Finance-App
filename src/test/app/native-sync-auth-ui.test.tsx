@@ -62,6 +62,22 @@ describe('Android authorization in Settings', () => {
     expect(requests.some((url) => url.includes('/drive/v3/files'))).toBe(true);
   });
 
+  it('says the Android app asks Google to end access, and points to Google Account permissions if that fails', async () => {
+    native.authorize.mockResolvedValue({ accessToken: 'native-token', expiresIn: 3000,
+      scopes: ['https://www.googleapis.com/auth/drive.appdata', 'openid', 'email'] });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      new Response(JSON.stringify(url.includes('/userinfo') ? { email: 'me@example.com' } : { files: [] }),
+        { headers: { 'Content-Type': 'application/json' } })));
+    mount();
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start syncing from this device' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'I’ve saved my recovery code' }));
+    const note = await screen.findByTestId('sync-google-access-note');
+    expect(note.textContent).toMatch(/also ask Google to remove Meridian’s access to your Drive/);
+    expect(note.textContent).not.toMatch(/only sign out on this device/);
+    expect(note.querySelector('a')?.getAttribute('href')).toBe('https://myaccount.google.com/permissions');
+  });
+
   it('does not redirect or probe Google during Android startup', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);

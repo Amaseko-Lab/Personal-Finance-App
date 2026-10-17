@@ -35,14 +35,18 @@
 - **Security sweep (2026-10-14, #64):** no P0/P1 findings, and its fixes are
   done (batch 6: exact DBS/POSB package names for capture, #77; PDF receipts
   sent as `receipt.pdf`, #78; meta CSP in the Android bundle, #79; token
-  scope check, narrower FileProvider and doc clean-ups, #80). Still open:
-  web sign-out does not revoke the Google token (S-04, an owner decision:
-  revoking needs a new CSP host) and captured alert text is stored as plain
-  JSON in the app's preferences (S-08). Report:
+  scope check, narrower FileProvider and doc clean-ups, #80). Web sign-out
+  stays local only (S-04, accepted and documented 2026-10-17; Settings says
+  so). Still open: captured alert text is stored as plain JSON in the app's
+  preferences (S-08, #84), waiting for an owner decision (recommended:
+  accept; or encrypt with the Android Keystore). Report:
   [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
+- **Assistant on the shared AI providers (2026-10-17):** it no longer has its
+  own Claude key entry; it uses Settings → AI providers and asks for its own
+  consent each session.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
   (top table); the Meridian 2.0 redesign audit (#82, waiting for the owner's
-  go-ahead); moving the assistant onto the shared AI providers.
+  go-ahead).
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -50,16 +54,20 @@
   unaffected.
 - **Android app (preview, sideload only):** Capacitor wrapper with DBS /
   Google Wallet notification capture, local "purchase to confirm"
-  notifications, Meridian icon, and native Google sign-in for Drive sync
+  notifications (with a Meridian on/off switch for them), Meridian icon, and
+  native Google sign-in for Drive sync
   (issues #60–#62). Capture was tested on the owner's phone; the batch-3
   changes (marketing filter, notifications, native sync) still need a phone
   check, and sync needs the owner's Android OAuth client in Cloud Console.
   See [docs/ANDROID_APP.md](docs/ANDROID_APP.md).
-- **Not verified:** a real Anthropic or OpenRouter receipt read, and phone
-  camera capture; no independent crypto review of sync. After batch 6, check
-  on the phone: a real DBS/POSB alert is still captured, a receipt photo
-  still attaches from the camera, the Android app boots with its new CSP, and
-  Google sign-in still works on the web and on the phone.
+- **Not verified:** a real Anthropic or OpenRouter receipt read, a real
+  Anthropic or OpenRouter assistant answer, and phone camera capture; no
+  independent crypto review of sync. After batches 6 and 7, check on the
+  phone: a real DBS/POSB alert is still captured, a receipt photo still
+  attaches from the camera, the Android app boots with its new CSP, Google
+  sign-in still works on the web and on the phone, the reminder switch clears
+  and restores the reminder, and the S-04 wording in Settings → Sync reads
+  right (web and Android).
 - Older entries (Secure Sync Phase 0, the 1.0.0 release record and the
   repository-stage history) are in
   [docs/archive/CURRENT_STATE_HISTORY.md](docs/archive/CURRENT_STATE_HISTORY.md).
@@ -77,12 +85,78 @@
 - Storage install guard (build-time, must be re-reviewed on a sqlite-wasm
   upgrade): `src/persistence/browser/sahpool-install-guard.ts`.
 - AI providers and keys: `src/ai/` (keys in session storage, or `localStorage`
-  when the person chooses to remember one; never in the database or backups).
+  when the person chooses to remember one; never in the database or backups);
+  the assistant and receipt scanning both use them.
 - Receipt reading and duplicates: `src/receipts/`.
 - Agent workflow (Orca + GitHub issues, review, PRs): [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md).
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+
+---
+
+# Batch 7: assistant providers, reminder switch, S-04 (2026-10-17)
+
+Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
+and combined by the lead session. No schema or backup-format change, no new
+dependency, no new network host. S-08 (the open security leftover) is filed as
+#84.
+
+## Assistant on the shared AI providers
+
+The assistant no longer has its own Claude key, model or provider entry. It
+uses Settings → AI providers (Anthropic or OpenRouter, the model chosen there,
+a session or remembered key) and sends through `src/ai/chat.ts`.
+
+- **Consent** is per provider, model, session and feature (`AiPurpose`
+  "assistant", stored as `assistant:provider:model`), so receipt consent does
+  not count for the assistant. The text names the chosen provider and who sees
+  the data (two companies for OpenRouter); the box can be unticked; forgetting
+  a key withdraws both.
+- **Page:** shows the provider and model in use, links to Settings, says what
+  to set up next, and keeps the built-in no-key answers. Replies are labelled
+  with the model (and "via OpenRouter"); errors name the provider.
+- **Migration:** the first visit moves the old session key into the shared
+  settings (session only), maps the old model to the same tier, never
+  overrides Settings or switches to another company, and removes the old
+  entries, readable or not. The old consent is not carried over. The assistant
+  stores only AI-or-built-in (`meridian.assistant.settings.v2`).
+- **Models** are the shared ones (Opus/Sonnet/Haiku 5.5 or the chosen
+  OpenRouter model).
+- **Verified (Node 24.19):** typecheck, build, unit tests, and Chromium E2E for
+  the assistant, receipts, accessibility, hardening and keyboard specs
+  (including a simulated-OpenRouter assistant run). **Not verified:** a real
+  Anthropic or OpenRouter assistant answer, a phone, a screen reader.
+- **Follow-ups:** a model picker on the assistant page, connection validation
+  and further providers; `docs/security/SYNC_SECURITY_REVIEW.md` still cites
+  the removed `claude.ts`.
+
+## Purchase reminder switch (Android)
+
+Captured spending has a "Remind me about purchases to confirm" switch, shown
+only in the Android app and on by default, including for existing installs.
+The setting is a device-only flag in the native SharedPreferences
+(`meridian_capture`, `remindersEnabled`), not in the ledger, backups or sync.
+When off, `CaptureNotifications.update` posts no reminder and clears one that
+is showing; alert capture and the queue are unchanged, and the "Turn on
+notifications" prompt is hidden. Android's notification permission still
+applies on top. Tests: switch, bridge and web-gate tests in TypeScript,
+`CaptureNotificationsTest` in Java. Debug APK builds. **Not verified on a
+phone:** the reminder clearing and returning, and Android permission
+interplay.
+
+## Security leftovers: S-04 accepted, S-08 filed
+
+- **S-04 settled: accepted and documented.** Web Sign out and Turn off sync
+  stay local only (the Google token lasts about an hour; revoking needs a new
+  CSP host). Settings → Sync now says so on the web build and links to Google
+  Account permissions; the Android app says it also asks Google to revoke.
+  Reasoning in `docs/SECURITY_PRIVACY_REVIEW.md`. No network or CSP change.
+- **S-08 still open (#84), waiting for an owner decision.** Options (accept,
+  Android Keystore AES-GCM, security-crypto) are written up in the issue; the
+  recommendation is to accept. The debuggable `assembleDebug` build can be read
+  with `adb run-as` without root.
+- Not verified: the Settings wording on a phone.
 
 ---
 
@@ -210,7 +284,8 @@ redid both. The lead reviewed every diff. No schema or backup-format change.
   No P0/P1. The lead checked every finding against the code and opened #77
   (DBS package prefix), #78 (PDF receipt name and metadata), #79 (Android
   CSP) and #80 (P3 clean-ups). Web sign-out not revoking the Google token
-  (S-04) waits for an owner decision.
+  (S-04) was accepted and documented on 2026-10-17 (see the batch 7 section
+  above); S-08 is filed as #84.
 
 ## Agent notes
 - Antigravity (`agy`) on Windows asks before almost every shell command,

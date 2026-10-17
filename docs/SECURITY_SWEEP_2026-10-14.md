@@ -29,7 +29,7 @@ hardening; P3 note. **No P0 or P1 findings.**
 | S-01 | P2 | Android | `NotificationCaptureListener.java:21-23` | Allowlist matches any package starting `com.dbs.` |
 | S-02 | P2 | Privacy | `src/receipts/file.ts:55`, `src/ai/openrouter.ts:60` | PDF receipts go out unmodified, with their file name |
 | S-03 | P2 | Android | `index.html` (no CSP), `docs/ANDROID_APP.md:112` | Bundled app has no CSP at all |
-| S-04 | P3 | Sync | `src/sync/engine.ts:283-288`, `src/app/sync/SyncProvider.tsx:92` | Web sign-out does not revoke the Google grant |
+| S-04 | P3 | Sync | `src/sync/engine.ts:283-288`, `src/app/sync/SyncProvider.tsx:92` | Web sign-out does not revoke the Google grant. **Accepted and documented, 2026-10-17** |
 | S-05 | P3 | Sync | `src/sync/google-auth.ts:150,222` | Token scope is checked for inclusion only |
 | S-06 | P3 | Android | `res/xml/file_paths.xml:3`, `AndroidManifest.xml:40-48` | Unused FileProvider declares all external storage |
 | S-07 | P3 | Sync | `src/sync/engine.ts:786-789` | Conflict copies carry unencrypted names and properties |
@@ -112,6 +112,16 @@ Fix: call `https://oauth2.googleapis.com/revoke` for the token (needs a CSP
 entry and doc update, so an owner decision) or document that web sign-out is
 local only.
 
+**Status: accepted and documented (owner lean, recorded 2026-10-17).** Web
+sign-out stays local only; no network host or CSP change. Recorded in
+[SECURITY_PRIVACY_REVIEW.md](SECURITY_PRIVACY_REVIEW.md#google-sign-out-on-the-web-is-local-only-2026-10-17-s-04-accepted)
+(with the reasoning, what the person can do, and when to revisit),
+[security/SYNC_SECURITY_REVIEW.md](security/SYNC_SECURITY_REVIEW.md) and
+[security/SYNC_DECISION.md](security/SYNC_DECISION.md). Settings → Sync now says,
+on the web build only, that sign-out is local and links to the Google Account
+permissions page, next to Sign out of Google and in the Turn off sync
+confirmation (`GoogleAccessNote` in `src/app/sync/SyncPanel.tsx`).
+
 ### S-05 (P3) Granted scopes are checked for inclusion, not equality
 
 `src/sync/google-auth.ts:150` `include_granted_scopes: 'true',` and `:222`
@@ -169,6 +179,19 @@ Alert title/text (merchant, card last four, amount) is kept unencrypted until
 reviewed, up to 500 alerts. App-private and excluded from backup and transfer
 (`allowBackup="false"`, `data_extraction_rules.xml`), so exposure needs a rooted
 device. Matches the doc; noted for completeness.
+
+**Status (2026-10-17): open, waiting for an owner decision; not changed.** The
+options are written up in issue #84: (a) accept and document, (b) encrypt
+the stored JSON with the platform Android Keystore (AES-GCM, no new
+dependency), (c) `androidx.security:security-crypto` (a new dependency, which
+`AGENTS.md` sends to the owner, and a library Google now marks deprecated).
+Recommendation: (a) for now, with (b) as the design if the owner wants it. Two
+facts from that review refine the finding above: the build the Android docs tell
+the owner to sideload is `assembleDebug`, which is debuggable, so the file can
+also be read with `adb shell run-as` when USB debugging is on, without root; and
+the ledger, the Drive token and the vault key sit unencrypted in the same app
+folder (WebView storage), so encrypting this queue alone protects the least
+sensitive of them.
 
 ## Checked and fine / already documented
 

@@ -18,7 +18,7 @@ describe('Settings: AI providers', () => {
     const user = userEvent.setup();
     const store = createAiSettingsStore(storage);
     render(<AiProvidersPanel settingsStore={store} loadOpenRouterModels={async () => models} />);
-    await user.selectOptions(screen.getByLabelText('Provider for receipt scanning'), 'openrouter');
+    await user.selectOptions(screen.getByLabelText('AI provider'), 'openrouter');
     expect(screen.getByText(/OpenRouter, which passes it on/)).toBeDefined();
     await user.type(screen.getByLabelText('OpenRouter API key'), 'sk-or-secret');
     await user.click(screen.getByLabelText('Remember on this device'));
@@ -41,7 +41,7 @@ describe('Settings: AI providers', () => {
   it('keeps an unremembered key for the session only', async () => {
     const user = userEvent.setup();
     render(<AiProvidersPanel settingsStore={createAiSettingsStore(storage)} loadOpenRouterModels={async () => models} />);
-    await user.selectOptions(screen.getByLabelText('Provider for receipt scanning'), 'anthropic');
+    await user.selectOptions(screen.getByLabelText('AI provider'), 'anthropic');
     await user.type(screen.getByLabelText('Anthropic API key'), 'sk-ant-secret');
     await user.click(screen.getByRole('button', { name: 'Save key' }));
     expect(screen.getByText('Anthropic key saved for this browser session.')).toBeDefined();
@@ -53,7 +53,7 @@ describe('Settings: AI providers', () => {
   it('reports a model list that could not be loaded', async () => {
     const user = userEvent.setup();
     render(<AiProvidersPanel settingsStore={createAiSettingsStore(storage)} loadOpenRouterModels={async () => { throw new Error('Could not reach OpenRouter.'); }} />);
-    await user.selectOptions(screen.getByLabelText('Provider for receipt scanning'), 'openrouter');
+    await user.selectOptions(screen.getByLabelText('AI provider'), 'openrouter');
     await user.click(screen.getByRole('button', { name: 'Choose a model' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Could not reach OpenRouter.');
   });
