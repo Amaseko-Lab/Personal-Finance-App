@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { Link } from 'react-router';
 import type { Month } from '../../domain/budget/month';
 import type { PlanScenario } from '../../domain/planning';
-import { Badge, Button, Callout, EmptyState, ErrorNote, MoneyText, Readout, ReadoutRow, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, Callout, EmptyState, ErrorNote, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
 import { PageHeader } from '../shell/AppShell';
 import { ProjectionChart, type ProjectionPoint } from '../../components/charts';
 import { formatMonthLabel } from '../budget/month-label';
@@ -240,7 +240,7 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
   })), [result]);
   return (
     <div className="plan-results">
-      <ReadoutRow minWidth="13rem" emphasis={true}>
+      <ReadoutRow minWidth="16rem" emphasis={true}>
         <Kpi label="Net worth today" sub="cash + investments at market value + debt" testId="plan-start">
           <MoneyText value={baseline.netWorth} sign="auto" />
         </Kpi>
@@ -305,7 +305,7 @@ function Compare({ model }: { readonly model: PlanModel }): ReactElement | null 
   return (
     <section className="plan-section" aria-labelledby="plan-compare-title">
       <h3 id="plan-compare-title">Compare scenarios</h3>
-      <div className="plan-table-wrap">
+      <ScrollRegion className="plan-table-wrap" label="Plan table, scrolls sideways">
         <table className="meridian-chart__table" data-testid="plan-compare">
           <caption>Every saved scenario at the end of its own horizon</caption>
           <thead><tr><th scope="col">Scenario</th><th scope="col" className="meridian-chart__cell--numeric">Years</th><th scope="col" className="meridian-chart__cell--numeric">Final net worth</th><th scope="col" className="meridian-chart__cell--numeric">Today&apos;s money</th><th scope="col">Financial independence</th></tr></thead>
@@ -321,7 +321,7 @@ function Compare({ model }: { readonly model: PlanModel }): ReactElement | null 
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </section>
   );
 }

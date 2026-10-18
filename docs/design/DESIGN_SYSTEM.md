@@ -1,12 +1,28 @@
 # DESIGN_SYSTEM.md — Semantic Tokens & Foundation
 
-> **Status: Stage 4 — IMPLEMENTED.** The approved direction is **A "The
-> Instrument"** (DESIGN_DIRECTIONS.md). Concrete token values are locked in
-> `src/design-system/tokens.css` (the single source of truth — this document
-> describes the structure and rules; the CSS carries the values). Components
-> consume only tokens, never raw hex/px. The developer preview at
-> `/design-system` proves the system; see
-> `DESIGN_SYSTEM_FOUNDATION_REPORT.md`.
+> **Status: design round 3 (2026-10-18) supersedes "The Instrument".** The
+> direction is now the dark navy and mint world on the board "Meridian
+> Dashboard Redesign"; the brief is
+> [../roadmap/DESIGN_ROUND_3_REDESIGN.md](../roadmap/DESIGN_ROUND_3_REDESIGN.md).
+> Concrete token values live in `src/design-system/tokens.css` (the single
+> source of truth — this document describes the structure and rules; the CSS
+> carries the values). Components consume only tokens, never raw hex/px. Where
+> a rule below still names the old direction (flat paper surfaces, 14px base,
+> 3/6/10px radii, light and dark themes, a system font), the round 3 values in
+> this block win:
+>
+> - **Dark only.** One theme; no light theme, no `data-theme`.
+> - **Type:** Plus Jakarta Sans for UI and Sora for page titles and lead
+>   figures, both self-hosted from `public/fonts/` (`src/design-system/fonts.css`).
+>   Base 17px; scale 14/15/17/19, section 21, figure 28, title 36, lead 52;
+>   nothing renders under 14px.
+> - **Contrast:** every text colour is at least 8:1 on a panel (`--c-text-faint`
+>   is the floor). Series colours and the budget meter colour are marks only.
+> - **Shape:** radii 10 / 14 / 20px; rows 52 / 64px; tap target 44px, 48px under
+>   768px; panels are flat with a 1px border and no shadow.
+> - **Accent:** mint by default (the person will choose; see the brief). Accent
+>   is for the primary button, selected nav, focus rings, links, goal progress
+>   and the net worth line, never for money direction, warnings or categories.
 
 ## Principles (carried from Stage 0)
 
@@ -18,7 +34,7 @@ Calm, premium, dense, trustworthy, modern, distinctive. The design must read as 
 
 ## 2. Typography scale & roles
 
-Base body 16px, line-height ~1.5 for prose; dense/UI text down to 13–14px (never below 12px for essential UI, per guidelines). Roles:
+Base body 17px, line-height ~1.45 (1.55 for prose); the smallest text is 14px. Roles:
 
 | Role | Sizing note | Weight / feature |
 |------|-------------|------------------|
@@ -41,7 +57,7 @@ Tokens, not raw hex:
 - `attention` (amber: unreviewed queue, warnings), `danger` (destructive), `success` (only where semantically "good", distinct from positive).
 - `accent` — the single discretionary accent, reserved for the signature + the one primary CTA (DESIGN_DIRECTIONS).
 
-Light and dark are designed **together** from the start (warm-neutral paper light / near-black desaturated dark, not inverted). Every text/background pair must clear WCAG 2.2 AA (≥4.5:1 normal, ≥3:1 large/UI). Semantic colors get accessible, desaturated variants.
+Meridian is dark only (round 3). Every text/background pair must clear WCAG 2.2 AA (≥4.5:1 normal, ≥3:1 large/UI), and text colours are held to 8:1 on a panel for low vision. Semantic colors keep fixed values so the accent never changes what a number means.
 
 ## 4. Surface hierarchy
 
@@ -50,7 +66,7 @@ Prefer **flat surfaces separated by hairlines** over layered cards. Hierarchy ex
 ## 5. Border & radius
 
 - Border: 1px hairline (`border`); `border-strong` for emphasized edges.
-- Radius scale: `radius-none` (0), `radius-sm` (2–4px), `radius-md` (6–8px), `radius-lg` (12px, only for large containers/sheets). **Default to `none`/`sm`** — a premium instrument is flat and sharp; large radius reads as template. Tables, inputs, and dense rows use `none`/`sm`.
+- Radius scale (round 3): `radius-none` (0), `radius-sm` (10px, chips), `radius-md` (14px, controls), `radius-lg` (20px, panels and sheets).
 
 ## 6. Shadows & elevation
 
@@ -69,7 +85,7 @@ Every interactive element has a **visible focus ring** (2–4px), never removed,
 
 ## 9. Density & table rules
 
-- Rows ~32–36px (dense) with a relaxed variant ~44px for primary touch targets on mobile.
+- Rows 52px with a relaxed variant of 64px (round 3: larger text and touch targets for low vision).
 - Tables: sticky header; tabular right-aligned amount column; ellipsis + hover-full-text for truncation; full-width with strong column alignment; drillable numbers.
 - Maximum one primary CTA per screen; everything else subordinate.
 
@@ -85,7 +101,7 @@ Real visible labels (never placeholder-only); inline errors with `aria-described
 
 ## 12. Responsive breakpoints & mobile
 
-Breakpoints: `sm` 375 / `md` 768 / `lg` 1024 / `xl` 1440 (aligns with UX_RULES). Body ≥16px; ≤65–75 chars/line; no horizontal scroll; `min-h-dvh`; safe-area aware. Large screens ≥1024 = persistent sidebar; small = bottom tab bar (≤5, icons+labels).
+Breakpoints: `sm` 375 / `md` 768 / `lg` 1024 / `xl` 1440 (aligns with UX_RULES). Body 17px; ≤65–75 chars/line; no horizontal scroll; `min-h-dvh`; safe-area aware. Large screens ≥1024 = persistent sidebar; small = bottom tab bar (≤5, icons+labels).
 
 ## 13. Reduced motion
 
@@ -103,15 +119,15 @@ Respect `prefers-reduced-motion`: downgrade to an opacity-only ~150ms crossfade;
 
 ## Implementation notes (Stage 4)
 
-- **Values live in code:** `src/design-system/tokens.css` (both themes) and
+- **Values live in code:** `src/design-system/tokens.css` (dark only) and
   `src/design-system/global.css` (reset, `.num` tabular role, focus ring,
   reduced-motion). Components import co-located CSS and read only `var(--…)`.
-- **Font:** system grotesque stack (`ui-sans-serif, system-ui, …`) with
-  `tabular-nums` — zero-download premium rendering; revisitable without code
-  changes. The "characterful display" role is expressed through scale/tracking
-  on the same stack.
-- **Accent:** light `#2f5d50` (deep spruce) / dark `#6fa793` (sage) — primary
-  CTA, active-nav hairline, brand mark only.
+- **Fonts:** Plus Jakarta Sans (UI) and Sora (display), self-hosted woff2 under
+  `public/fonts/` with their SIL OFL licences, declared in
+  `src/design-system/fonts.css` and precached by the service worker. Every
+  amount keeps `tabular-nums`.
+- **Accent:** mint `#3ef0c4` by default (`--c-accent`); primary button, selected
+  nav, focus rings, links, goal progress and the net worth line only.
 - **No Tailwind / no Radix yet:** plain CSS + tokens; Radix enters with the
   first popover/dialog primitive.
 - **Telemetry rail** (signature) is implemented as a foundation in
@@ -120,7 +136,7 @@ Respect `prefers-reduced-motion`: downgrade to an opacity-only ~150ms crossfade;
 ## Acceptance for this doc
 
 - Every color/type/space/elevation value is a **named token**; no raw hex/px in components.
-- Contrast pairs meet WCAG 2.2 AA; numerals tabular; light/dark siblings.
+- Contrast pairs meet WCAG 2.2 AA; numerals tabular; one dark theme.
 - Cannot be mistaken for a stock Tailwind/shadcn dashboard (explicit review gate).
 - Tokens export to TS + CSS vars; app reads only tokens.
 

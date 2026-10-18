@@ -1,0 +1,188 @@
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Design round 3 foundations (docs/roadmap/DESIGN_ROUND_3_REDESIGN.md):
+ * tokens.css is the single dark-only source of values, text colours hold the
+ * owner's contrast floor, nothing renders under 14px, the fonts are
+ * self-hosted, and no component CSS carries a raw colour.
+ */
+
+const ROOT = process.cwd();
+const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
+const tokensCss = read('src/design-system/tokens.css');
+
+function token(name: string): string {
+  const match = new RegExp(`${name}:\\s*([^;]+);`).exec(tokensCss);
+  if (match === null) throw new Error(`token ${name} is not defined`);
+  return match[1]!.trim();
+}
+
+const hex = (value: string): [number, number, number] => {
+  const match = /^#([0-9a-f]{6})$/i.exec(value);
+  if (match === null) throw new Error(`not a #rrggbb colour: ${value}`);
+  const n = Number.parseInt(match[1]!, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const channel = (c: number): number => {
+  const s = c / 255;
+  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+};
+const luminance = ([r, g, b]: [number, number, number]): number =>
+  0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+const contrast = (a: string, b: string): number => {
+  const [x, y] = [luminance(hex(a)), luminance(hex(b))];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
+describe('tokens.css is dark only', () => {
+  it('declares color-scheme dark and has no light theme, OS-preference or data-theme branch', () => {
+    expect(tokensCss).toContain('color-scheme: dark;');
+    expect(tokensCss).not.toMatch(/prefers-color-scheme/);
+    expect(tokensCss).not.toMatch(/data-theme/);
+    expect(tokensCss).not.toMatch(/color-scheme:\s*light/);
+  });
+
+  it('uses the round 3 surface, border and accent values', () => {
+    expect(token('--c-page')).toBe('#090c14');
+    expect(token('--c-surface-inset')).toBe('#0d1220');
+    expect(token('--c-surface')).toBe('#111723');
+    expect(token('--c-surface-raised')).toBe('#1a2235');
+    expect(token('--c-border')).toBe('#1e283d');
+    expect(token('--c-border-strong')).toBe('#2a3550');
+    expect(token('--c-accent')).toBe('#3ef0c4');
+    expect(token('--c-on-accent')).toBe('#090c14');
+    expect(token('--c-surface-selected')).toBe('var(--c-accent-soft)');
+    expect(token('--c-focus')).toBe('var(--c-accent)');
+    expect(token('--c-accent-line')).toBe('rgb(62 240 196 / 0.45)');
+  });
+
+  it('keeps the five category colours in fixed order, with Other and the meter as marks', () => {
+    expect([1, 2, 3, 4, 5].map((n) => token(`--c-series-${n}`))).toEqual(['#8e9be0', '#c9a27a', '#6fb3c8', '#c98fb0', '#9db07a']);
+    expect(token('--c-series-other')).toBe('#66708a');
+    expect(token('--c-meter')).toBe('#8e9bb8');
+  });
+});
+
+describe('contrast for low vision (owner requirement: 8:1 for text)', () => {
+  const surface = token('--c-surface');
+  const page = token('--c-page');
+
+  it.each(['--c-text', '--c-text-muted', '--c-text-faint', '--c-accent', '--c-positive', '--c-attention', '--c-info'])(
+    '%s is at least 8:1 on a panel and on the page',
+    (name) => {
+      const value = name === '--c-accent' ? token('--c-accent') : token(name);
+      expect(contrast(value, surface)).toBeGreaterThanOrEqual(8);
+      expect(contrast(value, page)).toBeGreaterThanOrEqual(8);
+    },
+  );
+
+  it('dark text on every accent fill is at least 8:1', () => {
+    // The five accent options from the brief (the choice itself arrives with the accent preference).
+    for (const accent of ['#3ef0c4', '#5ccbff', '#a99bff', '#ff8ad0', '#c6f36b']) {
+      expect(contrast(token('--c-on-accent'), accent)).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it('records the one value that is below 8:1 as specified by the brief', () => {
+    // The brief fixes --c-negative at #FF7A85 and also asks for 8:1 on every text colour; the two
+    // disagree for this value (7.2:1 on a panel, AA but not the owner's 8:1). It is kept as
+    // specified, so this pins the actual floor until the owner picks a lighter red.
+    expect(contrast(token('--c-negative'), surface)).toBeGreaterThanOrEqual(7);
+    expect(contrast(token('--c-negative'), surface)).toBeLessThan(8);
+  });
+
+  it('marks (series, meter, strong border) are at least 3:1 against a panel, except borders', () => {
+    for (const name of ['--c-series-1', '--c-series-2', '--c-series-3', '--c-series-4', '--c-series-5', '--c-series-other', '--c-meter']) {
+      expect(contrast(token(name), surface), name).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+describe('type and shape scale', () => {
+  const px = (name: string): number => Number.parseFloat(token(name));
+
+  it('has a 17px base and nothing under 14px', () => {
+    expect(read('src/design-system/global.css')).toMatch(/body \{[^}]*font-size: 17px;/s);
+    expect([px('--font-size-xs'), px('--font-size-sm'), px('--font-size-md'), px('--font-size-lg')]).toEqual([14, 15, 17, 19]);
+    for (const name of ['--font-size-xs', '--font-size-sm', '--font-size-md', '--font-size-lg', '--font-size-section', '--font-size-figure', '--font-size-title', '--font-size-xl']) {
+      expect(px(name), name).toBeGreaterThanOrEqual(14);
+    }
+    expect([px('--font-size-section'), px('--font-size-figure'), px('--font-size-title'), px('--font-size-xl')]).toEqual([21, 28, 36, 52]);
+  });
+
+  it('has no hard-coded font size under 14px in any stylesheet', () => {
+    const offenders: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+        const path = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) { if (path !== 'src/spike') walk(path); continue; }
+        if (!entry.name.endsWith('.css')) continue;
+        for (const match of read(path).matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) {
+          if (Number.parseFloat(match[1]!) < 14) offenders.push(`${path}: ${match[0]}`);
+        }
+      }
+    };
+    walk('src');
+    expect(offenders).toEqual([]);
+  });
+
+  it('uses the 10 / 14 / 20 radii, 52 / 64 rows and a 48px touch target on phones', () => {
+    expect([px('--radius-sm'), px('--radius-md'), px('--radius-lg')]).toEqual([10, 14, 20]);
+    expect([px('--row-height'), px('--row-height-relaxed')]).toEqual([52, 64]);
+    expect(token('--tap-target')).toBe('44px');
+    expect(tokensCss).toMatch(/@media \(max-width: 767px\) \{\s*:root \{\s*--tap-target: 48px;/);
+  });
+
+  it('puts Plus Jakarta Sans on the UI and Sora on titles and lead figures', () => {
+    expect(token('--font-ui')).toBe('"Plus Jakarta Sans", system-ui, sans-serif');
+    expect(token('--font-display')).toBe('"Sora", "Plus Jakarta Sans", sans-serif');
+  });
+});
+
+describe('self-hosted fonts', () => {
+  const fontsCss = read('src/design-system/fonts.css');
+  const files = [...fontsCss.matchAll(/url\('(\/fonts\/[^']+)'\)/g)].map((m) => m[1]!);
+
+  it('declares Plus Jakarta Sans 400-700 and Sora 600-700 from local woff2 files with font-display: swap', () => {
+    expect(files.length).toBeGreaterThanOrEqual(4);
+    expect(fontsCss).toMatch(/font-family: 'Plus Jakarta Sans';[^}]*font-weight: 400 700;[^}]*font-display: swap;/s);
+    expect(fontsCss).toMatch(/font-family: 'Sora';[^}]*font-weight: 600 700;[^}]*font-display: swap;/s);
+    expect(fontsCss).not.toMatch(/https?:\/\//);
+  });
+
+  it('ships every referenced file, with both licences, and precaches them for offline use', () => {
+    const plugin = read('src/pwa/vite-plugin.ts');
+    for (const file of files) {
+      expect(existsSync(join(ROOT, 'public', file)), file).toBe(true);
+      expect(plugin, file).toContain(`'${file}'`);
+    }
+    for (const licence of ['OFL-plus-jakarta-sans.txt', 'OFL-sora.txt']) {
+      expect(existsSync(join(ROOT, 'public/fonts', licence)), licence).toBe(true);
+      expect(plugin).toContain(`'/fonts/${licence}'`);
+    }
+  });
+
+  it('adds no network host: the CSP only allows fonts from this origin', () => {
+    expect(read('src/security/headers.ts')).toContain(`"font-src 'self'"`);
+    expect(read('index.html')).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+  });
+});
+
+describe('no raw colours outside tokens.css', () => {
+  it('has no hex colour in any component or page stylesheet or TSX (the QR code and the spike harness aside)', () => {
+    const offenders: string[] = [];
+    const allowed = new Set(['src/app/sync/QrCode.tsx', 'src/spike/harness.css', 'src/design-system/tokens.css']);
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+        const path = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) { if (path !== 'src/test') walk(path); continue; }
+        if (!/\.(css|tsx)$/.test(entry.name) || allowed.has(path)) continue;
+        if (/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/.test(read(path))) offenders.push(path);
+      }
+    };
+    walk('src');
+    expect(offenders).toEqual([]);
+  });
+});

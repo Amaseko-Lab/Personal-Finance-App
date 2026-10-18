@@ -21,7 +21,7 @@ import { useMemo, useState, type KeyboardEvent, type ReactElement, type ReactNod
 import { Link } from 'react-router';
 import type { Month } from '../../domain/budget/month';
 import type { Money } from '../../domain/money/money';
-import { Button, EmptyState, ErrorNote, MoneyText, MonthNav, Readout, ReadoutRow, Skeleton } from '../../components/ui';
+import { Button, EmptyState, ErrorNote, MoneyText, MonthNav, Readout, ReadoutRow, ScrollRegion, Skeleton } from '../../components/ui';
 import { PageHeader } from '../shell/AppShell';
 import { CashFlowChart, ChartDataTable, CompositionBar, MoneyBar } from '../../components/charts';
 import {
@@ -419,7 +419,7 @@ function TrendsTable({ model }: { readonly model: ReportsModel }): ReactElement 
   const items = model.categoryTrends.items.slice(0, 8);
   const names = accessibleNames(model.categoryTrends.items);
   return (
-    <div className="reports-table-wrap">
+    <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
       <table className="meridian-chart__table reports-trends" data-testid="category-trends">
         <caption>
           Net spending in {periodName(model)} against {model.categoryTrends.previousRange.label}, largest changes first
@@ -456,7 +456,7 @@ function TrendsTable({ model }: { readonly model: ReportsModel }): ReactElement 
           </tr>
         </tfoot>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -597,7 +597,7 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
               testId="income-composition"
               items={model.incomeMix.items.map((item) => ({ id: item.id, label: item.label, value: item.value, shareText: incomeShares.get(item.id) ?? null }))}
             />
-            <div className="reports-table-wrap">
+            <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
               <table className="meridian-chart__table" data-testid="income-mix">
                 <caption>Income by category, {name}</caption>
                 <thead><tr><th scope="col">Category</th><th scope="col" className="meridian-chart__cell--numeric">Income</th><th scope="col"><span className="reports-visually-hidden">Transactions</span></th></tr></thead>
@@ -616,7 +616,7 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
                 </tbody>
                 <tfoot><tr><th scope="row">All income</th><td className="meridian-chart__cell--numeric" data-testid="income-total">{exactSignedCellText(model.incomeMix.total)}</td><td /></tr></tfoot>
               </table>
-            </div>
+            </ScrollRegion>
             {openItem !== null && <IncomeDrill model={model} item={openItem} onClose={() => setOpenIncome(null)} />}
           </>
         )}
@@ -639,7 +639,7 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
         <Link className="reports-link" to={`/net-worth?month=${model.month}`}>Open the net-worth history</Link>
       </Section>
       <Section id="reports-networth-types" title="By account type">
-        <div className="reports-table-wrap">
+        <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
           <table className="meridian-chart__table" data-testid="networth-types">
             <caption>Cleared balance by account type as of <DateText value={String(nw.asOf)} /></caption>
             <thead><tr><th scope="col">Type</th><th scope="col">Class</th><th scope="col" className="meridian-chart__cell--numeric">Accounts</th><th scope="col" className="meridian-chart__cell--numeric">Balance</th></tr></thead>
@@ -655,10 +655,10 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
             </tbody>
             <tfoot><tr><th scope="row" colSpan={3}>Net worth</th><td className="meridian-chart__cell--numeric">{exactSignedCellText(nw.netWorth)}</td></tr></tfoot>
           </table>
-        </div>
+        </ScrollRegion>
       </Section>
       <Section id="reports-networth-accounts" title="By account" intro={`Each account's cleared balance at the end of ${periodName(model)} and its movement during the period.`}>
-        <div className="reports-table-wrap">
+        <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
           <table className="meridian-chart__table" data-testid="networth-accounts">
             <caption>Cleared balance and movement by account</caption>
             <thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col" className="meridian-chart__cell--numeric">Balance</th><th scope="col" className="meridian-chart__cell--numeric">Movement</th><th scope="col"><span className="reports-visually-hidden">Transactions</span></th></tr></thead>
@@ -674,7 +674,7 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </Section>
     </>
   );

@@ -32,6 +32,7 @@ export {
   type BadgeProps,
   type BadgeTone,
 } from './Badge';
+export { ScrollRegion, type ScrollRegionProps } from './ScrollRegion';
 export { Table, THead, TBody, TR, TH, TD, type TableProps, type TRProps, type THProps, type TDProps } from './Table';
 export {
   Callout,

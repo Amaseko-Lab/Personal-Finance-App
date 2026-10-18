@@ -234,7 +234,12 @@ Verified by:
   text it is given. It has no network access of its own.
 - `npm audit` reported 0 vulnerabilities when dependencies were last installed
   (Stage 20).
-- No third-party scripts, fonts, CDNs or trackers are loaded.
+- No third-party scripts, CDNs or trackers are loaded. Fonts are self-hosted
+  (design round 3, 2026-10-18): Plus Jakarta Sans and Sora, as woff2 files under
+  `public/fonts/` with their SIL OFL 1.1 licence texts, served from this
+  origin (`font-src 'self'`) and precached by the service worker. They are
+  assets, not npm dependencies, and need no CSP change; the design board's
+  Google Fonts link is not used.
 
 ## 7. Residual risks and recommendations
 

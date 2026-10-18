@@ -78,7 +78,7 @@ test('production build ships a valid, installable manifest and a complete versio
   };
   expect(manifest).toMatchObject({
     name: 'Meridian', short_name: 'Meridian', id: '/', start_url: '/', scope: '/',
-    display: 'standalone', theme_color: '#2f5d50', background_color: '#f4f2ed',
+    display: 'standalone', theme_color: '#090c14', background_color: '#090c14',
   });
   expect(manifest.icons.map((icon) => icon.sizes).sort()).toEqual(['192x192', '512x512']);
   expect(manifest.icons.some((icon) => icon.purpose?.split(' ').includes('maskable'))).toBe(true);

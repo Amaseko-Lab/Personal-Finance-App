@@ -4,10 +4,8 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { AppShell } from '../../app/shell/AppShell';
-import { AppearancePanel } from '../../app/theme/AppearancePanel';
-import { applyThemePreference, readThemePreference, saveThemePreference, THEME_KEY } from '../../app/theme/theme';
 
-beforeEach(() => { localStorage.clear(); delete document.documentElement.dataset.theme; });
+beforeEach(() => { localStorage.clear(); });
 afterEach(() => { cleanup(); });
 
 function shell(path: string): void {
@@ -48,30 +46,5 @@ describe('navigation polish (roadmap Stage 19)', () => {
     await user.click(within(screen.getByRole('navigation', { name: 'More destinations' })).getByRole('link', { name: 'Reports' }));
     expect(screen.queryByRole('navigation', { name: 'More destinations' })).toBeNull();
     expect(screen.getByRole('button', { name: 'More' }).className).toContain('meridian-more__button--active');
-  });
-});
-
-describe('theme preference', () => {
-  it('stores light or dark on this device and applies it to the document; system clears both', () => {
-    expect(readThemePreference()).toBe('system');
-    saveThemePreference('dark');
-    expect(localStorage.getItem(THEME_KEY)).toBe('dark');
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    saveThemePreference('system');
-    expect(localStorage.getItem(THEME_KEY)).toBeNull();
-    expect(document.documentElement.dataset.theme).toBeUndefined();
-    localStorage.setItem(THEME_KEY, 'neon');
-    expect(readThemePreference()).toBe('system');
-    applyThemePreference('light');
-    expect(document.documentElement.dataset.theme).toBe('light');
-  });
-
-  it('is chosen from Settings → Appearance', async () => {
-    const user = userEvent.setup();
-    render(<AppearancePanel />);
-    expect((screen.getByRole('radio', { name: 'Match this device' }) as HTMLInputElement).checked).toBe(true);
-    await user.click(screen.getByRole('radio', { name: 'Dark' }));
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem(THEME_KEY)).toBe('dark');
   });
 });

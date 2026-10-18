@@ -1,29 +1,16 @@
-/** Settings → Appearance (roadmap Stage 19): light, dark or match the device. */
+/**
+ * Settings → Appearance. Meridian is dark only (design round 3, owner
+ * decision 2026-10-18), so there is no theme control; the accent colour and
+ * text size choices arrive with the next design-round batch.
+ */
 
-import { useState, type ReactElement } from 'react';
-import { readThemePreference, saveThemePreference, THEME_OPTIONS, type ThemePreference } from './theme';
+import type { ReactElement } from 'react';
 
 export function AppearancePanel(): ReactElement {
-  const [preference, setPreference] = useState<ThemePreference>(readThemePreference);
   return (
     <section className="settings-section" aria-labelledby="appearance-title">
       <h2 id="appearance-title">Appearance</h2>
-      <fieldset className="settings-theme">
-        <legend>Theme</legend>
-        {THEME_OPTIONS.map((option) => (
-          <label key={option.value} className="settings-theme__option">
-            <input
-              type="radio"
-              name="theme"
-              value={option.value}
-              checked={preference === option.value}
-              onChange={() => { setPreference(option.value); saveThemePreference(option.value); }}
-            />
-            {option.label}
-          </label>
-        ))}
-      </fieldset>
-      <p className="settings-help">Saved on this device only.</p>
+      <p className="settings-help">Meridian uses one dark theme with high-contrast text on every device.</p>
     </section>
   );
 }

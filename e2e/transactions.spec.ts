@@ -38,11 +38,10 @@ test('row Delete appears on hover and keyboard focus while retaining its accessi
   await expect(del).toBeFocused();
 });
 
-for (const theme of ['light', 'dark'] as const) {
-  test(`Import chooser and More support keyboard, focus, contrast and 375px layout in ${theme}`, async ({ page }) => {
+{
+  test('Import chooser and More support keyboard, focus, contrast and 375px layout', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await gotoSeededTransactions(page);
-    await page.evaluate((value) => document.documentElement.dataset.theme = value, theme);
     for (const [triggerName, dialogName] of [['Import', 'Import transactions'], ['More', 'More actions']] as const) {
       const trigger = page.getByRole('main').getByRole('button', { name: triggerName, exact: true });
       await trigger.focus();
@@ -56,7 +55,7 @@ for (const theme of ['light', 'dark'] as const) {
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
       expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
-      await page.screenshot({ path: test.info().outputPath(`${theme}-${triggerName}.png`) });
+      await page.screenshot({ path: test.info().outputPath(`${triggerName}.png`) });
       await page.keyboard.press('Escape');
       await expect(trigger).toBeFocused();
     }
@@ -65,7 +64,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'CSV', exact: true }).click();
     await page.getByLabel('CSV file').setInputFiles('src/test/fixtures/import/supported.csv');
     await expect(page.getByLabel('Destination account')).toBeVisible();
-    await page.screenshot({ path: test.info().outputPath(`${theme}-csv-mapping.png`) });
+    await page.screenshot({ path: test.info().outputPath("csv-mapping.png") });
     await page.keyboard.press('Escape');
   });
 }
