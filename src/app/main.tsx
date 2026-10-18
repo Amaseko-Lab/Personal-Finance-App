@@ -1,13 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import '../design-system/fonts.css';
 import '../design-system/tokens.css';
 import '../design-system/global.css';
-import { applyThemePreference, readThemePreference } from './theme/theme';
 import { prepareSync } from './sync/startup';
-
-// Apply the saved theme before the first render so there is no flash.
-applyThemePreference(readThemePreference());
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {

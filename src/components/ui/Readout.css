@@ -48,8 +48,10 @@
 }
 
 .meridian-readouts--emphasis .meridian-readout__value {
-  font-size: var(--font-size-title);
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-size: var(--font-size-figure);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .meridian-readout__note {

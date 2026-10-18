@@ -114,7 +114,7 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
           {showBand && <span>Range <b>{exactSignedCellText(point.low)}</b> to <b>{exactSignedCellText(point.high)}</b></span>}
         </div>
       </div>
-      <div className="meridian-flowchart__table">
+      <div className="meridian-flowchart__table" role="region" aria-label={`${title}, by year (exact values)`} tabIndex={0}>
         <table id={tableId} className="meridian-chart__table">
           <caption>{title}, by year (exact values)</caption>
           <thead>

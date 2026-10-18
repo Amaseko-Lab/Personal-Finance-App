@@ -14,7 +14,7 @@
 
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, MoneyText, Readout, ReadoutRow, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { ASSET_CLASSES, type AccountPerformance, type HoldingPerformance } from '../../domain/investments';
 import { basisPointsText } from '../../viz/format';
@@ -425,7 +425,7 @@ function AccountSection({
       {section.holdings.length === 0 ? (
         <p className="investments-note">No holdings in this account yet.</p>
       ) : (
-        <div className="investments-table-wrap">
+        <ScrollRegion className="investments-table-wrap" label="Holdings table, scrolls sideways">
           <table className="investments-table">
             <caption className="investments-visually-hidden">Holdings in {account.name}</caption>
             <thead>
@@ -478,7 +478,7 @@ function AccountSection({
               </tr>
             </tfoot>
           </table>
-        </div>
+        </ScrollRegion>
       )}
 
       {priced !== undefined && (

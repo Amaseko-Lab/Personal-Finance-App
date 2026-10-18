@@ -19,7 +19,7 @@
   background: var(--c-surface-raised);
   color: var(--c-text);
   box-shadow: var(--elev-3);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   pointer-events: auto;
   animation: meridian-toast-in var(--dur-enter) var(--ease-out);
 }

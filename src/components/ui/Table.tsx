@@ -9,12 +9,14 @@
 
 import {
   forwardRef,
+  useId,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
   type TdHTMLAttributes,
   type ThHTMLAttributes,
 } from 'react';
+import { ScrollRegion } from './ScrollRegion';
 import './Table.css';
 
 export type NumericAlign = 'left' | 'right';
@@ -25,16 +27,22 @@ export interface TableProps {
   readonly stickyHeader?: boolean;
   /** Visible caption; also the table's accessible name. */
   readonly caption?: ReactNode;
+  /** Extra class on the `<table>` (a page can change its column layout). */
+  readonly className?: string;
 }
 
-export function Table({ children, stickyHeader = false, caption }: TableProps): ReactElement {
+export function Table({ children, stickyHeader = false, caption, className }: TableProps): ReactElement {
+  const captionId = useId();
   return (
-    <div className={`meridian-table-wrap${stickyHeader ? ' meridian-table-wrap--sticky' : ''}`}>
-      <table className="meridian-table">
-        {caption !== undefined && <caption className="meridian-table__caption">{caption}</caption>}
+    <ScrollRegion
+      className={`meridian-table-wrap${stickyHeader ? ' meridian-table-wrap--sticky' : ''}`}
+      {...(caption !== undefined ? { labelledBy: captionId } : {})}
+    >
+      <table className={className === undefined ? 'meridian-table' : `meridian-table ${className}`}>
+        {caption !== undefined && <caption id={captionId} className="meridian-table__caption">{caption}</caption>}
         {children}
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 

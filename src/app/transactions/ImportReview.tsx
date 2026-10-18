@@ -6,7 +6,7 @@
  */
 
 import type { ReactElement } from 'react';
-import { Button, MoneyText } from '../../components/ui';
+import { Button, MoneyText, ScrollRegion } from '../../components/ui';
 import { excludedRowsReport, isDuplicateRow, isInvalidRow, isPossibleDuplicateRow, type ImportPreviewRow } from '../../import';
 import type { ImportApplicationPreview } from './import-commands';
 import { downloadTextFile } from '../settings/download';
@@ -50,7 +50,7 @@ export function ReviewTable({
   readonly busy?: boolean;
 }): ReactElement {
   return (
-    <div className="csv-import__table-wrap">
+    <ScrollRegion className="csv-import__table-wrap" label="Import preview table, scrolls sideways">
       <table>
         <thead>
           <tr><th>Source</th><th>Memo / record</th><th>Status</th><th>Reason</th></tr>
@@ -82,13 +82,13 @@ export function ReviewTable({
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
 export function PreviewTable({ preview }: { readonly preview: ImportApplicationPreview }): ReactElement {
   return (
-    <div className="csv-import__table-wrap">
+    <ScrollRegion className="csv-import__table-wrap" label="Import preview table, scrolls sideways">
       <table>
         <thead>
           <tr><th>Source</th><th>Date</th><th>Memo / payee</th><th>Status</th><th>Amount</th></tr>
@@ -105,7 +105,7 @@ export function PreviewTable({ preview }: { readonly preview: ImportApplicationP
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 

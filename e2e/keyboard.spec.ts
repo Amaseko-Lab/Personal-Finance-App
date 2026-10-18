@@ -128,7 +128,12 @@ test.describe('compact layout', () => {
           if (!(active instanceof HTMLElement) || active === document.body) return null;
           if (active.closest('.meridian-tabbar, .meridian-mobile-header') !== null) return null;
           const rect = active.getBoundingClientRect();
-          const inset = 2;
+          // Keep the corner samples inside a rounded control: a point 2px in from
+          // the corner of a 10-14px radius is outside the shape, so it would hit
+          // whatever the control is overlaying (the skip link sits over the header
+          // by design).
+          const radius = Number.parseFloat(getComputedStyle(active).borderTopLeftRadius) || 0;
+          const inset = 2 + Math.round(radius * 0.3);
           const points: [number, number][] = [
             [rect.left + rect.width / 2, rect.top + rect.height / 2],
             [rect.left + inset, rect.top + inset],

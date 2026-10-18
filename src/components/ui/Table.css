@@ -1,6 +1,9 @@
 /* Table — dense instrument rows, hairline rules, tabular numerics. */
 
 .meridian-table-wrap {
+  /* Positioned so visually hidden (absolute) cell text is clipped with the
+     table instead of widening the document when the table scrolls. */
+  position: relative;
   width: 100%;
   overflow-x: auto;
 }

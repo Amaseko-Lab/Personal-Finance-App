@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { Store } from '../../store';
-import { Badge, Button, ErrorNote, MoneyText } from '../../components/ui';
+import { Badge, Button, ErrorNote, MoneyText, ScrollRegion } from '../../components/ui';
 import { listImportHistory, undoImport, type ImportHistoryItem } from '../transactions/import-commands';
 import { useDataInvalidation, useDataRevision } from '../store/data-revision';
 
@@ -80,7 +80,7 @@ export function ImportHistoryPanel({ store }: { readonly store: Store }): ReactE
       ) : items.length === 0 ? (
         <p>No imports yet. Import a CSV, OFX, QFX or QIF file from the Transactions page.</p>
       ) : (
-        <div className="settings-table-wrap">
+        <ScrollRegion className="settings-table-wrap" label="Import history table, scrolls sideways">
           <table className="settings-table">
             <caption className="settings-visually-hidden">Committed import batches, newest first</caption>
             <thead>
@@ -117,7 +117,7 @@ export function ImportHistoryPanel({ store }: { readonly store: Store }): ReactE
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </section>
   );

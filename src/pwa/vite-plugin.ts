@@ -15,6 +15,14 @@ const STATIC_URLS = [
   '/offline.css',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
+  // Self-hosted fonts and their licences (public/fonts): precached so the type
+  // is identical offline. The e2e suite requires every dist file in the list.
+  '/fonts/OFL-plus-jakarta-sans.txt',
+  '/fonts/OFL-sora.txt',
+  '/fonts/plus-jakarta-sans-latin-ext.woff2',
+  '/fonts/plus-jakarta-sans-latin.woff2',
+  '/fonts/sora-latin-ext.woff2',
+  '/fonts/sora-latin.woff2',
 ] as const;
 
 /**
