@@ -20,9 +20,16 @@
 >   is the floor). Series colours and the budget meter colour are marks only.
 > - **Shape:** radii 10 / 14 / 20px; rows 52 / 64px; tap target 44px, 48px under
 >   768px; panels are flat with a 1px border and no shadow.
-> - **Accent:** mint by default (the person will choose; see the brief). Accent
->   is for the primary button, selected nav, focus rings, links, goal progress
->   and the net worth line, never for money direction, warnings or categories.
+> - **Accent:** the person picks Mint (default), Sky, Iris, Rose or Lime in
+>   Settings › Appearance (`data-accent` on `<html>`, tokens in `tokens.css`,
+>   `src/app/theme/accent.ts`). Accent is for the primary button, selected nav,
+>   focus rings, links, goal progress and the net worth line, never for money
+>   direction, warnings or categories.
+> - **Text size:** Small / Medium / Large / Extra large give a 15 / 17 / 19 / 21px
+>   body (`data-text-size`, `src/app/theme/text-size.ts`). One `--font-scale`
+>   (0.88 / 1 / 1.12 / 1.24) multiplies every `--font-size-*` token, floored at
+>   14px; spacing, radii and touch targets do not scale, and the five mobile tab
+>   labels stay at 14px so they fit 375px.
 
 ## Principles (carried from Stage 0)
 
@@ -126,8 +133,9 @@ Respect `prefers-reduced-motion`: downgrade to an opacity-only ~150ms crossfade;
   `public/fonts/` with their SIL OFL licences, declared in
   `src/design-system/fonts.css` and precached by the service worker. Every
   amount keeps `tabular-nums`.
-- **Accent:** mint `#3ef0c4` by default (`--c-accent`); primary button, selected
-  nav, focus rings, links, goal progress and the net worth line only.
+- **Accent:** `--c-accent` is mint `#3ef0c4` unless the person chose another
+  option; primary button, selected nav, focus rings, links, goal progress and the
+  net worth line only.
 - **No Tailwind / no Radix yet:** plain CSS + tokens; Radix enters with the
   first popover/dialog primitive.
 - **Telemetry rail** (signature) is implemented as a foundation in

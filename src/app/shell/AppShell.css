@@ -249,7 +249,9 @@
     padding: var(--space-1) var(--space-2);
     border-left: none;
     border-radius: var(--radius-sm);
-    font-size: var(--font-size-xs);
+    /* Five labels share the phone width, so the labels hold at the 14px floor
+       when the person picks a larger text size (they do not scale). */
+    font-size: min(var(--font-size-xs), 14px);
     justify-content: center;
   }
 

@@ -4,7 +4,13 @@ import App from './App';
 import '../design-system/fonts.css';
 import '../design-system/tokens.css';
 import '../design-system/global.css';
+import { applyAccentPreference, readAccentPreference } from './theme/accent';
+import { applyTextSizePreference, readTextSizePreference } from './theme/text-size';
 import { prepareSync } from './sync/startup';
+
+// Apply the saved accent and text size before the first render so there is no flash.
+applyAccentPreference(readAccentPreference());
+applyTextSizePreference(readTextSizePreference());
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {
