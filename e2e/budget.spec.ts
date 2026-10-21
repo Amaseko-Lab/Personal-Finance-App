@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { waitForReadyState } from './helpers';
+import { pickMonth, waitForReadyState } from './helpers';
 
 /**
  * Stage 8 — Budget Application UI, production build (vite preview, Chromium).
@@ -133,8 +133,7 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   await page.setViewportSize({ width: 375, height: 812 });
   await goBudget(page);
   const controls = page.getByRole('group', { name: 'Budget month controls' });
-  const month = controls.getByLabel('Jump to month');
-  await month.fill('2026-08');
+  await pickMonth(page, 'budget-month', '2026-08');
   await expect(controls.getByText('August 2026')).toBeVisible();
   const summary = page.getByTestId('budget-summary');
   await expect(summary).toContainText('$150.00');
@@ -162,5 +161,5 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
   await controls.getByRole('button', { name: 'This month' }).click();
   const now = new Date();
-  await expect(month).toHaveValue(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
+  await expect(controls.getByText(now.toLocaleString('en-US', { month: 'long', year: 'numeric' }), { exact: true })).toBeVisible();
 });

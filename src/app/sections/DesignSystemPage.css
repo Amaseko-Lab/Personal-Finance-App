@@ -161,3 +161,17 @@
   background: var(--c-surface-raised);
   box-shadow: var(--elev-2);
 }
+
+/* Sample popover content (the panel is portalled, so these are not nested). */
+.ds-popover-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.ds-popover-text {
+  max-width: 18rem;
+  margin: 0 0 var(--space-3);
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+}

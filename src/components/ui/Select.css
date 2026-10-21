@@ -1,0 +1,32 @@
+/* Select — trigger looks like the other inputs; the list is a menu surface. */
+
+.meridian-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.meridian-select-trigger[data-placeholder] {
+  color: var(--c-text-muted);
+}
+
+.meridian-select-trigger__icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--c-text-muted);
+}
+
+.meridian-select-list {
+  width: var(--radix-select-trigger-width);
+  max-height: min(20rem, var(--radix-select-content-available-height));
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+
+.meridian-select-list__check {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--c-accent-text);
+}

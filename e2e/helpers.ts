@@ -158,3 +158,23 @@ export async function browserOffline(page: Page): Promise<{
     },
   };
 }
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * Picks `YYYY-MM` with a page's MonthNav picker, as a person would: open the
+ * month button (`buttonId`, the MonthNav `id`), step to the year, pick the
+ * month. The picker closes and focus returns to the month button.
+ */
+export async function pickMonth(page: Page, buttonId: string, value: string): Promise<void> {
+  const [year, monthNumber] = value.split('-').map(Number) as [number, number];
+  const trigger = page.locator(`#${buttonId}`);
+  await trigger.click();
+  const picker = page.getByRole('dialog', { name: 'Choose a month' });
+  const shownYear = Number((await picker.getByRole('group').getAttribute('aria-label'))?.replace('Months in ', ''));
+  const step = picker.getByRole('button', { name: year < shownYear ? 'Previous year' : 'Next year' });
+  for (let i = 0; i < Math.abs(year - shownYear); i++) await step.click();
+  await picker.getByRole('button', { name: `${MONTH_NAMES[monthNumber - 1]} ${year}` }).click();
+  await expect(picker).toBeHidden();
+  await expect(trigger).toBeFocused();
+}

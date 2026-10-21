@@ -235,6 +235,21 @@ Verified by:
   access of its own.
 - `uqr` draws the QR code for the sync recovery code, in the browser, from the
   text it is given. It has no network access of its own.
+- Headless UI primitives (design round 3, approved 2026-10-18; wrapped in
+  `src/components/ui/` in batch 2b), pinned exactly: `@radix-ui/react-popover`
+  1.3.1, `@radix-ui/react-dropdown-menu` 2.2.1, `@radix-ui/react-select` 2.4.1,
+  `@radix-ui/react-tooltip` 1.4.1 and `vaul` 1.1.2. None makes a network
+  request. Three parts of them add a `<style>` element at runtime, which
+  `style-src 'self'` blocks; the CSP is **not** widened. Instead the build-time
+  `inlineStyleGuardPlugin` (`src/security/inline-style-guard.ts`) aliases
+  `react-style-singleton` (Radix's scroll lock) to a version that applies the
+  same CSS as a constructable stylesheet (CSSOM, which the CSP allows like
+  React `style` props), removes vaul's CSS insert (its rules live in
+  `Drawer.css`) and Radix Select's scrollbar `<style>`. The build fails if a
+  package upgrade changes the patched code or a chunk still contains one of
+  them, and `e2e/primitives.spec.ts` opens each primitive under the CSP with
+  no violations. The same plugin aliases `aria-hidden` so content Radix hides
+  behind a modal surface is also `inert`.
 - `npm audit` reported 0 vulnerabilities when dependencies were last installed
   (Stage 20).
 - No third-party scripts, CDNs or trackers are loaded. Fonts are self-hosted

@@ -344,6 +344,16 @@ code-reviewer, then docs-keeper; at most two agents in parallel).
 2b. The approved primitives: Popover, Dropdown menu, Select, Tooltip and
    Drawer wrappers in `src/components/ui/`, each with unit and axe tests,
    then `MonthNav` on the new Popover.
+   > **Status 2026-10-21:** done. The wrappers are on the design-system page
+   > (`/design-system`, "Menus and sheets") and audited open in
+   > `e2e/primitives.spec.ts`. `MonthNav`'s month is now a button that opens
+   > the month picker; the native "Jump to month" input is gone. Three parts
+   > of the packages insert `<style>` elements, which the CSP blocks; see
+   > `src/security/inline-style-guard.ts` (the CSP is unchanged). The menu is
+   > non-modal by default. Left for batch 3: disabling the arrows at the ends
+   > of a range (MonthNav has no range yet) and the reacting line under the
+   > page title. Nothing uses Select, Tooltip, Dropdown menu or Drawer in the
+   > app yet; batches 3 to 5 adopt them.
 3. Shell and Overview.
 4. Budget (with round 2 item 1).
 5. Mobile nav, mobile home and the captured-spending card.

@@ -1,0 +1,48 @@
+/* Menu surface and items: Dropdown menu and the Select list. */
+
+.meridian-menu {
+  z-index: 50;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-1);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  box-shadow: var(--elev-2);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
+
+.meridian-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+/* Radix moves real focus to the highlighted item; show it like :focus-visible. */
+.meridian-menu__item[data-highlighted] {
+  background: var(--c-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--c-accent);
+}
+
+.meridian-menu__item[data-disabled] {
+  color: var(--c-text-faint);
+  cursor: not-allowed;
+}
+
+.meridian-menu__item--destructive {
+  color: var(--c-negative);
+}
+
+.meridian-menu__separator {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--c-border);
+}

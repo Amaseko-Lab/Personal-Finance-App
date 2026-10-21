@@ -1,4 +1,4 @@
-/* MonthNav — one stepper + jump input, the same on every month page. */
+/* MonthNav — one stepper and a month picker, the same on every month page. */
 
 .meridian-month-nav {
   display: flex;
@@ -22,21 +22,67 @@
   white-space: nowrap;
 }
 
-.meridian-month-nav__jump {
-  display: inline-flex;
+.meridian-month-nav__trigger {
+  justify-content: center;
+}
+
+/* Month picker popover: year stepper, 3 by 4 month grid, actions. */
+
+.meridian-month-picker {
+  width: min(20rem, calc(100vw - 2 * var(--space-4)));
+}
+
+.meridian-month-picker__year {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.meridian-month-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-2);
 }
 
-.meridian-month-nav__jump label {
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
+.meridian-month-picker__month {
+  min-height: var(--tap-target);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
 }
 
-.meridian-month-nav__jump .meridian-input {
-  width: 10.5rem;
-  height: 26px;
+.meridian-month-picker__month:hover {
+  background: var(--c-surface-hover);
+  border-color: var(--c-border-strong);
+}
+
+/* Full accent, not the 45% line: the outline must reach 3:1 against the panel. */
+.meridian-month-picker__month--today {
+  border-color: var(--c-accent);
+}
+
+.meridian-month-picker__month--selected,
+.meridian-month-picker__month--selected:hover {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 600;
+}
+
+.meridian-month-picker__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 @media (max-width: 720px) {
@@ -47,15 +93,5 @@
   .meridian-month-nav__stepper {
     flex: 1 1 100%;
     grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .meridian-month-nav__jump {
-    flex: 1 1 auto;
-  }
-
-  .meridian-month-nav__jump .meridian-input {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
   }
 }

@@ -4,6 +4,7 @@ import { meridianPwaPlugin } from './src/pwa/vite-plugin';
 import { SECURITY_HEADERS } from './src/security/headers';
 import { sahPoolInstallGuardPlugin } from './src/persistence/browser/sahpool-install-guard';
 import { androidCspPlugin } from './src/security/android-csp-plugin';
+import { inlineStyleGuardPlugin } from './src/security/inline-style-guard';
 
 // Vite SPA. No server runtime. Build output is static (dist/) for Vercel.
 // The persistence spike harness (src/spike/harness.html) is a second,
@@ -18,7 +19,8 @@ export default defineConfig(({ mode }) => ({
   // The SQLite engine runs in the DB worker, whose bundle has its own plugin
   // list: the install guard (a failed install must never delete the database)
   // is applied to both, and fails the build if sqlite-wasm's code has drifted.
-  plugins: [sahPoolInstallGuardPlugin(), react(), androidCspPlugin(mode), meridianPwaPlugin()],
+  // The inline-style guard keeps the primitives' CSS within `style-src 'self'`.
+  plugins: [sahPoolInstallGuardPlugin(), inlineStyleGuardPlugin(), react(), androidCspPlugin(mode), meridianPwaPlugin()],
   worker: { plugins: () => [sahPoolInstallGuardPlugin()] },
   ...(mode === 'e2e'
     ? { define: { 'import.meta.env.VITE_GOOGLE_CLIENT_ID': JSON.stringify('e2e-placeholder.apps.googleusercontent.com') } }

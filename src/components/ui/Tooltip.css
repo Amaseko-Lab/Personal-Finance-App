@@ -1,0 +1,15 @@
+/* Tooltip — one short line, raised, never interactive. */
+
+.meridian-tooltip {
+  z-index: 60;
+  max-width: 18rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  box-shadow: var(--elev-1);
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+}

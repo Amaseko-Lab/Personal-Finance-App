@@ -8,7 +8,7 @@
  * invalid-input surface.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, within, cleanup, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, within, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { BudgetRoute } from '../../app/budget/BudgetRoute';
@@ -226,18 +226,19 @@ describe('Budget screen — structure', () => {
     const user = userEvent.setup();
     await renderBudget();
     const controls = screen.getByRole('group', { name: 'Budget month controls' });
-    const input = within(controls).getByLabelText('Jump to month') as HTMLInputElement;
-    expect(input.type).toBe('month');
-    expect(input.value).toBe('2026-03');
-    fireEvent.change(input, { target: { value: '2025-12' } });
+    const trigger = within(controls).getByRole('button', { name: 'Choose month, March 2026' });
+    await user.click(trigger);
+    const picker = screen.getByRole('dialog', { name: 'Choose a month' });
+    await user.click(within(picker).getByRole('button', { name: 'Previous year' }));
+    await user.click(within(picker).getByRole('button', { name: 'December 2025' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Budget for December 2025' })).toBeDefined());
+    expect(screen.queryByRole('dialog', { name: 'Choose a month' })).toBeNull();
     const label = within(controls).getByText('December 2025');
     expect(label.getAttribute('aria-live')).toBe('polite');
     expect(label.getAttribute('aria-atomic')).toBe('true');
     await user.click(within(controls).getByRole('button', { name: 'This month' }));
-    const now = new Date();
-    const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    await waitFor(() => expect(input.value).toBe(current));
+    const current = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    await waitFor(() => expect(within(controls).getByText(current)).toBeDefined());
     await waitFor(() => expect(screen.getByTestId('budget-summary')).toBeDefined());
   });
 
