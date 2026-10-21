@@ -51,7 +51,7 @@ npm test               # unit + component tests (Vitest)
 npm run test:e2e       # production build + Playwright (Chromium, real OPFS)
 ```
 
-All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device. The only exception is one you choose: if you set up an AI provider in Settings (Anthropic or OpenRouter, with your own API key), turn it on in the Assistant and agree, a summary of monthly totals (no account names, payees or individual transactions) is sent to that provider with each question; scanning a receipt with the same provider sends the receipt image after a separate agreement. The Assistant previews exactly what is sent. See [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md). **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md`, `docs/STAGE*_REPORT.md`) prevail.**
+All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device. The only exception is one you choose: if you set up an AI provider in Settings (Anthropic or OpenRouter, with your own API key), turn it on in the Assistant and agree, a summary of your figures (including your category, goal and plan names, but no account names, payees or individual transactions) is sent to that provider with each question; scanning a receipt with the same provider sends the receipt image after a separate agreement. The Assistant previews exactly what is sent. See [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md). **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md`, `docs/STAGE*_REPORT.md`) prevail.**
 
 ## Install and offline use
 

@@ -3,9 +3,11 @@
  *
  * Minimal by design (AI_ARCHITECTURE "never-less scopes"): monthly
  * aggregates only. No account names, institution names, transaction memos,
- * payees or dates of individual transactions ever leave the device. The UI
- * shows this exact object before anything is sent, and the provider sends
- * exactly its JSON.
+ * payees or dates of individual transactions ever leave the device. The names
+ * the person typed for categories, goals and the plan do (`spendingByCategory`,
+ * `budget`, `goals`, `plan`), and the consent text says so: keep the two in
+ * step. The UI shows this exact object before anything is sent, and the
+ * provider sends exactly its JSON.
  */
 
 import type { Money } from '../../domain/money/money';

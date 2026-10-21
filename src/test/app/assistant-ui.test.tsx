@@ -165,6 +165,21 @@ describe('Assistant page (roadmap Stage 18)', () => {
     await screen.findByRole('checkbox', { name: /Send the data summary/ });
   });
 
+  it('says the summary includes category, goal and plan names, and the preview really holds them', async () => {
+    const user = userEvent.setup();
+    setUpAnthropic();
+    await renderAssistant({ anthropicClient: fakeClaude(async () => 'unused') });
+    await user.click(screen.getByRole('radio', { name: /AI provider/ }));
+
+    const wording = (consentBox().closest('.meridian-checkbox') as HTMLElement).textContent ?? '';
+    expect(wording).toContain('It includes your category, goal and plan names, but no account names, payees or individual transactions.');
+    expect(wording).not.toContain('Totals only');
+
+    await user.click(screen.getByText('Preview exactly what is sent'));
+    const slice = JSON.parse(screen.getByTestId('assistant-data-preview').textContent ?? '{}') as { spendingByCategory: { category: string }[] };
+    expect(slice.spendingByCategory.map((row) => row.category)).toEqual(expect.arrayContaining(['Dining', 'Groceries']));
+  });
+
   it('sends to Anthropic only after the key is set in Settings and consent is given for the assistant', async () => {
     const user = userEvent.setup();
     setUpAnthropic();

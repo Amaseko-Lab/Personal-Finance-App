@@ -44,7 +44,9 @@ replaces a figure. The assistant does not write to the ledger at all.
     for the session only, with a "Forget key") and a consent tick per session;
   - "Preview exactly what is sent" shows the instructions and the exact data
     JSON; the data is monthly aggregates only (`data-slice.ts`), with no
-    account names, payees, memos or individual transactions;
+    account names, payees, memos or individual transactions (the names the
+    person gave categories, goals and the plan are included, and the consent
+    text says so);
   - default model `claude-opus-5` (Sonnet 5 and Haiku 4.5 selectable), medium
     effort, server-side refusal fallbacks on Opus, the data block marked for
     prompt caching, the last six turns as history;

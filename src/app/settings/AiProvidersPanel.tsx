@@ -101,7 +101,7 @@ export function AiProvidersPanel({ settingsStore, loadOpenRouterModels = () => l
             onChange={(e) => { const next = ANTHROPIC_MODELS.find((m) => m.id === e.target.value); if (next !== undefined) store.setModel('anthropic', next); }}
             options={ANTHROPIC_MODELS.map((m) => ({ value: m.id, label: m.label }))} helper="All of these read photos and PDFs." /></div>
           : <OpenRouterModelPicker store={store} load={loadOpenRouterModels} />}
-        <p className="settings-help">Before a receipt is sent, the scan screen names where it goes and asks you to agree, once per session. The Assistant asks separately before it sends a summary of your totals. Anything sent to {AI_PROVIDERS[provider].label} is seen by {AI_PROVIDERS[provider].recipients}</p>
+        <p className="settings-help">Before a receipt is sent, the scan screen names where it goes and asks you to agree, once per session. The Assistant asks separately before it sends a summary of your figures, including your category, goal and plan names. Anything sent to {AI_PROVIDERS[provider].label} is seen by {AI_PROVIDERS[provider].recipients}</p>
       </>}
     </section>
   );
