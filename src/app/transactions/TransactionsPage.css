@@ -272,7 +272,7 @@
 }
 
 .txn-cell__link:hover {
-  color: var(--c-link);
+  color: var(--c-accent-text);
   text-decoration: underline;
 }
 

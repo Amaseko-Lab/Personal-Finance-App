@@ -61,9 +61,8 @@
   --c-info-soft: rgb(159 194 255 / 0.14);
   --c-on-negative: #090c14;      /* text on a solid negative fill */
 
-  /* Role colours that must never share the money green: links read as links,
-     not as money in; spending stays in ink (a cost is not "good"). */
-  --c-link: var(--c-info);
+  /* Money going out stays in ink: a cost is not "good", and red is kept for
+     over budget and losses. */
   --c-spending: var(--c-text);
 
   /* ---- Category colours: muted on purpose so they never compete with the

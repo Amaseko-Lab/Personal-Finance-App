@@ -99,7 +99,7 @@
 }
 
 .networth-link {
-  color: var(--c-link);
+  color: var(--c-accent-text);
   font-size: var(--font-size-sm);
   font-weight: 500;
   text-decoration: none;

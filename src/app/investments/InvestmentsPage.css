@@ -20,7 +20,7 @@
 }
 
 .investments-link {
-  color: var(--c-link);
+  color: var(--c-accent-text);
 }
 
 .investments-summary {
@@ -277,7 +277,7 @@
 .investments-allocation { min-width: 0; }
 .investments-class { margin-left: var(--space-2); padding: 0 var(--space-1); border: 1px solid var(--c-border); border-radius: var(--radius-sm); color: var(--c-text-muted); font-size: var(--font-size-xs); font-weight: 500; }
 .investments-flows { margin-block: var(--space-2); }
-.investments-flows > summary { cursor: pointer; color: var(--c-link); font-weight: 600; }
+.investments-flows > summary { cursor: pointer; color: var(--c-accent-text); font-weight: 600; }
 .investments-flows__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; }
 .investments-flows__grid div { display: grid; gap: 2px; }
 .investments-flows__grid dt { color: var(--c-text-muted); font-size: var(--font-size-xs); }
