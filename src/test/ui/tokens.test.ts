@@ -51,7 +51,7 @@ describe('tokens.css is dark only', () => {
     expect(token('--c-surface-raised')).toBe('#1a2235');
     expect(token('--c-border')).toBe('#1e283d');
     expect(token('--c-border-strong')).toBe('#2a3550');
-    expect(token('--c-accent')).toBe('#3ef0c4');
+    expect(token('--c-accent-mint')).toBe('#3ef0c4');
     expect(token('--c-on-accent')).toBe('#090c14');
     expect(token('--c-surface-selected')).toBe('var(--c-accent-soft)');
     expect(token('--c-focus')).toBe('var(--c-accent)');
@@ -65,16 +65,49 @@ describe('tokens.css is dark only', () => {
   });
 });
 
+describe('accent options (the person chooses; mint is the default)', () => {
+  const blockFor = (key: string): string => {
+    const match = new RegExp(`:root\\[data-accent='${key}'\\]\\s*\\{([^}]*)\\}`).exec(tokensCss);
+    if (match === null) throw new Error(`no :root[data-accent='${key}'] block`);
+    return match[1]!;
+  };
+  const OPTIONS = [
+    { key: 'sky', hex: '#5ccbff', soft: 'rgb(92 203 255 / 0.14)', line: 'rgb(92 203 255 / 0.45)' },
+    { key: 'iris', hex: '#a99bff', soft: 'rgb(169 155 255 / 0.16)', line: 'rgb(169 155 255 / 0.45)' },
+    { key: 'rose', hex: '#ff8ad0', soft: 'rgb(255 138 208 / 0.14)', line: 'rgb(255 138 208 / 0.45)' },
+    { key: 'lime', hex: '#c6f36b', soft: 'rgb(198 243 107 / 0.14)', line: 'rgb(198 243 107 / 0.45)' },
+  ] as const;
+
+  it('keeps every option as a named token, with mint as the :root default', () => {
+    expect(token('--c-accent-mint')).toBe('#3ef0c4');
+    expect(token('--c-accent')).toBe('var(--c-accent-mint)');
+    for (const option of OPTIONS) expect(token(`--c-accent-${option.key}`)).toBe(option.hex);
+  });
+
+  it.each(OPTIONS)('data-accent=$key sets the accent, its soft fill and its outline', (option) => {
+    const block = blockFor(option.key);
+    expect(block).toContain(`--c-accent: var(--c-accent-${option.key});`);
+    expect(block).toContain(`--c-accent-soft: ${option.soft};`);
+    expect(block).toContain(`--c-accent-line: ${option.line};`);
+  });
+
+  it('is readable as text on a panel and on its own soft fill (AA) and carries dark text on the fill', () => {
+    for (const hexValue of ['#3ef0c4', ...OPTIONS.map((o) => o.hex)]) {
+      expect(contrast(hexValue, token('--c-surface'))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('--c-on-accent'), hexValue)).toBeGreaterThanOrEqual(8);
+    }
+  });
+});
+
 describe('contrast for low vision (owner requirement: 8:1 for text)', () => {
   const surface = token('--c-surface');
   const page = token('--c-page');
 
-  it.each(['--c-text', '--c-text-muted', '--c-text-faint', '--c-accent', '--c-positive', '--c-attention', '--c-info'])(
+  it.each(['--c-text', '--c-text-muted', '--c-text-faint', '--c-accent-mint', '--c-positive', '--c-attention', '--c-info'])(
     '%s is at least 8:1 on a panel and on the page',
     (name) => {
-      const value = name === '--c-accent' ? token('--c-accent') : token(name);
-      expect(contrast(value, surface)).toBeGreaterThanOrEqual(8);
-      expect(contrast(value, page)).toBeGreaterThanOrEqual(8);
+      expect(contrast(token(name), surface)).toBeGreaterThanOrEqual(8);
+      expect(contrast(token(name), page)).toBeGreaterThanOrEqual(8);
     },
   );
 
@@ -104,12 +137,10 @@ describe('type and shape scale', () => {
   const px = (name: string): number => Number.parseFloat(token(name));
 
   it('has a 17px base and nothing under 14px', () => {
-    expect(read('src/design-system/global.css')).toMatch(/body \{[^}]*font-size: 17px;/s);
-    expect([px('--font-size-xs'), px('--font-size-sm'), px('--font-size-md'), px('--font-size-lg')]).toEqual([14, 15, 17, 19]);
-    for (const name of ['--font-size-xs', '--font-size-sm', '--font-size-md', '--font-size-lg', '--font-size-section', '--font-size-figure', '--font-size-title', '--font-size-xl']) {
-      expect(px(name), name).toBeGreaterThanOrEqual(14);
-    }
-    expect([px('--font-size-section'), px('--font-size-figure'), px('--font-size-title'), px('--font-size-xl')]).toEqual([21, 28, 36, 52]);
+    // Sizes are the Medium values multiplied by --font-scale (see the text size scale tests below).
+    const medium = (name: string): number => Number.parseFloat(/calc\((\d+(?:\.\d+)?)px/.exec(token(name))![1]!);
+    expect(['--font-size-xs', '--font-size-sm', '--font-size-md', '--font-size-lg'].map(medium)).toEqual([14, 15, 17, 19]);
+    expect(['--font-size-section', '--font-size-figure', '--font-size-title', '--font-size-xl'].map(medium)).toEqual([21, 28, 36, 52]);
   });
 
   it('has no hard-coded font size under 14px in any stylesheet', () => {
@@ -138,6 +169,49 @@ describe('type and shape scale', () => {
   it('puts Plus Jakarta Sans on the UI and Sora on titles and lead figures', () => {
     expect(token('--font-ui')).toBe('"Plus Jakarta Sans", system-ui, sans-serif');
     expect(token('--font-display')).toBe('"Sora", "Plus Jakarta Sans", sans-serif');
+  });
+});
+
+describe('text size scale (Settings › Appearance › Text size)', () => {
+  const SCALES = { s: 0.88, m: 1, l: 1.12, xl: 1.24 } as const;
+  const sizeTokens = ['--font-size-xs', '--font-size-sm', '--font-size-md', '--font-size-lg', '--font-size-section', '--font-size-figure', '--font-size-title', '--font-size-xl'];
+
+  /** Resolve `max(14px, calc(Npx * var(--font-scale)))` at a scale, the way a browser would. */
+  const sizeAt = (name: string, scale: number): number => {
+    const match = /^max\(14px, calc\((\d+(?:\.\d+)?)px \* var\(--font-scale\)\)\)$/.exec(token(name));
+    if (match === null) throw new Error(`${name} is not a scaled size: ${token(name)}`);
+    return Math.max(14, Number.parseFloat(match[1]!) * scale);
+  };
+
+  it('has one --font-scale per size, 1 by default, and every size token multiplies it', () => {
+    expect(token('--font-scale')).toBe('1');
+    for (const [key, scale] of Object.entries(SCALES)) {
+      if (key === 'm') continue;
+      const match = new RegExp(`:root\\[data-text-size='${key}'\\]\\s*\\{\\s*--font-scale:\\s*([0-9.]+);\\s*\\}`).exec(tokensCss);
+      expect(match, `data-text-size=${key}`).not.toBeNull();
+      expect(Number.parseFloat(match![1]!)).toBe(scale);
+    }
+    for (const name of sizeTokens) expect(() => sizeAt(name, 1), name).not.toThrow();
+  });
+
+  it('gives a 15 / 17 / 19 / 21px body at Small / Medium / Large / Extra large', () => {
+    expect(Object.values(SCALES).map((scale) => Math.round(sizeAt('--font-size-md', scale)))).toEqual([15, 17, 19, 21]);
+    expect(sizeAt('--font-size-xl', 1)).toBe(52);
+    expect(sizeAt('--font-size-title', 1)).toBe(36);
+  });
+
+  it('never renders anything under 14px, even at Small', () => {
+    for (const scale of Object.values(SCALES)) {
+      for (const name of sizeTokens) expect(sizeAt(name, scale), `${name} at ${scale}`).toBeGreaterThanOrEqual(14);
+    }
+  });
+
+  it('does not scale spacing, radii or touch targets', () => {
+    for (const name of ['--space-4', '--radius-md', '--tap-target', '--row-height']) expect(token(name)).not.toContain('--font-scale');
+  });
+
+  it('sets the body size from the scaled body token', () => {
+    expect(read('src/design-system/global.css')).toMatch(/body \{[^}]*font-size: var\(--font-size-md\);/s);
   });
 });
 
