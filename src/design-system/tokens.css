@@ -69,6 +69,10 @@
   --c-info-soft: rgb(159 194 255 / 0.14);
   --c-on-negative: #090c14;      /* text on a solid negative fill */
 
+  /* Money going out stays in ink: a cost is not "good", and red is kept for
+     over budget and losses. */
+  --c-spending: var(--c-text);
+
   /* ---- Category colours: muted on purpose so they never compete with the
      accent or the money colours. Assigned in a fixed order; marks only, never
      text. A sixth category folds into Other. */

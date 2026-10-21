@@ -428,7 +428,7 @@ function RecentSection({ model }: { readonly model: OverviewModel }): ReactEleme
                   <MoneyText
                     value={tx.amount}
                     sign="auto"
-                    tone={tx.amount.isNegative() ? 'negative' : 'positive'}
+                    tone={tx.amount.isNegative() ? 'spending' : 'positive'}
                     align="right"
                   />
                 </div>

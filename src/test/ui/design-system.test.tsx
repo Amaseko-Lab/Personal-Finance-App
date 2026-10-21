@@ -93,6 +93,13 @@ describe('Financial presentation primitives', () => {
     expect(screen.getByTestId('d').textContent).toBe('+$12.00');
   });
 
+  it('MoneyText spending tone uses the spending colour, not the negative or positive one', () => {
+    render(<MoneyText value={usd('-42.18')} tone="spending" testId="s" />);
+    const el = screen.getByTestId('s');
+    expect(el.style.color).toBe('var(--c-spending)');
+    expect(el.textContent).toBe('−$42.18');
+  });
+
   it('DeltaText pairs direction glyph with value (never color alone)', () => {
     render(<DeltaText value={usd('-50.00')} />);
     expect(screen.getByText('↓', { exact: false })).toBeDefined();

@@ -25,8 +25,6 @@
   color: var(--c-text-muted);
   font-size: var(--font-size-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .networth-page__lead > small {
@@ -129,7 +127,6 @@
   color: var(--c-text-faint);
   font-size: var(--font-size-xs);
   font-weight: 600;
-  text-transform: uppercase;
 }
 
 .networth-visually-hidden {

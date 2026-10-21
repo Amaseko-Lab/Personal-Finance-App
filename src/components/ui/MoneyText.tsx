@@ -15,7 +15,7 @@ import { Money } from '../../domain/money/money';
 import type { CurrencyCode } from '../../domain/money/currency';
 
 /** Visual tone. `neutral` is the default — semantics come from the caller. */
-export type Tone = 'neutral' | 'positive' | 'negative' | 'attention' | 'muted';
+export type Tone = 'neutral' | 'positive' | 'negative' | 'attention' | 'muted' | 'spending';
 
 const toneStyle: Readonly<Record<Tone, CSSProperties>> = {
   neutral: {},
@@ -23,6 +23,7 @@ const toneStyle: Readonly<Record<Tone, CSSProperties>> = {
   positive: { color: 'var(--c-positive)' },
   negative: { color: 'var(--c-negative)' },
   attention: { color: 'var(--c-attention)' },
+  spending: { color: 'var(--c-spending)' },
 };
 
 /** Exact decimal string from Money without any float conversion. */

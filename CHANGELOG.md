@@ -43,6 +43,11 @@
   asks Google to remove its access. Web sign-out stays local only by decision
   (sweep finding S-04); no new network host. Docs: `SECURITY_PRIVACY_REVIEW.md`,
   `SYNC_DECISION.md`, `SYNC_SECURITY_REVIEW.md`, `SYNC_SETUP.md`.
+- **Labels are in sentence case.** Readouts, table headers, the telemetry
+  rail and chart tables no longer use small spaced-out capitals.
+- **Spending is in the normal text colour.** Budget's Spent amounts are no
+  longer in the link colour, and money going out in Overview's recent
+  transactions is no longer red. Green stays for money in.
 - The Assistant's consent text now says what the summary really includes: your
   category, goal and plan names as well as the figures, but no account names,
   payees or individual transactions (it said "Totals only"). The README and the

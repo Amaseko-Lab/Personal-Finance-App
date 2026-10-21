@@ -79,6 +79,7 @@ export function DesignSystemPage(): ReactElement {
                 ['text-faint', 'var(--c-text-faint)'],
                 ['accent', 'var(--c-accent)'],
                 ['positive', 'var(--c-positive)'],
+                ['spending', 'var(--c-spending)'],
                 ['negative', 'var(--c-negative)'],
                 ['attention', 'var(--c-attention)'],
                 ['info', 'var(--c-info)'],
