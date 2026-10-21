@@ -190,7 +190,8 @@ describe('Select', () => {
     await waitFor(() => expect(document.activeElement).toBe(options[1]));
 
     await user.keyboard('{ArrowUp}');
-    expect(document.activeElement).toBe(options[0]);
+    // Radix moves focus on the next tick.
+    await waitFor(() => expect(document.activeElement).toBe(options[0]));
     await user.keyboard('{Enter}');
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
     expect(screen.getByTestId('value').textContent).toBe('weekly');

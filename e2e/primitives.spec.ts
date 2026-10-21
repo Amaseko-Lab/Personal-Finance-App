@@ -76,6 +76,8 @@ test('each primitive opens from the keyboard, passes axe while open, and returns
   await expect(list.getByRole('option', { name: 'Every month' })).toBeFocused();
   await audit(page, 'select');
   await page.keyboard.press('ArrowDown');
+  // Radix moves focus on the next tick; choose only once it has.
+  await expect(list.getByRole('option', { name: 'Every year' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(list).toBeHidden();
   await expect(select).toBeFocused();
