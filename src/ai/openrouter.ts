@@ -8,7 +8,7 @@
  * PDF through a separate (possibly paid) conversion service.
  */
 
-import { RECEIPT_INSTRUCTIONS, RECEIPT_JSON_SCHEMA, parseReceiptReadingText, type ReceiptFile, type ReceiptReading } from '../receipts';
+import { RECEIPT_INSTRUCTIONS, RECEIPT_JSON_SCHEMA, RECEIPT_PDF_REQUEST_FILE_NAME, parseReceiptReadingText, type ReceiptFile, type ReceiptReading } from '../receipts';
 import { AiProviderError, type AiModel } from './providers';
 
 export const OPENROUTER_API = 'https://openrouter.ai/api/v1';
@@ -57,7 +57,7 @@ export async function listOpenRouterVisionModels(fetchImpl: FetchLike = (input, 
 /** The exact request body sent to OpenRouter's chat completions endpoint. */
 export function buildOpenRouterReceiptRequest(model: AiModel, file: ReceiptFile): Record<string, unknown> {
   const filePart = file.kind === 'pdf'
-    ? { type: 'file', file: { filename: file.fileName, file_data: `data:application/pdf;base64,${file.base64}` } }
+    ? { type: 'file', file: { filename: RECEIPT_PDF_REQUEST_FILE_NAME, file_data: `data:application/pdf;base64,${file.base64}` } }
     : { type: 'image_url', image_url: { url: `data:${file.mediaType};base64,${file.base64}` } };
   return {
     model: model.id,
@@ -70,7 +70,8 @@ export function buildOpenRouterReceiptRequest(model: AiModel, file: ReceiptFile)
   };
 }
 
-function statusMessage(status: number): string {
+/** What a failed OpenRouter response means for the person, shared by every OpenRouter call. */
+export function openRouterStatusMessage(status: number): string {
   if (status === 401) return 'OpenRouter rejected the API key. Check it in Settings and try again.';
   if (status === 402) return 'OpenRouter says this account has no credit left for that model.';
   if (status === 403) return 'OpenRouter refused this request for that model.';
@@ -115,7 +116,7 @@ export async function readReceiptWithOpenRouter(options: OpenRouterReceiptOption
   } catch {
     throw new AiProviderError('Could not reach OpenRouter. Check your connection.');
   }
-  if (!response.ok) throw new AiProviderError(statusMessage(response.status));
+  if (!response.ok) throw new AiProviderError(openRouterStatusMessage(response.status));
   let json: unknown;
   try {
     json = await response.json();

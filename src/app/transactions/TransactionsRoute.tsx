@@ -7,11 +7,13 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { useStore } from '../store/StoreProvider';
 import { PageHeader } from '../shell/AppShell';
 import { TransactionsPage } from './TransactionsPage';
 import { AccountSetup } from './AccountSetup';
+import { CapturedSpendingPanel } from './CapturedSpendingPanel';
+import { isNativeApp } from '../../capture/native';
 import { ErrorNote, LoadingState } from '../../components/ui';
 import { QUERY_PARAM_NAMES, queryFromSearchParams, queryToSearchParams, type TransactionQuery } from './query';
 import type { QueryControl } from './useTransactions';
@@ -43,6 +45,7 @@ function useUrlQuery(): QueryControl {
 }
 
 export function TransactionsRoute(): ReactElement {
+  const location = useLocation();
   const store = useStore();
   const control = useUrlQuery();
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
@@ -84,9 +87,12 @@ export function TransactionsRoute(): ReactElement {
           context="Add an account to start recording transactions"
         />
         <AccountSetup store={store} onCreated={check} />
+        {isNativeApp() && <CapturedSpendingPanel store={store} accounts={[]} categories={[]} reload={check}
+          openRequest={location.state?.openCapturedSpending === true ? location.key : undefined} />}
       </>
     );
   }
 
-  return <TransactionsPage control={control} />;
+  return <TransactionsPage control={control}
+    captureOpenRequest={location.state?.openCapturedSpending === true ? location.key : undefined} />;
 }

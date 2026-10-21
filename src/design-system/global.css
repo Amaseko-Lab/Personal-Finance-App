@@ -20,7 +20,7 @@ body {
   background: var(--c-page);
   color: var(--c-text);
   font-family: var(--font-ui);
-  font-size: 14px; /* dense UI base; 16px for prose paragraphs (.prose) */
+  font-size: 17px; /* round 3 base (was 14px); nothing renders under 14px */
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -32,9 +32,22 @@ body {
 
 /* ---- Focus system: never removed, never color-only (ring + offset) ------- */
 :focus-visible {
-  outline: 2px solid var(--c-focus);
+  outline: 3px solid var(--c-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
+}
+
+/* Browser surfaces the design still owns: text selection and form accents. */
+::selection {
+  background: var(--c-accent-line);
+  color: var(--c-text);
+}
+
+input,
+select,
+textarea,
+button {
+  accent-color: var(--c-accent);
 }
 
 /* ---- Typography roles ---------------------------------------------------- */
@@ -47,7 +60,7 @@ body {
 }
 
 .prose {
-  font-size: 16px;
+  font-size: var(--font-size-md);
   line-height: 1.55;
   max-width: 70ch;
 }

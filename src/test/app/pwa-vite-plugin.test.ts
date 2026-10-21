@@ -3,9 +3,9 @@ import { meridianPwaPlugin } from '../../pwa/vite-plugin';
 
 type Emitted = { readonly type: string; readonly fileName: string; readonly source: string };
 
-function bundle(mainCode: string): Record<string, unknown> {
+function bundle(mainCode: string, html: string): Record<string, unknown> {
   return {
-    'index.html': { type: 'asset', fileName: 'index.html', source: '<html></html>' },
+    'index.html': { type: 'asset', fileName: 'index.html', source: html },
     'assets/main-abc.js': { type: 'chunk', fileName: 'assets/main-abc.js', code: mainCode },
     'assets/db.worker-abc.js': { type: 'chunk', fileName: 'assets/db.worker-abc.js', code: 'worker' },
     'assets/sqlite3-abc.wasm': { type: 'asset', fileName: 'assets/sqlite3-abc.wasm', source: new Uint8Array([0, 97, 115, 109]) },
@@ -13,7 +13,7 @@ function bundle(mainCode: string): Record<string, unknown> {
   };
 }
 
-function generate(mainCode: string): { readonly cacheName: string; readonly urls: readonly string[]; readonly source: string } {
+function generate(mainCode: string, html = '<html></html>'): { readonly cacheName: string; readonly urls: readonly string[]; readonly source: string } {
   const emitted: Emitted[] = [];
   const plugin = meridianPwaPlugin();
   const generateBundle = plugin.generateBundle as (
@@ -21,7 +21,7 @@ function generate(mainCode: string): { readonly cacheName: string; readonly urls
     options: unknown,
     output: Record<string, unknown>,
   ) => void;
-  generateBundle.call({ emitFile: (file) => emitted.push(file) }, {}, bundle(mainCode));
+  generateBundle.call({ emitFile: (file) => emitted.push(file) }, {}, bundle(mainCode, html));
 
   expect(emitted).toHaveLength(1);
   const sw = emitted[0]!;
@@ -45,6 +45,12 @@ describe('meridianPwaPlugin', () => {
       '/assets/main-abc.css',
       '/assets/main-abc.js',
       '/assets/sqlite3-abc.wasm',
+      '/fonts/OFL-plus-jakarta-sans.txt',
+      '/fonts/OFL-sora.txt',
+      '/fonts/plus-jakarta-sans-latin-ext.woff2',
+      '/fonts/plus-jakarta-sans-latin.woff2',
+      '/fonts/sora-latin-ext.woff2',
+      '/fonts/sora-latin.woff2',
       '/icons/icon-192.svg',
       '/icons/icon-512.svg',
       '/index.html',
@@ -65,5 +71,12 @@ describe('meridianPwaPlugin', () => {
     expect(first.cacheName).toMatch(/^meridian-shell-[0-9a-f]{16}$/);
     expect(same.cacheName).toBe(first.cacheName);
     expect(changed.cacheName).not.toBe(first.cacheName);
+  });
+
+  it('versions the cache when only the emitted HTML policy changes', () => {
+    const web = generate('main');
+    const android = generate('main', `<html><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'"></head></html>`);
+    expect(android.cacheName).not.toBe(web.cacheName);
+    expect(android.urls).toEqual(web.urls);
   });
 });

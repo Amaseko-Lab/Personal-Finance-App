@@ -15,6 +15,46 @@ const savings = createAccount({ id: 'acc-savings', name: 'Savings', type: 'savin
 const asg = (categoryId: string, m: string, assigned: string) =>
   createBudgetAssignment({ categoryId, month: m, assigned: money(assigned), rollover: 'none' });
 
+describe('signed net spending', () => {
+  it.each([
+    ['charge only', '-10.01', '0.00', 1001n, 8999n],
+    ['mixed charge and refund', '-10.01', '3.00', 701n, 9299n],
+    ['net refund', '-10.01', '60.00', -4999n, 14999n],
+    ['exact zero', '-10.01', '10.01', 0n, 10000n],
+  ])('%s preserves exact spent and remaining', (_name, charge, refund, spent, remaining) => {
+    const ledger = Ledger.from([checking], [
+      createTransaction({ id: 'charge', accountId: checking.id, date: '2026-01-01', amount: money(charge), kind: 'expense', categoryId: 'food' }),
+      createTransaction({ id: 'refund', accountId: checking.id, date: '2026-01-31', amount: money(refund), kind: 'expense', categoryId: 'food' }),
+    ]);
+    const result = Budget.from([asg('food', '2026-01', '100.00')], ledger).categoryForMonth('food', month('2026-01'));
+    expect(result.spent.minorUnits).toBe(spent);
+    expect(result.remaining.minorUnits).toBe(remaining);
+    expect(result.spent.equals(ledger.categoryNetSpendingForMonth('2026-01').get('food')!)).toBe(true);
+  });
+
+  it('keeps a zero-net category active without an assignment', () => {
+    const ledger = Ledger.from([checking], ['-49.99', '49.99'].map((amount, index) =>
+      createTransaction({ id: String(index), accountId: checking.id, date: '2026-01-01', amount: money(amount), kind: 'expense', categoryId: 'food' }),
+    ));
+    expect(Budget.from([], ledger).monthResults(month('2026-01')).map((row) => [row.categoryId, row.spent.minorUnits])).toEqual([['food', 0n]]);
+  });
+
+  it.each(['none', 'surplus_only', 'full'] as const)('carries a net-refund month under %s through a missing assignment', (rollover) => {
+    const ledger = Ledger.from([checking], [
+      createTransaction({ id: 'charge', accountId: checking.id, date: '2026-01-01', amount: money('-10.01'), kind: 'expense', categoryId: 'food' }),
+      createTransaction({ id: 'refund', accountId: checking.id, date: '2026-01-31', amount: money('60.00'), kind: 'expense', categoryId: 'food' }),
+      createTransaction({ id: 'feb-charge', accountId: checking.id, date: '2026-02-01', amount: money('-20.00'), kind: 'expense', categoryId: 'food' }),
+    ]);
+    const budget = Budget.from([createBudgetAssignment({ categoryId: 'food', month: '2026-01', assigned: money('100.00'), rollover })], ledger);
+    const [jan, feb, mar] = budget.categoryForMonths('food', month('2026-01'), month('2026-03'));
+    expect(jan!.remaining.minorUnits).toBe(14999n);
+    expect(feb!.carryIn.minorUnits).toBe(rollover === 'none' ? 0n : 14999n);
+    expect(feb!.remaining.minorUnits).toBe(rollover === 'none' ? -2000n : 12999n);
+    expect(mar!.carryIn.minorUnits).toBe(rollover === 'none' ? 0n : 12999n);
+    expect(feb!.rollover).toBe(rollover);
+  });
+});
+
 /**
  * §18 — budget spending is driven by Stage 1B ledger semantics, never
  * re-classified. Ordinary expense counts; transfer/income/opening-balance do

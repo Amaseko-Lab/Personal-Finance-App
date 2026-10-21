@@ -8,8 +8,8 @@ import { WorkerSqliteConnection, type WorkerConnectionOptions } from './worker-c
  * works identically in dev and the production static build.
  *
  * The returned connection is the same `SqliteConnection` the repositories are
- * written against; call `openPersistence(conn)` to apply pragmas + migrations
- * and obtain a `PersistenceStore`.
+ * written against; the production `createBrowserStore()` factory initializes
+ * it through `createStore({ connection: conn })` (pragmas + migrations).
  */
 export function openBrowserConnection(
   name = 'meridian.db',

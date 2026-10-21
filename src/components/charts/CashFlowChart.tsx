@@ -129,7 +129,10 @@ export function CashFlowChart({
           </ol>
         </div>
       )}
-      <div className={tableHidden ? 'meridian-chart__sr-only' : 'meridian-flowchart__table'}>
+      <div
+        className={tableHidden ? 'meridian-chart__sr-only' : 'meridian-flowchart__table'}
+        {...(tableHidden ? {} : { role: 'region', 'aria-label': `${title}, exact values`, tabIndex: 0 })}
+      >
         <ChartDataTable table={table} id={tableId} />
       </div>
     </figure>

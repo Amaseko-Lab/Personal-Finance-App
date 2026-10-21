@@ -4,8 +4,8 @@ import { waitForReadyState } from './helpers';
 
 /**
  * Roadmap Stage 19 — an automated WCAG 2.2 A/AA audit (axe-core) of every
- * section on the deterministic `?seed=portfolio` corpus, in both themes and
- * at phone width. Serious and critical findings fail the build; the full
+ * section on the deterministic `?seed=portfolio` corpus, in the one (dark)
+ * theme and at phone width. Serious and critical findings fail the build; the full
  * list is attached to the report for review.
  */
 
@@ -31,17 +31,13 @@ async function audit(page: Page, label: string): Promise<void> {
   expect(summary, `${label}: serious/critical axe violations`).toEqual([]);
 }
 
-for (const scheme of ['light', 'dark'] as const) {
-  test.describe(`${scheme} theme`, () => {
-    test.use({ colorScheme: scheme });
-    for (const route of ROUTES) {
-      test(`${route.path} has no serious accessibility violations`, async ({ page }) => {
-        await page.goto(`${route.path}${route.path.includes('?') ? '&' : '?'}seed=portfolio`);
-        await waitForReadyState(page);
-        await route.ready(page);
-        await audit(page, `${scheme}${route.path.replace(/\//g, '_') || '_root'}`);
-      });
-    }
+// Meridian is dark only (design round 3), so there is one theme to audit.
+for (const route of ROUTES) {
+  test(`${route.path} has no serious accessibility violations`, async ({ page }) => {
+    await page.goto(`${route.path}${route.path.includes('?') ? '&' : '?'}seed=portfolio`);
+    await waitForReadyState(page);
+    await route.ready(page);
+    await audit(page, `dark${route.path.replace(/\//g, '_') || '_root'}`);
   });
 }
 

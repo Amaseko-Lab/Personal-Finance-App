@@ -87,6 +87,14 @@ export interface SyncStatus {
   readonly oldCopiesPending: boolean;
 }
 
+/** Platform authorization hooks; the web engine needs neither. */
+export interface SyncAuth {
+  /** Invalidate pending sign-in immediately, even while engine work is queued. */
+  cancelSignIn(): void;
+  refreshToken(token: SyncToken, googleEmail: string | null): Promise<SyncToken>;
+  signOut(googleEmail: string | null): Promise<void>;
+}
+
 export interface SyncEngineOptions {
   readonly source: SyncDataSource;
   readonly drive: DriveApi;
@@ -100,6 +108,7 @@ export interface SyncEngineOptions {
    * records sync state: the new owner's state in the shared storage stands.
    */
   readonly signal?: AbortSignal;
+  readonly auth?: SyncAuth;
 }
 
 /** Thrown between sync steps once the engine's signal is aborted. */
@@ -137,6 +146,7 @@ export class SyncEngine {
   private readonly onDataReplaced: () => void;
   private readonly now: () => Date;
   private readonly signal: AbortSignal | undefined;
+  private readonly auth: SyncAuth | undefined;
 
   private state: SyncState = EMPTY_SYNC_STATE;
   private keys: VaultKeys | null = null;
@@ -156,6 +166,7 @@ export class SyncEngine {
     this.onDataReplaced = options.onDataReplaced ?? (() => undefined);
     this.now = options.now ?? (() => new Date());
     this.signal = options.signal;
+    this.auth = options.auth;
   }
 
   private isAborted(): boolean {
@@ -248,10 +259,19 @@ export class SyncEngine {
 
   // ---------------------------------------------------------------- account
 
+  private async refreshToken(): Promise<void> {
+    if (this.auth === undefined || this.state.token === undefined || this.accessToken() !== null) return;
+    const token = await this.auth.refreshToken(this.state.token, this.state.googleEmail ?? null);
+    this.checkpoint();
+    await this.update({ token });
+    this.emit();
+  }
+
   /** Store a token from a completed Google sign-in. */
   setToken(token: SyncToken, googleEmail?: string | null): Promise<void> {
     return this.exclusive(async () => {
-      await this.update({ token, ...(googleEmail ? { googleEmail } : {}) });
+      await this.update({ token, ...(googleEmail ? { googleEmail } : {}) },
+        this.auth !== undefined && googleEmail === null ? ['googleEmail'] : []);
       if (this.transient?.phase === 'needs-sign-in') this.transient = null;
       this.emit();
     });
@@ -259,9 +279,12 @@ export class SyncEngine {
 
   /** Forget the Google sign-in on this device (keeps the vault key). */
   signOut(): Promise<void> {
+    this.auth?.cancelSignIn();
     return this.exclusive(async () => {
+      const disconnect = this.auth?.signOut(this.state.googleEmail ?? null);
       await this.update({}, ['token']);
       this.emit();
+      await disconnect;
     });
   }
 
@@ -273,6 +296,7 @@ export class SyncEngine {
    * leave data in Drive that the revoked code can still open.
    */
   turnOff(): Promise<void> {
+    this.auth?.cancelSignIn();
     return this.exclusive(async () => {
       if (this.accessToken() !== null) await this.removePendingDeletes();
       if ((this.state.pendingDeletes?.length ?? 0) > 0) {
@@ -281,6 +305,7 @@ export class SyncEngine {
         );
       }
       this.checkpoint();
+      const disconnect = this.auth?.signOut(this.state.googleEmail ?? null);
       await this.storage.save(EMPTY_SYNC_STATE);
       this.state = EMPTY_SYNC_STATE;
       this.keys = null;
@@ -288,6 +313,7 @@ export class SyncEngine {
       this.transient = null;
       this.pending = false;
       this.emit();
+      await disconnect;
     });
   }
 
@@ -309,12 +335,16 @@ export class SyncEngine {
 
   /** Whether the signed-in Google account already holds a Meridian sync. */
   hasCloudVault(): Promise<boolean> {
-    return this.exclusive(async () => (await this.drive.findVault()) !== null);
+    return this.exclusive(async () => {
+      await this.refreshToken();
+      return (await this.drive.findVault()) !== null;
+    });
   }
 
   /** Start a new sync from this device's data. Returns the recovery code. */
   createVault(): Promise<string> {
     return this.exclusive(async () => {
+      await this.refreshToken();
       if ((await this.drive.findVault()) !== null) {
         throw new Error('This Google account already has a Meridian sync. Join it with its recovery code instead.');
       }
@@ -347,6 +377,7 @@ export class SyncEngine {
    */
   joinVault(key: Uint8Array): Promise<void> {
     return this.exclusive(async () => {
+      await this.refreshToken();
       const keys = await deriveVaultKeys(key);
       const file = await this.drive.findVault();
       if (file === null) throw new Error('There is no Meridian sync in this Google account yet.');
@@ -392,6 +423,7 @@ export class SyncEngine {
    */
   replaceKey(): Promise<string> {
     return this.exclusive(async () => {
+      await this.refreshToken();
       const oldKeys = this.requireVault();
       if (this.conflict !== null) {
         throw new Error('Sync has a conflict waiting. Choose which copy to keep first, then replace the recovery code.');
@@ -531,6 +563,13 @@ export class SyncEngine {
 
   private async syncOnce(): Promise<void> {
     if (this.keys === null || this.isAborted()) return;
+    try {
+      await this.refreshToken();
+    } catch (err) {
+      if (err instanceof SyncAbortedError) return;
+      await this.fail(err);
+      return;
+    }
     if (this.accessToken() !== null) await this.removePendingDeletes();
     if (this.conflict !== null) return;
     if (this.accessToken() === null) {
@@ -709,6 +748,7 @@ export class SyncEngine {
    */
   resolveConflict(keep: 'this-device' | 'other-device'): Promise<void> {
     const run = this.exclusive(async () => {
+      await this.refreshToken();
       const conflict = this.conflict;
       if (conflict === null) return;
       const keys = this.requireVault();
@@ -758,6 +798,7 @@ export class SyncEngine {
   /** Conflict copies, newest first. */
   listConflictCopies(): Promise<ConflictCopy[]> {
     return this.exclusive(async () => {
+      await this.refreshToken();
       this.requireVault();
       const files = await this.drive.listConflictCopies();
       return files
@@ -772,10 +813,12 @@ export class SyncEngine {
 
   /**
    * Replace this device's data with a conflict copy; the data it replaces is
-   * itself saved as a conflict copy, and the restored data then syncs.
+   * itself saved as a conflict copy. Resolves after local replacement and
+   * invalidation; the follow-up sync runs in the background and reports status.
    */
   restoreConflictCopy(copyId: string): Promise<void> {
     const run = this.exclusive(async () => {
+      await this.refreshToken();
       const keys = this.requireVault();
       const payload = await openSnapshot(keys, await this.drive.download(copyId));
       await this.saveConflictCopy(keys, await this.source.exportSnapshot(), 'this-device');
@@ -783,10 +826,19 @@ export class SyncEngine {
       await this.source.restoreSnapshot(payload.backup);
       this.onDataReplaced();
     });
-    return run.then(() => this.sync());
+    return run.then(() => {
+      void this.sync().catch((err: unknown) => {
+        // Normal network failures already report through syncOnce(). Queue or
+        // storage failures must also report status, without failing the restore.
+        if (!this.isAborted()) this.setTransient('error', err instanceof Error ? err.message : String(err));
+      });
+    });
   }
 
   deleteConflictCopy(copyId: string): Promise<void> {
-    return this.exclusive(() => this.drive.deleteFile(copyId));
+    return this.exclusive(async () => {
+      await this.refreshToken();
+      await this.drive.deleteFile(copyId);
+    });
   }
 }

@@ -62,4 +62,6 @@ export interface AssistantMessage {
   readonly reply?: AssistantReply;
   /** Set when an external provider failed; `reply` then holds the built-in answer. */
   readonly error?: string;
+  /** The provider that failed, as the person knows it (for example "OpenRouter"). */
+  readonly errorFrom?: string;
 }

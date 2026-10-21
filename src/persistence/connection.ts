@@ -11,7 +11,7 @@
  *    dedicated Web Worker that holds the same `sqlite3.oo1` DB on the OPFS VFS,
  *    keeping SQL off the main UI thread (and enabling OPFS at all).
  *
- * The repository layer (`sqlite-repos.ts`) depends only on this interface, so
+ * The production repository layer (`src/store`) depends on this interface, so
  * SQL is written once and runs identically under both backends. This is the
  * repository seam ARCHITECTURE.md/DATABASE.md describe, kept deliberately tiny
  * for the spike (no query-builder, no ORM).

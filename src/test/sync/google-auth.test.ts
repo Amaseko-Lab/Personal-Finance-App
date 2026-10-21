@@ -23,6 +23,7 @@ describe('Google sign-in', () => {
     expect(url.searchParams.get('response_type')).toBe('token');
     expect(url.searchParams.get('prompt')).toBe('none');
     expect(url.searchParams.get('login_hint')).toBe('me@example.com');
+    expect(url.searchParams.has('include_granted_scopes')).toBe(false);
   });
 
   it('accepts a matching response and computes the expiry', () => {
@@ -47,6 +48,18 @@ describe('Google sign-in', () => {
 
   it('requires the Drive app-folder permission to have been granted', () => {
     expect(parseCallback(fragment({ scope: 'email openid' }), pending(), NOW)).toMatchObject({ kind: 'failed', reason: expect.stringMatching(/app folder/) });
+  });
+
+  it('accepts exactly the requested scopes, in either form Google uses for email', () => {
+    const drive = 'https://www.googleapis.com/auth/drive.appdata';
+    for (const scope of [`${drive} openid email`, `${drive} openid https://www.googleapis.com/auth/userinfo.email`, drive]) {
+      expect(parseCallback(fragment({ scope }), pending(), NOW)).toMatchObject({ kind: 'signed-in' });
+    }
+  });
+
+  it('rejects a token that carries a scope the app did not request', () => {
+    const scope = 'email openid https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive';
+    expect(parseCallback(fragment({ scope }), pending(), NOW)).toMatchObject({ kind: 'failed', reason: expect.stringMatching(/^Meridian only needs/) });
   });
 
   it('rejects a missing token or expiry', () => {

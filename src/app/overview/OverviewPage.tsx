@@ -227,7 +227,7 @@ function AccountsSection({ model }: { readonly model: OverviewModel }): ReactEle
       {model.accounts.length === 0 ? (
         <p className="overview-section__empty">No accounts yet — add one to start the ledger.</p>
       ) : (
-        <Table>
+        <Table className="overview-accounts-table">
           <THead>
             <tr>
               <TH>Account</TH>

@@ -3,6 +3,8 @@ import { createTransaction, type Transaction } from '../../domain/ledger/transac
 import { createAccount } from '../../domain/ledger/account';
 import { Ledger } from '../../domain/ledger/ledger';
 import { Money } from '../../domain/money/money';
+import { Budget } from '../../domain/budget/budget';
+import { month as budgetMonth } from '../../domain/budget/month';
 import {
   categorySpendingTransactions,
   uncategorizedSpendingTransactions,
@@ -43,7 +45,7 @@ function authoritativeSpent(
     [createAccount({ id: 'checking', name: 'Checking', type: 'checking' })],
     transactions,
   );
-  return ledger.categorySpendingByMonth(categoryId, month);
+  return Budget.from([], ledger).categoryForMonth(categoryId, budgetMonth(month)).spent;
 }
 
 describe('categorySpendingTransactions', () => {
@@ -98,8 +100,8 @@ describe('categorySpendingTransactions', () => {
       expense('a', `${MONTH}-05`, '-10.00', 'food'),
       expense('b', `${MONTH}-06`, '+3.00', 'food'), // refund as a positive-magnitude expense
     ];
-    // Authoritative fold nets the signed sum per category-month, then takes magnitude.
-    expect(authoritativeSpent(txs, 'food', MONTH).minorUnits).toBe(700n); // |−10 + 3|
+    // Charges are positive spending; refunds offset them exactly.
+    expect(authoritativeSpent(txs, 'food', MONTH).minorUnits).toBe(700n);
     const contributions = categorySpendingTransactions(txs, 'food', MONTH);
     // Signs are retained so the audit trail shows the refund offsetting the charge.
     expect(contributions.find((c) => c.transaction.id === 'a')!.amount.minorUnits).toBe(-1000n);
@@ -115,12 +117,22 @@ describe('categorySpendingTransactions', () => {
       ]),
       expense('u', `${MONTH}-11`, '-5.00', 'fun'), // un-split charge on the same category
     ];
-    // fun month signed total = +10 + (−5) = +5 → spent 5.00.
-    expect(authoritativeSpent(txs, 'fun', MONTH).minorUnits).toBe(500n);
+    // fun recorded total = +10 + (−5) = +5 → spent −5.00 (net refund).
+    expect(authoritativeSpent(txs, 'fun', MONTH).minorUnits).toBe(-500n);
     const contributions = categorySpendingTransactions(txs, 'fun', MONTH);
     expect(contributions.find((c) => c.transaction.id === 's')!.amount.minorUnits).toBe(1000n);
     expect(contributions.find((c) => c.transaction.id === 'u')!.amount.minorUnits).toBe(-500n);
-    expect(spentFrom(sum(contributions)).minorUnits).toBe(500n);
+    expect(spentFrom(sum(contributions)).minorUnits).toBe(-500n);
+  });
+
+  it.each(['0.00', '3.00', '60.00', '10.01'])('reconciles charge and %s refund including exact zero', (refund) => {
+    const txs = [expense('charge', `${MONTH}-01`, '-10.01', 'food'), expense('refund', `${MONTH}-31`, refund, 'food')];
+    const contributions = categorySpendingTransactions(txs, 'food', MONTH);
+    expect(contributions).toHaveLength(2);
+    expect(spentFrom(sum(contributions)).equals(authoritativeSpent(txs, 'food', MONTH))).toBe(true);
+    const displayedTotal = contributions.reduce((total, item) => total.plus(item.netSpending), Money.zero('USD'));
+    expect(displayedTotal.equals(authoritativeSpent(txs, 'food', MONTH))).toBe(true);
+    expect(contributions.every((item) => item.netSpending.equals(item.amount.negated()))).toBe(true);
   });
 });
 
@@ -130,9 +142,9 @@ function sum(items: readonly CategorySpendingContribution[]): Money {
   return total;
 }
 
-/** The magnitude of a signed total — the reconciliation rule shared with the ledger fold. */
+/** Signed net spending is the negation of the recorded total. */
 function spentFrom(money: Money): Money {
-  return money.isNegative() ? money.negated() : money;
+  return money.negated();
 }
 
 describe('uncategorizedSpendingTransactions (Stage 14)', () => {

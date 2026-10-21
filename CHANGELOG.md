@@ -2,7 +2,107 @@
 
 ## Unreleased
 
+### Added
+- Android app: Captured spending has a "Remind me about purchases to confirm"
+  switch (on by default) that turns Meridian's local purchase reminders on or
+  off. Capture is unchanged, and Android's own notification permission still
+  applies.
+
+### Changed
+- The Assistant now uses the AI provider, model and API key set up in
+  Settings → AI providers (Anthropic or OpenRouter) and no longer has its own
+  Claude key entry. It asks for its own consent each session, naming the chosen
+  provider and model and who sees the data; consent given for scanning receipts
+  does not count. The old Assistant-only key is moved into Settings for the
+  session and the old entries are removed. The Settings provider selector is
+  now labelled "AI provider".
+- Settings → Sync now says that on the web, Sign out of Google and Turn off
+  sync only sign out on this device: Meridian stays on your Google Account's
+  list of apps with access until you remove it at Google Account permissions,
+  and its access runs out within about an hour. The Android app says it also
+  asks Google to remove its access. Web sign-out stays local only by decision
+  (sweep finding S-04); no new network host. Docs: `SECURITY_PRIVACY_REVIEW.md`,
+  `SYNC_DECISION.md`, `SYNC_SECURITY_REVIEW.md`, `SYNC_SETUP.md`.
+
+### Changed (design round 2, batch 5)
+- **Budget uses the shared page parts.** A summary row (Assigned, Carry in,
+  Spent, Remaining), the shared month control with a month picker, category
+  names instead of ids, and no "no assignment" badge. Figures, rollover and
+  the drill-down are unchanged (#69).
+- **Settings is titled "Settings" and has section links** (Accounts,
+  Categories, Rules, Data, Sync, AI providers, Appearance), with links such
+  as /settings#rules. Data-management buttons are no longer full width (#70).
+- **Transactions has one Import button** that asks CSV or bank statement, and
+  a More menu for Export CSV and Shortcuts (Shortcuts is hidden on touch-only
+  devices). A row's Delete shows on hover or keyboard focus and is always
+  shown on touch screens. The import dialogs use the shared form controls and
+  notes (#71).
+- **Calmer chart colours and plainer labels.** Overview and Reports charts use
+  a muted palette that still meets contrast in light and dark. A category that
+  no longer exists shows as "Deleted category", and the Reports Type column
+  says "Spending" or "Refund" instead of "Charge" or "Net refund". No figures
+  change (#72).
+- The Delete button on each goal is a quiet button; deleting still asks for
+  confirmation (#73).
+
+### Security
+- **Security sweep of the app, sync, AI and Android code** found no serious
+  issues, and its hardening fixes are listed below (#77–#80). Web sign-out
+  not revoking the Google token (S-04) was accepted and documented (see
+  Changed above); the plain-JSON capture queue (S-08) is open as #84.
+  See docs/SECURITY_SWEEP_2026-10-14.md (#64).
+- **Captured bank alerts are accepted only from the exact apps.** The Android
+  app and the app code now take DBS digibank (`com.dbs.sg.dbsmbanking`), POSB
+  digibank (`com.dbs.sg.posbmbanking`) and Google Wallet by their full package
+  names, so another app whose name merely starts with `com.dbs.` can no longer
+  queue a purchase to confirm. If a real alert stops appearing, check the
+  package name first (#77).
+- **PDF receipts go to the AI provider as `receipt.pdf`**, not under their own
+  file name, and the scan dialog now says a PDF is sent exactly as chosen
+  (nothing inside it is removed, unlike a photo) (#78).
+- **The Android app now has a Content-Security-Policy.** It is built from the
+  same policy as the website and adds no hosts. It has not been checked on a
+  phone yet (#79).
+- **Google sign-in asks only for what sync needs** and refuses a sign-in whose
+  token carries any other permission, on the web and in the Android app. The
+  Android file-sharing paths used for receipt camera photos are narrowed to the
+  app's own Pictures folder. The security docs now say which details of a sync
+  conflict copy Google can read, and list `@capacitor/core` and `uqr` (#80).
+
 ### Fixed
+- **Restoring a sync conflict copy closes its dialog.** The confirmation used
+  to wait for the next sync to finish, so a slow or failed sync left it stuck
+  open with Cancel and Restore copy not responding. It now closes once your
+  data is restored; the sync carries on in the background and any problem
+  shows in Settings → Sync as usual (#75).
+- **The page behind an open dialog no longer scrolls.** This applies to every
+  dialog; long dialogs still scroll inside themselves, including on phones
+  (#75).
+- **Budget now uses net spending, so a refund refills the envelope.** A
+  category whose refunds outweigh its charges used to count as spending, which
+  shrank the envelope; it now shows "Refunded $X", raises what is left, and
+  carries over like any other surplus. Budget, Reports and Overview agree, and
+  the Overview meters and the assistant say "refunded" instead of showing a
+  negative amount (#65).
+- **First-account setup offers only two-decimal currencies.** The Currency
+  field is a list (USD, EUR, GBP, SGD and similar) instead of free text, so a
+  ledger can no longer be created in a currency the app would round wrongly,
+  such as JPY or KWD. Existing accounts are unchanged (#66).
+- **Android: bank marketing messages no longer show up as captured
+  spending.** The app only keeps DBS and Google Wallet notifications that
+  contain a currency amount (an upper-case code such as SGD, or S$ / $), on
+  the phone and again when the list opens (#60).
+- **Android: Google Drive sync works in the app.** Sign-in now uses Google's
+  native Android authorization instead of a web page Google blocks inside
+  apps, with silent renewal, cancel handling and sign-out that revokes access.
+  Needs an Android OAuth client in Google Cloud Console; see
+  docs/ANDROID_APP.md (#61).
+- **Android: two different purchases are no longer merged into one.** A DBS
+  alert and a Google Wallet alert are shown as one purchase only when the
+  amount and the named currency match, they are within 10 minutes, and the
+  Wallet card name fits the DBS card (the same last four digits, or a DBS or
+  POSB name). Otherwise they stay separate, so a purchase can't disappear
+  unreviewed (Codex review of #63).
 - **Resolving a sync conflict no longer causes a false one on the other
   device.** After you keep one side, the other device no longer reports an
   "older cloud copy" conflict.
@@ -64,6 +164,17 @@
   Meridian keeps trying on each sync and says so in Settings → Sync.
 
 ### Added
+- **Android app (preview).** Meridian packaged with Capacitor, with a
+  notification listener that turns DBS / POSB and Google Wallet card alerts
+  into purchases to confirm under Transactions → Captured spending. Nothing
+  reaches the ledger until you check and save it. Sideload only; see
+  docs/ANDROID_APP.md.
+- **Android: a notification when a purchase is waiting to confirm.** One
+  local notification (amount and merchant, or a count when several are
+  waiting) that opens Captured spending when tapped and clears when the list
+  is empty. Capture still works if notifications are off (#62).
+- **Android: Meridian's logo as the app icon and splash**, including Android
+  13 themed icons (#61).
 - **Scan receipts into transactions.** Transactions → Scan receipt takes a
   phone photo, an image or a PDF. With an AI provider set up in Settings → AI
   providers (Anthropic or OpenRouter, with your own key), the merchant, date,
@@ -105,6 +216,9 @@
   database" after a confirmation.
 
 ### Changed
+- Removed the unused persistence spike code. Its unique tests now run
+  against the production Store, and migrations are still proved from every
+  schema version (#67).
 - Month navigation announces the selected month politely to screen readers
   while keeping focus on the navigation buttons.
 - **Plain-language copy.** Engine terms such as "clamped", "provenance" and

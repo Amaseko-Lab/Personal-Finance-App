@@ -27,7 +27,7 @@ export interface CategoryMonthResult {
   readonly carryIn: Money;
   /** `assigned + carryIn` — what this month had to spend before spending. */
   readonly available: Money;
-  /** Ledger-derived spending for this category and month (non-negative). */
+  /** Ledger-derived signed net spending (charge positive, net refund negative). */
   readonly spent: Money;
   /** Exact `available − spent`; negative means overspent. */
   readonly remaining: Money;
@@ -170,7 +170,7 @@ export class Budget {
             : rolloverCarry(policy.rollover, previousRemaining);
       }
       const available = assigned.plus(carryIn);
-      const spent = this._ledger.categorySpendingByMonth(categoryId, cur);
+      const spent = this._ledger.categoryNetSpendingForMonth(cur).get(categoryId) ?? Money.zero(this._currency);
       const remaining = available.minus(spent);
       const isOverspent = remaining.isNegative();
 

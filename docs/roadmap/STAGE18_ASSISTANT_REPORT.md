@@ -37,7 +37,8 @@ replaces a figure. The assistant does not write to the ledger at all.
 - **Read model.** The Overview snapshot gains six months of spending by
   category and each goal's required monthly amount, so the assistant and the
   dashboard share one source.
-- **Optional Claude** (`src/app/assistant/claude.ts`), using the official
+- **Optional Claude** (as first built, in `src/app/assistant/claude.ts`; now on
+  the shared providers, see the 2026-10-17 update below), using the official
   `@anthropic-ai/sdk`, loaded lazily (a separate 48 kB gzip chunk):
   - off by default; needs the person's own API key (kept in `sessionStorage`
     for the session only, with a "Forget key") and a consent tick per session;
@@ -54,6 +55,34 @@ replaces a figure. The assistant does not write to the ledger at all.
   composer (Enter sends, Shift+Enter adds a line), fact cards, the provider
   settings panel and a one-column layout on phones. The conversation is kept
   in memory only.
+
+## Update 2026-10-17: shared AI providers
+
+The assistant's own Claude key entry is gone. It now uses Settings → AI
+providers like receipt scanning does:
+
+- **Provider, model and key** come from the shared settings (`src/ai/`):
+  Anthropic or OpenRouter, the model chosen there, a session or remembered key.
+  The page shows which provider and model are in use, links to Settings, and
+  says what to do next when none is set up (no provider, no key, no model).
+- **Its own consent**, per provider, model and session (`AiPurpose`
+  "assistant"), with wording that names the chosen provider and who sees the
+  data (for OpenRouter, two companies), the exact preview, and a checkbox that
+  can be unticked. Receipt consent does not count for the assistant.
+- **The request** is `src/ai/chat.ts` (`chat()`): Anthropic through the SDK as
+  before, OpenRouter through `fetch` with the same instructions and data block
+  in one system message. `src/app/assistant/cloud.ts` builds the input
+  (instructions, data slice, up to six earlier turns). Models are the shared
+  ones (Claude Opus 5.5, Sonnet 5.5, Haiku 5.5, or the chosen OpenRouter model),
+  replacing the assistant-only list (Opus 5, Sonnet 5, Haiku 4.5).
+- **What the assistant stores**: only whether the person wants AI or built-in
+  answers (`meridian.assistant.settings.v2`). The old key, consent and
+  provider/model entries are moved or removed on the first visit
+  (`src/app/assistant/preferences.ts`); see SECURITY_PRIVACY_REVIEW §4.
+- **Unchanged**: the data slice, the built-in engine and its fact cards, the
+  no-key path (built-in answers), and the rule that model output never becomes
+  a figure or a write. No schema or backup change, no new dependency, no new
+  network host.
 
 ## Decisions
 
@@ -74,7 +103,7 @@ Investments and Settings); the primary navigation still has five items.
 
 - Unit: `assistant-engine.test.ts` (intent and entity recognition, exact
   answers on `?seed=portfolio` for every intent, empty ledger),
-  `assistant-claude.test.ts` (data slice contents and exclusions, request
+  `assistant-claude.test.ts` (now `assistant-cloud.test.ts`; data slice contents and exclusions, request
   shape per model, history limit, refusal/empty/failure/no-key/cut-off
   handling with a fake client) and `assistant-ui.test.tsx` (starter question,
   composer, consent gating, key only in session storage, AI-generated label

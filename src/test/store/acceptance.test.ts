@@ -85,6 +85,7 @@ describe('domain reconstruction through the production Store (§31)', () => {
     const original = await freshStore();
     for (const a of seed.accounts) await original.accounts.create(a);
     await original.transactions.saveMany(seed.transactions);
+    for (const a of seed.assignments) await original.budgetAssignments.upsert(a);
     const backup = await original.backup.export();
     await original.close();
 
@@ -97,12 +98,18 @@ describe('domain reconstruction through the production Store (§31)', () => {
         reopened.budgetAssignments.list(),
       ]);
       const after = Ledger.from(accounts, transactions);
+      expect(transactions).toHaveLength(seed.transactions.length);
+      for (const t of seed.transactions) {
+        expect(transactions.find((r) => r.id === t.id)).toEqual(t);
+      }
       expect(after.accountBalance('acc-checking').minorUnits).toBe(before.accountBalance('acc-checking').minorUnits);
       expect(after.clearedBalance('acc-checking').minorUnits).toBe(before.clearedBalance('acc-checking').minorUnits);
       expect(after.netWorth().minorUnits).toBe(before.netWorth().minorUnits);
+      expect(after.ordinaryIncome().minorUnits).toBe(before.ordinaryIncome().minorUnits);
+      expect(after.ordinarySpending().minorUnits).toBe(before.ordinarySpending().minorUnits);
       // Pending excluded from cleared/authoritative reporting, before and after.
       expect(after.categorySpending('cat-groceries').minorUnits).toBe(15000n);
-      expect(after.categorySpendingByMonth('cat-groceries', '2026-01').minorUnits).toBe(15000n);
+      expect(after.categoryNetSpendingForMonth('2026-01').get('cat-groceries')!.minorUnits).toBe(15000n);
       expect(after.transfers().length).toBe(1);
       const budget = Budget.from(assignments, after);
       expect(budget.categoryForMonth('cat-groceries', month('2026-01')).spent.minorUnits).toBe(15000n);

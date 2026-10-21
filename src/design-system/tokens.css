@@ -1,101 +1,117 @@
 /*
- * Meridian design tokens — "The Instrument".
+ * Meridian design tokens: design round 3, the dark navy and mint world.
  *
  * The single source of truth for every visual constant. Components consume
- * ONLY these CSS variables — never raw hex/px (DESIGN_SYSTEM.md acceptance).
+ * ONLY these CSS variables, never raw hex/px (DESIGN_SYSTEM.md acceptance).
+ * The brief is docs/roadmap/DESIGN_ROUND_3_REDESIGN.md; the board is
+ * "Meridian Dashboard Redesign" (Foundations artboard).
  *
- * Two designed-together themes (never an inversion of each other):
- *   - Light: warm-neutral paper (never pure #FFF), ink text.
- *   - Dark:  near-black desaturated, quiet light text (never pure black/white).
+ * Meridian is dark only (owner decision, 2026-10-18): there is no light
+ * theme, no OS-preference branch and no theme override attribute.
  *
- * Semantic color pairs (positive/negative/attention) are desaturated and are
- * ALWAYS paired with a sign/glyph in components — never color alone.
+ * Contrast: every text colour is at least 8:1 on the panel surface (the
+ * owner has low vision). `--c-text-faint` is the floor for any text. The
+ * `--c-series-*` and `--c-meter` colours are for marks only, never text.
  *
- * Naming: c-color tokens, space/radius/elev/font/dur/ease tokens. Chart series
- * tokens are defined conceptually (used by the future viz layer, not yet used).
+ * Semantic colours (positive / negative / attention) are ALWAYS paired with a
+ * sign, arrow or icon in components, never colour alone (UX_RULES §1).
+ *
+ * Naming: c-color tokens, space/radius/elev/font/dur/ease tokens.
  */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  /* ---- Light theme: warm-neutral paper --------------------------------- */
-  --c-page: #f4f2ed;             /* warm paper page background */
-  --c-surface: #fbfaf7;          /* primary flat surface */
-  --c-surface-raised: #ffffff;   /* elevated (menus, popovers) */
-  --c-surface-inset: #eeece6;    /* subtle inset / row tint */
-  --c-surface-hover: #efede7;    /* hover tint */
-  --c-surface-selected: #e9e6de; /* selected / active nav tint */
+  /* ---- Surfaces ---------------------------------------------------------- */
+  --c-page: #090c14;
+  --c-surface-inset: #0d1220;    /* sidebar, insets, segmented-control track */
+  --c-surface: #111723;          /* panels */
+  --c-surface-raised: #1a2235;   /* hover, menus, callouts */
+  --c-surface-hover: #1a2235;
+  --c-surface-selected: var(--c-accent-soft); /* active nav */
 
-  --c-text: #1e1c18;             /* strong ink */
-  --c-text-muted: #57534b;       /* secondary */
-  --c-text-faint: #69655f;       /* tertiary / metadata (AA 4.6:1+ on every light surface, incl. selected) */
+  /* ---- Text -------------------------------------------------------------- */
+  --c-text: #f4f6fb;             /* 16.6:1 on a panel */
+  --c-text-muted: #c3cbdc;       /* 11.0:1 (raised for low vision) */
+  --c-text-faint: #a9b3c9;       /* 8.5:1: the floor for any text */
 
-  --c-border: #ddd9d0;           /* hairline separator */
-  --c-border-strong: #b9b4a9;    /* emphasized edge */
+  /* ---- Edges ------------------------------------------------------------- */
+  --c-border: #1e283d;
+  --c-border-strong: #2a3550;    /* inputs, secondary buttons */
 
-  --c-accent: #2f5d50;           /* the single discretionary accent (deep spruce) */
-  --c-accent-text: #24493f;      /* accent-as-text (AA on paper) */
-  --c-accent-soft: #dde6e1;      /* accent tint (selected CTA fill etc.) */
-  --c-focus: #2f5d50;            /* focus ring (accent-derived) */
+  /* ---- Accent (the person picks it; mint is the default) ------------------
+     Accent marks the one primary button per screen, the selected nav item,
+     focus rings, links, goal progress and the net worth line. Never money
+     direction, warnings or categories. */
+  --c-accent: #3ef0c4;
+  --c-accent-text: var(--c-accent);            /* every option passes AA as text on panels */
+  --c-accent-soft: rgb(62 240 196 / 0.14);     /* accent at 14% (Iris 16%) */
+  --c-accent-line: rgb(62 240 196 / 0.45);     /* outlined accent cards */
+  --c-on-accent: #090c14;                      /* 8.2:1 or better on every option */
+  --c-focus: var(--c-accent);                  /* 3px outline, 2px offset */
 
-  --c-positive: #2e6b3e;         /* money in — desaturated green */
-  --c-positive-soft: #dfe8de;
-  --c-negative: #9c3a31;         /* money out — desaturated brick */
-  --c-negative-soft: #f0e0dc;
-  --c-on-accent: #ffffff;       /* text on a solid accent fill */
-  --c-on-negative: #ffffff;     /* text on a solid negative fill */
-  --c-attention: #875f1b;        /* amber attention (AA on paper and on its soft tint) */
-  --c-attention-soft: #f0e6d2;
-  --c-info: #3d5a80;             /* informational */
-  --c-info-soft: #dfe5ec;
+  /* ---- Meaning (fixed: changing the accent never changes what a number means) */
+  --c-positive: #7ee08f;         /* income and gains only */
+  --c-positive-soft: rgb(126 224 143 / 0.14);
+  --c-negative: #ff7a85;         /* over budget, losses, errors */
+  --c-negative-soft: rgb(255 122 133 / 0.14);
+  --c-attention: #ffb84d;        /* 90% used, needs a category, sync paused */
+  --c-attention-soft: rgb(255 184 77 / 0.14);
+  --c-info: #9fc2ff;             /* informational */
+  --c-info-soft: rgb(159 194 255 / 0.14);
+  --c-on-negative: #090c14;      /* text on a solid negative fill */
 
-  /* Role colours that must never share the accent's green: links read as
-     links, not as money in; spending stays in ink (a cost is not "good"). Both
-     follow the theme through the tokens they point at. */
+  /* Role colours that must never share the money green: links read as links,
+     not as money in; spending stays in ink (a cost is not "good"). */
   --c-link: var(--c-info);
   --c-spending: var(--c-text);
 
-  /* Chart / data series (conceptual for now; desaturated, color-blind-aware) */
-  --c-chart-1: #2f5d50;
-  --c-chart-2: #3d5a80;
-  --c-chart-3: #8a611c;
-  --c-chart-4: #9c3a31;
-  --c-chart-5: #6b5e8c;
-  --c-chart-grid: #ddd9d0;
-  --c-chart-forecast: #b9b4a9;
+  /* ---- Category colours: muted on purpose so they never compete with the
+     accent or the money colours. Assigned in a fixed order; marks only, never
+     text. A sixth category folds into Other. */
+  --c-series-1: #8e9be0;
+  --c-series-2: #c9a27a;
+  --c-series-3: #6fb3c8;
+  --c-series-4: #c98fb0;
+  --c-series-5: #9db07a;
+  --c-series-other: #66708a;
+  /* The board has no sixth colour. Until the chart code folds the sixth
+     category into Other (batch 3), a stray slot 6 resolves to Other. */
+  --c-series-6: var(--c-series-other);
 
-  /* Categorical data series (roadmap Stage 14). Validated with the dataviz
-     palette checks against --c-surface in both themes (adjacent CVD ΔE ≥ 8,
-     normal-vision ΔE ≥ 15). Slots 3–5 sit below 3:1 on paper, so every chart
-     that uses them also renders its values as text and a table. Assign in
-     fixed order; a 7th category folds into --c-series-other. Text never wears
-     these colours. */
-  --c-series-1: #2a78d6;
-  --c-series-2: #eb6834;
-  --c-series-3: #1baf7a;
-  --c-series-4: #eda100;
-  --c-series-5: #e87ba4;
-  --c-series-6: #008300;
-  --c-series-other: #a8a39a;
+  /* Budget meter fill under 90% used (at 90% it turns --c-attention, over it
+     turns --c-negative). */
+  --c-meter: #8e9bb8;
+
+  /* Chart tokens: the net worth line is the accent; the rest follow the
+     category ramp. */
+  --c-chart-1: var(--c-accent);
+  --c-chart-2: var(--c-series-3);
+  --c-chart-3: var(--c-series-2);
+  --c-chart-4: var(--c-series-4);
+  --c-chart-5: var(--c-series-5);
+  --c-chart-grid: var(--c-border);
+  --c-chart-forecast: var(--c-border-strong);
 
   /* ---- Typography -------------------------------------------------------- */
-  /* Body/UI: system grotesque stack (excellent tabular numerals, zero download,
-     premium rendering). Display: same stack, tighter tracking + heavier weight —
-     the "characterful display face" is expressed through scale/tracking, keeping
-     the instrument quiet. Font selection can be revisited without touching code. */
-  --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Both faces are self-hosted from /fonts (see fonts.css); the board's
+     Google Fonts link is NOT used (AGENTS.md: no new network hosts). */
+  --font-ui: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Sora", "Plus Jakarta Sans", sans-serif; /* page titles, lead figures */
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
 
-  /* ---- Type scale (UI base is 14px in global.css) ------------------------- */
-  --font-size-xs: 11px;
-  --font-size-sm: 13px;
-  --font-size-md: 14px;
-  --font-size-lg: 17px;
-  --font-size-title: 20px; /* page titles (PageHeader) and lead readouts */
-  --font-size-xl: 28px;
+  /* ---- Type scale (UI base is 17px in global.css; nothing below 14px) ----- */
+  --font-size-xs: 14px;
+  --font-size-sm: 15px;
+  --font-size-md: 17px;
+  --font-size-lg: 19px;
+  --font-size-section: 21px; /* section headings (Sora) */
+  --font-size-figure: 28px;  /* figures in panels (Sora) */
+  --font-size-title: 36px;   /* page title (Sora) */
+  --font-size-xl: 52px;      /* lead figure (Sora) */
 
   /* ---- Aliases (names some surfaces used before they were defined; they
-     resolve to the canonical tokens above, so both themes follow) --------- */
+     resolve to the canonical tokens above) --------------------------------- */
   --text-sm: var(--font-size-sm);
   --shadow-md: var(--elev-2);
   --c-border-subtle: var(--c-border);
@@ -103,7 +119,7 @@
   --c-surface-subtle: var(--c-surface-inset);
   --c-surface-sunken: var(--c-surface-inset);
 
-  /* ---- Spacing (4-point scale, from DESIGN_SYSTEM.md §1) ----------------- */
+  /* ---- Spacing (steps 4 8 12 16 20 24 32 40 56 on the board) -------------- */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -113,18 +129,20 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
+  --space-14: 56px;
 
-  /* ---- Radius (restrained; flat and sharp by default) -------------------- */
+  /* ---- Radius: panel 20, control 14, chip 10 ----------------------------- */
   --radius-none: 0px;
-  --radius-sm: 3px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
 
-  /* ---- Elevation (transient surfaces ONLY) ------------------------------- */
-  --elev-1: 0 1px 2px rgb(30 28 24 / 0.06), 0 1px 6px rgb(30 28 24 / 0.08);
-  --elev-2: 0 2px 6px rgb(30 28 24 / 0.10), 0 6px 18px rgb(30 28 24 / 0.10);
-  --elev-3: 0 8px 16px rgb(30 28 24 / 0.12), 0 16px 40px rgb(30 28 24 / 0.14);
-  --c-backdrop: rgb(30 28 24 / 0.32); /* behind a modal dialog */
+  /* ---- Elevation (transient surfaces ONLY: menus, dialogs, toasts).
+     Panels are flat with a 1px border and no shadow. ---------------------- */
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 6px rgb(0 0 0 / 0.35);
+  --elev-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.4);
+  --elev-3: 0 8px 16px rgb(0 0 0 / 0.5), 0 16px 40px rgb(0 0 0 / 0.45);
+  --c-backdrop: rgb(0 0 0 / 0.6); /* behind a modal dialog */
 
   /* ---- Motion (transform/opacity only; exit faster than enter) ----------- */
   --dur-fast: 80ms;
@@ -133,10 +151,10 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* ---- Density (rows ~32–36px per DESIGN_SYSTEM.md §9) ------------------- */
-  --row-height: 34px;
-  --row-height-relaxed: 44px;
-  --tap-target: 44px;
+  /* ---- Density ------------------------------------------------------------ */
+  --row-height: 52px;
+  --row-height-relaxed: 64px;
+  --tap-target: 44px; /* 48px under 768px, see below */
 
   /* ---- Shell layout ------------------------------------------------------ */
   --sidebar-width: 224px;
@@ -145,121 +163,9 @@
   --shell-max: 1600px;
 }
 
-/* ---- Dark theme: near-black, desaturated (designed together, not inverted) -
-   Applied for the OS preference unless the user chose light, and whenever the
-   user chose dark (the explicit choice always wins, both ways). */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-
-    --c-page: #17161a;
-    --c-surface: #1e1d22;
-    --c-surface-raised: #26252b;
-    --c-surface-inset: #19181c;
-    --c-surface-hover: #26252c;
-    --c-surface-selected: #2b2f33;
-
-    --c-text: #e8e6e1;
-    --c-text-muted: #a8a49c;
-    --c-text-faint: #9a9791;
-
-    --c-border: #323136;
-    --c-border-strong: #4a494f;
-
-    --c-accent: #6fa793;
-    --c-accent-text: #8fbcab;
-    --c-accent-soft: #24352f;
-    --c-focus: #8fbcab;
-
-    --c-positive: #7fae8a;
-    --c-positive-soft: #223226;
-    --c-negative: #cf837a;
-    --c-negative-soft: #372522;
-    --c-on-accent: #101a16;
-    --c-on-negative: #1c1210;
-    --c-attention: #c8a15e;
-    --c-attention-soft: #362c1c;
-    --c-info: #8aa3c4;
-    --c-info-soft: #232d3a;
-
-    --c-chart-1: #6fa793;
-    --c-chart-2: #8aa3c4;
-    --c-chart-3: #c8a15e;
-    --c-chart-4: #cf837a;
-    --c-chart-5: #9a8fc0;
-    --c-chart-grid: #323136;
-    --c-chart-forecast: #4a494f;
-
-    --c-series-1: #3987e5;
-    --c-series-2: #d95926;
-    --c-series-3: #199e70;
-    --c-series-4: #c98500;
-    --c-series-5: #d55181;
-    --c-series-6: #008300;
-    --c-series-other: #6d6a64;
-
-    --elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 6px rgb(0 0 0 / 0.35);
-    --elev-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.4);
-    --elev-3: 0 8px 16px rgb(0 0 0 / 0.5), 0 16px 40px rgb(0 0 0 / 0.45);
-    --c-backdrop: rgb(0 0 0 / 0.55);
+/* Touch targets are 48px on phones and 44px with a pointer (board: Foundations). */
+@media (max-width: 767px) {
+  :root {
+    --tap-target: 48px;
   }
 }
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-
-  --c-page: #17161a;
-  --c-surface: #1e1d22;
-  --c-surface-raised: #26252b;
-  --c-surface-inset: #19181c;
-  --c-surface-hover: #26252c;
-  --c-surface-selected: #2b2f33;
-
-  --c-text: #e8e6e1;
-  --c-text-muted: #a8a49c;
-  --c-text-faint: #9a9791;
-
-  --c-border: #323136;
-  --c-border-strong: #4a494f;
-
-  --c-accent: #6fa793;
-  --c-accent-text: #8fbcab;
-  --c-accent-soft: #24352f;
-  --c-focus: #8fbcab;
-
-  --c-positive: #7fae8a;
-  --c-positive-soft: #223226;
-  --c-negative: #cf837a;
-  --c-negative-soft: #372522;
-  --c-on-accent: #101a16;
-  --c-on-negative: #1c1210;
-  --c-attention: #c8a15e;
-  --c-attention-soft: #362c1c;
-  --c-info: #8aa3c4;
-  --c-info-soft: #232d3a;
-
-  --c-chart-1: #6fa793;
-  --c-chart-2: #8aa3c4;
-  --c-chart-3: #c8a15e;
-  --c-chart-4: #cf837a;
-  --c-chart-5: #9a8fc0;
-  --c-chart-grid: #323136;
-  --c-chart-forecast: #4a494f;
-
-  --c-series-1: #3987e5;
-  --c-series-2: #d95926;
-  --c-series-3: #199e70;
-  --c-series-4: #c98500;
-  --c-series-5: #d55181;
-  --c-series-6: #008300;
-  --c-series-other: #6d6a64;
-
-  --elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 6px rgb(0 0 0 / 0.35);
-  --elev-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.4);
-  --elev-3: 0 8px 16px rgb(0 0 0 / 0.5), 0 16px 40px rgb(0 0 0 / 0.45);
-  --c-backdrop: rgb(0 0 0 / 0.55);
-}
-
-/* Manual theme override: `data-theme` on <html> (set by the Settings theme
-   control) wins over the system preference in both directions. */
-:root[data-theme='light'] { color-scheme: light; }

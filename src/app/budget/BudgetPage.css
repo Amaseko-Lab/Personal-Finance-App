@@ -1,10 +1,8 @@
 /* Budget page — monthly envelope table, calm + dense, responsive reflow. */
 
-.meridian-budget__month-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+.meridian-budget {
+  display: grid;
+  gap: var(--space-4);
 }
 
 .meridian-budget__loading {
@@ -23,6 +21,7 @@
 
 .meridian-budget__category {
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .meridian-budget__category + .meridian-badge {
@@ -40,19 +39,16 @@
 
 .meridian-budget__amount {
   width: 96px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
-.meridian-budget__editor-row .meridian-field {
-  margin-bottom: 0;
-}
-
-.meridian-budget__editor-row .meridian-select {
-  min-width: 124px;
+.meridian-budget__rollover {
+  width: 136px;
 }
 
 .meridian-budget__write-error {
   margin-top: var(--space-1);
-  color: var(--c-danger);
   font-size: var(--font-size-xs);
 }
 
@@ -185,11 +181,33 @@
   }
 
   .meridian-budget__editor-row {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .meridian-budget__amount {
+  .meridian-budget__amount,
+  .meridian-budget__rollover {
     width: 100%;
+    min-width: 0;
+  }
+
+  .meridian-budget [data-budget-cell='carry']::before,
+  .meridian-budget [data-budget-cell='spent']::before,
+  .meridian-budget [data-budget-cell='remaining']::before {
+    display: block;
+    color: var(--c-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .meridian-budget [data-budget-cell='carry']::before {
+    content: 'Carry in';
+  }
+
+  .meridian-budget [data-budget-cell='spent']::before {
+    content: 'Spent';
+  }
+
+  .meridian-budget [data-budget-cell='remaining']::before {
+    content: 'Remaining';
   }
 }

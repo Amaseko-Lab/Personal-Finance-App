@@ -26,6 +26,13 @@ Details are in `CHANGELOG.md` (Unreleased) and the top block of
 
 ## Remaining work, in priority order
 
+> **Status 2026-10-14 (batch 5):** items 1–6 are done: Budget #69, ledger
+> header, import dialogs and Transactions CSS #71, Settings #70, charts #72.
+> In P3, the Goals delete button is done (#73), and the `h1`/`EmptyState`
+> heading and the MonthNav live region were already done before batch 5
+> (`bad867d`, #10). They are struck through below; the rest of P3 and the
+> deferred ledger features remain.
+
 ### P1
 
 1. **Rebuild Budget on the shared components.** `src/app/budget/BudgetPage.tsx`
@@ -77,11 +84,14 @@ Details are in `CHANGELOG.md` (Unreleased) and the top block of
 - The net-worth chart shows zero months before the first data. Trimming them
   changes the "N months ending" count and the "Earlier months show zero" note,
   so decide on the wording first.
-- Goals keeps a confirm dialog for delete, which is fine, but its red Delete
-  button is always visible.
-- On loading and failure screens, `TransactionsRoute` (~207–222) and
-  `StoreFailure` render no `h1`; the `EmptyState` title is a `div`.
-- `MonthNav`'s current month is not a live region.
+- ~~Goals keeps a confirm dialog for delete, which is fine, but its red Delete
+  button is always visible.~~ Done (#73).
+- ~~On loading and failure screens, `TransactionsRoute` (~207–222) and
+  `StoreFailure` render no `h1`; the `EmptyState` title is a `div`.~~ Done
+  (`bad867d`).
+- ~~`MonthNav`'s current month is not a live region.~~ Done (#10).
+- Settings' section highlight follows clicks and the URL hash, not scrolling
+  (from #70).
 - Dismissing any toast that carries a pending Undo also ends the Undo.
 - **Takeover edge case:** if the holder tab is inside a write longer than the
   10 s takeover timeout (a very large import), both tabs can end up on an

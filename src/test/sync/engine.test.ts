@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryStore, type Store } from '../../store';
 import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
@@ -22,6 +22,7 @@ interface Device {
 
 const opened: Store[] = [];
 afterEach(async () => {
+  vi.restoreAllMocks();
   await Promise.all(opened.splice(0).map((s) => s.close()));
 });
 
@@ -175,6 +176,9 @@ describe('sync engine — keeping devices in step', () => {
     expect(copies).toEqual([expect.objectContaining({ source: 'other-device' })]);
     await a.engine.restoreConflictCopy(copies[0]!.id);
     expect(await names(a)).toEqual(['Checking', 'From A']);
+    // Restore completion now precedes its background sync. Wait for that
+    // upload before asking the other device to download it.
+    await a.engine.sync();
     await b.engine.sync();
     expect(await names(b)).toEqual(['Checking', 'From A']);
   });
@@ -264,6 +268,21 @@ describe('sync engine — keeping devices in step', () => {
 });
 
 describe('sync engine — failures', () => {
+  it('resolves a completed conflict-copy restore even if the follow-up sync rejects', async () => {
+    const { account, a } = await pair();
+    const c = await device(account);
+    await addAccount(c, 'saved', 'Saved copy');
+    await c.engine.joinVault(await parseRecoveryCode(await a.engine.recoveryCode()));
+    const copy = (await a.engine.listConflictCopies())[0]!;
+    const sync = vi.spyOn(a.engine, 'sync').mockRejectedValue(new Error('Sync state could not be saved.'));
+    await expect(a.engine.restoreConflictCopy(copy.id)).resolves.toBeUndefined();
+    expect(sync).toHaveBeenCalledOnce();
+    expect(await names(a)).toEqual(['Saved copy']);
+    expect(a.replaced).toBe(1);
+    expect(account.conflictCopies()).toHaveLength(2);
+    expect(a.engine.status()).toMatchObject({ phase: 'error', message: 'Sync state could not be saved.' });
+  });
+
   it('needs sign-in when the token expired, without calling Google', async () => {
     const { account, a } = await pair();
     await a.engine.setToken({ accessToken: 'old', expiresAt: NOW.getTime() + 30_000 });

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { Badge, Button, ConfirmDialog, ErrorNote, TextField } from '../../components/ui';
 import type { ConflictCopy, SyncEngine, SyncStatus } from '../../sync/engine';
 import { EnvelopeError } from '../../sync/envelope';
-import { beginGoogleSignIn } from '../../sync/google-auth';
+import { beginGoogleSignIn, usesNativeGoogleAuth } from '../../sync/google-auth';
 import { parseRecoveryCode } from '../../sync/recovery-code';
 import { useSync } from './SyncProvider';
 import { reopenSyncConflictDialog } from './SyncConflictDialog';
@@ -23,6 +23,30 @@ import './SyncPanel.css';
 
 function message(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+const GOOGLE_PERMISSIONS_URL = 'https://myaccount.google.com/permissions';
+
+/**
+ * What signing out or turning off sync does at Google. The web build only forgets
+ * the sign-in on this device (revoking it would need another network host, so the
+ * owner chose not to; see SECURITY_SWEEP_2026-10-14.md, S-04). The Android app
+ * also asks Google to revoke, so the wording differs.
+ */
+function GoogleAccessNote(): ReactElement {
+  const permissions = (
+    <a href={GOOGLE_PERMISSIONS_URL} target="_blank" rel="noreferrer noopener">
+      your Google Account permissions
+    </a>
+  );
+  return usesNativeGoogleAuth() ? (
+    <>Sign out and Turn off sync also ask Google to remove Meridian’s access to your Drive. If that does not work you will be told, and you can remove it in {permissions}.</>
+  ) : (
+    <>
+      Sign out and Turn off sync only sign out on this device. Meridian stays on the list of apps with access to your
+      Google Account until you remove it in {permissions}. The access it was given runs out by itself within about an hour.
+    </>
+  );
 }
 
 export function SyncPanel(): ReactElement {
@@ -323,6 +347,9 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
             Turn off sync on this device…
           </Button>
         </div>
+        <p className="settings-help" data-testid="sync-google-access-note">
+          <GoogleAccessNote />
+        </p>
       </details>
 
       <ConfirmDialog
@@ -352,6 +379,9 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
         <p>
           This device stops syncing and forgets its recovery code and Google sign-in. Your data stays on this device, and
           the synced copy stays in Google Drive for your other devices.
+        </p>
+        <p data-testid="sync-off-google-access-note">
+          <GoogleAccessNote />
         </p>
       </ConfirmDialog>
     </>

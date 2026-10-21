@@ -1,0 +1,300 @@
+# Android app: capturing bank alerts
+
+The Android app is the same Meridian web app packaged with
+[Capacitor](https://capacitorjs.com), plus a notification
+listener that turns DBS card alerts into purchases to confirm and native
+Google authorization for optional encrypted Drive sync. Plan and
+background: [NEXT_STAGES_PLAN.md](NEXT_STAGES_PLAN.md#android-app-capturing-bank-alerts).
+
+## What it captures, and what it does not
+
+- **Kept:** notifications from DBS digibank (`com.dbs.sg.dbsmbanking`), POSB
+  digibank (`com.dbs.sg.posbmbanking`) and Google Wallet
+  (`com.google.android.apps.walletnfcrel`) only when the title or text
+  contains an ISO currency code or `S$` / `$` followed by a number. The list
+  is exact on purpose: another app that merely starts with `com.dbs.` is
+  ignored, and so is any DBS/POSB app package not on the list. If a real alert
+  stops arriving after an app change, check the package name first. The native
+  package and amount rules are in
+  `NotificationCaptureListener` and `CurrencyAmountFilter`; the web layer
+  repeats the amount check in `src/capture/alerts.ts` and removes queued alerts
+  that do not contain an amount.
+- **Dropped on the spot:** every other app notification and any allowlisted
+  notification without a currency amount. Dropped notifications are never
+  stored or logged. Amount-bearing alerts without a known parser remain in the
+  queue for the person to fill in by hand or dismiss.
+- **Where it goes:** an app-private queue on the phone (SharedPreferences). No
+  network is involved. The app opts out of Android cloud backup and device
+  transfer (`allowBackup="false"`, `data_extraction_rules.xml`), so neither
+  the queue nor the ledger leaves the phone that way.
+- **Into the ledger:** only after you review a purchase and press "Check and
+  save" under Transactions → Captured spending. Confirming, skipping a
+  duplicate or dismissing removes the alerts from the queue.
+
+Parsers (`src/capture/alerts.ts`) read exact amounts through `Money`:
+
+| Source | Example | Gives |
+| --- | --- | --- |
+| DBS digibank | `A card txn of SGD9.57 from DBS/POSB card ending 1702 to NTUC FAIRPRICE on 11 Oct 18:24 (SGT)...` | amount, currency, card last 4, merchant |
+| Google Wallet | title `NTUC FairPrice App Payment`, text `SGD9.57 with DBS Visa Plat` | amount, currency, merchant, card name |
+
+A DBS and a Wallet alert are shown as one purchase only when all of these hold:
+the same exact amount, the same currency named in both alerts, within 10
+minutes, and a Wallet card name that fits the DBS card (the same last four
+digits if the name gives any, otherwise a name containing "DBS" or "POSB").
+Anything less stays two items, because the two alerts of a merged purchase are
+removed together; the second one is then caught by the duplicate check when the
+first is saved. An alert no parser recognises is shown as-is to fill in by hand
+or dismiss. The account you confirm a card into is remembered (by its last four
+digits) and pre-selected next time.
+
+## Local purchase notifications
+
+When an alert is queued, Meridian posts one local notification on the
+**Purchases to confirm** channel (default importance). Further queued alerts
+update the same notification with a count. For one readable alert it shows
+only the currency, exact amount and merchant; other formats use "A new card
+alert is ready to review". The full alert, card details and contact text are
+never copied into Meridian's notification. Notification content is private
+on the lock screen. No server, push service or network host is involved.
+
+Tap it to open Transactions with Captured spending open, whether Meridian is
+already running or starting from closed. This also works before the first
+account is created; an account is still required to save a purchase. Confirm,
+skip or dismiss alerts to update the reminder; an empty queue clears it. The
+notification count reflects queued alerts, while the review panel still groups
+matching DBS and Wallet alerts into one purchase.
+
+**Android 13+:** Captured spending shows **Turn on notifications** when
+Meridian's posting permission is missing and reminders are on in Meridian. This permission is separate from
+**Turn on notification access**, which lets the listener capture alerts.
+Declining posting permission leaves capture working and the panel says
+"Notifications are off". If permission has been permanently denied, or
+notifications are disabled for the app or channel, the action opens Android's
+notification settings instead. Returning to Meridian refreshes the status and
+the reminder from the queue. Older Android versions use the system settings
+when notifications are disabled.
+
+**Turning reminders on or off in Meridian:** Captured spending has a
+**Remind me about purchases to confirm** switch (a labelled checkbox; Space
+toggles it from the keyboard). It appears only in the Android app, below the
+status messages, and is **on by default**, including for people who update from
+an earlier version. The choice is a device-only flag in the app's private
+SharedPreferences (`meridian_capture`, key `remindersEnabled`) read by the Java
+side whenever it would post or update the reminder. It is not in the ledger,
+backups or sync, and an uninstall clears it.
+
+- **Off:** no purchase reminder is posted, and a reminder already showing is
+  cleared at once. Capture is unchanged: alerts still go into the queue and the
+  purchases are still listed in Captured spending. The "Notifications are off"
+  prompt and its **Turn on notifications** button are hidden, because the
+  person chose not to be reminded.
+- **Back on:** the reminder for any purchases still waiting is posted again
+  straight away (if Android allows it).
+- **Android still has the last word.** The switch sits on top of Android's own
+  permission; it cannot override it. With the switch on but Android notifications
+  blocked for Meridian or for the **Purchases to confirm** channel, no reminder
+  appears and the panel shows **Turn on notifications**. The switch's help text
+  says this in plain words.
+
+## Build
+
+Needs JDK 21 and the Android SDK (platform 36).
+
+The Android launcher icon and splash use the mark in `public/icons/icon-512.svg` and the page background token in `src/design-system/tokens.css`; regenerate their Android PNG assets with `powershell -ExecutionPolicy Bypass -File scripts/regenerate-android-assets.ps1` (Windows PowerShell and System.Drawing, no npm packages).
+
+```bash
+npm run android:sync                       # vite build --mode android + copy into android/
+cd android && ./gradlew assembleDebug      # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+On Windows, if Gradle fails with `Unable to establish loopback connection`,
+point the JDK's socket directory at a path with no spaces, for example:
+`JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/gtmp`.
+
+## Install on the phone (sideload)
+
+1. On the phone: Settings → About phone → tap "Build number" seven times, then
+   Developer options → turn on USB debugging. Plug in and accept the prompt.
+2. `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`
+3. Open Meridian → Transactions → Captured spending → "Turn on notification
+   access", and switch Meridian on.
+   In the same panel, choose "Turn on notifications" to get Meridian's local
+   purchase reminders (Android 13+ asks for permission). The **Remind me about
+   purchases to confirm** switch in the same panel turns them off again without
+   changing Android's settings.
+4. **Android 13+:** if the switch is greyed out ("restricted setting"), open
+   Settings → Apps → Meridian → ⋮ menu → "Allow restricted settings", then
+   repeat step 3.
+5. **Battery:** Settings → Apps → Meridian → Battery → "Unrestricted", so the
+   listener is not stopped in the background. The Captured spending panel
+   shows when an alert was last kept.
+
+## Known limits (spike)
+
+- The phone app has its own ledger, separate from the phone's PWA in Chrome.
+  Google Drive sync now uses native Google Play services authorization,
+  because Google blocks OAuth sign-in inside embedded WebViews. The owner
+  must register the Android OAuth client below before testing on a phone.
+  Real-phone consent, renewal and phone-to-desktop sync remain unverified.
+- The bundled app now has a build-time meta CSP derived from the web policy;
+  it is **not verified on a device or emulator**. Other Vercel response
+  headers are not applied inside the app. See the policy review below.
+- No per-source on/off switch yet, and no "clear queue" button besides
+  dismissing.
+- iOS has no equivalent of the notification listener.
+
+## Google Drive sync on Android
+
+The Android app uses an in-app Capacitor `GoogleAuthorization` plugin with
+Google Play services `AuthorizationClient` (`play-services-auth:22.0.0`),
+following the [Android authorization guide](https://developer.android.com/identity/authorization).
+Google presents account selection and consent through a native activity result,
+not a WebView redirect. It requests exactly the web scopes:
+`https://www.googleapis.com/auth/drive.appdata`, `openid`, and `email`.
+The web/PWA OAuth redirect remains unchanged.
+
+### Owner setup in Google Cloud Console
+
+1. Open **the same Google Cloud project used by the web app** (see
+   [SYNC_SETUP.md](SYNC_SETUP.md)). Using a different project would give the
+   app a different Drive app folder. Ensure **Google Drive API** is enabled
+   under APIs & Services → Library.
+2. Open Google Auth Platform → Branding, Audience and Data Access (or the
+   older APIs & Services → OAuth consent screen). Keep the existing app
+   information and the scopes above. If the app is in Testing, add the Google
+   account used on the phone as a test user.
+3. Get the signing certificate's SHA-1 for the APK you will install. From
+   the repository root in PowerShell, with JDK 21 and the Android SDK set:
+
+   ```powershell
+   cd android
+   .\gradlew.bat signingReport
+   ```
+
+   Copy **SHA1** from the **debug** variant, not SHA-256. Alternatively,
+   inspect the default debug keystore (the PowerShell equivalent of
+   `%USERPROFILE%\.android\debug.keystore`):
+
+   ```powershell
+   & "$env:JAVA_HOME/bin/keytool.exe" -list -v -alias androiddebugkey -keystore "$env:USERPROFILE/.android/debug.keystore" -storepass android -keypass android
+   ```
+
+4. Open Google Auth Platform → Clients → **Create client** (or APIs &
+   Services → Credentials → Create credentials → OAuth client ID). Choose
+   **Android**, name it `Meridian Android debug`, enter package name
+   **`app.meridian.finance`**, paste the debug **SHA-1**, and create it.
+5. For a release APK, create another Android client in the **same project**
+   with the same package and the release signing key's SHA-1. For Google
+   Play App Signing, use the **app signing certificate** SHA-1 from Play
+   Console → App integrity, rather than the upload key.
+6. Run `npm run android:sync`, then `cd android` and
+   `.\gradlew.bat assembleDebug`. Install the resulting APK and open
+   Settings → Sync between devices → **Sign in with Google**. Use the same
+   Google account and recovery code as the desktop to join its sync.
+
+**No client ID or client secret is needed in Android code**, and no
+`google-services.json` is required. Google identifies this client by package
+and signing certificate. We request access tokens only, with no backend,
+server auth code, or refresh token. The web build continues to read its web
+client ID from `VITE_GOOGLE_CLIENT_ID`; Android authorization does not use it.
+
+### Token handling and security boundary
+
+- Native results feed the existing sync engine and Drive client. The sync
+  algorithm, encryption, conflict handling, ledger schema and backup format
+  are unchanged. Optional engine auth hooks renew before Drive operations
+  because its existing synchronous token check would otherwise stop at expiry.
+- Access tokens use the existing device-only sync settings in a separate
+  IndexedDB database, outside the financial SQLite database. They never enter
+  ledger exports, backups, encrypted sync payloads or application logs.
+  Capacitor bridge logging is disabled, including debug builds.
+- Each successful authorization clears that token's Play services cache
+  entry without revoking the grant, so a later authorization obtains a fresh
+  token rather than assigning a new lifetime to an old cached one. Meridian
+  treats the short-lived token as expired after a conservative 50 minutes.
+  Renewal calls `authorize` with `silent: true`; if consent is needed, it
+  does not launch UI and Settings offers **Sign in again**. Unexpected plugin
+  errors use the existing plain-language sync error, without SDK details.
+  Renewal is pinned to the verified connected email. A failed email lookup
+  clears any previous account label; without a verified email, renewal asks
+  for explicit sign-in rather than guessing another account. Pending sign-in
+  is invalidated as soon as sign-out is requested, including while sync is busy.
+- Sign out and Turn off sync clear local tokens and attempt native revocation
+  for the connected email. If the account email could not be fetched, or
+  revocation fails (for example offline), local sign-out still succeeds and
+  Settings explains that access can be removed in Google account permissions.
+  Revocation can affect other clients in the same Google Cloud project;
+  another device may need to sign in again. Local and cloud ledger data are kept.
+- No new application network hosts are added: the existing Google account
+  authorization and `www.googleapis.com` Drive/userinfo destinations are used
+  through Google Play services and the existing Drive client. The bundled
+  meta CSP governs WebView content, not native SDK traffic; native
+  authorization does not need an additional CSP host.
+
+### Bundled Content Security Policy (issue #79)
+
+`android:sync` builds with `--mode android`. A build-only Vite HTML plugin
+adds the CSP as the first element in the emitted `<head>`, before scripts
+and links. The value comes from `CONTENT_SECURITY_POLICY` in
+`src/security/headers.ts`, excluding `frame-ancestors`, `report-uri` and
+`sandbox`, which [meta policies ignore](https://www.w3.org/TR/CSP3/#meta-element).
+Only `frame-ancestors` is present in the current header policy. Web and e2e
+builds keep their existing HTML and Vercel/preview response-header policy.
+The PWA plugin fingerprints the transformed HTML, so policy changes also
+change the generated service worker's cache version. Because the mode is
+`android`, Vite reads `.env.android` for this build, not `.env.production`;
+put any `VITE_` value the APK needs in `.env.local` or `.env.android`.
+
+Code review against Capacitor's default `https://localhost` origin found no
+required policy expansion:
+
+- App scripts, styles, fonts, SQLite worker/WASM assets and the service
+  worker load from the same origin. `worker-src 'self'` covers the emitted
+  worker files; no blob worker is created. `wasm-unsafe-eval` permits WASM
+  compilation without enabling JavaScript eval.
+- Drive, uploads and account userinfo use `www.googleapis.com`; Anthropic
+  and OpenRouter use the existing allowed AI hosts. Android Google consent,
+  renewal and revocation run through native `GoogleAuthorization`/Play
+  services, outside WebView CSP. The web OAuth flow navigates to Google;
+  it does not fetch a Google script into the page.
+- React style properties use the CSSOM; linked stylesheets are same-origin.
+  No inline script/style allowance is added. Receipt previews use the
+  already permitted image `blob:`/`data:` sources.
+
+Capacitor 8.5.3 installs its bridge at document start where supported. Its
+fallback injects a trusted bootstrap script immediately after `<head>`,
+before the bundled meta tag; the meta policy applies to subsequent content.
+This is defence in depth, not a restriction on the native bridge itself.
+Boot, opening the ledger and absence of CSP console violations are
+**not verified on a device or emulator** and still require that check.
+
+### Check on the owner's phone after merge
+
+Check first consent and account choice, cancelling consent, joining the
+desktop sync, confirming a captured purchase and seeing it on desktop,
+renewal after 50 minutes (and after reopening the app), revoked permissions
+requiring explicit sign-in, offline recovery, Sign out, and Turn off sync.
+Local unit tests mock the plugin; they cannot verify Google Cloud registration,
+real Play services consent UI, token issuance, or cross-device Drive access.
+
+## Verification
+
+```bash
+npm run typecheck
+npx vitest run src/test/capture src/test/app/captured-spending-ui.test.tsx src/test/app/capture-notification-navigation.test.tsx
+cd android && ./gradlew testDebugUnitTest assembleDebug
+```
+
+The TypeScript tests mock the native bridge for permission grant/denial and
+retained cold-start/live tap events, including the actual Transactions route.
+`CaptureNotificationTextTest` checks pure Java text/count presentation and
+generic fallbacks without floating-point amounts. `CaptureNotificationsTest`
+checks the rule that decides whether a reminder exists (queued alerts and the
+Meridian switch on); the SharedPreferences read/write and the notification post
+itself need a device and are not unit-tested. The TypeScript tests cover the
+switch (on by default, keyboard toggle, failure message, hidden permission
+prompt while off, absent in the web app) and the bridge call. Real-device
+permission prompts, notification display, lock-screen behavior, taps, and the
+switch clearing and restoring a showing reminder still need a phone check before
+distribution.

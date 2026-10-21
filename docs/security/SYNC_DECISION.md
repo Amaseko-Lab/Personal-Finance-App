@@ -51,6 +51,10 @@ be resolved by choosing one copy.
 - **Rollback**: every upload carries `sequence` = highest seen + 1. A cloud
   copy with a lower sequence than this device has already synced is never
   applied automatically; it is a conflict (`older-cloud`).
+- **Conflict-copy restore**: saves the data being replaced as an encrypted
+  conflict copy before local replacement and invalidation. Restore completion
+  closes its confirmation; the following sync runs in the background, with
+  failures reported through the normal sync status and retried as usual.
 - **Device state** (`src/sync/state.ts`): key, token, revision, hash and
   sequence live in IndexedDB, outside SQLite, so they never enter a backup
   export or a synced snapshot.
@@ -74,6 +78,12 @@ be resolved by choosing one copy.
   read the key). This is inherent to a web app.
 - Google can see that a Meridian sync exists, its approximate size, and when
   devices sync. It cannot read the contents or alter them undetected.
+- Sync conflict copies (kept when two devices disagree) are separate files
+  whose name and Drive `appProperties` are not encrypted, because only the file
+  content is. Google can read the name (a fixed prefix, the save time and which
+  side it came from, `this-device` or `other-device`) and the two properties,
+  `savedAt` and `source`, as well as the file's size. The ledger inside is
+  still encrypted.
 - Anyone with the recovery code **and** access to the Google account can read
   the data. Treat the code like a password; replace it if it may have leaked.
 - Losing every device and the recovery code means the synced data cannot be
@@ -83,6 +93,12 @@ be resolved by choosing one copy.
   copy is detected and the person is asked.
 - Two devices editing offline produce a conflict; the person chooses one copy
   and can restore the other from Settings → Sync.
+- On the web, Sign out of Google and Turn off sync are local only (decided
+  2026-10-17, sweep finding S-04): the access token is deleted from the device
+  but not revoked at Google, so it stays valid for the rest of its hour and
+  Meridian stays on the Google Account's list of apps with access until the
+  person removes it at myaccount.google.com/permissions. The Android app asks
+  Google to revoke. See [SECURITY_PRIVACY_REVIEW.md](../SECURITY_PRIVACY_REVIEW.md#google-sign-out-on-the-web-is-local-only-2026-10-17-s-04-accepted).
 
 ## Not covered
 

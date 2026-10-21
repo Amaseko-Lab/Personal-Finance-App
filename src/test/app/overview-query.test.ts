@@ -145,6 +145,18 @@ describe('loadOverview — one fact snapshot for the whole Overview', () => {
     expect(model.goalPulse.availableToBudget.minorUnits).toBe(30000n);
   });
 
+  it('labels spending and budget rows whose category no longer exists "Deleted category"', async () => {
+    store = await createMemoryStore();
+    await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking' }));
+    await store.transactions.saveMany([
+      createTransaction({ id: 'ob', accountId: 'checking', date: '2026-07-01', amount: usd('500'), kind: 'openingBalance' }),
+      createTransaction({ id: 'gone', accountId: 'checking', date: '2026-08-02', amount: usd('-30'), kind: 'expense', categoryId: 'removed' }),
+    ]);
+    const model = await loadOverview(store, '2026-08');
+    expect(model.spendingByCategory.map((row) => row.label)).toEqual(['Deleted category']);
+    expect(JSON.stringify(model)).not.toContain('Unknown category');
+  });
+
   it('clamps a negative availability to a zero capacity while keeping the signed value', async () => {
     store = await createMemoryStore();
     await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking' }));

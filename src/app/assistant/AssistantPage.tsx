@@ -5,19 +5,21 @@
  * layers per reply:
  *
  *   - prose, labelled with who wrote it (the built-in engine on this device,
- *     or Claude when the person opted in, marked "AI-generated");
+ *     or an AI model when the person opted in, marked "AI-generated");
  *   - fact cards, always computed on this device from the Overview read
  *     model, each naming its source and linking to the page that owns it.
  *
- * Claude is off by default. Turning it on needs the person's own API key
- * (kept for this browser session only) and explicit consent, and the exact
- * data that would be sent is previewed first.
+ * AI answers are off by default. They use the provider and key the person set
+ * up in Settings → AI providers (this page has no key entry), need explicit
+ * consent naming that provider and model, and the exact data that would be
+ * sent is previewed first.
  */
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Callout, Checkbox, ErrorNote, MoneyText, SelectField, Skeleton, TextField } from '../../components/ui';
-import { CLAUDE_MODELS, SYSTEM_PROMPT, isClaudeModel } from './claude';
+import { AI_PROVIDERS } from '../../ai';
+import { Badge, Button, Callout, Checkbox, ErrorNote, MoneyText, Skeleton } from '../../components/ui';
+import { SYSTEM_PROMPT } from './cloud';
 import { dataSliceJson } from './data-slice';
 import { monthName, STARTER_QUESTIONS } from './engine';
 import type { AssistantFact, AssistantMessage } from './types';
@@ -51,7 +53,7 @@ function Reply({ message, onAsk, disabled }: { readonly message: AssistantMessag
         <span>{reply.provider.label}</span>
       </header>
       {message.error !== undefined && (
-        <Callout tone="negative" role="alert">Claude could not answer: {message.error} Showing the built-in answer instead.</Callout>
+        <Callout tone="negative" role="alert">{message.errorFrom ?? 'The AI provider'} could not answer: {message.error} Showing the built-in answer instead.</Callout>
       )}
       <div className="assistant-msg__text">
         {reply.text.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
@@ -75,63 +77,77 @@ function Reply({ message, onAsk, disabled }: { readonly message: AssistantMessag
   );
 }
 
+const SETTINGS_LINK = '/settings#ai-providers';
+
+/** The next step in Settings when the shared provider cannot answer yet. */
+function nextStep(ai: Extract<AssistantData['ai'], { readonly state: 'no-provider' | 'no-key' | 'no-model' }>): string {
+  switch (ai.state) {
+    case 'no-provider': return 'No AI provider is set up yet. Choose one and add your API key in Settings, under AI providers.';
+    case 'no-key': return `Add your ${AI_PROVIDERS[ai.provider].label} API key in Settings, under AI providers.`;
+    case 'no-model': return `Choose an ${AI_PROVIDERS[ai.provider].label} model in Settings, under AI providers.`;
+  }
+}
+
+function AiProviderDetails({ data }: { readonly data: AssistantData }): ReactElement {
+  const { ai } = data;
+  const preview = (
+    <details className="assistant-preview">
+      <summary>Preview exactly what is sent</summary>
+      <p>Instructions:</p>
+      <pre>{SYSTEM_PROMPT}</pre>
+      <p>Your data:</p>
+      <pre data-testid="assistant-data-preview">{data.slice === null ? 'Loading…' : dataSliceJson(data.slice)}</pre>
+      <p>Plus your question and up to six earlier questions and answers from this conversation.</p>
+    </details>
+  );
+  if (ai.state !== 'needs-consent' && ai.state !== 'ready') {
+    return (
+      <div className="assistant-settings__ai">
+        <Callout tone="attention" role="note" testId="assistant-provider-status">
+          {nextStep(ai)} Until then, the built-in assistant answers. <Link to={SETTINGS_LINK}>Open AI providers in Settings</Link>
+        </Callout>
+        {preview}
+      </div>
+    );
+  }
+  const provider = AI_PROVIDERS[ai.provider];
+  return (
+    <div className="assistant-settings__ai">
+      <p className="assistant-settings__provider">
+        Provider: <strong>{provider.label} → {ai.model.label}</strong>, with your own API key. <Link to={SETTINGS_LINK}>Change in Settings</Link>
+      </p>
+      <Checkbox
+        label={`Send the data summary below to ${provider.label} (${ai.model.label}) with each question`}
+        hint={`For this browser session. Totals only: no account names, payees or transaction details. Your questions and up to six earlier answers go too. It is seen by ${provider.recipients}`}
+        checked={ai.state === 'ready'}
+        onChange={(e) => data.setConsent(e.target.checked)}
+      />
+      {preview}
+      <p className="assistant-settings__status" data-testid="assistant-provider-status">
+        {data.cloudReady
+          ? `Questions go to ${provider.label}. Figures still come from this device.`
+          : 'Until the box is ticked, the built-in assistant answers.'}
+      </p>
+    </div>
+  );
+}
+
 function ProviderSettings({ data }: { readonly data: AssistantData }): ReactElement {
-  const { settings } = data;
   return (
     <section className="assistant-settings" aria-labelledby="assistant-settings-title">
       <h2 id="assistant-settings-title">Who answers</h2>
       <fieldset className="assistant-settings__choice">
         <legend className="assistant-visually-hidden">Answer with</legend>
         <label>
-          <input type="radio" name="assistant-provider" checked={settings.provider === 'built-in'} onChange={() => data.updateSettings({ provider: 'built-in' })} />
+          <input type="radio" name="assistant-provider" checked={data.answerWith === 'built-in'} onChange={() => data.setAnswerWith('built-in')} />
           <span><strong>Built-in</strong> <small>Answers calculated on this device. Nothing leaves it.</small></span>
         </label>
         <label>
-          <input type="radio" name="assistant-provider" checked={settings.provider === 'claude'} onChange={() => data.updateSettings({ provider: 'claude' })} />
-          <span><strong>Claude</strong> <small>Conversational answers from Anthropic, using your own API key.</small></span>
+          <input type="radio" name="assistant-provider" checked={data.answerWith === 'ai'} onChange={() => data.setAnswerWith('ai')} />
+          <span><strong>AI provider</strong> <small>Conversational answers from the provider and model you set up in Settings, using your own API key.</small></span>
         </label>
       </fieldset>
-      {settings.provider === 'claude' && (
-        <div className="assistant-settings__claude">
-          <TextField
-            label="Anthropic API key"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={settings.apiKey}
-            onChange={(e) => data.updateSettings({ apiKey: e.target.value })}
-            helper="Kept only for this browser session. Never saved to your data or backups."
-          />
-          <SelectField
-            label="Model"
-            value={settings.model}
-            onChange={(e) => { if (isClaudeModel(e.target.value)) data.updateSettings({ model: e.target.value }); }}
-            options={CLAUDE_MODELS.map((m) => ({ value: m.id, label: m.label }))}
-          />
-          <Checkbox
-            label="Send the data summary below to Anthropic with each question"
-            hint="For this session only. Totals only: no account names, payees or transaction details."
-            checked={settings.consent}
-            onChange={(e) => data.updateSettings({ consent: e.target.checked })}
-          />
-          <details className="assistant-preview">
-            <summary>Preview exactly what is sent</summary>
-            <p>Instructions:</p>
-            <pre>{SYSTEM_PROMPT}</pre>
-            <p>Your data:</p>
-            <pre data-testid="assistant-data-preview">{data.slice === null ? 'Loading…' : dataSliceJson(data.slice)}</pre>
-            <p>Plus your question and up to six earlier questions and answers from this conversation.</p>
-          </details>
-          <div className="assistant-settings__actions">
-            {settings.apiKey !== '' && <Button size="sm" variant="ghost" onClick={data.forgetKey}>Forget key</Button>}
-          </div>
-          <p className="assistant-settings__status" data-testid="assistant-provider-status">
-            {data.claudeReady
-              ? 'Questions go to Claude. Figures still come from this device.'
-              : 'Until a key is entered and the box is ticked, the built-in assistant answers.'}
-          </p>
-        </div>
-      )}
+      {data.answerWith === 'ai' && <AiProviderDetails data={data} />}
     </section>
   );
 }

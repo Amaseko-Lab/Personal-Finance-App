@@ -33,6 +33,14 @@ describe('reading a receipt with Anthropic', () => {
     expect(content[0]).toEqual({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBE' } });
   });
 
+  it('carries no file name in a PDF request', () => {
+    const request = buildAnthropicReceiptRequest('claude-sonnet-5-5', { ...pdf, fileName: 'Jane Tan NRIC receipt.pdf' });
+    const sent = JSON.stringify(request);
+    expect(sent).not.toContain('Jane');
+    expect(sent).not.toContain('NRIC');
+    expect(sent).not.toContain('.pdf');
+  });
+
   it('opts Opus and Sonnet into server-side refusal fallbacks', () => {
     for (const model of ['claude-opus-5-5', 'claude-sonnet-5-5']) {
       const request = buildAnthropicReceiptRequest(model, photo) as unknown as Record<string, unknown>;

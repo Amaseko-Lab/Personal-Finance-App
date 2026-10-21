@@ -8,6 +8,13 @@
 
 ---
 
+**Maintenance update (2026-10-14, #67):** the unused Stage 1F repository,
+open and backup implementations have been removed. Their unique test coverage
+now exercises the production Store or its connection; duplicate tests were
+removed only after mapping their production equivalents. See
+[the per-test coverage mapping](PERSISTENCE_SPIKE_COVERAGE.md). The Stage 2
+verification counts and version examples below remain historical evidence.
+
 ## 1. What changed (spike → production)
 
 The spike proved feasibility behind a clean-ish seal. This stage **separates the
@@ -26,11 +33,13 @@ hardens the write semantics, atomicity, backup, capabilities, and lifecycle.
 | `node/open-node.ts` | Node in-memory/file connection (tests) | **Production** (test backend) |
 | `browser/db.worker.js` | OPFS worker (hosts SQLite-WASM, `opfs-sahpool`) | **Production** (+ structured error codes) |
 | `browser/worker-client.ts` | main-thread `PostMessage` client + **typed error codes** | **Production** (extended) |
-| `sqlite-repos.ts` | the spike's *store* (`SqlitePersistenceStore`, `PersistenceStore`) | **Spike seam** — kept, all 266 existing tests still pass against it. NOT re-exported to the app. |
-| `open.ts` / `backup.ts` / `index.ts` | spike open/export/restore barrel | **Spike** — not the app's entry point. |
+| `sqlite-repos.ts` (removed in #67) | former spike Store | **Removed**; coverage mapped to the production Store |
+| `open.ts` / `backup.ts` (removed in #67) | former spike open/export/restore | **Removed**; production factories and `src/store/backup.ts` remain authoritative |
+| `index.ts` | shared integer-limit export | **Trimmed** to `INT64_MAX`, the only remaining imported export |
 
-**Application code does not import the spike `SqlitePersistenceStore`, the dev
-harness, Playwright fixtures, or test helpers.** It imports `src/store` only.
+**Application code imports `src/store` for persistence.** The obsolete spike
+Store no longer exists. The retained dev harness, Playwright fixtures and test
+helpers are not imported by application code.
 
 ### `src/store/**` — the NEW production Store
 
@@ -255,12 +264,14 @@ No existing test was weakened or removed.
 
 - **Retained as production engine:** `connection`, `int64`, `errors`, `schema`,
   `migrations`, `oo1-connection`, `node/open-node`, `browser/*` (worker/client).
-- **Retained as spike seam, still passing its 266 tests, NOT re-exported to the
-  app:** `sqlite-repos.ts` (`SqlitePersistenceStore`), `open.ts`, `backup.ts`.
+- **Removed in #67:** `sqlite-repos.ts` (`SqlitePersistenceStore`), `open.ts`,
+  `backup.ts`; the barrel now exports only the still-used `INT64_MAX`.
+  [Coverage mapping](PERSISTENCE_SPIKE_COVERAGE.md) records each removed or
+  ported test and its production equivalent.
 - **Retained as dev-only diagnostic harness:** `src/spike/` (isolated entry;
   not linked from production nav).
-- **Removed from the app's reach:** no application code depends on the harness,
-  Playwright fixtures, spike initializers, or `SqlitePersistenceStore`.
+- **Not used by the app:** the retained diagnostic harness, Playwright fixtures
+  and test helpers. The spike initializers and Store were deleted in #67.
 
 ## 11. Risks (remaining, material)
 

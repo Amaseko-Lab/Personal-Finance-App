@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, useState, type ReactElement } from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,21 +11,26 @@ import { SyncContext } from '../../app/sync/SyncProvider';
 import { SyncPanel } from '../../app/sync/SyncPanel';
 import { SyncConflictDialog } from '../../app/sync/SyncConflictDialog';
 import { FakeDriveAccount } from '../sync/fake-drive';
+import { DriveError } from '../../sync/drive';
+import { parseRecoveryCode } from '../../sync/recovery-code';
+import { DataRevisionProvider, useDataInvalidation, useDataRevision } from '../../app/store/data-revision';
 
 const HOUR = 3_600_000;
 const stores: Store[] = [];
 afterEach(async () => {
   cleanup();
+  vi.restoreAllMocks();
   await Promise.all(stores.splice(0).map((s) => s.close()));
 });
 
-async function makeEngine(account: FakeDriveAccount, signedIn = true): Promise<{ engine: SyncEngine; store: Store }> {
+async function makeEngine(account: FakeDriveAccount, signedIn = true, onDataReplaced?: () => void): Promise<{ engine: SyncEngine; store: Store }> {
   const store = await createMemoryStore();
   stores.push(store);
   const engine = new SyncEngine({
     source: { exportSnapshot: () => store.backup.export(), restoreSnapshot: (b) => store.backup.restore(b) },
     drive: account.client(),
     storage: new MemorySyncStateStorage(),
+    ...(onDataReplaced !== undefined ? { onDataReplaced } : {}),
   });
   if (signedIn) await engine.setToken({ accessToken: 't', expiresAt: Date.now() + HOUR }, 'me@example.com');
   return { engine, store };
@@ -43,6 +48,77 @@ function Harness({ engine, configured = true }: { readonly engine: SyncEngine | 
 }
 
 describe('Settings → Sync', () => {
+  it.each(['success', 'offline'] as const)('closes after restoring while the follow-up upload is paused (%s)', async (outcome) => {
+    const account = new FakeDriveAccount();
+    let invalidateData = (): void => undefined;
+    const a = await makeEngine(account, true, () => invalidateData());
+    await a.store.accounts.create(createAccount({ id: 'current', name: 'Current data', type: 'checking' }));
+    const code = await a.engine.createVault();
+    const b = await makeEngine(account);
+    await b.store.accounts.create(createAccount({ id: 'copy', name: 'Saved copy', type: 'checking' }));
+    await b.engine.joinVault(await parseRecoveryCode(code));
+    const sync = vi.spyOn(a.engine, 'sync');
+    let release!: () => void;
+    const paused = new Promise<void>((resolve) => { release = resolve; });
+    let uploading = false;
+    account.beforeNextUpdate = async () => {
+      uploading = true;
+      await paused;
+      if (outcome === 'offline') throw new DriveError('offline', 'offline');
+    };
+    const user = userEvent.setup();
+    function InvalidationHarness(): ReactElement {
+      const invalidate = useDataInvalidation();
+      const revision = useDataRevision();
+      useEffect(() => { invalidateData = invalidate; }, [invalidate]);
+      return <><span data-testid="data-revision">{revision}</span><Harness engine={a.engine} /></>;
+    }
+    render(<DataRevisionProvider><InvalidationHarness /></DataRevisionProvider>);
+    const opener = await screen.findByRole('button', { name: 'Restore…' });
+    await user.click(opener);
+    await user.click(screen.getByRole('button', { name: 'Restore copy' }));
+    try {
+      await waitFor(() => expect(uploading).toBe(true));
+      expect((await a.store.accounts.list()).map((x) => x.name)).toEqual(['Saved copy']);
+      expect(account.conflictCopies()).toHaveLength(2);
+      expect(screen.getByTestId('data-revision').textContent).toBe('1');
+      await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Restore this conflict copy?' })).toBeNull());
+      expect(document.activeElement).toBe(opener);
+    } finally {
+      release();
+      await sync.mock.results[0]?.value;
+    }
+    expect(a.engine.status().phase).toBe(outcome === 'offline' ? 'offline' : 'synced');
+    expect(screen.queryByRole('alertdialog', { name: 'Restore this conflict copy?' })).toBeNull();
+  });
+
+  it('keeps a failed restore in the dialog, then allows Cancel without changing data', async () => {
+    const account = new FakeDriveAccount();
+    const a = await makeEngine(account);
+    await a.store.accounts.create(createAccount({ id: 'current', name: 'Current data', type: 'checking' }));
+    const code = await a.engine.createVault();
+    const b = await makeEngine(account);
+    await b.store.accounts.create(createAccount({ id: 'copy', name: 'Saved copy', type: 'checking' }));
+    await b.engine.joinVault(await parseRecoveryCode(code));
+    const sync = vi.spyOn(a.engine, 'sync');
+    const user = userEvent.setup();
+    render(<Harness engine={a.engine} />);
+    const opener = await screen.findByRole('button', { name: 'Restore…' });
+    await user.click(opener);
+    // Cancel before starting also closes without writing.
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await user.click(opener);
+    account.failure = new DriveError('offline', 'Cannot download this copy while offline.');
+    await user.click(screen.getByRole('button', { name: 'Restore copy' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Cannot download this copy while offline.');
+    expect((await a.store.accounts.list()).map((x) => x.name)).toEqual(['Current data']);
+    expect(sync).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('explains when this build has no Google client id', () => {
     render(<Harness engine={null} configured={false} />);
     expect(screen.getByText(/not set up for this copy of Meridian/)).toBeTruthy();
@@ -105,6 +181,32 @@ describe('Settings → Sync', () => {
     await user.click(await screen.findByRole('button', { name: 'Add another device' }));
     expect(await screen.findByRole('img', { name: 'QR code containing your sync recovery code' })).toBeTruthy();
     expect(screen.getByText(await engine.recoveryCode())).toBeTruthy();
+  });
+
+  // S-04: the web build cannot revoke the Google grant, so the wording must not imply it does.
+  it('says web sign-out is local only, and where to remove Meridian from the Google Account', async () => {
+    const { engine } = await makeEngine(new FakeDriveAccount());
+    await engine.createVault();
+    const user = userEvent.setup();
+    render(<Harness engine={engine} />);
+    const note = await screen.findByTestId('sync-google-access-note');
+    expect(note.textContent).toMatch(/Sign out and Turn off sync only sign out on this device/);
+    expect(note.textContent).toMatch(/stays on the list of apps with access to your Google Account/);
+    expect(note.textContent).toMatch(/within about an hour/);
+    expect(note.textContent).not.toMatch(/ask Google/);
+    const link = within(note).getByRole('link', { name: 'your Google Account permissions' });
+    expect(link.getAttribute('href')).toBe('https://myaccount.google.com/permissions');
+    expect(link.getAttribute('rel')).toBe('noreferrer noopener');
+
+    await user.click(screen.getByRole('button', { name: 'Turn off sync on this device…' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Turn off sync on this device?' });
+    const dialogNote = within(dialog).getByTestId('sync-off-google-access-note');
+    expect(dialogNote.textContent).toMatch(/only sign out on this device/);
+    expect(dialogNote.textContent).not.toMatch(/ask Google/);
+    expect(within(dialogNote).getByRole('link', { name: 'your Google Account permissions' })).toBeTruthy();
+    // The existing promises stay true: the ledger and the cloud copy are kept.
+    expect(dialog.textContent).toMatch(/Your data stays on this device/);
+    expect(dialog.textContent).toMatch(/synced copy stays in Google Drive/);
   });
 
   it('asks which copy to keep when both devices changed, and applies the choice', async () => {

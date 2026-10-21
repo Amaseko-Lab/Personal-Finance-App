@@ -108,7 +108,9 @@
 
 .reports-trend {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* Six per row, twelve only where each cell can show an exact amount
+     ($3,000.00 at 14px is ~66px wide) without breaking it across lines. */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-1);
   margin: 0;
   padding: 0;
@@ -142,7 +144,16 @@
   font-size: var(--font-size-xs);
   text-align: center;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+}
+
+.reports-trend__value {
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .reports-trend {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
 }
 
 .reports-trend__value {
@@ -177,9 +188,9 @@
 }
 
 @media (max-width: 720px) {
-  /* Twelve months wrap to two rows of six instead of overflowing. */
+  /* Twelve months wrap to three rows of four instead of overflowing. */
   .reports-trend {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   /* One DOM: each category row reflows into a two-line grid (the Stage 8
@@ -253,6 +264,9 @@
 .reports-table-wrap { position: relative; max-width: 100%; overflow-x: auto; }
 .reports-trends caption { text-align: left; color: var(--c-text-muted); font-size: var(--font-size-xs); }
 @media (max-width: 720px) {
+  /* Three tabs fit 343px only with tighter padding and the smaller step. */
+  .reports-tabs__tab { padding: 0 var(--space-2); font-size: var(--font-size-sm); }
+  .reports-tabs__tab[aria-selected='true']::after { left: var(--space-2); right: var(--space-2); }
   .reports-page__controls { justify-items: stretch; width: 100%; }
   .reports-period { width: 100%; }
   .reports-period__option { flex: 1 1 auto; }

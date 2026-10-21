@@ -288,3 +288,11 @@ tr[aria-current='true'] > * { background: var(--c-surface-selected); }
 .meridian-chart__table-scroll { position: relative; overflow-y: auto; border-bottom: 1px solid var(--c-border); }
 .meridian-chart__table-scroll:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 .meridian-chart__table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--c-page); }
+
+/* On a phone the exact-value tables tighten their cells and step down to the
+   14px floor, so three amount columns fit 343px at the 17px base. */
+@media (max-width: 720px) {
+  .meridian-chart__table { font-size: var(--font-size-xs); }
+  .meridian-chart__table th,
+  .meridian-chart__table td { padding-inline: var(--space-2); }
+}

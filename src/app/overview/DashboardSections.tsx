@@ -122,7 +122,9 @@ export function BudgetMeters({ model }: { readonly model: OverviewModel }): Reac
           <div className="overview-meters__row">
             <span className="overview-meters__name">{row.name}</span>
             <span className="overview-meters__figures">
-              <MoneyText value={row.spent} /> <span className="overview-meters__of">of</span> <MoneyText value={row.available} sign="auto" />
+              {row.spent.isNegative()
+                ? <>Refunded <MoneyText value={row.spent.abs()} /> <span className="overview-meters__of">against</span> <MoneyText value={row.available} sign="auto" /></>
+                : <><MoneyText value={row.spent} /> <span className="overview-meters__of">of</span> <MoneyText value={row.available} sign="auto" /></>}
             </span>
           </div>
           <Meter

@@ -15,6 +15,7 @@ import {
   consumeGoogleCallback,
   googleClientId,
   silentSignInAttempted,
+  usesNativeGoogleAuth,
   type CallbackResult,
 } from '../../sync/google-auth';
 import { createSyncStateStorage } from '../../sync/state';
@@ -50,6 +51,8 @@ async function googleReachable(): Promise<boolean> {
  */
 export async function prepareSync(): Promise<boolean> {
   try {
+    // Android renews through the engine after rendering; never leave the WebView.
+    if (usesNativeGoogleAuth()) return true;
     startupCallback = consumeGoogleCallback();
     if (startupCallback.kind !== 'none') return true;
     if (googleClientId() === null || !navigator.onLine || silentSignInAttempted()) return true;

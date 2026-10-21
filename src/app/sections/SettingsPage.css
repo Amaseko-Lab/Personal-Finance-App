@@ -1,6 +1,13 @@
 /* Settings page layout (roadmap Stage 13/19). Tokens only. */
-.settings-section { padding-block: var(--space-6); border-top: 1px solid var(--c-border); }
-.settings-section:first-of-type { border-top: 0; }
+/* Section navigation (Accounts, Categories, ...). Wraps onto extra rows at 375px. */
+.settings-nav { margin-block: var(--space-3) var(--space-2); }
+.settings-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); margin: 0; padding: 0; list-style: none; }
+.settings-nav a { display: inline-flex; align-items: center; min-height: var(--tap-target); padding-inline: var(--space-3); border: 1px solid var(--c-border-strong); border-radius: var(--radius-sm); color: var(--c-text); font-size: var(--font-size-sm); text-decoration: none; }
+.settings-nav a:hover { background: var(--c-surface-hover); }
+.settings-nav a[aria-current] { border-color: var(--c-accent); color: var(--c-accent-text); font-weight: 600; }
+.settings-group { scroll-margin-top: var(--space-4); }
+.settings-group + .settings-group, .settings-section + .settings-section { border-top: 1px solid var(--c-border); }
+.settings-section { padding-block: var(--space-6); }
 .settings-section > h2 { margin: 0 0 var(--space-3); font-size: var(--font-size-lg); }
 .settings-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
 .settings-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-block: var(--space-3); }

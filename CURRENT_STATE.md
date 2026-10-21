@@ -1,4 +1,4 @@
-# Current state (2026-10-11)
+# Current state (2026-10-17)
 
 ## Where things stand
 
@@ -10,32 +10,64 @@
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
 - **Bug hunt fixes are on `main`.** All P1 and P2 findings from
   [CODEBASE_BUG_HUNT_2026-10-10.md](docs/CODEBASE_BUG_HUNT_2026-10-10.md) are
-  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), except the JPY
-  display rounding, which waits on the currency-support decision in that
-  report. Assignments already saved in the wrong currency before #19 are not
-  repaired.
+  fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and all three of
+  the report's decisions are done (batch 4: Budget uses signed net spending,
+  #65; AccountSetup offers only two-decimal currencies, #66; the dead
+  persistence spike code is deleted, #67). Assignments already saved in the wrong
+  currency before #19 are not repaired, and a ledger created before #66 in a
+  zero- or three-decimal currency keeps its currency (the JPY display rounding
+  finding applies only to those).
 - **Open follow-ups:** cross-device coordination for replacing the sync
   recovery code (#29); intermittent Chromium crashes in CI's E2E job (#49:
   since PR #57, E2E runs full Chromium in new headless mode instead of the
   headless shell, and the PWA installability check ignores only Chromium's
   `in-incognito` harness error; keep #49 open until CI has been stable for a
-  while); the three decisions at the end of the bug hunt report (Budget and
-  refunds, which currencies AccountSetup allows, dead spike code).
+  while).
 - **Agent workflow:** agents work one GitHub issue each in Orca; the lead
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
   [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
+- **Design round 2, P1–P2 done** (batch 5: #69–#73): Budget, Settings, the
+  ledger header and import dialogs, and chart colours are on the shared
+  design system. What is left of the brief is the P3 list and the deferred
+  ledger features in
+  [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+- **Security sweep (2026-10-14, #64):** no P0/P1 findings, and its fixes are
+  done (batch 6: exact DBS/POSB package names for capture, #77; PDF receipts
+  sent as `receipt.pdf`, #78; meta CSP in the Android bundle, #79; token
+  scope check, narrower FileProvider and doc clean-ups, #80). Web sign-out
+  stays local only (S-04, accepted and documented 2026-10-17; Settings says
+  so). Still open: captured alert text is stored as plain JSON in the app's
+  preferences (S-08, #84), waiting for an owner decision (recommended:
+  accept; or encrypt with the Android Keystore). Report:
+  [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
+- **Assistant on the shared AI providers (2026-10-17):** it no longer has its
+  own Claude key entry; it uses Settings → AI providers and asks for its own
+  consent each session.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
-  (top table); the UI brief in
-  [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md);
-  moving the assistant onto the shared AI providers.
+  (top table); the Meridian 2.0 redesign audit (#82, waiting for the owner's
+  go-ahead).
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
   fail with "This browser has no Web Locks". The browser (E2E) suite is
   unaffected.
-- **Not verified:** a real Anthropic or OpenRouter receipt read, and phone
-  camera capture; no independent crypto review of sync.
+- **Android app (preview, sideload only):** Capacitor wrapper with DBS /
+  Google Wallet notification capture, local "purchase to confirm"
+  notifications (with a Meridian on/off switch for them), Meridian icon, and
+  native Google sign-in for Drive sync
+  (issues #60–#62). Capture was tested on the owner's phone; the batch-3
+  changes (marketing filter, notifications, native sync) still need a phone
+  check, and sync needs the owner's Android OAuth client in Cloud Console.
+  See [docs/ANDROID_APP.md](docs/ANDROID_APP.md).
+- **Not verified:** a real Anthropic or OpenRouter receipt read, a real
+  Anthropic or OpenRouter assistant answer, and phone camera capture; no
+  independent crypto review of sync. After batches 6 and 7, check on the
+  phone: a real DBS/POSB alert is still captured, a receipt photo still
+  attaches from the camera, the Android app boots with its new CSP, Google
+  sign-in still works on the web and on the phone, the reminder switch clears
+  and restores the reminder, and the S-04 wording in Settings → Sync reads
+  right (web and Android).
 - Older entries (Secure Sync Phase 0, the 1.0.0 release record and the
   repository-stage history) are in
   [docs/archive/CURRENT_STATE_HISTORY.md](docs/archive/CURRENT_STATE_HISTORY.md).
@@ -53,7 +85,8 @@
 - Storage install guard (build-time, must be re-reviewed on a sqlite-wasm
   upgrade): `src/persistence/browser/sahpool-install-guard.ts`.
 - AI providers and keys: `src/ai/` (keys in session storage, or `localStorage`
-  when the person chooses to remember one; never in the database or backups).
+  when the person chooses to remember one; never in the database or backups);
+  the assistant and receipt scanning both use them.
 - Receipt reading and duplicates: `src/receipts/`.
 - Agent workflow (Orca + GitHub issues, review, PRs): [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md).
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
@@ -61,6 +94,282 @@
   design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
 
 ---
+
+# Batch 7: assistant providers, reminder switch, S-04 (2026-10-17)
+
+Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
+and combined by the lead session. No schema or backup-format change, no new
+dependency, no new network host. S-08 (the open security leftover) is filed as
+#84.
+
+## Assistant on the shared AI providers
+
+The assistant no longer has its own Claude key, model or provider entry. It
+uses Settings → AI providers (Anthropic or OpenRouter, the model chosen there,
+a session or remembered key) and sends through `src/ai/chat.ts`.
+
+- **Consent** is per provider, model, session and feature (`AiPurpose`
+  "assistant", stored as `assistant:provider:model`), so receipt consent does
+  not count for the assistant. The text names the chosen provider and who sees
+  the data (two companies for OpenRouter); the box can be unticked; forgetting
+  a key withdraws both.
+- **Page:** shows the provider and model in use, links to Settings, says what
+  to set up next, and keeps the built-in no-key answers. Replies are labelled
+  with the model (and "via OpenRouter"); errors name the provider.
+- **Migration:** the first visit moves the old session key into the shared
+  settings (session only), maps the old model to the same tier, never
+  overrides Settings or switches to another company, and removes the old
+  entries, readable or not. The old consent is not carried over. The assistant
+  stores only AI-or-built-in (`meridian.assistant.settings.v2`).
+- **Models** are the shared ones (Opus/Sonnet/Haiku 5.5 or the chosen
+  OpenRouter model).
+- **Verified (Node 24.19):** typecheck, build, unit tests, and Chromium E2E for
+  the assistant, receipts, accessibility, hardening and keyboard specs
+  (including a simulated-OpenRouter assistant run). **Not verified:** a real
+  Anthropic or OpenRouter assistant answer, a phone, a screen reader.
+- **Follow-ups:** a model picker on the assistant page, connection validation
+  and further providers; `docs/security/SYNC_SECURITY_REVIEW.md` still cites
+  the removed `claude.ts`.
+
+## Purchase reminder switch (Android)
+
+Captured spending has a "Remind me about purchases to confirm" switch, shown
+only in the Android app and on by default, including for existing installs.
+The setting is a device-only flag in the native SharedPreferences
+(`meridian_capture`, `remindersEnabled`), not in the ledger, backups or sync.
+When off, `CaptureNotifications.update` posts no reminder and clears one that
+is showing; alert capture and the queue are unchanged, and the "Turn on
+notifications" prompt is hidden. Android's notification permission still
+applies on top. Tests: switch, bridge and web-gate tests in TypeScript,
+`CaptureNotificationsTest` in Java. Debug APK builds. **Not verified on a
+phone:** the reminder clearing and returning, and Android permission
+interplay.
+
+## Security leftovers: S-04 accepted, S-08 filed
+
+- **S-04 settled: accepted and documented.** Web Sign out and Turn off sync
+  stay local only (the Google token lasts about an hour; revoking needs a new
+  CSP host). Settings → Sync now says so on the web build and links to Google
+  Account permissions; the Android app says it also asks Google to revoke.
+  Reasoning in `docs/SECURITY_PRIVACY_REVIEW.md`. No network or CSP change.
+- **S-08 still open (#84), waiting for an owner decision.** Options (accept,
+  Android Keystore AES-GCM, security-crypto) are written up in the issue; the
+  recommendation is to accept. The debuggable `assembleDebug` build can be read
+  with `adb run-as` without root.
+- Not verified: the Settings wording on a phone.
+
+---
+
+# Security sweep fixes, batch 6 (2026-10-17, issues #77–#80)
+
+The fixes for the 2026-10-14 sweep, each by an agent in Orca (Codex
+gpt-6-luna for #77, Codex gpt-6.1-sol for #79, Claude Sonnet 5.5 for #78 and
+#80), reviewed and combined by the lead session. No schema or backup-format
+change, no new dependency, no new network host.
+
+- **#77 capture allowlist (S-01).** One exact list in
+  `NotificationCaptureListener.java` and `src/capture/alerts.ts`
+  (`com.dbs.sg.dbsmbanking`, `com.dbs.sg.posbmbanking`, plus Google Wallet);
+  the notification summary helper `CaptureNotificationText.java` reuses the
+  listener's check (it had a third prefix match the issue did not mention).
+  Both DBS names were confirmed from public Play listings, not from the
+  phone. A real DBS app that uses another package name would now be dropped
+  silently.
+- **#78 PDF receipts (S-02).** Every provider request carries
+  `RECEIPT_PDF_REQUEST_FILE_NAME` (`receipt.pdf`); the Anthropic document
+  block has no name field. `ReceiptFile.fileName` stays in memory only (no
+  screen shows it). The scan dialog and SECURITY_PRIVACY_REVIEW say a PDF is
+  sent as chosen, with contents and metadata. The lead corrected the agent's
+  claim that the name "stays on screen".
+- **#79 Android CSP (S-03).** `npm run android:sync` now builds with
+  `--mode android`; `src/security/android-csp-plugin.ts` prepends a meta CSP
+  generated from `CONTENT_SECURITY_POLICY` minus `frame-ancestors`,
+  `report-uri` and `sandbox` (`contentSecurityPolicyForMeta`). Web and e2e
+  `index.html` are byte-identical to before. The PWA plugin now runs after
+  Vite's HTML step (`enforce: 'post'`) so the service worker's cache name
+  fingerprints the final HTML; on the web this changes the cache name once
+  and nothing else (the lead compared the web `sw.js` against `main`: same
+  precache list, same assets). No host or script permission was added.
+- **#80 clean-ups (S-05, S-06, S-07).** `include_granted_scopes` is gone from
+  the web sign-in URL, and web and native sign-in reject a token with a scope
+  outside `drive.appdata`, `openid` and `email` (Google's
+  `userinfo.email` form is accepted). The native request also opts out of
+  previously granted scopes (`setOptOutIncludingGrantedScopes(true)`, found
+  by Codex's review of #83), because Play services adds them by default and
+  the check would otherwise reject a real sign-in. The FileProvider is kept, because
+  Capacitor's file chooser uses it for camera captures, but
+  `file_paths.xml` now maps only `Pictures/` under the app's own external
+  files folder instead of all external storage. SYNC_DECISION names what
+  Google can read on a conflict copy (file name, `savedAt`, `source`, size)
+  and SECURITY_PRIVACY_REVIEW lists `@capacitor/core` and `uqr`.
+- **Verified locally (Node 24.19):** typecheck, all 1,613 unit tests (163
+  files), the production build (no meta CSP in the web `dist/index.html`),
+  Android `assembleDebug` and `testDebugUnitTest` (by the agents). **Not
+  verified:** a real DBS/POSB alert after #77; camera capture of a receipt
+  photo after #80; Android boot, ledger and CSP console on a phone or
+  emulator (#79); real Google sign-in on the web and the phone after the
+  scope check (#80); Chromium E2E before CI.
+
+---
+
+# Restore dialog fix (2026-10-14, issue #75)
+
+Found by the owner on the Android app after sync started working there.
+`SyncEngine.restoreConflictCopy` now resolves once the replaced data is saved
+as a copy and the restored data is in place; the follow-up sync runs in the
+background and reports through the normal sync status (it used to hold the
+dialog's busy state). The shared `Dialog` locks page scrolling while any modal
+is open (reference-counted per dialog, released on close, late native close
+events and unmount) and reserves the scrollbar gutter so nothing jumps.
+Implemented by a Codex agent (gpt-6.1-sol) in Orca, reviewed by the lead.
+Verified: typecheck, production build, sync/ui/app tests under Node 24 (702),
+two Chromium scroll tests at 1280px and 375px. Not yet checked on the phone.
+
+---
+
+# Design round 2, batch 5 (2026-10-14, issues #69–#73 and #64)
+
+P1–P2 of the design round 2 brief and a security sweep. Agents in Orca: Codex
+(gpt-6.1-sol) for Budget and the ledger, Claude Sonnet for Settings, charts
+and the sweep, Gemini 3.8 Flash (Antigravity) for Goals. Gemini also started
+charts and the sweep but hit its weekly quota before changing anything; Claude
+redid both. The lead reviewed every diff. No schema or backup-format change.
+
+## Budget on the shared components (#69)
+- `ReadoutRow` summary (Assigned, Carry in, Spent, Remaining): sums of the
+  authoritative row results with `Money`, no new budget maths. Shared
+  `MonthNav` with a month picker. Rows are plain inputs named "Assigned for
+  <category>" and "Rollover for <category>"; no visible per-row labels and no
+  "no assignment" badge. A category without a saved name is title-cased from
+  its id.
+- Save/Clear, rollover, validation and focus moving to Save after Clear are
+  unchanged. Agent verified: 1,596 unit tests, typecheck, build, seven Budget
+  Chromium tests including a new 375px test.
+
+## Settings sections (#70)
+- Titled "Settings"; section links with `aria-current="location"`; hash deep
+  links (`#accounts`, `#categories`, `#rules`, `#data`, `#sync`,
+  `#ai-providers`, `#appearance`, and the older `#sync-title`); a malformed
+  hash is tolerated (lead review). Data now comes before Sync. No panel
+  behaviour changed. The highlight follows clicks and the hash, not scrolling.
+
+## Ledger header, import dialogs, CSS tokens (#71)
+- One Import button opens a chooser (CSV or bank statement); Export CSV and
+  Shortcuts sit in a More dialog; focus returns to the trigger. Import
+  dialogs use `SelectField`, `TextField`, `Checkbox` and `Callout`;
+  `SelectField` options can now be disabled. Transactions CSS uses tokens.
+- Row Delete is hidden (opacity and `pointer-events`) until row hover or
+  focus-within, and always visible on devices without hover. Lead review
+  caught an invisible but tappable Delete on phones; fixed in `a0ed2d2`.
+- Import parsing, dedupe, provenance, the currency-symbol guard, shortcuts,
+  bulk actions and ordering are unchanged. Agent verified: 1,595 unit tests
+  (four load-sensitive timeouts passed alone), 31 Chromium tests across the
+  transactions and import specs. Not verified: a physical phone, a screen
+  reader, Firefox/WebKit.
+
+## Chart colours and labels (#72)
+- `--c-series-1…5` now reference `--c-chart-1…5`; `--c-series-6` and
+  `--c-series-other` are new muted values. The lowest contrast against the
+  chart surface is 4.45:1. "Unknown category" is now "Deleted category"; the
+  Reports Type column says "Spending" / "Refund" / "No net spending". No
+  figures change. In the Overview category history, "Deleted category" may
+  sort differently than "Unknown category" did.
+
+## Goals quiet delete (#73)
+- The goal card's Delete is a ghost button with the same accessible name; the
+  confirm dialog and its destructive confirm are unchanged.
+
+## Security sweep (#64)
+- Report: [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
+  No P0/P1. The lead checked every finding against the code and opened #77
+  (DBS package prefix), #78 (PDF receipt name and metadata), #79 (Android
+  CSP) and #80 (P3 clean-ups). Web sign-out not revoking the Google token
+  (S-04) was accepted and documented on 2026-10-17 (see the batch 7 section
+  above); S-08 is filed as #84.
+
+## Agent notes
+- Antigravity (`agy`) on Windows asks before almost every shell command,
+  whatever its allow rules say, and its Starter quota lasted about an hour of
+  three agents. Use it for small or read-only tasks.
+
+---
+
+# Persistence spike cleanup (2026-10-14, issue #67)
+
+- The Stage 1F spike (`src/persistence/sqlite-repos.ts`, `backup.ts`,
+  `open.ts`) is deleted. The app never imported it; the production Store in
+  `src/store/` is unchanged, as are schema v8 and backup format 4.
+- Before deleting, each spike test was mapped to production coverage
+  ([PERSISTENCE_SPIKE_COVERAGE.md](docs/PERSISTENCE_SPIKE_COVERAGE.md)).
+  Tests without an equivalent were ported to the Store, and several Store
+  tests were strengthened (exact splits and currencies, int64 limits, split
+  rollback). `migration-chain.test.ts` still migrates a database with data
+  from every schema version, now comparing raw facts including splits.
+- Verified by the Codex agent: typecheck, 1,579 unit tests in 162 files and
+  the production build. Browser E2E runs in CI.
+
+---
+
+# Bug hunt decisions, batch 4 (2026-10-13, issues #65 and #66)
+
+Two of the three decisions at the end of the bug hunt report, taken by the
+owner on 2026-10-13 and each implemented by a Codex agent in Orca
+(gpt-6.1-sol for #65, gpt-6-luna for #66), then reviewed and combined by the
+lead session. The third (#67, deleting the dead persistence spike code) was
+still being worked on and goes out as its own PR. No schema or backup-format
+change.
+
+- **#65 Budget uses signed net spending.** `Budget` reads
+  `Ledger.categoryNetSpendingForMonth`, so `spent` is negative for a category
+  whose refunds outweigh its charges and `remaining = available − spent`
+  rises; rollover carries it like any surplus. This reverses Stage 8/14
+  "Decision A" on purpose. `Ledger.categorySpendingByMonth` and its field are
+  removed. The Budget page shows "Refunded $X" and its drill shows charges
+  adding and refunds subtracting; Budget, Reports and Overview now agree. The
+  lead added "refunded" wording to the Overview meters (0% used, not a negative
+  share) and to the built-in assistant, which the agent had not touched.
+- **#66 AccountSetup currencies.** The Currency field is a select over
+  `TWO_DECIMAL_CURRENCIES` in `src/domain/money/currency.ts` (22 ISO 4217
+  codes with a two-digit minor unit; HUF and IDR left out). A test checks each
+  entry has exactly two fraction digits. Existing accounts are untouched.
+- **Flaky test fixed.** `statement-import-ui.test.tsx` ("remembers column
+  names") failed whenever the epoch milliseconds in `savedAt` contained "900"
+  (a window of about 17 minutes at a time); the content check now ignores
+  `savedAt`.
+- **Verified locally (Node 24):** typecheck and all 1,592 unit tests (165
+  files). **Not verified:** Chromium E2E before CI; the Budget page at 375px.
+
+# Android app batch 3 (2026-10-12, issues #60–#62)
+
+The Android capture spike plus three Codex agents in Orca (gpt-6-luna for
+#60 and the logo, gpt-6.1-sol for #62 and sync), reviewed and combined by the
+lead session. No schema or backup-format change.
+
+- **#60 marketing filter:** the native listener and the web layer keep only
+  alerts with a currency amount (upper-case ISO code, S$ or $ before a
+  number); amount-bearing alerts no parser knows are still shown to fill in.
+- **#62 notifications:** one local summary notification per queue state
+  (amount + merchant for one readable alert, a count otherwise, generic text
+  as fallback, private on the lock screen); POST_NOTIFICATIONS is requested
+  from Captured spending; taps open Transactions → Captured spending on cold
+  and warm start. Follow-up: an in-app on/off setting.
+- **#61 sync:** in-app `GoogleAuthorization` plugin on Play services
+  `AuthorizationClient` (`play-services-auth:22.0.0`, the batch's one new
+  dependency), same scopes as the web flow, tokens never logged (Capacitor
+  logging off), renewal pinned to the verified email. No new network hosts.
+- **#61 logo:** adaptive, monochrome and legacy icons plus splash from
+  `public/icons/icon-512.svg`; `scripts/regenerate-android-assets.ps1`
+  regenerates the PNGs.
+- **Merging DBS and Wallet alerts (Codex review of #63, 2026-10-13):** two
+  alerts become one purchase only with the same amount, the same named
+  currency, within 10 minutes, and a Wallet card name that fits the DBS card
+  (same last four digits if it gives any, else a "DBS" or "POSB" name). A bare
+  `$` or another bank's card stays a separate item. Reason: merged alerts are
+  removed together, so a wrong merge would drop a purchase unreviewed.
+- **Verified locally:** typecheck, 1,559 unit tests under Node 24 (the Toast
+  timing test is load-sensitive and passes alone), Android JUnit tests and
+  `assembleDebug`. **Not verified:** any of the three on a real phone, and
+  sync until the Android OAuth client exists.
 
 # Bug hunt batch 2: P2 fixes (2026-10-11, issues #31–#43, PRs #44–#56 and #58)
 

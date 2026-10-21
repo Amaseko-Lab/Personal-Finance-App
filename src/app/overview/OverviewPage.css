@@ -3,6 +3,10 @@
 
 .overview-page {
   display: grid;
+  /* One track bounded to the page: with the default auto track a wide table
+     (the account balances at 17px) widens the whole page instead of scrolling
+     inside its own wrap. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   padding: 0 0 var(--space-8);
   /* Contain the chart's a11y-option spans (clipped off-flow) so they can never
@@ -115,11 +119,19 @@
 
 .overview-networth__lead strong,
 .overview-networth__lead .num {
-  font-size: var(--font-size-xl);
+  font-family: var(--font-display);
+  /* The lead figure shrinks on a phone so a seven-digit amount never clips. */
+  font-size: min(var(--font-size-xl), 10.5vw);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 
 .overview-networth__chart {
   display: grid;
+  /* Bound the track to the container: an implicit auto track would widen to the
+     exact-value table's min-content and push the document sideways. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -198,6 +210,23 @@
   .overview-section__head {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  /* Label above the lead figure, so the figure gets the full width. */
+  .overview-networth__lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* At the 17px base three or four columns no longer fit 343px with the
+     desktop cell padding: tighten the padding, and let the account table size
+     its columns to their content (it scrolls inside its wrap if it must). */
+  .overview-section .meridian-table .meridian-table__th,
+  .overview-section .meridian-table .meridian-table__td {
+    padding-inline: var(--space-2);
+  }
+
+  .overview-section .overview-accounts-table {
+    table-layout: auto;
   }
 
   .overview-recent li {
