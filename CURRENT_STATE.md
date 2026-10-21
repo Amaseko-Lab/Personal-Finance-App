@@ -27,6 +27,11 @@
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
   [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
+- **Design round 3 (the dark navy and mint redesign), batches 1–2 done**
+  (#87, #88): dark-only tokens, self-hosted fonts, a 17px type scale, and the
+  accent colour and text size preferences. Batches 2b (Radix and vaul
+  primitives), 3 (shell and Overview), 4 (Budget) and 5 (mobile) follow in
+  [DESIGN_ROUND_3_REDESIGN.md](docs/roadmap/DESIGN_ROUND_3_REDESIGN.md).
 - **Design round 2, P1–P2 done** (batch 5: #69–#73): Budget, Settings, the
   ledger header and import dialogs, and chart colours are on the shared
   design system. What is left of the brief is the P3 list and the deferred
@@ -101,6 +106,33 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Design round 3, batch 2: accent and text size (2026-10-18)
+
+- `src/app/theme/accent.ts` and `text-size.ts` store the choices in
+  localStorage (`meridian.accent.v1`, `meridian.textsize.v1`) and set
+  `data-accent` / `data-text-size` on `<html>` in `main.tsx` before the first
+  render. Device-only: not in backups or sync, no schema change.
+- `tokens.css`: five `--c-accent-*` option tokens with a `data-accent` block
+  each; `--font-scale` multiplies every `--font-size-*` token (floor 14px).
+- Settings › Appearance has both pickers and a live preview. Tests:
+  `accent`, `text-size`, `appearance-panel`, `tokens`, `e2e/appearance.spec.ts`.
+- Known: Iris text is 7.5:1 on a panel (AA, under the 8:1 rule); the mobile tab
+  labels do not scale (batch 5 replaces the bar).
+
+## Design round 3, batch 1: foundations (2026-10-18, PR #87)
+
+- **Tokens**: `src/design-system/tokens.css` is dark only with the round 3
+  values; `fonts.css` self-hosts Plus Jakarta Sans and Sora from
+  `public/fonts/` (OFL texts beside them, precached). No new network host.
+- **Removed**: `src/app/theme/theme.ts`, the Theme control and its tests (the
+  app has no light theme). `meridian.theme.v1` in localStorage is now unused.
+- **New**: `ScrollRegion` (focusable only while a table scrolls sideways),
+  `src/test/ui/tokens.test.ts` (dark only, 8:1 text contrast, 14px floor, no raw
+  hex, fonts shipped and precached).
+- **Known, kept as specified**: `--c-negative` is 7.2:1 on a panel and
+  `--c-border-strong` is 1.5:1 (see the PR). The sidebar and Overview restyle is
+  batch 3.
 
 ## Assistant on the shared AI providers
 

@@ -1,0 +1,166 @@
+/* Settings › Appearance: accent colour and text size pickers.
+   Real radio inputs, visually hidden but focusable; the label is the target
+   (at least --tap-target tall). Selection is shown by a filled outline, a bold
+   name AND a check icon, never colour alone. */
+
+.appearance__group {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.appearance__group legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--c-text);
+  font-size: var(--font-size-md);
+  font-weight: 700;
+}
+
+.appearance__options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.appearance__options--accent {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+
+.appearance__options--size {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.appearance__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-height);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.appearance__option:hover {
+  background: var(--c-surface-hover);
+}
+
+/* The input fills the label so the whole option is one target, but draws nothing. */
+.appearance__option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.appearance__option:has(input:checked) {
+  border-color: var(--c-accent-line);
+  background: var(--c-accent-soft);
+}
+
+.appearance__option:has(input:focus-visible) {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.appearance__swatch {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px var(--c-surface);
+}
+
+.appearance__swatch--mint { --swatch: var(--c-accent-mint); }
+.appearance__swatch--sky { --swatch: var(--c-accent-sky); }
+.appearance__swatch--iris { --swatch: var(--c-accent-iris); }
+.appearance__swatch--rose { --swatch: var(--c-accent-rose); }
+.appearance__swatch--lime { --swatch: var(--c-accent-lime); }
+
+.appearance__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.appearance__option:has(input:checked) .appearance__name {
+  font-weight: 700;
+}
+
+.appearance__check {
+  flex: none;
+  color: var(--c-accent);
+}
+
+/* Live preview: real tokens, so it follows the choice. Decorative (aria-hidden). */
+.appearance__preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-inset);
+}
+
+.appearance__preview-nav {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-selected);
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.appearance__preview-button {
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 700;
+}
+
+.appearance__preview-meter {
+  flex: 1 1 8rem;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--c-border);
+  overflow: hidden;
+}
+
+.appearance__preview-meter > span {
+  display: block;
+  width: 60%;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--c-accent);
+}
+
+.appearance__preview-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--c-positive);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.appearance__sample {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-inset);
+  color: var(--c-text);
+}

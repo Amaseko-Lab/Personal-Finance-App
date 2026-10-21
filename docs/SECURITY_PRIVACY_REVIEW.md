@@ -184,7 +184,10 @@ Verified by:
   different model or provider asks again, and forgetting a key withdraws it.
 - The data slice is monthly aggregates only: no account or institution names,
   payees, memos, dates or amounts of individual transactions
-  (`src/test/app/assistant-cloud.test.ts` asserts the exclusions).
+  (`src/test/app/assistant-cloud.test.ts` asserts the exclusions). It does
+  include the names the person typed for categories, goals and the plan, which
+  can say something personal; the consent text says so, and the preview shows
+  them.
 - The key is whatever Settings → AI providers holds: `sessionStorage`, or
   `localStorage` (unencrypted) only if the person ticked "Remember on this
   device". Never the database, backups, sync or logs; the assistant's own

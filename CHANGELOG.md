@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Added (design round 3, batch 2)
+- **Accent colour.** Settings › Appearance lets you pick Mint (default), Sky,
+  Iris, Rose or Lime for buttons, links, the selected page and goal progress.
+  Money colours never change with it. Saved on this device only.
+- **Text size.** Small, Medium (default), Large or Extra large (15, 17, 19 or
+  21px body text); the whole type scale moves together and nothing goes under
+  14px. Saved on this device only.
+
+### Changed (design round 3, batch 1)
+- **Dark navy and mint look, one theme.** New colour, type and shape tokens:
+  17px base text (nothing under 14px), Plus Jakarta Sans and Sora (self-hosted,
+  nothing loaded from Google), 10/14/20px corners and taller rows. Page titles
+  and lead figures use Sora. Text colours are chosen for low vision.
+- **Meridian is dark only.** The Theme setting is removed from Settings ›
+  Appearance; the app, its install colours and the offline page use the dark
+  values.
+- **Tables that are wider than the screen scroll sideways and can be reached
+  with the keyboard**; Overview, Reports and Plan no longer clip or widen the
+  page at phone width with the larger text.
+
 ### Added
 - Android app: Captured spending has a "Remind me about purchases to confirm"
   switch (on by default) that turns Meridian's local purchase reminders on or
@@ -28,6 +48,10 @@
 - **Spending is in the normal text colour.** Budget's Spent amounts are no
   longer in the link colour, and money going out in Overview's recent
   transactions is no longer red. Green stays for money in.
+- The Assistant's consent text now says what the summary really includes: your
+  category, goal and plan names as well as the figures, but no account names,
+  payees or individual transactions (it said "Totals only"). The README and the
+  security docs say the same.
 
 ### Changed (design round 2, batch 5)
 - **Budget uses the shared page parts.** A summary row (Assigned, Carry in,

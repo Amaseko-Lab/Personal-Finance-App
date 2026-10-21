@@ -20,7 +20,7 @@ body {
   background: var(--c-page);
   color: var(--c-text);
   font-family: var(--font-ui);
-  font-size: 17px; /* round 3 base (was 14px); nothing renders under 14px */
+  font-size: var(--font-size-md); /* 17px at Medium (was 14px); follows Settings › Text size */
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
