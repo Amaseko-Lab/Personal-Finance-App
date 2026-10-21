@@ -115,8 +115,6 @@
   border-bottom: 1px solid var(--c-border-strong);
   font-size: var(--font-size-xs);
   font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--c-text-faint);
   white-space: nowrap;
 }

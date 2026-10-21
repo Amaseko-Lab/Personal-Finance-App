@@ -123,6 +123,11 @@
   removed.
 - The telemetry rail shows "—" when a figure is unavailable instead of $0.00,
   and fits 375px-wide screens.
+- **Labels are in sentence case.** Readouts, table headers, the telemetry
+  rail and chart tables no longer use small spaced-out capitals.
+- **Green means money in.** Links have their own colour instead of the
+  accent green, Budget's Spent amounts are in the normal text colour, and
+  money going out in Overview's recent transactions is no longer red.
 
 ### Changed
 - Statement and CSV imports now also flag a possible duplicate when a

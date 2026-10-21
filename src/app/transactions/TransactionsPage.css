@@ -238,7 +238,7 @@
 }
 
 .txn-cell__link:hover {
-  color: var(--c-accent-text);
+  color: var(--c-link);
   text-decoration: underline;
 }
 

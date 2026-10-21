@@ -12,7 +12,7 @@
 
 .plan-status { margin: 0; color: var(--c-accent-text); }
 .plan-note { margin: 0; color: var(--c-text-muted); font-size: var(--font-size-sm); }
-.plan-link { color: var(--c-accent-text); }
+.plan-link { color: var(--c-link); }
 
 .plan-layout { display: grid; grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .plan-layout > * { min-width: 0; }
@@ -52,7 +52,7 @@
 .plan-start dt { color: var(--c-text-muted); font-size: var(--font-size-xs); }
 .plan-start dd { margin: 0; }
 .plan-start small { color: var(--c-text-faint); }
-.plan-how summary { cursor: pointer; color: var(--c-accent-text); font-weight: 600; }
+.plan-how summary { cursor: pointer; color: var(--c-link); font-weight: 600; }
 .plan-how p { max-width: 75ch; color: var(--c-text-muted); }
 .plan-table-wrap { position: relative; max-width: 100%; overflow-x: auto; }
 

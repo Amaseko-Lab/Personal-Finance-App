@@ -150,7 +150,7 @@
 }
 
 .reports-link {
-  color: var(--c-accent-text);
+  color: var(--c-link);
   font-size: var(--font-size-sm);
   font-weight: 500;
   text-decoration: none;

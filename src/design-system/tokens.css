@@ -49,6 +49,12 @@
   --c-info: #3d5a80;             /* informational */
   --c-info-soft: #dfe5ec;
 
+  /* Role colours that must never share the accent's green: links read as
+     links, not as money in; spending stays in ink (a cost is not "good"). Both
+     follow the theme through the tokens they point at. */
+  --c-link: var(--c-info);
+  --c-spending: var(--c-text);
+
   /* Chart / data series (conceptual for now; desaturated, color-blind-aware) */
   --c-chart-1: #2f5d50;
   --c-chart-2: #3d5a80;
