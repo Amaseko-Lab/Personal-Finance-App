@@ -10,7 +10,8 @@
 import type { ReactElement } from 'react';
 import './Meter.css';
 
-export type MeterTone = 'accent' | 'positive' | 'attention' | 'negative';
+/** `meter` is the neutral budget fill under 90% used; `accent` is for goals. */
+export type MeterTone = 'accent' | 'meter' | 'positive' | 'attention' | 'negative';
 
 export interface MeterProps {
   /** Accessible name, e.g. "Groceries budget used". */

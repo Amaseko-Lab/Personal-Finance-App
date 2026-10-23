@@ -52,12 +52,23 @@ function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElemen
               `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`
             }
           >
-            <Icon size={15} aria-hidden={true} />
+            <Icon size={mobile ? 18 : 22} aria-hidden={true} />
             <span className="meridian-nav__label">{label}</span>
           </NavLink>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The Meridian mark: a globe with one meridian on an accent tile. */
+function BrandMark(): ReactElement {
+  return (
+    <svg className="meridian-sidebar__mark" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="11" fill="var(--c-accent)" />
+      <circle cx="18" cy="18" r="9" fill="none" stroke="var(--c-on-accent)" strokeWidth="2.5" />
+      <ellipse cx="18" cy="18" rx="3.8" ry="9" fill="none" stroke="var(--c-on-accent)" strokeWidth="2.5" />
+    </svg>
   );
 }
 
@@ -134,10 +145,11 @@ function ShellTelemetry(): ReactElement {
   }
 
   const model = overview.model;
+  // Net worth stays neutral even when negative (design round 3 colour rules); its sign carries the meaning.
   const readings: TelemetryReading[] = [
-    { id: 'net-worth', label: 'Net worth', value: model.netWorth, tone: model.netWorth.isNegative() ? 'negative' : 'positive' },
-    { id: 'budget-remaining', label: 'Budget remaining', value: model.budgetPulse.remaining, tone: model.budgetPulse.remaining.isNegative() ? 'negative' : 'neutral' },
-    { id: 'month-flow', label: 'Month cash flow', value: model.monthFlow.ordinaryNet, tone: model.monthFlow.ordinaryNet.isNegative() ? 'negative' : model.monthFlow.ordinaryNet.isPositive() ? 'positive' : 'neutral' },
+    { id: 'net-worth', label: 'Net worth', value: model.netWorth },
+    { id: 'budget-remaining', label: 'Left to spend', value: model.budgetPulse.remaining, tone: model.budgetPulse.remaining.isNegative() ? 'negative' : 'neutral' },
+    { id: 'month-flow', label: 'Cash flow', value: model.monthFlow.ordinaryNet, tone: model.monthFlow.ordinaryNet.isNegative() ? 'negative' : model.monthFlow.ordinaryNet.isPositive() ? 'positive' : 'neutral' },
   ];
   return (
     <TelemetryRail
@@ -195,7 +207,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
       {/* Desktop sidebar */}
       <aside className="meridian-sidebar" aria-label="Primary">
         <div className="meridian-sidebar__brand">
-          <span className="meridian-sidebar__mark" aria-hidden="true" />
+          <BrandMark />
           <span className="meridian-sidebar__name">Meridian</span>
           <button
             type="button"
@@ -210,11 +222,12 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         <nav aria-label="Primary navigation">
           <NavList />
         </nav>
+        {/* Settings is pinned to the bottom of the same list (CSS), so the list stays one landmark. */}
         <div className="meridian-sidebar__footer">
           <nav aria-label="Secondary navigation">
             <ul className="meridian-nav__list">
               {SECONDARY_NAV.map(({ id, label, path, Icon }) => (
-                <li key={id}>
+                <li key={id} className={id === 'settings' ? 'meridian-nav__item--pinned' : undefined}>
                   <NavLink
                     to={path}
                     className={({ isActive }) =>
@@ -223,7 +236,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
                       }`
                     }
                   >
-                    <Icon size={15} aria-hidden={true} />
+                    <Icon size={22} aria-hidden={true} />
                     <span className="meridian-nav__label">{label}</span>
                   </NavLink>
                 </li>
@@ -237,7 +250,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
       <div className="meridian-main">
         {/* Mobile compact header */}
         <header ref={headerRef} className="meridian-mobile-header">
-          <span className="meridian-sidebar__mark" aria-hidden="true" />
+          <BrandMark />
           <span className="meridian-mobile-header__name">Meridian</span>
           <MobileMore />
         </header>

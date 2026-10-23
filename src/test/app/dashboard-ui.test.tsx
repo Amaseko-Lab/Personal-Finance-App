@@ -12,6 +12,7 @@ import { OverviewProvider, useOverview, type OverviewData } from '../../app/over
 import { OverviewRoute } from '../../app/overview/OverviewRoute';
 import { PlanRoute } from '../../app/plan/PlanRoute';
 import { loadOverview } from '../../app/overview/query';
+import { basisPointsText } from '../../viz/format';
 import { createScenario } from '../../app/plan/commands';
 import { seedPortfolio } from '../../app/store/seed-portfolio';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
@@ -71,7 +72,8 @@ describe('Overview dashboard (roadmap Stage 17)', () => {
     expect(dining.getAttribute('aria-valuenow')).toBe('100');
     expect(dining.className).toContain('meridian-meter--negative');
     expect(screen.getByRole('progressbar', { name: 'Groceries budget used' }).className).toContain('meridian-meter--attention');
-    expect(screen.getByRole('progressbar', { name: 'Rent budget used' }).className).toContain('meridian-meter--accent');
+    // Under 90% used is the neutral meter colour, never the accent (design round 3 colour rules).
+    expect(screen.getByRole('progressbar', { name: 'Rent budget used' }).className).toContain('meridian-meter--meter');
     expect(screen.getByText(/Overspent by/).textContent).toContain('$50.00');
 
     const vacation = screen.getByRole('progressbar', { name: 'Vacation funded' });
@@ -82,6 +84,31 @@ describe('Overview dashboard (roadmap Stage 17)', () => {
     expect(screen.getByTestId('dashboard-allocation')).toBeDefined();
 
     expect(screen.getByRole('link', { name: 'Build a plan' }).getAttribute('href')).toBe('/plan');
+  });
+
+  it('shows the month at a glance: status line, change since last month, budget used and the first overspent category', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 16, 12)); // today is 16 September 2026
+    try {
+      const store = await seeded();
+      const data = await dataFor(store);
+      const model = data.model!;
+      render(<MemoryRouter><OverviewPage data={data} /></MemoryRouter>);
+
+      expect(screen.getByText('14 days left in the month.')).toBeDefined();
+      // The change is the selected month's own movement, taken from the model's last history point.
+      const change = model.netWorthHistory.points.at(-1)!.change;
+      expect(screen.getByTestId('net-worth-change').textContent).toMatch(new RegExp(`${change.isNegative() ? '−' : '\\+'}\\$[\\d,]+\\.\\d\\d since August$`));
+
+      const glance = screen.getByRole('region', { name: 'Sep 2026 at a glance' });
+      const used = within(glance).getByRole('progressbar', { name: 'Budget used this month' });
+      expect(used.getAttribute('aria-valuetext')).toBe(`${basisPointsText(model.budgetPulse.usedBp!)} used`);
+      expect(within(glance).getByText('Dining is', { exact: false }).textContent).toBe('Dining is $50.00 over budget');
+      expect(within(glance).getByRole('link', { name: 'See the purchases' }).getAttribute('href'))
+        .toBe('/transactions?kinds=expense&status=cleared&from=2026-09-01&to=2026-09-30&category=dining');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the saved plan snapshot with a link to it', async () => {

@@ -1,48 +1,42 @@
-/* Telemetry rail — the signature: a slim instrument strip, hairline-framed. */
+/* Telemetry rail: one quiet text row of headline figures above the page. */
 
 .meridian-telemetry {
   display: flex;
-  align-items: stretch;
-  gap: 0;
-  height: var(--telemetry-height);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 28px;
+  min-height: 44px;
+  /* Lines up with the page content column (max 1240px inside 40px gutters). */
+  margin: var(--space-5) max(var(--space-10), calc((100% - 1240px) / 2)) 0;
+  padding: 0 var(--space-1);
   border-bottom: 1px solid var(--c-border);
-  background: var(--c-surface);
-  overflow-x: auto;
-  overflow-y: hidden;
+  font-size: var(--font-size-sm);
 }
 
 .meridian-telemetry__cell {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
-  padding: 0 var(--space-4);
-  border-right: 1px solid var(--c-border);
   white-space: nowrap;
 }
 
 .meridian-telemetry__label {
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  color: var(--c-text-faint);
+  color: var(--c-text-muted);
 }
 
 .meridian-telemetry__cell .num {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .meridian-telemetry__unknown {
-  /* Contains the visually hidden label, so it scrolls with the rail instead of widening the page. */
+  /* Contains the visually hidden label, so it never widens the page. */
   position: relative;
   color: var(--c-text-muted);
 }
 
 /* A block (not a flex row), so the space before the month is kept. */
 .meridian-telemetry__note {
-  align-self: center;
   margin-left: auto;
-  padding: 0 var(--space-4);
-  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
   color: var(--c-text-faint);
   white-space: nowrap;
@@ -50,17 +44,24 @@
 
 .meridian-telemetry:focus-visible {
   outline: 2px solid var(--c-focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 /* Compact: the three readings share the width (label above value) and the
    note takes its own line, so the rail fits a 360px screen without scrolling. */
+@media (max-width: 1023px) {
+  .meridian-telemetry {
+    margin: 0;
+    padding: 0;
+    background: var(--c-surface);
+  }
+}
+
 @media (max-width: 720px) {
   .meridian-telemetry {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    height: auto;
-    overflow-x: visible;
+    gap: 0;
   }
 
   .meridian-telemetry__cell {
@@ -70,6 +71,7 @@
     gap: 2px;
     min-width: 0;
     padding: var(--space-2) var(--space-3);
+    border-right: 1px solid var(--c-border);
     white-space: normal;
   }
 
@@ -78,6 +80,7 @@
   }
 
   .meridian-telemetry__label {
+    font-size: var(--font-size-xs);
     line-height: 1.25;
   }
 
@@ -90,6 +93,7 @@
     margin-left: 0;
     padding: var(--space-1) var(--space-3);
     border-top: 1px solid var(--c-border);
+    font-size: var(--font-size-xs);
     white-space: normal;
   }
 }

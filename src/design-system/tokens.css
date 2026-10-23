@@ -169,7 +169,7 @@
   --tap-target: 44px; /* 48px under 768px, see below */
 
   /* ---- Shell layout ------------------------------------------------------ */
-  --sidebar-width: 224px;
+  --sidebar-width: 256px;
   --topbar-height: 52px;
   --telemetry-height: 40px;
   --shell-max: 1600px;
