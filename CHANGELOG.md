@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Changed (design round 3, batch 2b)
+- **Month picker.** On Overview, Net worth, Budget, Goals and Reports, the
+  month between the arrows is now a button. It opens a small panel with a year
+  stepper, a grid of the twelve months (the chosen month filled, this month
+  outlined), "This month" and "Close". Picking a month closes it, and Escape
+  closes it with focus back on the month button. It replaces the "Jump to
+  month" date box.
+
+### Added (design round 3, batch 2b)
+- Shared popover, menu, styled select, tooltip and bottom sheet components,
+  shown on the design-system page. They work with the app's strict security
+  policy as it is (nothing inserts inline styles), and the page behind an open
+  select or sheet cannot be reached by keyboard or pointer.
+
 ### Added (design round 3, batch 2)
 - **Accent colour.** Settings › Appearance lets you pick Mint (default), Sky,
   Iris, Rose or Lime for buttons, links, the selected page and goal progress.

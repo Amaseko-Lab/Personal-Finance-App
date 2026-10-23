@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { waitForReadyState } from './helpers';
+import { pickMonth, waitForReadyState } from './helpers';
 
 test.describe('savings goals', () => {
   test('creates a goal, records a signed contribution, and reloads it from the production Store', async ({ page }) => {
@@ -7,7 +7,7 @@ test.describe('savings goals', () => {
     await waitForReadyState(page);
 
     await expect(page.getByRole('heading', { level: 1, name: 'Goals' })).toBeVisible();
-    await page.locator('#goals-month').fill('2026-08');
+    await pickMonth(page, 'goals-month', '2026-08');
     await expect(page.getByText('August 2026')).toBeVisible();
 
     await page.getByRole('button', { name: 'New goal' }).click();
@@ -43,7 +43,7 @@ test.describe('savings goals', () => {
   test('keeps signed availability visible and explains a negative planning result', async ({ page }) => {
     await page.goto('/goals?seed=1');
     await waitForReadyState(page);
-    await page.locator('#goals-month').fill('2026-08');
+    await pickMonth(page, 'goals-month', '2026-08');
 
     await page.getByRole('button', { name: 'New goal' }).click();
     const goalForm = page.getByRole('form', { name: 'Goal form' });

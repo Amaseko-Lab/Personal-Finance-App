@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { gotoSeededTransactions, waitForReadyState } from './helpers';
+import { gotoSeededTransactions, pickMonth, waitForReadyState } from './helpers';
 
 /**
  * Repository Stage 16 — keyboard-only journeys, focus management, the
@@ -301,7 +301,7 @@ test('bulk delete confirmation by keyboard: modal, Escape and Cancel keep the ro
 test('goals by keyboard: a failed save focuses the error, and deletion confirms up-front', async ({ page }) => {
   await page.goto('/goals?seed=1');
   await waitForReadyState(page);
-  await page.locator('#goals-month').fill('2026-08');
+  await pickMonth(page, 'goals-month', '2026-08');
   await expect(page.getByText('August 2026').first()).toBeVisible();
 
   const newGoal = page.getByRole('button', { name: 'New goal' });

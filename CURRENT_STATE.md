@@ -27,10 +27,11 @@
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
   [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
-- **Design round 3 (the dark navy and mint redesign), batches 1–2 done**
-  (#87, #88): dark-only tokens, self-hosted fonts, a 17px type scale, and the
-  accent colour and text size preferences. Batches 2b (Radix and vaul
-  primitives), 3 (shell and Overview), 4 (Budget) and 5 (mobile) follow in
+- **Design round 3 (the dark navy and mint redesign), batches 1, 2 and 2b
+  done** (#87, #88, batch 2b PR): dark-only tokens, self-hosted fonts, a 17px
+  type scale, the accent colour and text size preferences, and the Radix and
+  vaul primitives with the MonthNav month picker. Batches 3 (shell and
+  Overview), 4 (Budget) and 5 (mobile) follow in
   [DESIGN_ROUND_3_REDESIGN.md](docs/roadmap/DESIGN_ROUND_3_REDESIGN.md).
 - **Design round 2, P1–P2 done** (batch 5: #69–#73): Budget, Settings, the
   ledger header and import dialogs, and chart colours are on the shared
@@ -106,6 +107,34 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Design round 3, batch 2b: primitives and the month picker (2026-10-21)
+
+- **New in `src/components/ui/`**: `Popover`, `DropdownMenu` (non-modal by
+  default), `Select`, `Tooltip` and `Drawer`, thin wrappers over
+  `@radix-ui/react-*` and `vaul` (exact versions, approved 2026-10-18), styled
+  with tokens; scale-in from the trigger, a fade only under reduced motion.
+  Shown on `/design-system` ("Menus and sheets").
+- **`MonthNav`**: same props; with `onSelect`, the month is a button
+  (`aria-label` "Choose month, …", `id` = the MonthNav `id`) that opens a
+  `Popover` month picker. The "Jump to month" input is gone; E2E tests use
+  `pickMonth()` from `e2e/helpers.ts`.
+- **CSP kept as is** (`style-src 'self'`): `src/security/inline-style-guard.ts`
+  (in `vite.config.ts`) aliases `react-style-singleton` to
+  `src/security/style-singleton.ts` (constructable stylesheets), removes
+  vaul's CSS insert (rules in `Drawer.css`) and Radix Select's `<style>`, and
+  fails the build if a package upgrade changes that code. It also aliases
+  `aria-hidden` to `src/security/aria-hidden.ts`, so what Radix hides behind a
+  modal surface is `inert` (axe aria-hidden-focus). Vitest does not apply the
+  plugin; the patches are tested on the installed files.
+- **Tests**: `month-nav`, `primitives`, `inline-style-guard`, `aria-hidden`
+  unit tests; `e2e/primitives.spec.ts` (keyboard, axe while open, no CSP
+  violations, scroll lock, 375px).
+- **Bundle**: the shell chunk is 235.3 kB (76.2 kB gzip), was 164.5 kB
+  (52.9 kB gzip), almost all Radix Popover for MonthNav. vaul and the unused
+  primitives tree-shake away until a page uses them.
+- **Not yet**: no page uses Select, Tooltip, Dropdown menu or Drawer (batches
+  3–5); MonthNav arrows are not disabled at range ends (no range yet).
 
 ## Design round 3, batch 2: accent and text size (2026-10-18)
 

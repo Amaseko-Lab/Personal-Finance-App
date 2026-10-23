@@ -1,0 +1,82 @@
+/*
+ * Transient raised surfaces anchored to a trigger: Popover, Dropdown menu,
+ * Select list and Tooltip. They scale in from their trigger (Radix sets the
+ * transform origin) and leave faster than they arrive; with reduced motion
+ * they only fade.
+ */
+
+.meridian-popover {
+  z-index: 50;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  box-shadow: var(--elev-2);
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+.meridian-popover,
+.meridian-menu,
+.meridian-tooltip {
+  animation-duration: var(--dur-enter);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+}
+
+.meridian-popover[data-state='open'],
+.meridian-menu[data-state='open'],
+.meridian-tooltip[data-state='delayed-open'],
+.meridian-tooltip[data-state='instant-open'] {
+  animation-name: meridian-surface-in;
+}
+
+.meridian-popover[data-state='closed'],
+.meridian-menu[data-state='closed'],
+.meridian-tooltip[data-state='closed'] {
+  animation-name: meridian-surface-out;
+  animation-duration: var(--dur-fast);
+}
+
+@keyframes meridian-surface-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes meridian-surface-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes meridian-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes meridian-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meridian-popover[data-state='open'],
+  .meridian-menu[data-state='open'],
+  .meridian-tooltip[data-state='delayed-open'],
+  .meridian-tooltip[data-state='instant-open'] {
+    animation-name: meridian-fade-in;
+  }
+
+  .meridian-popover[data-state='closed'],
+  .meridian-menu[data-state='closed'],
+  .meridian-tooltip[data-state='closed'] {
+    animation-name: meridian-fade-out;
+  }
+}

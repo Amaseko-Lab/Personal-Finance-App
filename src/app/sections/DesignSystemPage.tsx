@@ -4,9 +4,23 @@
  * treatment with clearly-labeled sample content. Not production navigation.
  */
 
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
+import { Plus } from 'lucide-react';
 import { PageHeader } from '../shell/AppShell';
 import {
+  Drawer,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  MonthNav,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+  Select,
+  Tooltip,
   Button,
   Badge,
   StatusIndicator,
@@ -28,6 +42,8 @@ import {
   Skeleton,
 } from '../../components/ui';
 import { Money } from '../../domain/money/money';
+import { month, nextMonth, previousMonth } from '../../domain/budget/month';
+import { formatMonth } from '../format/dates';
 import './DesignSystemPage.css';
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
@@ -41,6 +57,80 @@ function Section({ title, children, meta }: { readonly title: string; readonly m
       </div>
       {children}
     </section>
+  );
+}
+
+/** Popover, Dropdown menu, Select, Tooltip, Drawer and MonthNav, each openable (sample content). */
+function OverlaysSection(): ReactElement {
+  const [sampleMonth, setSampleMonth] = useState(month('2026-08'));
+  const [cadence, setCadence] = useState('monthly');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  return (
+    <Section title="Menus and sheets" meta="popover · menu · select · tooltip · bottom sheet (sample content)">
+      <div className="ds-row">
+        <MonthNav
+          id="ds-month"
+          label="Sample month controls"
+          value={sampleMonth}
+          display={formatMonth(sampleMonth)}
+          onPrevious={() => setSampleMonth(previousMonth(sampleMonth))}
+          onNext={() => setSampleMonth(nextMonth(sampleMonth))}
+          onSelect={setSampleMonth}
+        />
+      </div>
+      <div className="ds-row">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button>Show a popover</Button>
+          </PopoverTrigger>
+          <PopoverContent labelledBy="ds-popover-title">
+            <h3 id="ds-popover-title" className="ds-popover-title">Left to spend</h3>
+            <p className="ds-popover-text">What you budgeted this month, less what you have spent so far.</p>
+            <PopoverClose asChild>
+              <Button size="sm">Close</Button>
+            </PopoverClose>
+          </PopoverContent>
+        </Popover>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button>More</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem>Export CSV</DropdownMenuItem>
+            <DropdownMenuItem disabled>Shortcuts</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem tone="destructive">Delete sample</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Tooltip content="Add a transaction">
+          <Button aria-label="Add a transaction">
+            <Plus size={16} aria-hidden="true" />
+          </Button>
+        </Tooltip>
+        <Button onClick={() => setSheetOpen(true)}>Open a bottom sheet</Button>
+      </div>
+      <div className="ds-form">
+        <Select
+          id="ds-cadence"
+          label="Repeats"
+          helper="A styled select, for where a native one is not enough."
+          value={cadence}
+          onValueChange={setCadence}
+          options={[
+            { value: 'weekly', label: 'Every week' },
+            { value: 'monthly', label: 'Every month' },
+            { value: 'yearly', label: 'Every year' },
+          ]}
+        />
+      </div>
+      <Drawer open={sheetOpen} onOpenChange={setSheetOpen} title="Add a transaction" description="Sample sheet: nothing here is saved.">
+        <div className="ds-stack">
+          <Button>Type it in</Button>
+          <Button>Scan a receipt</Button>
+          <Button variant="ghost" onClick={() => setSheetOpen(false)}>Cancel</Button>
+        </div>
+      </Drawer>
+    </Section>
   );
 }
 
@@ -153,6 +243,8 @@ export function DesignSystemPage(): ReactElement {
             <Checkbox label="Mark as cleared" hint="Cleared transactions count toward reporting." />
           </div>
         </Section>
+
+        <OverlaysSection />
 
         <Section title="Table treatment" meta="dense rows · hairline rules · tabular amounts (sample data)">
           <Table stickyHeader={true}>

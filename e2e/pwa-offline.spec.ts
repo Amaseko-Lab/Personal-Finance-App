@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { browserOffline, waitForReadyState, waitForServiceWorkerControl } from './helpers';
+import { browserOffline, pickMonth, waitForReadyState, waitForServiceWorkerControl } from './helpers';
 
 /**
  * Stage 13 — PWA install / offline productization, against the PRODUCTION
@@ -150,7 +150,7 @@ test('after one online visit, the installed app relaunches offline, reopens OPFS
   // (c) A savings goal with a signed contribution.
   await page.goto('/goals');
   await waitForReadyState(page);
-  await page.locator('#goals-month').fill('2026-08');
+  await pickMonth(page, 'goals-month', '2026-08');
   await page.getByRole('button', { name: 'New goal' }).click();
   const goalForm = page.getByRole('form', { name: 'Goal form' });
   await goalForm.getByLabel('Goal name').fill('Offline proof reserve');
@@ -225,7 +225,7 @@ test('after one online visit, the installed app relaunches offline, reopens OPFS
   const goalsDeepLink = await waitForReadyState(page);
   await network.assertOffline();
   expect(goalsDeepLink.transactionCount).toBe(6);
-  await page.locator('#goals-month').fill('2026-08');
+  await pickMonth(page, 'goals-month', '2026-08');
   const recoveredGoal = page.getByRole('article', { name: 'Offline proof reserve' });
   await expect(recoveredGoal).toBeVisible();
   await expect(recoveredGoal.getByRole('listitem').getByText('+$321.00')).toBeVisible();

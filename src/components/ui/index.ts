@@ -50,6 +50,18 @@ export {
 export { Readout, ReadoutRow, type ReadoutProps, type ReadoutRowProps } from './Readout';
 export { MonthNav, type MonthNavProps } from './MonthNav';
 export { Meter, type MeterProps, type MeterTone } from './Meter';
+export { Popover, PopoverTrigger, PopoverContent, PopoverClose, type PopoverContentProps } from './Popover';
+export {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  type DropdownMenuItemProps,
+} from './DropdownMenu';
+export { Select, type SelectProps, type SelectOption } from './Select';
+export { Tooltip, type TooltipProps } from './Tooltip';
+export { Drawer, type DrawerProps } from './Drawer';
 export { Dialog, type DialogProps } from './Dialog';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export {
