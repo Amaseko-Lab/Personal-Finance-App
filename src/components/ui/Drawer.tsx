@@ -44,6 +44,12 @@ export function Drawer({ open, onOpenChange, title, description, children }: Dra
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
+            // Focus already moved on, e.g. to the new page after a link in the sheet: leave it there.
+            const active = document.activeElement;
+            if (active instanceof HTMLElement && active !== document.body && active.isConnected && !active.closest('.meridian-drawer')) {
+              opener.current = null;
+              return;
+            }
             const target = opener.current !== null && opener.current.isConnected ? opener.current : mainContent();
             opener.current = null;
             target?.focus();

@@ -98,16 +98,28 @@ test.describe('compact layout', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('the tab bar carries the current destination, and keyboard activation moves focus to main', async ({ page }) => {
+    // Under 768px the bar is MOBILE_NAV: Home, Activity, Add, Ask, More.
+    await page.goto('/transactions');
+    await expect(page.getByRole('main')).toBeVisible();
+    expect(await currentNavigation(page)).toEqual(['Primary navigation:Activity=page']);
+    const tabbar = page.locator('.meridian-tabbar');
+    await expect(tabbar.getByRole('link', { name: 'Activity' })).toHaveAttribute('aria-current', 'page');
+    await expect(tabbar.getByRole('link', { name: 'Ask' })).not.toHaveAttribute('aria-current', /.*/);
+    await activateWithKeyboard(tabbar.getByRole('link', { name: 'Ask' }));
+    await expect(page).toHaveURL(/\/assistant$/);
+    await expect(page.locator('#main-content')).toBeFocused();
+    expect(await currentNavigation(page)).toEqual(['Primary navigation:Ask=page']);
+    // Budget lives in the More sheet; the More button marks it current.
     await page.goto('/budget');
     await expect(page.getByRole('main')).toBeVisible();
-    expect(await currentNavigation(page)).toEqual(['Primary navigation:Budget=page']);
-    const tabbar = page.locator('.meridian-tabbar');
-    await expect(tabbar.getByRole('link', { name: 'Budget' })).toHaveAttribute('aria-current', 'page');
-    await expect(tabbar.getByRole('link', { name: 'Goals' })).not.toHaveAttribute('aria-current', /.*/);
-    await activateWithKeyboard(tabbar.getByRole('link', { name: 'Goals' }));
+    await expect(tabbar.getByRole('button', { name: 'More' })).toHaveClass(/meridian-nav__link--active/);
+    await activateWithKeyboard(tabbar.getByRole('button', { name: 'More' }));
+    const sheet = page.getByRole('navigation', { name: 'More destinations' });
+    await expect(sheet.getByRole('link', { name: 'Budget' })).toHaveAttribute('aria-current', 'page');
+    await activateWithKeyboard(sheet.getByRole('link', { name: 'Goals' }));
     await expect(page).toHaveURL(/\/goals$/);
+    await expect(sheet).toBeHidden();
     await expect(page.locator('#main-content')).toBeFocused();
-    expect(await currentNavigation(page)).toEqual(['Primary navigation:Goals=page']);
   });
 
   test('a focused control is never hidden under the sticky header or the fixed tab bar', async ({ page }) => {

@@ -107,7 +107,8 @@ function PhoneTabs(): ReactElement {
           <ul className="meridian-nav__list">
             {MOBILE_MORE_NAV.map(({ id, label, path, Icon }) => (
               <li key={id}>
-                <NavLink to={path}
+                {/* Closing in the same render drops the sheet's focus trap before the route-change focus runs. */}
+                <NavLink to={path} onClick={() => setMoreOpen(false)}
                   className={({ isActive }) => `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`}>
                   <Icon size={20} aria-hidden={true} />
                   <span className="meridian-nav__label">{label}</span>
@@ -247,7 +248,10 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
       if (target.closest('.meridian-tabbar, .meridian-mobile-header, .meridian-skip-link, dialog') !== null) return;
       requestAnimationFrame(() => {
         if (document.activeElement !== target) return;
-        const bar = tabbarRef.current?.getBoundingClientRect();
+        // The phone bar's raised Add disc rises above the bar's own box.
+        const raised = tabbarRef.current?.querySelector('.meridian-nav__add-icon')?.getBoundingClientRect();
+        const box = tabbarRef.current?.getBoundingClientRect();
+        const bar = box === undefined ? undefined : { top: Math.min(box.top, raised?.top ?? box.top), height: box.height };
         const header = headerRef.current?.getBoundingClientRect();
         if (bar === undefined || header === undefined || bar.height === 0) return;
         const rect = target.getBoundingClientRect();
