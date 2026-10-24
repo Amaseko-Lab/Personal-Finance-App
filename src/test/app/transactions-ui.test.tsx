@@ -269,6 +269,7 @@ describe('Transactions screen — form behaviour', () => {
     const edit = screen.getByRole('button', { name: 'Edit Whole Foods' });
     await user.click(edit);
     const editForm = screen.getByRole('form', { name: 'Edit transaction' });
+    expect(screen.queryByRole('button', { name: 'Scan a receipt instead' })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(within(editForm).getByLabelText('Account')));
     await user.click(within(editForm).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(document.activeElement).toBe(edit));

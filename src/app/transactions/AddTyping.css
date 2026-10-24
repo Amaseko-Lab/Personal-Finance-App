@@ -1,0 +1,35 @@
+.txn-add-heading,
+.receipt-type-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.txn-add-heading {
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.txn-add-heading .txn-form-host__title { margin: 0; }
+.receipt-scan__head { flex-wrap: wrap; }
+
+@media (max-width: 767px) {
+  .txn-form-host .txn-form__actions { flex-wrap: wrap; }
+  .txn-form-host .txn-form__actions .meridian-btn {
+    height: auto;
+    min-height: 48px;
+    padding-block: var(--space-3);
+    white-space: normal;
+    line-height: 1.4;
+  }
+}
+
+.txn-scan-instead,
+.receipt-type-actions .meridian-btn {
+  min-height: 48px;
+  height: auto;
+  padding-block: var(--space-3);
+  white-space: normal;
+  line-height: 1.4;
+}
