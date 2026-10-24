@@ -58,6 +58,13 @@ function magnitude(value: Money): Money {
   return value.minorUnits < 0n ? value.negated() : value;
 }
 
+/** spent ÷ available in basis points; null when nothing is available. */
+function usedShare(spent: Money, available: Money): bigint | null {
+  if (!available.isPositive()) return null;
+  // A net refund (negative spent) has used none of the envelope; never show a negative share.
+  return spent.isNegative() ? 0n : ratioBasisPoints(spent, available);
+}
+
 export interface OverviewAccountRow {
   readonly account: Account;
   readonly currentBalance: Money;
@@ -73,8 +80,12 @@ export interface OverviewMonthFlow {
 
 export interface OverviewBudgetPulse {
   readonly assigned: Money;
+  /** Assigned plus rollover: what the month had to spend (`spent + remaining`). */
+  readonly available: Money;
   readonly spent: Money;
   readonly remaining: Money;
+  /** spent ÷ available in basis points; null when nothing is available. */
+  readonly usedBp: bigint | null;
   readonly overspentCount: number;
   readonly categoryCount: number;
 }
@@ -298,16 +309,21 @@ export async function loadOverview(
   const budgetRows = budget.monthResults(asOfMonth);
   const zero = Money.zero(currency);
   const monthFlow = flowPeriods[flowPeriods.length - 1]!;
-  const budgetPulse: OverviewBudgetPulse = budgetRows.reduce<OverviewBudgetPulse>(
+  const pulseTotals = budgetRows.reduce(
     (acc, row) => ({
       assigned: acc.assigned.plus(row.assigned),
+      available: acc.available.plus(row.available),
       spent: acc.spent.plus(row.spent),
       remaining: acc.remaining.plus(row.remaining),
       overspentCount: acc.overspentCount + (row.isOverspent ? 1 : 0),
       categoryCount: acc.categoryCount + 1,
     }),
-    { assigned: zero, spent: zero, remaining: zero, overspentCount: 0, categoryCount: 0 },
+    { assigned: zero, available: zero, spent: zero, remaining: zero, overspentCount: 0, categoryCount: 0 },
   );
+  const budgetPulse: OverviewBudgetPulse = {
+    ...pulseTotals,
+    usedBp: usedShare(pulseTotals.spent, pulseTotals.available),
+  };
 
   const goalPulse = availabilityPulse({ accounts, ledger, budgetRows, goals, contributions, month: asOfMonth });
 
@@ -352,10 +368,7 @@ export async function loadOverview(
       spent: row.spent,
       remaining: row.remaining,
       isOverspent: row.isOverspent,
-      // A net refund (negative spent) has used none of the envelope; never show a negative share.
-      usedBp: row.available.isPositive()
-        ? (row.spent.isNegative() ? 0n : ratioBasisPoints(row.spent, row.available))
-        : null,
+      usedBp: usedShare(row.spent, row.available),
     }))
     .sort((a, b) => {
       if (a.isOverspent !== b.isOverspent) return a.isOverspent ? -1 : 1;

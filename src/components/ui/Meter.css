@@ -1,9 +1,9 @@
 .meridian-meter {
   position: relative;
-  height: 6px;
+  height: 10px;
   overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--c-surface-inset);
+  border-radius: 5px;
+  background: var(--c-border);
 }
 
 .meridian-meter__fill {
@@ -15,6 +15,7 @@
   transition: transform var(--dur-enter) var(--ease-out);
 }
 
+.meridian-meter--meter .meridian-meter__fill { background: var(--c-meter); }
 .meridian-meter--positive .meridian-meter__fill { background: var(--c-positive); }
 .meridian-meter--attention .meridian-meter__fill { background: var(--c-attention); }
 .meridian-meter--negative .meridian-meter__fill { background: var(--c-negative); }

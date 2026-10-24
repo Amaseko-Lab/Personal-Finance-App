@@ -62,8 +62,8 @@ async function saveExpense(): Promise<void> {
 
 async function waitForInitialRail(): Promise<void> {
   await waitFor(() => expect(reading('Net worth')).toBe('Net worth$1,000.00'));
-  expect(reading('Budget remaining')).toBe('Budget remaining$200.00');
-  expect(reading('Month cash flow')).toBe('Month cash flow$1,000.00');
+  expect(reading('Left to spend')).toBe('Left to spend$200.00');
+  expect(reading('Cash flow')).toBe('Cash flow$1,000.00');
 }
 
 describe('Overview store-change refresh (issue #22)', () => {
@@ -72,8 +72,8 @@ describe('Overview store-change refresh (issue #22)', () => {
     await waitForInitialRail();
     await act(saveExpense);
     await waitFor(() => expect(reading('Net worth')).toBe('Net worth$990.00'));
-    expect(reading('Budget remaining')).toBe('Budget remaining$190.00');
-    expect(reading('Month cash flow')).toBe('Month cash flow$990.00');
+    expect(reading('Left to spend')).toBe('Left to spend$190.00');
+    expect(reading('Cash flow')).toBe('Cash flow$990.00');
     expect(screen.getByTestId('location').textContent).toBe('/transactions?month=2026-08');
   });
 
@@ -97,8 +97,8 @@ describe('Overview store-change refresh (issue #22)', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(load).toHaveBeenCalledTimes(2);
     expect(reading('Net worth')).toBe('Net worth$900.00');
-    expect(reading('Budget remaining')).toBe('Budget remaining$100.00');
-    expect(reading('Month cash flow')).toBe('Month cash flow$900.00');
+    expect(reading('Left to spend')).toBe('Left to spend$100.00');
+    expect(reading('Cash flow')).toBe('Cash flow$900.00');
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(load).toHaveBeenCalledTimes(2);
   });

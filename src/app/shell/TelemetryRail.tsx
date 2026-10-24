@@ -6,8 +6,8 @@
  * by the whole app (see `OverviewProvider`), so the rail never queries on its
  * own and always agrees with the Overview page. Without that model (loading,
  * or the Store failed to open) every reading is an em dash, never a $0.00 that
- * reads like a real balance. It is deliberately quiet:
- * hairline-framed, tabular numerals, muted labels — no cards, no color noise.
+ * reads like a real balance. It is deliberately quiet: one wrapping text row,
+ * tabular numerals, muted labels — no cards, no color noise.
  */
 
 import type { ReactElement, ReactNode } from 'react';
@@ -33,15 +33,14 @@ export interface TelemetryRailProps {
 export function placeholderReadings(): TelemetryReading[] {
   return [
     { id: 'net-worth', label: 'Net worth', value: null },
-    { id: 'budget-remaining', label: 'Budget remaining', value: null },
-    { id: 'month-flow', label: 'Month cash flow', value: null },
+    { id: 'budget-remaining', label: 'Left to spend', value: null },
+    { id: 'month-flow', label: 'Cash flow', value: null },
   ];
 }
 
 export function TelemetryRail({ readings, note }: TelemetryRailProps): ReactElement {
   return (
-    // Focusable because it scrolls sideways on narrow screens (keyboard users must be able to scroll it).
-    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Key figures" tabIndex={0}>
+    <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Key figures">
       {readings.map((r) => (
         <div key={r.id} className="meridian-telemetry__cell">
           <span className="meridian-telemetry__label">{r.label}</span>

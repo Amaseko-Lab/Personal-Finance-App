@@ -16,7 +16,7 @@ import { basisPointsText } from '../../viz/format';
 import { shareTexts } from '../reports/shares';
 import { ASSET_CLASS_LABELS } from '../investments/labels';
 import { transactionsDrillLink } from './links';
-import type { OverviewBudgetRow, OverviewGoalRow, OverviewModel } from './query';
+import type { OverviewGoalRow, OverviewModel } from './query';
 
 const MONTH_ABBR: readonly string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -104,11 +104,12 @@ export function SpendingSection({ model }: { readonly model: OverviewModel }): R
   );
 }
 
-function budgetTone(row: OverviewBudgetRow): MeterTone {
-  if (row.isOverspent) return 'negative';
+/** Budget meter colour: neutral under 90% used, attention from 90%, negative when over. */
+export function budgetTone({ isOverspent, usedBp }: { readonly isOverspent: boolean; readonly usedBp: bigint | null }): MeterTone {
+  if (isOverspent) return 'negative';
   // Nearly used up (90% to under 100%) earns attention; exactly on budget is on plan.
-  if (row.usedBp !== null && row.usedBp >= 9_000n && row.usedBp < 10_000n) return 'attention';
-  return 'accent';
+  if (usedBp !== null && usedBp >= 9_000n && usedBp < 10_000n) return 'attention';
+  return 'meter';
 }
 
 /** Per-category budget progress for the selected month (overspent first). */

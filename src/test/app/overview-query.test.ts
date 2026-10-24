@@ -69,6 +69,9 @@ describe('loadOverview — one fact snapshot for the whole Overview', () => {
     expect(model.budgetPulse.assigned.minorUnits).toBe(15000n);
     expect(model.budgetPulse.spent.minorUnits).toBe(4000n);
     expect(model.budgetPulse.remaining.minorUnits).toBe(11000n);
+    // No rollover, so available = assigned; 40 of 150 is 26.67% (2667 bp, rounded half away from zero).
+    expect(model.budgetPulse.available.minorUnits).toBe(15000n);
+    expect(model.budgetPulse.usedBp).toBe(2667n);
     expect(model.budgetPulse.overspentCount).toBe(0);
     expect(model.budgetPulse.categoryCount).toBe(1);
 
