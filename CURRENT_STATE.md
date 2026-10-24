@@ -27,11 +27,11 @@
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
   [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
-- **Design round 3 (the dark navy and mint redesign), batches 1, 2 and 2b
-  done** (#87, #88, batch 2b PR): dark-only tokens, self-hosted fonts, a 17px
-  type scale, the accent colour and text size preferences, and the Radix and
-  vaul primitives with the MonthNav month picker. Batches 3 (shell and
-  Overview), 4 (Budget) and 5 (mobile) follow in
+- **Design round 3 (the dark navy and mint redesign), batches 1, 2, 2b
+  and 3 done** (#87, #88, #90, #91): dark-only tokens, self-hosted fonts, a
+  17px type scale, the accent colour and text size preferences, the Radix and
+  vaul primitives with the MonthNav month picker, and the new shell and
+  Overview. Batches 4 (Budget) and 5 (mobile) follow in
   [DESIGN_ROUND_3_REDESIGN.md](docs/roadmap/DESIGN_ROUND_3_REDESIGN.md).
 - **Design round 2, P1–P2 done** (batch 5: #69–#73): Budget, Settings, the
   ledger header and import dialogs, and chart colours are on the shared
@@ -107,6 +107,20 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Design round 3, batch 3: shell and Overview (2026-10-23, PR #91)
+
+- Sidebar 256px with the Meridian mark; Settings pinned to the bottom of the
+  secondary list. Telemetry rail is one text row: Net worth (neutral), Left to
+  spend, Cash flow.
+- `monthStatusLine` (`src/app/format/dates.ts`) gives the line under a month
+  page's title; Overview uses it, Budget will in batch 4.
+- Overview panels in rows of two. `OverviewModel.budgetPulse` gains
+  `available` and `usedBp`. `Meter` has a neutral `meter` tone for budgets
+  under 90% used.
+- The phone More list opens in the header's flow.
+- Left for later: net worth range and chart/table toggles, the per-day hint,
+  the "needs a category" prompt, the sync chip, MonthNav range ends.
 
 ## Design round 3, batch 2b: primitives and the month picker (2026-10-21)
 
