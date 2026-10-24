@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useStore } from '../store/StoreProvider';
 import { PageHeader } from '../shell/AppShell';
 import { TransactionsPage } from './TransactionsPage';
@@ -46,6 +46,7 @@ function useUrlQuery(): QueryControl {
 
 export function TransactionsRoute(): ReactElement {
   const location = useLocation();
+  const navigate = useNavigate();
   const store = useStore();
   const control = useUrlQuery();
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
@@ -95,5 +96,7 @@ export function TransactionsRoute(): ReactElement {
 
   return <TransactionsPage control={control}
     addRequest={location.state?.addTransaction === true ? location.key : undefined}
+    // Drop the one-off request from history, so a reload or Back does not open the form again.
+    onAddRequestHandled={() => void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })}
     captureOpenRequest={location.state?.openCapturedSpending === true ? location.key : undefined} />;
 }

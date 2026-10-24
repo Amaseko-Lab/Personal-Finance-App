@@ -160,6 +160,7 @@ export function TransactionsPage({
   options,
   captureOpenRequest,
   addRequest,
+  onAddRequestHandled,
 }: {
   readonly initialQuery?: TransactionQuery;
   /** The route passes the URL-backed query; without it the query is local. */
@@ -167,6 +168,7 @@ export function TransactionsPage({
   readonly options?: TransactionsPageOptions;
   readonly captureOpenRequest?: string | undefined;
   readonly addRequest?: string | undefined;
+  readonly onAddRequestHandled?: () => void;
 }): ReactElement {
   const store = useStore();
   const data = useTransactions(store, initialQuery, control);
@@ -293,6 +295,7 @@ export function TransactionsPage({
     if (addRequest === undefined || lastAddRequest.current === addRequest || data.loading) return;
     lastAddRequest.current = addRequest;
     openAdd();
+    onAddRequestHandled?.();
   }, [addRequest, data.loading]);
 
   function openEdit(transaction: Transaction): void {

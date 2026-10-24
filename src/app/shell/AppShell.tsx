@@ -86,7 +86,7 @@ function PhoneTabs(): ReactElement {
               <span className="meridian-nav__label">{label}</span>
             </button>
           ) : action === 'more' ? (
-            <button type="button" aria-haspopup="dialog"
+            <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen}
               className={`meridian-nav__link${moreActive ? ' meridian-nav__link--active' : ''}`}
               onClick={() => setMoreOpen(true)}>
               <Icon size={18} aria-hidden={true} />

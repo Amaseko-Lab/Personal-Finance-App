@@ -7,6 +7,7 @@
 
 import { useSyncExternalStore } from 'react';
 
+// shortcut: width only, so an Android tablet at 768px or wider gets the web bar; add isNativeApp() if that matters.
 export const PHONE_QUERY = '(max-width: 767px)';
 
 function media(): MediaQueryList | null {
