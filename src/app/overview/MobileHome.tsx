@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from '
 import { Link } from 'react-router';
 import { EmptyState, ErrorNote, Meter, MoneyText, Skeleton } from '../../components/ui';
 import { MonthPicker } from '../../components/ui/MonthNav';
-import { Money } from '../../domain/money';
 import { filterQueuedAlerts, groupAlerts, type CapturedPurchase } from '../../capture/alerts';
 import { isNativeApp, nativeCaptureQueue, type CaptureQueue } from '../../capture/native';
 import { basisPointsText } from '../../viz/format';
@@ -47,9 +46,10 @@ function CapturedCard({ queue }: { queue: Pick<CaptureQueue, 'list'> }): ReactEl
     <p>{purchases.length} card {purchases.length === 1 ? 'purchase' : 'purchases'} to confirm</p>
     <p>{latest.parsed?.merchant ?? 'Purchase details to check'}</p>
     <p><time dateTime={new Date(latest.postedAt).toISOString()}>{new Date(latest.postedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time>
+      {/* Alert text, not ledger money: shown as read, so an unusual currency can never break the home. */}
       {' · '}{latest.parsed === undefined ? 'Amount to check' : latest.parsed.currency === undefined
         ? `${latest.parsed.total} (currency to check)`
-        : <MoneyText value={Money.fromDecimalString(latest.parsed.total, latest.parsed.currency)} />}</p>
+        : <span className="num">{latest.parsed.currency} {latest.parsed.total}</span>}</p>
     {failed && <p role="status">Couldn't refresh captured spending. Open it to check your purchases.</p>}
     <Link to="/transactions" state={{ openCapturedSpending: true }}>Check and save</Link>
   </Card>;
@@ -93,7 +93,7 @@ function HomeContent({ model, selected, queue }: { model: OverviewModel; selecte
       {model.recentTransactions.items.length === 0 ? <p>No transactions yet.</p> : <ul>{model.recentTransactions.items.slice(0, 4).map(({ transaction: tx }) => <li key={tx.id}>
         <Link className="mobile-home__recent" to={transactionsDrillLink({ accountId: tx.accountId, status: tx.status, from: String(tx.date), to: String(tx.date) })}>
           <span><span className="mobile-home__payee">{tx.memo || 'No description'}</span><DateText value={String(tx.date)} />
-            {tx.categoryId === undefined && <span className="mobile-home__hint">Tap to add a category</span>}</span>
+            {(tx.kind === 'expense' || tx.kind === 'income') && tx.splits.length === 0 && tx.categoryId === undefined && <span className="mobile-home__hint">Tap to add a category</span>}</span>
           <MoneyText value={tx.amount} tone={tx.amount.isNegative() ? 'spending' : 'positive'} />
         </Link>
       </li>)}</ul>}

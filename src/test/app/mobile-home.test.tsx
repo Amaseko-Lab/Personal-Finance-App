@@ -68,12 +68,22 @@ it('filters budgets at 90%, includes overspent without a ratio, and caps the lis
 it('hides budgets to watch below threshold and prompts for uncategorised recent rows', async () => {
   const data = await dataFor();
   const item = data.model!.recentTransactions.items[0]!;
-  const { categoryId: _category, memo: _memo, ...tx } = item.transaction;
+  const { categoryId: _category, memo: _memo, transferId: _transfer, ...tx } = item.transaction;
+  // An ordinary purchase: transfers and split rows never take one category.
   show({ ...data, model: { ...data.model!, budgetRows: [], recentTransactions: { ...data.model!.recentTransactions,
-    items: [{ ...item, transaction: tx }] } } });
+    items: [{ ...item, transaction: { ...tx, kind: 'expense' as const, splits: [] } }] } } });
   expect(screen.queryByRole('region', { name: 'Budgets to watch' })).toBeNull();
   expect(screen.getByText('Tap to add a category')).toBeDefined();
   expect(screen.getByText('No description')).toBeDefined();
+});
+
+it('does not ask for a category on a transfer leg', async () => {
+  const data = await dataFor();
+  const item = data.model!.recentTransactions.items[0]!;
+  const { categoryId: _category, ...tx } = item.transaction;
+  show({ ...data, model: { ...data.model!, recentTransactions: { ...data.model!.recentTransactions,
+    items: [{ ...item, transaction: { ...tx, kind: 'transfer' as const, transferId: 'tr-1' } }] } } });
+  expect(screen.queryByText('Tap to add a category')).toBeNull();
 });
 
 it('never reads the native queue on the web', async () => {
