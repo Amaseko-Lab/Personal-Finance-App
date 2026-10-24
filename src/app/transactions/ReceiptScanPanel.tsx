@@ -90,9 +90,11 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
   }
   function close(): void { setOpen(false); reset(); }
 
+  // Opened from the add form ("Scan a receipt instead"), whose button is gone by close time.
+  const [viaRequest, setViaRequest] = useState(false);
   useEffect(() => {
     if (openRequest === undefined || openRequest === 0) return;
-    reset(); setOpen(true);
+    reset(); setViaRequest(true); setOpen(true);
   }, [openRequest]);
 
   async function chooseFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
@@ -238,9 +240,9 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
   };
 
   return <div className="receipt-scan">
-    <Button onClick={() => { reset(); setOpen(true); }}>Scan receipt</Button>
+    <Button onClick={() => { reset(); setViaRequest(false); setOpen(true); }}>Scan receipt</Button>
     <Dialog open={open} label="Scan a receipt" onDismiss={close} dismissible={!busy} initialFocus={photoRef}
-      {...(returnFocus !== undefined ? { finalFocus: returnFocus } : {})} className="receipt-scan__panel">
+      {...(returnFocus !== undefined && viaRequest ? { finalFocus: returnFocus } : {})} className="receipt-scan__panel">
       <div className="receipt-scan__head">
         <h2>Scan a receipt</h2>
         <div className="receipt-type-actions">
