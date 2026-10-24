@@ -25,7 +25,9 @@ import { monthName, STARTER_QUESTIONS } from './engine';
 import type { AssistantFact, AssistantMessage } from './types';
 import type { AssistantData } from './useAssistant';
 import { PageHeader } from '../shell/AppShell';
+import { useIsPhone } from '../shell/useIsPhone';
 import './AssistantPage.css';
+import './AssistantSetup.css';
 
 function FactCard({ fact }: { readonly fact: AssistantFact }): ReactElement {
   const value = fact.value.kind === 'money'
@@ -78,6 +80,7 @@ function Reply({ message, onAsk, disabled }: { readonly message: AssistantMessag
 }
 
 const SETTINGS_LINK = '/settings#ai-providers';
+const BUILT_IN_SESSION_KEY = 'meridian.assistant.builtInSession.v1';
 
 /** The next step in Settings when the shared provider cannot answer yet. */
 function nextStep(ai: Extract<AssistantData['ai'], { readonly state: 'no-provider' | 'no-key' | 'no-model' }>): string {
@@ -153,12 +156,24 @@ function ProviderSettings({ data }: { readonly data: AssistantData }): ReactElem
 }
 
 export function AssistantPage({ data }: { readonly data: AssistantData }): ReactElement {
+  const isPhone = useIsPhone();
+  const [builtInSession, setBuiltInSession] = useState(() => {
+    try { return sessionStorage.getItem(BUILT_IN_SESSION_KEY) === 'true'; } catch { return false; }
+  });
+  const questionRef = useRef<HTMLTextAreaElement>(null);
+  const focusQuestion = useRef(false);
   const [draft, setDraft] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const log = logRef.current;
     if (log !== null && typeof log.scrollTo === 'function') log.scrollTo({ top: log.scrollHeight });
   }, [data.messages.length, data.busy]);
+  useEffect(() => {
+    if (focusQuestion.current && questionRef.current !== null) {
+      questionRef.current.focus();
+      focusQuestion.current = false;
+    }
+  }, [builtInSession, data.model]);
 
   const submit = (event?: FormEvent): void => {
     event?.preventDefault();
@@ -184,6 +199,24 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
       }
     />
   );
+
+  const { ai } = data;
+  if (isPhone && !builtInSession && (ai.state === 'no-provider' || ai.state === 'no-key' || ai.state === 'no-model')) {
+    return <>
+      <PageHeader title="Ask about your money" />
+      <div className="assistant-page assistant-setup">
+        <p>Answers can come from an AI provider you choose. Nothing is sent until you set one up.</p>
+        <Callout tone="attention">{nextStep(ai)}</Callout>
+        <Link className="meridian-btn meridian-btn--primary meridian-btn--md" to={SETTINGS_LINK}>Set up an AI provider</Link>
+        <Button onClick={() => {
+          data.setAnswerWith('built-in');
+          focusQuestion.current = true;
+          setBuiltInSession(true);
+          try { sessionStorage.setItem(BUILT_IN_SESSION_KEY, 'true'); } catch { /* Choice still works on this page. */ }
+        }}>Use the built-in assistant</Button>
+      </div>
+    </>;
+  }
 
   if (data.error !== null && data.model === null) {
     return <>{header}<div className="assistant-page"><ErrorNote title="Your data could not be loaded" detail={data.error.message} /></div></>;
@@ -218,6 +251,7 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
           <form className="assistant-composer" onSubmit={submit} aria-label="Ask a question">
             <label htmlFor="assistant-question" className="assistant-visually-hidden">Your question</label>
             <textarea
+              ref={questionRef}
               id="assistant-question"
               className="meridian-input assistant-composer__input"
               rows={2}

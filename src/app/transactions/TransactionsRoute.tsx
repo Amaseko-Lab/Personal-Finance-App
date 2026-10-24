@@ -94,5 +94,6 @@ export function TransactionsRoute(): ReactElement {
   }
 
   return <TransactionsPage control={control}
+    addRequest={location.state?.addTransaction === true ? location.key : undefined}
     captureOpenRequest={location.state?.openCapturedSpending === true ? location.key : undefined} />;
 }

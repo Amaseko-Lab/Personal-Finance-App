@@ -31,6 +31,7 @@ import {
   type CategorySuggestion,
 } from './receipt-commands';
 import './ReceiptScan.css';
+import './AddTyping.css';
 
 export const LAST_RECEIPT_ACCOUNT_KEY = 'meridian.receipts.lastAccount.v1';
 
@@ -42,6 +43,10 @@ export interface ReceiptScanPanelProps {
   readonly categories: readonly Category[];
   readonly reload: () => void | Promise<void>;
   readonly settingsStore?: AiSettingsStore;
+  readonly openRequest?: number;
+  readonly onType?: () => void;
+  /** The add form's trigger may be removed when switching to scanning. */
+  readonly returnFocus?: () => HTMLElement | null;
   /** Test seams. */
   readonly readerDeps?: ReceiptReaderDeps;
   readonly prepareFile?: (file: File) => Promise<ReceiptFile>;
@@ -55,7 +60,7 @@ function writeLastAccount(id: string): void {
 }
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
-export function ReceiptScanPanel({ store, accounts, categories, reload, settingsStore, readerDeps, prepareFile = prepareReceiptFile }: ReceiptScanPanelProps): ReactElement {
+export function ReceiptScanPanel({ store, accounts, categories, reload, settingsStore, openRequest, onType, returnFocus, readerDeps, prepareFile = prepareReceiptFile }: ReceiptScanPanelProps): ReactElement {
   const aiStore = settingsStore ?? aiSettingsStore();
   const settings = useAiSettings(aiStore);
   const ready = readiness(settings);
@@ -84,6 +89,11 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
     setSuggestion(undefined); setValues(null); setMatches([]); setOutcome(null); setBusy(false); setError(null);
   }
   function close(): void { setOpen(false); reset(); }
+
+  useEffect(() => {
+    if (openRequest === undefined || openRequest === 0) return;
+    reset(); setOpen(true);
+  }, [openRequest]);
 
   async function chooseFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const chosen = event.target.files?.[0];
@@ -229,10 +239,14 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
 
   return <div className="receipt-scan">
     <Button onClick={() => { reset(); setOpen(true); }}>Scan receipt</Button>
-    <Dialog open={open} label="Scan a receipt" onDismiss={close} dismissible={!busy} initialFocus={photoRef} className="receipt-scan__panel">
+    <Dialog open={open} label="Scan a receipt" onDismiss={close} dismissible={!busy} initialFocus={photoRef}
+      {...(returnFocus !== undefined ? { finalFocus: returnFocus } : {})} className="receipt-scan__panel">
       <div className="receipt-scan__head">
         <h2>Scan a receipt</h2>
-        <Button variant="ghost" disabled={busy} onClick={close}>{step === 'done' ? 'Close' : 'Cancel'}</Button>
+        <div className="receipt-type-actions">
+          {onType !== undefined && <Button variant="ghost" disabled={busy} onClick={() => { close(); onType(); }}>Type</Button>}
+          <Button variant="ghost" disabled={busy} onClick={close}>{step === 'done' ? 'Close' : 'Cancel'}</Button>
+        </div>
       </div>
       <h3 ref={headingRef} tabIndex={-1}>{headings[step]}</h3>
       {error !== null && <p role="alert" className="receipt-scan__error">{error}</p>}

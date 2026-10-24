@@ -54,6 +54,7 @@ test('the assistant is reachable from the navigation and fits a phone-width view
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/assistant?seed=portfolio');
   await waitForReadyState(page);
+  await page.getByRole('button', { name: 'Use the built-in assistant' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ask about your money' })).toBeVisible({ timeout: 45_000 });
   await page.getByRole('button', { name: 'How am I doing this month?' }).click();
   await expect(page.getByRole('article')).toContainText('Income $');
@@ -132,6 +133,7 @@ test('at phone width, choosing AI with no provider set up points to Settings and
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/assistant?seed=portfolio');
   await waitForReadyState(page);
+  await page.getByRole('button', { name: 'Use the built-in assistant' }).click();
   await expect(page.getByRole('group', { name: 'Suggested questions' })).toBeVisible({ timeout: 45_000 });
   await page.getByRole('radio', { name: /AI provider/ }).check();
   const status = page.getByTestId('assistant-provider-status');

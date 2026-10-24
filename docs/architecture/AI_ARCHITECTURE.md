@@ -70,6 +70,13 @@ Conversational assistant, projection-narrative/AI "explain my future" text, sche
 
 The conversational assistant shipped on the principles above, with this shape:
 
+- **Navigation:** Ask is a primary tab on mobile only (owner decision,
+  2026-10-18); the web keeps the assistant secondary. With no provider, key
+  or model set up, the phone tab opens a short setup screen linking to
+  Settings → AI providers. Nothing is sent until setup and explicit consent.
+  “Use the built-in assistant” opens the normal page and remembers that
+  choice for the browser session, even across visits to the tab.
+
 - **Deterministic floor first.** `src/app/assistant/engine.ts` answers from the
   Overview read model on the device: intent from the question's words, figures
   only from the model (or exact `Money` arithmetic on them), honest "nothing to

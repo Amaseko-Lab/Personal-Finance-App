@@ -71,6 +71,30 @@ function connectOpenRouter(model = visionModel): void {
 }
 
 describe('scanning a receipt', () => {
+  it('resets for a new open request, and disables Type while preparing a file', async () => {
+    const user = userEvent.setup();
+    let finish!: (file: ReceiptFile) => void;
+    const onType = vi.fn();
+    const props = { store, accounts: await store.accounts.list(), categories: await store.categories.list(), reload,
+      settingsStore: settings, onType, prepareFile: () => new Promise<ReceiptFile>((resolve) => { finish = resolve; }) };
+    const view = render(<ReceiptScanPanel {...props} openRequest={1} />);
+    const dialog = await screen.findByRole('dialog', { name: 'Scan a receipt' });
+    await user.upload(within(dialog).getByLabelText('Or choose a photo or PDF'), new File(['x'], 'r.jpg', { type: 'image/jpeg' }));
+    const type = within(dialog).getByRole('button', { name: 'Type' }) as HTMLButtonElement;
+    expect(type.disabled).toBe(true);
+    await user.click(type);
+    expect(onType).not.toHaveBeenCalled();
+    finish(photo);
+    await screen.findByRole('heading', { name: 'Read the receipt' });
+    view.rerender(<ReceiptScanPanel {...props} openRequest={2} />);
+    expect(await screen.findByRole('heading', { name: 'Choose a receipt' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Type' }));
+    expect(onType).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog', { name: 'Scan a receipt' })).toBeNull();
+    view.rerender(<ReceiptScanPanel {...props} openRequest={2} />);
+    expect(screen.queryByRole('dialog', { name: 'Scan a receipt' })).toBeNull();
+  });
+
   it('without a provider, the details are typed in by hand and saved', async () => {
     const user = await mount();
     expect(screen.getByText(/No AI provider is set up/)).toBeDefined();
