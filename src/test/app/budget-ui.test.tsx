@@ -20,6 +20,7 @@ import { loadGoals } from '../../app/goals/query';
 import { loadPlan } from '../../app/plan/query';
 import { loadOverview } from '../../app/overview/query';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
+import { ToastProvider } from '../../components/ui';
 import { createMemoryStore, type Store } from '../../store';
 import { createAccount } from '../../domain/ledger/account';
 import { createCategory } from '../../domain/categorization/category';
@@ -67,9 +68,11 @@ async function renderStoredBudget(store: Store): Promise<void> {
   render(
     <StoreProvider boot={() => Promise.resolve(store)}>
       <MemoryRouter initialEntries={['/budget']}>
-        <StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}>
-          <BudgetRoute initialMonth={MONTH} />
-        </StoreReady>
+        <ToastProvider>
+          <StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}>
+            <BudgetRoute initialMonth={MONTH} />
+          </StoreReady>
+        </ToastProvider>
       </MemoryRouter>
     </StoreProvider>,
   );
@@ -77,6 +80,12 @@ async function renderStoredBudget(store: Store): Promise<void> {
     expect(screen.getByRole('table')).toBeDefined();
   });
 }
+
+function income(id: string, date: string, amount: string): ReturnType<typeof createTransaction> {
+  return createTransaction({ id, accountId: 'acc-checking', date, amount: usd(amount), kind: 'income', status: 'cleared' });
+}
+
+const readyText = (): string | null => screen.getByTestId('ready-to-assign').textContent;
 
 const foodRow = (): HTMLElement => screen.getByText('Food').closest('tr')!;
 
@@ -95,6 +104,8 @@ function budgetData(overrides: Partial<BudgetData>): BudgetData {
     gotoMonth: noop,
     setAssignment: async () => true,
     clearAssignment: async () => true,
+    coverOverspend: async () => null,
+    copyPreviousMonth: async () => null,
     openDrill: noop,
     closeDrill: noop,
     reload: async () => undefined,
@@ -104,7 +115,7 @@ function budgetData(overrides: Partial<BudgetData>): BudgetData {
 
 /** A stripe budget `BudgetMonthModel` with one named row, defaulting to zeroed Money. */
 function monthModel(monthValue: string, rows: readonly BudgetRow[]): BudgetMonthModel {
-  return { month: month(monthValue), currency: 'USD', rows, transactions: [] };
+  return { month: month(monthValue), currency: 'USD', rows, transactions: [], readyToAssign: Money.zero('USD'), copyable: [] };
 }
 
 function budgetRow(categoryId: string): BudgetRow {
@@ -125,6 +136,7 @@ function budgetRow(categoryId: string): BudgetRow {
     isOverspent: false,
     overspent: zero,
     rollover: 'none',
+    usedBp: null,
   };
 }
 
@@ -186,7 +198,7 @@ describe('Budget screen — structure', () => {
     expect(summary.tagName).toBe('DL');
     for (const [label, value] of [
       ['Assigned', '$30.03'], ['Carry in', '+$40.00'],
-      ['Spent', 'Refunded $44.99'], ['Remaining', '+$115.02'],
+      ['Spent', 'Refunded $44.99'], ['Left to spend', '+$115.02'],
     ] as const) {
       expect(within(summary).getByText(label).nextElementSibling?.textContent).toBe(value);
     }
@@ -258,7 +270,7 @@ describe('Budget screen — structure', () => {
     expect(foodRow().querySelector('[data-budget-cell="remaining"]')!.textContent).toBe(remainingText);
     const summary = screen.getByTestId('budget-summary');
     expect(within(summary).getByText('Spent').nextElementSibling?.textContent).toBe(spentText);
-    expect(within(summary).getByText('Remaining').nextElementSibling?.textContent).toBe(remainingText);
+    expect(within(summary).getByText('Left to spend').nextElementSibling?.textContent).toBe(remainingText);
     await user.click(within(foodRow()).getByRole('button', { name: /View .* (spent on|refunded to) Food/ }));
     const panel = screen.getByLabelText(/Transactions behind Food/);
     expect(within(panel).getByText('+$10.01')).toBeDefined();
@@ -284,7 +296,9 @@ describe('Budget screen — structure', () => {
     });
     expect(screen.getByText('March 2026')).toBeDefined();
     expect(screen.getByRole('table')).toBeDefined();
-    expect(screen.getAllByRole('row')).toHaveLength(3); // header + 2 categories
+    expect(screen.getAllByRole('row')).toHaveLength(4); // header + 2 categories + total
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(document.querySelector('tfoot tr')?.textContent).toContain('Total');
     expect(screen.getAllByText('Food')).toHaveLength(1);
     expect(screen.getAllByText('Fun')).toHaveLength(1);
   });
@@ -338,7 +352,7 @@ describe('Budget screen — assignment editing', () => {
     expect(within(foodRow()).getByText(/\+?€120\.50/)).toBeDefined();
     const summary = screen.getByTestId('budget-summary');
     expect(within(summary).getByText('Assigned').nextElementSibling?.textContent).toBe('€120.50');
-    expect(within(summary).getByText('Remaining').nextElementSibling?.textContent).toBe('+€120.50');
+    expect(within(summary).getByText('Left to spend').nextElementSibling?.textContent).toBe('+€120.50');
     const [budget, goals, plan, overview] = await Promise.all([
       loadBudgetMonth(store, MONTH), loadGoals(store, MONTH),
       loadPlan(store, MONTH, null), loadOverview(store, MONTH),
@@ -461,5 +475,97 @@ describe('Budget screen — assignment editing', () => {
       await store.transactions.create(expense('t1', '2026-03-05', '-25.00', 'food'));
     });
     expect(await screen.findByText('overspent')).toBeDefined();
+  });
+});
+
+describe('Budget screen — cover an overspend and copy last month', () => {
+  it('covers the whole overspend from Ready to assign, updates every figure at once, and Undo puts it back', async () => {
+    const user = userEvent.setup();
+    const store = await renderBudget(async (s) => {
+      await s.transactions.create(income('pay', '2026-03-01', '1000.00'));
+      await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd('10.00'), rollover: 'full' }));
+      await s.transactions.create(expense('t1', '2026-03-05', '-25.37', 'food'));
+    });
+    // 1,000.00 − 25.37 cleared, minus −15.37 left in the budget = 990.00.
+    expect(readyText()).toBe('+$990.00');
+    const callout = screen.getByTestId('cover-food');
+    expect(callout.textContent).toContain('Food is $15.37 over');
+    await user.click(within(callout).getByRole('button', { name: 'Cover $15.37 from Ready to assign' }));
+
+    await waitFor(() => expect(screen.queryByTestId('cover-food')).toBeNull());
+    expect(readyText()).toBe('+$974.63');
+    expect(foodRow().querySelector('[data-budget-cell="remaining"]')?.textContent).toBe('+$0.00');
+    expect((within(foodRow()).getByLabelText('Assigned for Food') as HTMLInputElement).value).toBe('25.37');
+    const saved = await store.budgetAssignments.get('food', MONTH);
+    expect(saved?.assigned.toJSON()).toEqual(usd('25.37').toJSON());
+    expect(saved?.rollover).toBe('full');
+    expect(screen.getByTestId('toast-message').textContent).toBe('Food raised to $25.37.');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(screen.getByTestId('cover-food')).toBeDefined());
+    expect(readyText()).toBe('+$990.00');
+    expect((await store.budgetAssignments.get('food', MONTH))?.assigned.toJSON()).toEqual(usd('10.00').toJSON());
+  });
+
+  it('offers part of the overspend when Ready to assign is smaller, and nothing when it is not above zero', async () => {
+    await renderBudget(async (s) => {
+      await s.transactions.create(income('pay', '2026-03-01', '20.00'));
+      await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd('10.00'), rollover: 'none' }));
+      await s.transactions.create(expense('t1', '2026-03-05', '-25.00', 'food'));
+    });
+    // 20.00 − 25.00 cleared, minus −15.00 left = 10.00 ready, less than the 15.00 over.
+    expect(readyText()).toBe('+$10.00');
+    expect(within(screen.getByTestId('cover-food')).getByRole('button', { name: 'Cover $10.00 of $15.00' })).toBeDefined();
+    cleanup();
+
+    await renderBudget(async (s) => {
+      await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd('10.00'), rollover: 'none' }));
+      await s.transactions.create(expense('t1', '2026-03-05', '-25.00', 'food'));
+    });
+    expect(readyText()).toBe('−$10.00');
+    expect(screen.queryByTestId('cover-food')).toBeNull();
+    expect(screen.getByText('overspent')).toBeDefined();
+  });
+
+  it('names a category without a saved name readably in the toast', async () => {
+    const user = userEvent.setup();
+    await renderBudget(async (s) => {
+      await s.transactions.create(income('pay', '2026-03-01', '100.00'));
+      await s.transactions.create(expense('t1', '2026-03-05', '-12.00', 'pet_care'));
+    });
+    await user.click(within(screen.getByTestId('cover-pet_care')).getByRole('button', { name: 'Cover $12.00 from Ready to assign' }));
+    await waitFor(() => expect(screen.getByTestId('toast-message').textContent).toBe('Pet Care raised to $12.00.'));
+  });
+
+  it('shows at most three callouts, largest overspend first, then how many more', async () => {
+    await renderBudget(async (s) => {
+      await s.transactions.create(income('pay', '2026-03-01', '5000.00'));
+      await s.categories.create(createCategory({ id: 'gym', name: 'Gym' }));
+      await s.categories.create(createCategory({ id: 'pets', name: 'Pets' }));
+      for (const [id, amount] of [['food', '-30.00'], ['fun', '-10.00'], ['gym', '-50.00'], ['pets', '-20.00']] as const) {
+        await s.transactions.create(expense(`t-${id}`, '2026-03-05', amount, id));
+      }
+    });
+    const callouts = [...document.querySelectorAll('[data-testid^="cover-"]')].map((el) => el.getAttribute('data-testid'));
+    expect(callouts).toEqual(['cover-gym', 'cover-food', 'cover-pets']);
+    expect(screen.getByText('and 1 more over budget')).toBeDefined();
+  });
+
+  it('copies last month’s amounts into empty categories, and Undo removes them', async () => {
+    const user = userEvent.setup();
+    const store = await renderBudget(async (s) => {
+      await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: '2026-02', assigned: usd('50.25'), rollover: 'surplus_only' }));
+      await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'fun', month: '2026-02', assigned: usd('20.00'), rollover: 'none' }));
+      await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'fun', month: MONTH, assigned: usd('35.00'), rollover: 'none' }));
+    });
+    await user.click(screen.getByRole('button', { name: 'Copy February' }));
+    await waitFor(() => expect((within(foodRow()).getByLabelText('Assigned for Food') as HTMLInputElement).value).toBe('50.25'));
+    expect(screen.queryByRole('button', { name: 'Copy February' })).toBeNull();
+    expect((await store.budgetAssignments.get('fun', MONTH))?.assigned.toJSON()).toEqual(usd('35.00').toJSON());
+    expect(screen.getByTestId('toast-message').textContent).toBe('Copied 1 amount from February.');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Copy February' })).toBeDefined());
+    expect(await store.budgetAssignments.get('food', MONTH)).toBeUndefined();
   });
 });

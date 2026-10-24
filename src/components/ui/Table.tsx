@@ -54,6 +54,10 @@ export function TBody({ children }: { readonly children: ReactNode }): ReactElem
   return <tbody>{children}</tbody>;
 }
 
+export function TFoot({ children }: { readonly children: ReactNode }): ReactElement {
+  return <tfoot className="meridian-table__foot">{children}</tfoot>;
+}
+
 export interface TRProps extends HTMLAttributes<HTMLTableRowElement> {
   readonly children: ReactNode;
   readonly clickable?: boolean;

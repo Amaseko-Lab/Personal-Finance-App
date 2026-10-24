@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Changed (design round 3, batch 3)
+- Design round 3: a new sidebar with the Meridian mark and Settings at the
+  bottom, a quieter top row of figures (Net worth, Left to spend, Cash flow),
+  and a line under each page title saying where the month stands.
+- The Overview is laid out as panels in rows of two: net worth with its change
+  since last month beside the month at a glance (left to spend, budget used,
+  income and spending, and the first category over budget), then spending and
+  budget, recent transactions and accounts, goals and the plan.
+- Budget meters use a neutral colour until 90% used.
+- On phones, the More list opens below the header instead of covering the
+  page.
+
 ### Changed (design round 3, batch 2b)
 - **Month picker.** On Overview, Net worth, Budget, Goals and Reports, the
   month between the arrows is now a button. It opens a small panel with a year

@@ -55,7 +55,7 @@ test('budget table column model is consistent: header and body cells match 1:1',
     { semantic: 'carry', gridArea: 'carry' },
     { semantic: 'spent', gridArea: 'spent' },
     { semantic: 'remaining', gridArea: 'remaining' },
-    { semantic: 'status', gridArea: 'status' },
+    { semantic: 'used', gridArea: 'used' },
   ]);
 });
 
@@ -162,4 +162,29 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   await controls.getByRole('button', { name: 'This month' }).click();
   const now = new Date();
   await expect(controls.getByText(now.toLocaleString('en-US', { month: 'long', year: 'numeric' }), { exact: true })).toBeVisible();
+});
+
+test('covering an overspend from Ready to assign updates Budget and the Overview month panel', async ({ page }) => {
+  // ?seed=history, August 2026: Other is $150.00 over (nothing assigned), Dining
+  // $50.00 over; Ready to assign is Goals' $35,675.00 (see overview.spec.ts).
+  await page.goto('/budget?seed=history');
+  await waitForReadyState(page);
+  await pickMonth(page, 'budget-month', '2026-08');
+  const ready = page.getByTestId('ready-to-assign');
+  await expect(ready).toHaveText('+$35,675.00');
+  const other = page.getByTestId('cover-other');
+  await expect(other).toContainText('$150.00 over');
+  await other.getByRole('button', { name: 'Cover $150.00 from Ready to assign' }).click();
+
+  await expect(other).toHaveCount(0);
+  await expect(page.getByTestId('cover-dining')).toBeVisible();
+  await expect(ready).toHaveText('+$35,525.00');
+  await expect(page.getByTestId('budget-summary')).toContainText('−$50.00');
+  await expect(page.getByTestId('toast-message')).toHaveText(/raised to \$150\.00\.$/);
+
+  // Overview over the same persisted facts (no seed param, which would reset them).
+  await page.goto('/?month=2026-08');
+  await waitForReadyState(page);
+  await expect(page.getByTestId('budget-remaining')).toHaveText('−$50.00');
+  await expect(page.getByTestId('available-capacity')).toHaveText('$35,525.00');
 });
