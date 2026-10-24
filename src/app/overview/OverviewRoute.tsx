@@ -10,8 +10,11 @@
 import type { ReactElement } from 'react';
 import { useOverview } from './OverviewProvider';
 import { OverviewPage } from './OverviewPage';
+import { MobileHome } from './MobileHome';
+import { useIsPhone } from '../shell/useIsPhone';
 
 export function OverviewRoute(): ReactElement {
   const data = useOverview();
-  return <OverviewPage data={data} />;
+  const phone = useIsPhone();
+  return phone ? <MobileHome data={data} /> : <OverviewPage data={data} />;
 }

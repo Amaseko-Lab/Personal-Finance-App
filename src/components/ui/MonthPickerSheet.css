@@ -1,0 +1,7 @@
+@media (max-width: 767px) {
+  .meridian-month-nav__trigger,
+  .meridian-month-picker-sheet button {
+    min-width: var(--tap-target);
+    min-height: var(--tap-target);
+  }
+}

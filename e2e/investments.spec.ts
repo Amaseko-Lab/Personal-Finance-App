@@ -172,9 +172,10 @@ test('the investments page stacks without horizontal overflow at 390px', async (
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('Account created.', { exact: true })).toBeVisible();
 
-  // Mobile entry point: the Overview account balances link (secondary nav is desktop-only).
+  // Phone destinations live in the More sheet.
   await page.goto('/');
-  await page.getByRole('link', { name: /Investment holdings/ }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('navigation', { name: 'More destinations' }).getByRole('link', { name: 'Investments' }).click();
   await expect(page.getByTestId('investments-total')).toBeVisible({ timeout: 45_000 });
   await addHolding(page, 'A holding with a fairly long descriptive name', 'LONGSYM', '12345.12345678');
   await savePrice(page, 'A holding with a fairly long descriptive name', '2026-09-02', '1234.567891');

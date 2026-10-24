@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MonthNav } from '../../components/ui/MonthNav';
 import { month, nextMonth, previousMonth } from '../../domain/budget/month';
@@ -9,6 +9,9 @@ import { formatMonth } from '../../app/format/dates';
 
 // Only Date is faked, so user-event's timers still run: "today" is October 2026.
 beforeEach(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => {};
+  Element.prototype.releasePointerCapture ??= () => {};
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 9, 21, 12));
 });
@@ -34,6 +37,20 @@ function MonthNavHarness() {
 }
 
 describe('MonthNav', () => {
+  it('uses the Drawer on phone, focusing the selected month and restoring the trigger', async () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    try {
+      const user = userEvent.setup();
+      render(<MonthNavHarness />);
+      const trigger = screen.getByRole('button', { name: 'Choose month, August 2026' });
+      await user.click(trigger);
+      const picker = screen.getByRole('dialog', { name: 'Choose a month' });
+      expect(picker.className).toContain('meridian-drawer');
+      expect(document.activeElement).toBe(within(picker).getByRole('button', { name: 'August 2026' }));
+      await user.click(within(picker).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('updates only the month label in a polite live region when stepping months', async () => {
     const user = userEvent.setup();
     const { container } = render(<MonthNavHarness />);
@@ -69,6 +86,7 @@ describe('MonthNav', () => {
 
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     const picker = screen.getByRole('dialog', { name: 'Choose a month' });
+    expect(picker.className).toContain('meridian-popover');
     const grid = within(picker).getByRole('group', { name: 'Months in 2026' });
     expect(within(grid).getAllByRole('button')).toHaveLength(12);
     const august = within(grid).getByRole('button', { name: 'August 2026' });

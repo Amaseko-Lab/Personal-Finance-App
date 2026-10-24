@@ -120,6 +120,7 @@ test('the month picker and the bottom sheet fit a 375px screen', async ({ page }
   await page.getByRole('button', { name: 'Choose month, August 2026' }).click();
   const picker = page.getByRole('dialog', { name: 'Choose a month' });
   await expect(picker).toBeVisible();
+  await expect(picker).toHaveClass(/meridian-drawer/);
   const box = await picker.boundingBox();
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
