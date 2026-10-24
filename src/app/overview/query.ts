@@ -59,7 +59,7 @@ function magnitude(value: Money): Money {
 }
 
 /** spent ÷ available in basis points; null when nothing is available. */
-function usedShare(spent: Money, available: Money): bigint | null {
+export function usedShare(spent: Money, available: Money): bigint | null {
   if (!available.isPositive()) return null;
   // A net refund (negative spent) has used none of the envelope; never show a negative share.
   return spent.isNegative() ? 0n : ratioBasisPoints(spent, available);

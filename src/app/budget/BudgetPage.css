@@ -2,7 +2,14 @@
 
 .meridian-budget {
   display: grid;
+  /* minmax(0, …): no child's min-content may widen the page past the viewport. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+}
+
+.meridian-budget .meridian-callout .meridian-btn {
+  white-space: normal;
+  text-align: left;
 }
 
 .meridian-budget__loading {
@@ -17,11 +24,49 @@
   gap: var(--space-4);
 }
 
+.meridian-budget__ready {
+  color: var(--c-accent-text);
+}
+
+.meridian-budget__more-over {
+  margin: 0;
+  color: var(--c-text-muted);
+}
+
+.meridian-budget__toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---- Used cell: meter, percent, status ---- */
+
+.meridian-budget__used {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.meridian-budget__used .meridian-meter {
+  flex: 1 1 5rem;
+  min-width: 5rem;
+}
+
+.meridian-budget__used-text {
+  color: var(--c-text-muted);
+}
+
+.meridian-budget tfoot .meridian-table__td {
+  font-weight: 600;
+  border-top: 1px solid var(--c-border-strong);
+}
+
 /* ---- Category cell ---- */
 
 .meridian-budget__category {
   font-weight: 500;
-  overflow-wrap: anywhere;
+  /* break-word, not anywhere: the column keeps room for the longest word. */
+  overflow-wrap: break-word;
 }
 
 .meridian-budget__category + .meridian-badge {
@@ -117,6 +162,7 @@
 @media (max-width: 1023px) {
   .meridian-budget table,
   .meridian-budget tbody,
+  .meridian-budget tfoot,
   .meridian-budget thead {
     display: block;
   }
@@ -138,7 +184,7 @@
       'editor   editor'
       'carry    spent'
       'remaining remaining'
-      'status   status';
+      'used     used';
     align-items: start;
     column-gap: var(--space-3);
     row-gap: var(--space-2);
@@ -176,8 +222,8 @@
     grid-area: remaining;
   }
 
-  .meridian-budget [data-budget-cell='status'] {
-    grid-area: status;
+  .meridian-budget [data-budget-cell='used'] {
+    grid-area: used;
   }
 
   .meridian-budget__editor-row {
@@ -191,12 +237,23 @@
     min-width: 0;
   }
 
+  /* Its own row: the longest option would otherwise set both columns' width. */
+  .meridian-budget__rollover {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .meridian-budget tfoot [data-budget-cell='assignment']::before,
   .meridian-budget [data-budget-cell='carry']::before,
   .meridian-budget [data-budget-cell='spent']::before,
   .meridian-budget [data-budget-cell='remaining']::before {
     display: block;
     color: var(--c-text-muted);
     font-size: var(--font-size-xs);
+  }
+
+  .meridian-budget tfoot [data-budget-cell='assignment']::before {
+    content: 'Assigned';
   }
 
   .meridian-budget [data-budget-cell='carry']::before {

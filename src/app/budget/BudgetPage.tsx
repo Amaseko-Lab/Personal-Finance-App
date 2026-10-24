@@ -2,16 +2,23 @@ import { useState, useMemo, useEffect, useRef, useId, type ReactElement } from '
 import { Link } from 'react-router';
 import { Money } from '../../domain/money/money';
 import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
+import { previousMonth } from '../../domain/budget/month';
 import type { BudgetRow } from './query';
 import { formatMonthLabel } from './month-label';
 import { DateText } from '../format/DateText';
+import { formatMonth } from '../format/dates';
+import { basisPointsText } from '../../viz/format';
+import { budgetTone } from '../overview/DashboardSections';
 import { categorySpendingTransactions } from './spending-query';
+import { coverAmount } from './commands';
 import type { BudgetData } from './useBudget';
 import {
   Badge,
   Button,
+  Callout,
   EmptyState,
   ErrorNote,
+  Meter,
   MoneyText,
   Readout,
   ReadoutRow,
@@ -19,17 +26,23 @@ import {
   Table,
   TBody,
   TD,
+  TFoot,
   TH,
   THead,
   TR,
+  formatMoney,
+  useToast,
 } from '../../components/ui';
 import './BudgetPage.css';
 
 const POLICY_LABELS: Readonly<Record<RolloverPolicy, string>> = {
-  none: 'No rollover',
-  surplus_only: 'Surplus only',
-  full: 'Full',
+  none: 'Release it',
+  surplus_only: 'Keep what’s left',
+  full: 'Keep what’s left or over',
 };
+
+/** At most this many overspent categories get their own callout. */
+const MAX_COVER_CALLOUTS = 3;
 
 /** Old ledgers may reference a category without a saved name. */
 function displayRow(row: BudgetRow): BudgetRow {
@@ -152,9 +165,12 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     drillCategoryId,
     setAssignment,
     clearAssignment,
+    coverOverspend,
+    copyPreviousMonth,
     openDrill,
     closeDrill,
   } = data;
+  const toast = useToast();
 
   const rows = useMemo(() => model?.rows.map(displayRow) ?? [], [model]);
   const drillRow = useMemo(
@@ -215,6 +231,31 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
   const carryIn = model.rows.reduce((sum, row) => sum.plus(row.carryIn), Money.zero(model.currency));
   const spent = model.rows.reduce((sum, row) => sum.plus(row.spent), Money.zero(model.currency));
   const remaining = model.rows.reduce((sum, row) => sum.plus(row.remaining), Money.zero(model.currency));
+  const ready = model.readyToAssign;
+  const remainingTone = remaining.isNegative() ? 'negative' : remaining.isPositive() ? 'positive' : 'muted';
+  // Largest overspend first; covering needs something ready to assign.
+  const overspent = ready.isPositive()
+    ? rows.filter((row) => row.isOverspent).sort((a, b) => (a.overspent.isLessThan(b.overspent) ? -1 : b.overspent.isLessThan(a.overspent) ? 1 : 0))
+    : [];
+  const previousLabel = formatMonth(previousMonth(selected)).split(' ')[0]!;
+
+  const cover = async (row: BudgetRow): Promise<void> => {
+    const result = await coverOverspend(row.categoryId);
+    if (result === null) return;
+    toast.show({
+      message: `${row.name} raised to ${formatMoney(result.assigned)}.`,
+      action: { label: 'Undo', onAction: () => void result.undo() },
+    });
+  };
+
+  const copy = async (): Promise<void> => {
+    const result = await copyPreviousMonth();
+    if (result === null) return;
+    toast.show({
+      message: `Copied ${result.count} ${result.count === 1 ? 'amount' : 'amounts'} from ${previousLabel}.`,
+      action: { label: 'Undo', onAction: () => void result.undo() },
+    });
+  };
 
   return (
     <section className="meridian-budget" aria-label={`Budget for ${formatMonthLabel(selected)}`}>
@@ -222,17 +263,60 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
         <Readout label="Assigned" value={<MoneyText value={assigned} mutedZero />} />
         <Readout label="Carry in" value={<MoneyText value={carryIn} sign="signed" mutedZero />} />
         <Readout label="Spent" value={<>{spent.isNegative() && 'Refunded '}<MoneyText value={spent.abs()} mutedZero /></>} />
-        <Readout label="Remaining" value={<MoneyText value={remaining} sign="signed" tone={remaining.isNegative() ? 'negative' : remaining.isPositive() ? 'positive' : 'muted'} />} />
+        <Readout label="Left to spend" value={<MoneyText value={remaining} sign="signed" tone={remainingTone} />} />
+        <Readout
+          label="Ready to assign"
+          value={
+            <span className={ready.isNegative() ? undefined : 'meridian-budget__ready'}>
+              <MoneyText value={ready} sign="signed" tone={ready.isNegative() ? 'negative' : 'neutral'} testId="ready-to-assign" />
+            </span>
+          }
+          note="Cleared cash not yet set aside for budgets or goals."
+        />
       </ReadoutRow>
+
+      {overspent.slice(0, MAX_COVER_CALLOUTS).map((row) => {
+        const amount = coverAmount(row.overspent, ready);
+        const over = row.overspent.abs();
+        return (
+          <Callout
+            key={row.categoryId}
+            tone="negative"
+            role="status"
+            testId={`cover-${row.categoryId}`}
+            title={<>{row.name} is <MoneyText value={over} /> over</>}
+          >
+            <Button variant="secondary" size="sm" onClick={() => void cover(row)}>
+              {amount.isLessThan(over)
+                ? `Cover ${formatMoney(amount)} of ${formatMoney(over)}`
+                : `Cover ${formatMoney(over)} from Ready to assign`}
+            </Button>
+          </Callout>
+        );
+      })}
+      {overspent.length > MAX_COVER_CALLOUTS && (
+        <p className="meridian-budget__more-over">
+          and {overspent.length - MAX_COVER_CALLOUTS} more over budget
+        </p>
+      )}
+
+      {model.copyable.length > 0 && (
+        <div className="meridian-budget__toolbar">
+          <Button variant="secondary" size="sm" onClick={() => void copy()}>
+            Copy {previousLabel}
+          </Button>
+        </div>
+      )}
+
       <Table>
         <THead>
           <TR>
             <TH>Category</TH>
-            <TH>Assignment</TH>
+            <TH>Assigned</TH>
             <TH numeric>Carry in</TH>
             <TH numeric>Spent</TH>
-            <TH numeric>Remaining</TH>
-            <TH>Status</TH>
+            <TH numeric>Left</TH>
+            <TH>Used</TH>
           </TR>
         </THead>
         <TBody>
@@ -279,13 +363,45 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     tone={row.isOverspent ? 'negative' : row.remaining.isPositive() ? 'positive' : 'muted'}
                   />
                 </TD>
-                <TD data-budget-cell="status">
-                  <StatusBadge row={row} />
+                <TD data-budget-cell="used">
+                  <div className="meridian-budget__used">
+                    {row.usedBp !== null && (
+                      <>
+                        <Meter
+                          label={`${row.name} budget used`}
+                          valueBp={row.usedBp}
+                          valueText={`${basisPointsText(row.usedBp)} used`}
+                          tone={budgetTone(row)}
+                        />
+                        <span className="meridian-budget__used-text num">{basisPointsText(row.usedBp)}</span>
+                      </>
+                    )}
+                    <StatusBadge row={row} />
+                  </div>
                 </TD>
               </TR>
             );
           })}
         </TBody>
+        <TFoot>
+          <TR>
+            <TD data-budget-cell="category">Total</TD>
+            <TD numeric data-budget-cell="assignment">
+              <MoneyText value={assigned} align="right" mutedZero />
+            </TD>
+            <TD numeric data-budget-cell="carry">
+              <MoneyText value={carryIn} align="right" sign="signed" mutedZero />
+            </TD>
+            <TD numeric data-budget-cell="spent">
+              {spent.isNegative() && 'Refunded '}
+              <MoneyText value={spent.abs()} align="right" mutedZero />
+            </TD>
+            <TD numeric data-budget-cell="remaining">
+              <MoneyText value={remaining} align="right" sign="signed" tone={remainingTone} />
+            </TD>
+            <TD data-budget-cell="used" />
+          </TR>
+        </TFoot>
       </Table>
 
       {drillRow !== null && model !== null && (

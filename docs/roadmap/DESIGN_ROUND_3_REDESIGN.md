@@ -356,6 +356,16 @@ code-reviewer, then docs-keeper; at most two agents in parallel).
    > app yet; batches 3 to 5 adopt them.
 3. Shell and Overview.
 4. Budget (with round 2 item 1).
+   > **Status 2026-10-24:** done. Owner decisions that day: **Ready to
+   > assign is Goals' signed "Available to budget"** (the shared
+   > `availabilityPulse`, no new money maths), and the **"Unspent money"
+   > choices stay the three existing rollover policies** under plain names
+   > (Release it, Keep what's left, Keep what's left or over); "Move to
+   > goals" is not built. Copy last month fills only categories with no
+   > amount yet, all or nothing, with Undo. Left for later: category series
+   > swatches (needs one category-to-colour mapping shared with Overview),
+   > the rollover choice as a row-end menu (it is still the editor's select,
+   > saved with Save), "38 left" / "54 over" wording beside the meter.
 5. Mobile nav, mobile home and the captured-spending card.
 
 ## Done when
