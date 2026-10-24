@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+// Design round 3, batch 5: under 768px the bottom bar is MOBILE_NAV.
+import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from 'vitest';
+import { render, screen, cleanup, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { AppShell } from '../../app/shell/AppShell';
+import { MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from '../../app/shell/nav';
+
+function Where(): React.ReactElement {
+  const location = useLocation();
+  return <p data-testid="where">{location.pathname}:{JSON.stringify(location.state)}</p>;
+}
+
+function renderShell(path: string): void {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppShell hideTelemetry={true}>
+        <Routes><Route path="*" element={<Where />} /></Routes>
+      </AppShell>
+    </MemoryRouter>,
+  );
+}
+
+function tabbar(): HTMLElement {
+  return screen.getAllByRole('navigation', { name: 'Primary navigation' })[1]!;
+}
+
+// jsdom has no pointer capture; vaul calls these on press.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => {};
+  Element.prototype.releasePointerCapture ??= () => {};
+});
+
+describe('phone navigation (MOBILE_NAV)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+  });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it('holds Home, Activity, Add, Ask and More; More holds the rest and nothing is lost', () => {
+    expect(MOBILE_NAV.map((item) => item.label)).toEqual(['Home', 'Activity', 'Add', 'Ask', 'More']);
+    expect(MOBILE_MORE_NAV.map((item) => item.label)).toEqual(['Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Settings']);
+    const reachable = new Set([...MOBILE_NAV, ...MOBILE_MORE_NAV].map((item) => item.path));
+    for (const item of [...PRIMARY_NAV, ...SECONDARY_NAV]) expect(reachable.has(item.path), item.label).toBe(true);
+  });
+
+  it('renders the phone bar and drops the header More', () => {
+    renderShell('/assistant');
+    const bar = tabbar();
+    expect(within(bar).getByRole('link', { name: 'Ask' }).getAttribute('aria-current')).toBe('page');
+    expect(within(bar).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBeNull();
+    expect(within(bar).queryByRole('link', { name: 'Budget' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'More' })).toHaveLength(1);
+  });
+
+  it('Add opens Transactions with the add request', async () => {
+    const user = userEvent.setup();
+    renderShell('/');
+    await user.click(within(tabbar()).getByRole('button', { name: 'Add' }));
+    expect(screen.getByTestId('where').textContent).toBe('/transactions:{"addTransaction":true}');
+  });
+
+  it('More opens a sheet of the other destinations, marked when one is current', async () => {
+    const user = userEvent.setup();
+    renderShell('/budget');
+    const more = within(tabbar()).getByRole('button', { name: 'More' });
+    expect(more.className).toContain('meridian-nav__link--active');
+    await user.click(more);
+    const sheet = await screen.findByRole('navigation', { name: 'More destinations' });
+    expect(within(sheet).getByRole('link', { name: 'Budget' }).getAttribute('aria-current')).toBe('page');
+    await user.click(within(sheet).getByRole('link', { name: 'Reports' }));
+    expect(screen.getByTestId('where').textContent).toContain('/reports');
+  });
+});

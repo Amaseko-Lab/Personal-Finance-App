@@ -424,3 +424,33 @@
 .meridian-more__menu .meridian-nav__link {
   min-height: var(--tap-target);
 }
+
+/* ---- Phone bottom bar (MOBILE_NAV, <768px) ---- */
+
+.meridian-nav__list--mobile button.meridian-nav__link {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Add is the raised centre button: an accent disc lifted above the bar. */
+.meridian-nav__add-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-top: -20px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  box-shadow: var(--elev-1);
+}
+
+.meridian-nav__add:hover .meridian-nav__add-icon {
+  filter: brightness(1.08);
+}
+
+.meridian-drawer .meridian-nav__list .meridian-nav__link {
+  min-height: var(--tap-target);
+}
