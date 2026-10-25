@@ -13,8 +13,12 @@ const STATIC_URLS = [
   '/manifest.webmanifest',
   '/offline.html',
   '/offline.css',
-  '/icons/icon-192.svg',
-  '/icons/icon-512.svg',
+  '/icons/apple-touch-icon.png',
+  '/icons/favicon-32.png',
+  '/icons/favicon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
   // Self-hosted fonts and their licences (public/fonts): precached so the type
   // is identical offline. The e2e suite requires every dist file in the list.
   '/fonts/OFL-plus-jakarta-sans.txt',
