@@ -36,9 +36,11 @@ for (const extraLarge of [false, true]) {
     const newTrigger = page.getByRole('button', { name: 'Choose month, August 2026' });
     await expect(newTrigger).toBeFocused();
     await newTrigger.click();
-    // Radix starts listening for outside taps a tick after the sheet mounts;
-    // tapping before it has focused the month raced that on slow CI.
+    // Radix starts listening for outside taps in a timer after the sheet
+    // mounts, which a busy CI runner can delay past focus moving in; tap
+    // once the sheet has finished opening, as a person would.
     await expect(sheet.getByRole('button', { name: 'August 2026' })).toBeFocused();
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
     // The modal accessibility guard makes the decorative overlay inert;
     // a real pointer tap there reaches the outside-dismiss handler.
     await page.mouse.click(10, 10);
