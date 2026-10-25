@@ -8,11 +8,13 @@
  */
 
 import { useState, type ReactElement } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { createAccount, type AccountType } from '../../domain/ledger/account';
 import { DEFAULT_CURRENCY, TWO_DECIMAL_CURRENCIES } from '../../domain/money/currency';
 import { Button, EmptyState, SelectField, TextField } from '../../components/ui';
 import type { Store } from '../../store';
 import { ACCOUNT_TYPE_OPTIONS } from '../format/account-types';
+import { FirstRunWelcome } from './FirstRunWelcome';
 
 const CURRENCY_OPTIONS = TWO_DECIMAL_CURRENCIES.map((currency) => ({ value: currency, label: currency }));
 
@@ -35,6 +37,10 @@ export function AccountSetup({
   const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const setup = params.get('setup');
+  const importing = setup === 'import';
 
   async function handleSubmit(event: React.FormEvent): Promise<void> {
     event.preventDefault();
@@ -52,6 +58,7 @@ export function AccountSetup({
         currency,
       });
       await store.accounts.create(account);
+      if (importing) void navigate('/transactions', { replace: true, state: { importTransactions: true } });
       await onCreated();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -60,10 +67,14 @@ export function AccountSetup({
     }
   }
 
+  if (setup !== 'account' && !importing) return <FirstRunWelcome />;
+
   return (
     <EmptyState
       title="Add your first account"
-      guidance="Transactions belong to an account. Create one to start recording — you can add more later."
+      guidance={importing
+        ? 'First, name the account this statement belongs to. Then choose a CSV, OFX, QFX or QIF file to review on this device before importing.'
+        : 'Transactions belong to an account. Create one to start recording — you can add more later.'}
       action={
         <form
           className="txn-firstrun"
@@ -97,7 +108,7 @@ export function AccountSetup({
             </div>
           )}
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? 'Creating…' : 'Create account'}
+            {saving ? 'Creating…' : importing ? 'Create account and import' : 'Create account'}
           </Button>
         </form>
       }

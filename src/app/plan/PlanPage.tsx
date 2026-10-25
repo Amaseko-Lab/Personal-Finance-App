@@ -482,7 +482,7 @@ export function PlanPage({ data }: { readonly data: PlanData }): ReactElement {
       {!model.baseline.hasAnyFacts && model.scenarios.length === 0 ? (
         <EmptyState
           title="Nothing to project from yet"
-          guidance="A plan starts from your balances and recent income and spending. Add or import transactions first — or explore with default assumptions below once you have an account."
+          guidance="A plan starts from your balances and recent income and spending. Record or import transactions to build your starting point."
           action={<Link className="plan-link" to="/transactions">Go to transactions</Link>}
         />
       ) : (

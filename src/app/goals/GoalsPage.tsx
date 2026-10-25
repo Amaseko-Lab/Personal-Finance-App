@@ -615,7 +615,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
         </section>
       ) : (
         <>
-          <Summary model={model} />
+          {model.goals.length > 0 && <Summary model={model} />}
           {goalForm !== null && (
             <GoalEditor
               key={goalForm.id ?? 'new'}

@@ -53,16 +53,16 @@ test('a failed Store initialization is surfaced on Overview, never a blank or fa
 
   // Nothing financial may be rendered from a Store that never opened.
   await expect(page.getByTestId('net-worth')).toHaveCount(0);
-  await expect(page.getByText('No accounts yet')).toHaveCount(0);
+  await expect(page.getByText('Welcome to Meridian')).toHaveCount(0);
 });
 
 test('empty new-user overview explains the next action (add a first account)', async ({ page }) => {
   await gotoSeed(page, '/');
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
-  await expect(page.getByText('No accounts yet')).toBeVisible();
-  const cta = page.getByRole('link', { name: 'Add your first account' });
+  await expect(page.getByText('Welcome to Meridian')).toBeVisible();
+  const cta = page.getByRole('link', { name: 'Set up an account' });
   await expect(cta).toBeVisible();
-  await expect(cta).toHaveAttribute('href', '/transactions');
+  await expect(cta).toHaveAttribute('href', '/transactions?setup=account');
   // The telemetry rail is wired to the (empty) shared model, not a placeholder.
   await expect(page.getByTestId('telemetry-rail')).toBeVisible();
 });

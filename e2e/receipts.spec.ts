@@ -41,6 +41,7 @@ test('a receipt photo is read by the chosen provider after consent, reviewed, an
 
   await page.goto('/transactions');
   expect((await waitForReadyState(page)).backend).not.toBe('unavailable');
+  await page.getByRole('link', { name: 'Set up an account' }).click();
   const setup = page.getByRole('form', { name: 'Add your first account' });
   await setup.getByLabel('Account name').fill('Everyday');
   await setup.getByRole('button', { name: 'Create account' }).click();

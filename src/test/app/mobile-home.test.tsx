@@ -119,7 +119,18 @@ it('keeps loading, error and first-account states', async () => {
   expect(screen.getByText("We couldn't load your overview")).toBeDefined();
   error.unmount();
   show({ ...data, model: { ...data.model!, accounts: [], history: { ...data.model!.history, hasAnyTransaction: false } } });
-  expect(screen.getByRole('link', { name: 'Add your first account' })).toBeDefined();
+  expect(screen.getByText('Welcome to Meridian')).toBeDefined();
+  expect(screen.getByRole('link', { name: 'Set up an account' })).toBeDefined();
+  expect(screen.getByRole('link', { name: 'Import a statement' })).toBeDefined();
+  expect(screen.queryByTestId('mobile-left-to-spend')).toBeNull();
+});
+
+it('shows a first transaction action for an account with no transactions', async () => {
+  const data = await dataFor();
+  show({ ...data, model: { ...data.model!, history: { ...data.model!.history, hasAnyTransaction: false } } });
+  expect(screen.getByText('Your account is ready')).toBeDefined();
+  expect(screen.getByRole('link', { name: 'Add your first transaction' })).toBeDefined();
+  expect(screen.queryByTestId('mobile-left-to-spend')).toBeNull();
 });
 
 it('caps goals at three and keeps negative net worth neutral and spending negative', async () => {

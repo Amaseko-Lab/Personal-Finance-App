@@ -108,6 +108,8 @@ describe('Goals screen', () => {
     const store = await renderGoals();
 
     expect(screen.getByText('No savings goals yet')).toBeDefined();
+    expect(document.querySelector('.meridian-readout')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Create your first goal' })).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'New goal' }));
     await user.type(screen.getByLabelText('Goal name'), 'Emergency reserve');
     await user.type(screen.getByLabelText('Target amount'), '1000.00');

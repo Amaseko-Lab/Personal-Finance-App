@@ -185,9 +185,21 @@ describe('Overview screen — states', () => {
         <OverviewPage data={asData(model)} />
       </MemoryRouter>,
     );
-    expect(screen.getByText('No accounts yet')).toBeDefined();
-    const cta = screen.getByRole('link', { name: 'Add your first account' });
-    expect(cta.getAttribute('href')).toBe('/transactions');
+    expect(screen.getByText('Welcome to Meridian')).toBeDefined();
+    expect(screen.getByText(/Everything you enter stays on this device/)).toBeDefined();
+    const cta = screen.getByRole('link', { name: 'Set up an account' });
+    expect(cta.getAttribute('href')).toBe('/transactions?setup=account');
+    expect(screen.getByRole('link', { name: 'Import a statement' }).getAttribute('href')).toBe('/transactions?setup=import');
+    expect(screen.queryByTestId('net-worth')).toBeNull();
+  });
+
+  it('prompts an account-only ledger to record its first transaction without zero summaries', async () => {
+    const store = await createStore();
+    await store.accounts.create(createAccount({ id: 'empty', name: 'Checking', type: 'checking' }));
+    render(<MemoryRouter><OverviewPage data={asData(await loadOverview(store, '2026-08'))} /></MemoryRouter>);
+    expect(screen.getByText('Your account is ready')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Add your first transaction' }).getAttribute('href')).toBe('/transactions');
+    expect(screen.queryByTestId('net-worth')).toBeNull();
   });
 
   it('shows a negative net worth with its sign and a plain explanation', async () => {
