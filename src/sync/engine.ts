@@ -21,7 +21,7 @@
  */
 
 import type { BackupData } from '../store';
-import { DriveError, VAULT_FILE_NAME, CONFLICT_FILE_PREFIX, type DriveApi, type DriveFile } from './drive';
+import { DriveError, VAULT_FILE_NAME, CONFLICT_FILE_PREFIX, LOCK_FILE_PREFIX, type DriveApi, type DriveFile } from './drive';
 import { deriveVaultKeys, EnvelopeError, openSnapshot, sealSnapshot, type SnapshotPayload, type VaultKeys } from './envelope';
 import { formatRecoveryCode, generateVaultKey, recoveryQrText } from './recovery-code';
 import { backupContentHash, backupIsEmpty } from './snapshot';
@@ -70,6 +70,7 @@ export type SyncPhase =
   | 'syncing'
   | 'synced'
   | 'offline'
+  | 'waiting'
   | 'conflict'
   /** The cloud copy uses a different recovery code (it was changed on another device). */
   | 'key-changed'
@@ -102,6 +103,10 @@ export interface SyncEngineOptions {
   /** Called after cloud data replaced the local database. */
   readonly onDataReplaced?: () => void;
   readonly now?: () => Date;
+  /** Monotonic elapsed time for the replacing device's five-minute limit. */
+  readonly elapsedNow?: () => number;
+  /** The production three-second settle wait; tests can inject a no-op. */
+  readonly settle?: () => Promise<void>;
   /**
    * Aborted when this engine's Store is no longer the one this tab owns (a
    * handover to another tab). An aborted engine stops between steps and never
@@ -122,6 +127,12 @@ class SyncAbortedError extends Error {
 /** Tokens this close to expiry are treated as expired. */
 const TOKEN_MARGIN_MS = 60_000;
 const MAX_CONFLICT_COPIES = 10;
+export const LOCK_TIMEOUT_MS = 10 * 60_000;
+const WAITING_MESSAGE = 'Another device is replacing the recovery code. Sync will continue when it finishes.';
+
+class ReplacementWaitingError extends Error {
+  constructor() { super(WAITING_MESSAGE); }
+}
 
 interface PendingConflict {
   readonly info: SyncConflict;
@@ -145,6 +156,8 @@ export class SyncEngine {
   private readonly storage: SyncStateStorage;
   private readonly onDataReplaced: () => void;
   private readonly now: () => Date;
+  private readonly elapsedNow: () => number;
+  private readonly settle: () => Promise<void>;
   private readonly signal: AbortSignal | undefined;
   private readonly auth: SyncAuth | undefined;
 
@@ -165,6 +178,8 @@ export class SyncEngine {
     this.storage = options.storage;
     this.onDataReplaced = options.onDataReplaced ?? (() => undefined);
     this.now = options.now ?? (() => new Date());
+    this.elapsedNow = options.elapsedNow ?? (() => performance.now());
+    this.settle = options.settle ?? (() => new Promise((resolve) => setTimeout(resolve, 3_000)));
     this.signal = options.signal;
     this.auth = options.auth;
   }
@@ -188,9 +203,20 @@ export class SyncEngine {
   load(): Promise<void> {
     this.loaded ??= (async () => {
       this.state = await this.storage.load();
+      if (this.state.replaceIntent !== undefined) {
+        try {
+          await this.refreshToken();
+          if (this.accessToken() !== null) await this.recoverReplaceIntent();
+        } catch (err) {
+          // Offline/expired sign-in must not prevent Settings from loading or
+          // accepting the fresh OAuth token needed to finish recovery.
+          if (!(err instanceof DriveError)) throw err;
+          await this.fail(err);
+        }
+      }
       this.keys = this.state.vaultKey !== undefined ? await deriveVaultKeys(this.state.vaultKey) : null;
       this.emit();
-    })();
+    })().catch((err: unknown) => { this.loaded = null; throw err; });
     return this.loaded;
   }
 
@@ -198,15 +224,24 @@ export class SyncEngine {
     this.checkpoint();
     const next: Record<string, unknown> = { ...this.state, ...patch };
     for (const key of remove) delete next[key];
-    this.state = next as unknown as SyncState;
-    await this.storage.save(this.state);
+    const state = next as unknown as SyncState;
+    await this.storage.save(state);
+    this.state = state;
   }
 
-  private exclusive<T>(fn: () => Promise<T>): Promise<T> {
+  private exclusive<T>(fn: () => Promise<T>, recover = true): Promise<T> {
     const run = this.queue.then(async () => {
       await this.load();
       this.checkpoint();
+      if (recover && this.state.replaceIntent !== undefined) {
+        await this.refreshToken();
+        if (this.accessToken() === null) throw new DriveError('auth', 'Sign in to Google to finish replacing the recovery code.');
+        await this.recoverReplaceIntent();
+      }
       return fn();
+    }).catch((err: unknown) => {
+      if (err instanceof ReplacementWaitingError) this.setTransient('waiting', WAITING_MESSAGE);
+      throw err;
     });
     this.queue = run.catch(() => undefined);
     return run;
@@ -243,6 +278,7 @@ export class SyncEngine {
       conflict: this.conflict?.info ?? null,
       oldCopiesPending: (this.state.pendingDeletes?.length ?? 0) > 0,
     };
+    if (this.transient?.phase === 'waiting') return { ...base, phase: 'waiting', message: WAITING_MESSAGE };
     if (this.conflict !== null) return { ...base, phase: 'conflict', message: null };
     if (this.state.vaultKey === undefined) {
       return { ...base, phase: this.accessToken() !== null ? 'setup' : 'off', message: null };
@@ -274,7 +310,7 @@ export class SyncEngine {
         this.auth !== undefined && googleEmail === null ? ['googleEmail'] : []);
       if (this.transient?.phase === 'needs-sign-in') this.transient = null;
       this.emit();
-    });
+    }, false);
   }
 
   /** Forget the Google sign-in on this device (keeps the vault key). */
@@ -345,6 +381,7 @@ export class SyncEngine {
   createVault(): Promise<string> {
     return this.exclusive(async () => {
       await this.refreshToken();
+      await this.checkReplacementLock();
       if ((await this.drive.findVault()) !== null) {
         throw new Error('This Google account already has a Meridian sync. Join it with its recovery code instead.');
       }
@@ -378,13 +415,14 @@ export class SyncEngine {
   joinVault(key: Uint8Array): Promise<void> {
     return this.exclusive(async () => {
       await this.refreshToken();
+      await this.checkReplacementLock();
       const keys = await deriveVaultKeys(key);
       const file = await this.drive.findVault();
       if (file === null) throw new Error('There is no Meridian sync in this Google account yet.');
       const payload = await openSnapshot(keys, await this.drive.download(file.id));
       const local = await this.source.exportSnapshot();
       if (!backupIsEmpty(local) && (await backupContentHash(local)) !== (await backupContentHash(payload.backup))) {
-        await this.saveConflictCopy(keys, local, 'this-device');
+        await this.saveConflictCopy(keys, local, 'this-device', file.id);
       }
       this.checkpoint();
       await this.source.restoreSnapshot(payload.backup);
@@ -430,75 +468,176 @@ export class SyncEngine {
       }
       const old = await this.currentVaultFile();
       if (old !== null && old.headRevisionId !== this.state.lastRevisionId) throw this.staleHeadError();
-      const key = generateVaultKey();
-      const keys = await deriveVaultKeys(key);
-      const local = await this.source.exportSnapshot();
-      const sequence = this.nextSequence();
-      const sealed = await this.seal(keys, local, sequence);
-      // Read every conflict copy with the old key before anything is written.
-      const copies: { file: DriveFile; backup: BackupData }[] = [];
-      for (const file of await this.drive.listConflictCopies()) {
-        this.checkpoint();
-        try {
-          copies.push({ file, backup: (await openSnapshot(oldKeys, await this.drive.download(file.id))).backup });
-        } catch (err) {
-          if (!(err instanceof EnvelopeError)) throw err;
-        }
-      }
-      // Files created under the new key. Until the old vault is deleted, any
-      // failure removes them again so no vault under an unseen key is left.
+      await this.checkReplacementLock();
+      const started = this.elapsedNow();
+      const startedAt = this.now().getTime();
+      const holder = crypto.randomUUID();
+      const lock = await this.drive.createFile(`${LOCK_FILE_PREFIX}${holder}.msync`, new Uint8Array(), { purpose: 'replace-key', holder });
       const created: string[] = [];
-      let file: DriveFile;
+      const handled = new Set<string>();
+      const copies: { file: DriveFile; backup: BackupData }[] = [];
+      let committed = false;
       try {
+        const locks = await this.liveLocks();
+        const winner = locks.sort((a, b) => a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id))[0];
+        if (winner?.id !== lock.id) throw new ReplacementWaitingError();
+        await this.settle();
         this.checkpoint();
-        file = await this.drive.createFile(VAULT_FILE_NAME, sealed);
+        const fenced = await this.currentVaultFile();
+        if (fenced?.id !== old?.id || fenced?.headRevisionId !== old?.headRevisionId) throw this.staleHeadError();
+        const key = generateVaultKey();
+        const keys = await deriveVaultKeys(key);
+        const local = await this.source.exportSnapshot();
+        const sequence = this.nextSequence();
+        const sealed = await this.seal(keys, local, sequence);
+        const readCopies = async (): Promise<number> => {
+          let added = 0;
+          for (const file of await this.drive.listConflictCopies()) {
+            if (handled.has(file.id) || created.includes(file.id)) continue;
+            handled.add(file.id);
+            this.checkpoint();
+            try {
+              copies.push({ file, backup: (await openSnapshot(oldKeys, await this.drive.download(file.id))).backup });
+              added += 1;
+            } catch (err) {
+              // A fenced writer may already have removed its just-created copy.
+              if (err instanceof DriveError && err.kind === 'not-found') continue;
+              if (!(err instanceof EnvelopeError)) throw err;
+            }
+          }
+          return added;
+        };
+        await readCopies();
+        const tag = { replaceLock: lock.id };
+        this.checkpoint();
+        const file = await this.drive.createFile(VAULT_FILE_NAME, sealed, tag);
         created.push(file.id);
-        for (const copy of copies) {
-          this.checkpoint();
-          const made = await this.drive.createFile(copy.file.name, await this.seal(keys, copy.backup, 0), copy.file.appProperties);
-          created.push(made.id);
+        let written = 0;
+        const writeCopies = async (): Promise<void> => {
+          for (const copy of copies.slice(written)) {
+            this.checkpoint();
+            const made = await this.drive.createFile(copy.file.name, await this.seal(keys, copy.backup, 0), { ...copy.file.appProperties, ...tag });
+            created.push(made.id);
+          }
+          written = copies.length;
+        };
+        await writeCopies();
+        let stable = false;
+        for (let pass = 0; pass < 3; pass += 1) {
+          if (await readCopies() === 0) { stable = true; break; }
+          await writeCopies();
         }
+        if (!stable) throw new Error('Other devices are still saving copies. Try replacing the recovery code again in a few minutes.');
         if (old !== null) {
           // Another device may have uploaded while this ran; its data is in the file about to be deleted.
           this.checkpoint();
           const head = await this.currentVaultFile();
-          if (head !== null && head.id === old.id && head.headRevisionId !== old.headRevisionId) throw this.staleHeadError();
-          this.checkpoint();
-          await this.drive.deleteFile(old.id);
+          if (head?.id !== old.id || head.headRevisionId !== old.headRevisionId) throw this.staleHeadError();
         }
+        await this.drive.getFile(lock.id);
+        if (Math.max(this.elapsedNow() - started, this.now().getTime() - startedAt) >= LOCK_TIMEOUT_MS / 2) throw new Error('Replacing the recovery code took too long. Try again.');
+        // Persist before deleting: a failed/ambiguous delete must never roll back
+        // the only surviving vault. Reload decides by getting the old id directly.
+        const pendingDeletes = [...(this.state.pendingDeletes ?? []), ...copies.map((c) => c.file.id)];
+        await this.update({ replaceIntent: { lockId: lock.id, newKey: key, createdIds: created, pendingDeletes } });
+        this.checkpoint();
+        // Storage or a sleeping tab may have stalled since the preceding check.
+        await this.drive.getFile(lock.id);
+        if (Math.max(this.elapsedNow() - started, this.now().getTime() - startedAt) >= LOCK_TIMEOUT_MS / 2) throw new Error('Replacing the recovery code took too long. Try again.');
+        this.checkpoint();
+        if (old !== null) await this.drive.deleteFile(old.id);
+        this.keys = keys;
+        await this.update({
+          vaultKey: key,
+          vaultFileId: file.id,
+          lastRevisionId: file.headRevisionId,
+          lastSyncedHash: await backupContentHash(local),
+          lastSyncedAt: this.now().toISOString(),
+          lastSequence: sequence,
+          pendingDeletes,
+        }, ['replaceIntent']);
+        committed = true;
+        // New key recorded: remove old copies now, or on a later sync.
+        try {
+          await this.removePendingDeletes();
+        } catch (err) {
+          if (err instanceof SyncAbortedError) throw err;
+        }
+        this.pending = false;
+        this.transient = null;
+        this.emit();
+        return formatRecoveryCode(key);
       } catch (err) {
-        for (const id of created) {
-          try {
-            await this.drive.deleteFile(id);
-          } catch {
-            // Best effort: the original error is what the person needs to see.
+        if (this.state.replaceIntent === undefined && !committed) {
+          for (const id of created) {
+            try { await this.drive.deleteFile(id); } catch { /* Best effort rollback. */ }
           }
         }
         throw err;
+      } finally {
+        if (this.state.replaceIntent === undefined) {
+          try { await this.drive.deleteFile(lock.id); } catch { /* Expires without renewal. */ }
+        }
       }
-      this.keys = keys;
-      await this.update({
-        vaultKey: key,
-        vaultFileId: file.id,
-        lastRevisionId: file.headRevisionId,
-        lastSyncedHash: await backupContentHash(local),
-        lastSyncedAt: this.now().toISOString(),
-        lastSequence: sequence,
-        ...(copies.length > 0 || (this.state.pendingDeletes?.length ?? 0) > 0
-          ? { pendingDeletes: [...(this.state.pendingDeletes ?? []), ...copies.map((c) => c.file.id)] }
-          : {}),
-      });
-      // The new key is recorded; copies under the old key are removed now, or on a later sync.
-      try {
-        await this.removePendingDeletes();
-      } catch (err) {
-        if (err instanceof SyncAbortedError) throw err;
-      }
-      this.pending = false;
-      this.transient = null;
-      this.emit();
-      return formatRecoveryCode(key);
     });
+  }
+
+  private async liveLocks(): Promise<DriveFile[]> {
+    const live: DriveFile[] = [];
+    for (const lock of await this.drive.listLocks()) {
+      this.checkpoint();
+      if (this.now().getTime() - Date.parse(lock.createdTime) < LOCK_TIMEOUT_MS) live.push(lock);
+      else {
+        try { await this.drive.deleteFile(lock.id); }
+        catch (err) { if (!(err instanceof DriveError) || err.kind !== 'not-found') throw err; }
+      }
+    }
+    return live;
+  }
+
+  private async checkReplacementLock(): Promise<void> {
+    const locks = await this.liveLocks();
+    this.checkpoint();
+    if (locks.length > 0) throw new ReplacementWaitingError();
+  }
+
+  /** An unsuccessful post-write lookup is also fenced: the write is uncertain. */
+  private async checkAfterWrite(vaultFileId: string): Promise<void> {
+    try {
+      await this.checkReplacementLock();
+      // A delayed response can outlive the lock. The original vault must
+      // still exist; never fall back to finding a vault under a different key.
+      await this.drive.getFile(vaultFileId);
+      this.checkpoint();
+    }
+    catch (err) {
+      if (err instanceof SyncAbortedError) throw err;
+      throw new ReplacementWaitingError();
+    }
+  }
+
+  private async recoverReplaceIntent(): Promise<void> {
+    const intent = this.state.replaceIntent;
+    if (intent === undefined) return;
+    let oldExists = false;
+    if (this.state.vaultFileId !== undefined) {
+      try { await this.drive.getFile(this.state.vaultFileId); oldExists = true; }
+      catch (err) { if (!(err instanceof DriveError) || err.kind !== 'not-found') throw err; }
+    }
+    if (oldExists) {
+      await this.update({ pendingDeletes: [...(this.state.pendingDeletes ?? []), ...intent.createdIds, intent.lockId] }, ['replaceIntent']);
+    } else {
+      const file = await this.drive.getFile(intent.createdIds[0]!);
+      const keys = await deriveVaultKeys(intent.newKey);
+      const payload = await openSnapshot(keys, await this.drive.download(file.id));
+      await this.update({
+        vaultKey: intent.newKey, vaultFileId: file.id, lastRevisionId: file.headRevisionId,
+        lastSyncedHash: await backupContentHash(payload.backup), lastSequence: payload.sequence,
+        lastSyncedAt: this.now().toISOString(), pendingDeletes: [...intent.pendingDeletes, intent.lockId],
+      }, ['replaceIntent']);
+      this.keys = keys;
+    }
+    await this.removePendingDeletes();
   }
 
   /**
@@ -548,7 +687,8 @@ export class SyncEngine {
         } while (this.syncAgain);
       } catch (err) {
         // A run aborted before it started ends quietly, like one aborted mid-way.
-        if (!(err instanceof SyncAbortedError)) throw err;
+        if (err instanceof DriveError) await this.fail(err);
+        else if (!(err instanceof SyncAbortedError)) throw err;
       } finally {
         this.syncRun = null;
       }
@@ -571,7 +711,6 @@ export class SyncEngine {
       return;
     }
     if (this.accessToken() !== null) await this.removePendingDeletes();
-    if (this.conflict !== null) return;
     if (this.accessToken() === null) {
       this.setTransient(null);
       return;
@@ -586,6 +725,8 @@ export class SyncEngine {
       hash = await backupContentHash(local);
       this.checkpoint();
       this.pending = hash !== this.state.lastSyncedHash;
+      await this.checkReplacementLock();
+      if (this.conflict !== null) { this.setTransient(null); return; }
 
       const file = await this.currentVaultFile();
       this.checkpoint();
@@ -594,8 +735,10 @@ export class SyncEngine {
         const sequence = this.nextSequence();
         const sealed = await this.seal(keys, local, sequence);
         this.checkpoint();
+        await this.checkReplacementLock();
         const created = await this.drive.createFile(VAULT_FILE_NAME, sealed);
         this.checkpoint();
+        await this.checkAfterWrite(created.id);
         await this.markSynced(created, hash, sequence);
         return;
       }
@@ -653,6 +796,10 @@ export class SyncEngine {
   }
 
   private async fail(err: unknown): Promise<void> {
+    if (err instanceof ReplacementWaitingError) {
+      this.setTransient('waiting', WAITING_MESSAGE);
+      return;
+    }
     if (err instanceof DriveError) {
       if (err.kind === 'auth') {
         await this.update({}, ['token']);
@@ -712,8 +859,10 @@ export class SyncEngine {
     const sequence = this.nextSequence();
     const sealed = await this.seal(keys, local, sequence);
     this.checkpoint();
+    await this.checkReplacementLock();
     const updated = await this.drive.updateFile(file.id, sealed);
     this.checkpoint();
+    await this.checkAfterWrite(file.id);
     await this.markSynced(updated, hash, sequence);
     await this.checkForRace(keys, updated, from, hash, local);
   }
@@ -749,13 +898,14 @@ export class SyncEngine {
   resolveConflict(keep: 'this-device' | 'other-device'): Promise<void> {
     const run = this.exclusive(async () => {
       await this.refreshToken();
+      await this.checkReplacementLock();
       const conflict = this.conflict;
       if (conflict === null) return;
       const keys = this.requireVault();
       if (keep === 'this-device') {
-        await this.saveConflictCopy(keys, conflict.other.backup, 'other-device');
+        await this.saveConflictCopy(keys, conflict.other.backup, 'other-device', conflict.fileId);
       } else {
-        await this.saveConflictCopy(keys, await this.source.exportSnapshot(), 'this-device');
+        await this.saveConflictCopy(keys, await this.source.exportSnapshot(), 'this-device', conflict.fileId);
         this.checkpoint();
         await this.source.restoreSnapshot(conflict.other.backup);
         this.onDataReplaced();
@@ -781,16 +931,29 @@ export class SyncEngine {
     return sealSnapshot(keys, { kind: 'meridian-sync-snapshot', payloadVersion: 1, createdAt: this.now().toISOString(), sequence, backup });
   }
 
-  private async saveConflictCopy(keys: VaultKeys, backup: BackupData, source: ConflictCopy['source']): Promise<void> {
+  private async saveConflictCopy(keys: VaultKeys, backup: BackupData, source: ConflictCopy['source'], vaultFileId: string): Promise<void> {
     const savedAt = this.now().toISOString();
     const name = `${CONFLICT_FILE_PREFIX}${savedAt.replace(/[:.]/g, '-')}-${source}.msync`;
     const sealed = await this.seal(keys, backup, 0);
     this.checkpoint();
-    await this.drive.createFile(name, sealed, { savedAt, source });
+    await this.checkReplacementLock();
+    const made = await this.drive.createFile(name, sealed, { savedAt, source });
+    try { await this.checkAfterWrite(vaultFileId); }
+    catch (err) {
+      // The local restore has not happened yet. Keep its data here, and remove
+      // the uncertain old-key copy now or on the next authenticated sync.
+      try { await this.drive.deleteFile(made.id); }
+      catch { await this.update({ pendingDeletes: [...(this.state.pendingDeletes ?? []), made.id] }); }
+      throw err;
+    }
     const copies = await this.drive.listConflictCopies();
     const excess = copies.length - MAX_CONFLICT_COPIES;
     for (const copy of copies.slice(0, Math.max(0, excess))) {
+      // Only the replacing device knows whether a tagged file is an orphan
+      // or the sole surviving copy after a crash. Never prune it speculatively.
+      if (copy.appProperties?.replaceLock !== undefined) continue;
       this.checkpoint();
+      await this.checkReplacementLock();
       await this.drive.deleteFile(copy.id);
     }
   }
@@ -819,9 +982,11 @@ export class SyncEngine {
   restoreConflictCopy(copyId: string): Promise<void> {
     const run = this.exclusive(async () => {
       await this.refreshToken();
+      await this.checkReplacementLock();
       const keys = this.requireVault();
+      const vaultFileId = this.state.vaultFileId!;
       const payload = await openSnapshot(keys, await this.drive.download(copyId));
-      await this.saveConflictCopy(keys, await this.source.exportSnapshot(), 'this-device');
+      await this.saveConflictCopy(keys, await this.source.exportSnapshot(), 'this-device', vaultFileId);
       this.checkpoint();
       await this.source.restoreSnapshot(payload.backup);
       this.onDataReplaced();

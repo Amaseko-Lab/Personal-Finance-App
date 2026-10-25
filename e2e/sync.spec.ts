@@ -57,6 +57,25 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
   const accountItems = (page: Page) => page.locator('section[aria-labelledby="accounts-title"]  tbody tr');
   await expect(accountItems(b)).toContainText(['Checking', 'Savings']);
 
+  // A replacement on another device is a temporary waiting state. Its full
+  // message remains readable at 375px and Sync now retries once the lock goes.
+  const lockTime = new Date().toISOString();
+  google.files.set('replacement-lock', {
+    id: 'replacement-lock', name: 'meridian-lock-test.msync', createdTime: lockTime,
+    appProperties: { purpose: 'replace-key', holder: 'test' },
+    revisions: [{ id: 'lock-rev', modifiedTime: lockTime, bytes: Buffer.alloc(0) }],
+  });
+  await b.setViewportSize({ width: 375, height: 812 });
+  await b.getByRole('button', { name: 'Sync now' }).click();
+  await expect(b.getByTestId('sync-status-line')).toContainText(
+    'Another device is replacing the recovery code. Sync will continue when it finishes.',
+  );
+  expect(await b.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  google.files.delete('replacement-lock');
+  await b.getByRole('button', { name: 'Sync now' }).click();
+  await expect(b.getByTestId('sync-status-line')).toContainText('Up to date');
+  await b.setViewportSize({ width: 1280, height: 720 });
+
   // A change on A reaches B.
   const revisions = google.vault()!.revisions.length;
   await a.getByLabel('Account name').fill('Holiday fund');

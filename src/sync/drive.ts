@@ -2,14 +2,15 @@
  * A minimal Google Drive v3 client for the app's hidden data folder.
  *
  * Only the `drive.appdata` scope is used: the app can see the files it put in
- * its own hidden folder and nothing else in the person's Drive. Everything
- * uploaded is an encrypted envelope (see `envelope.ts`).
+ * its own hidden folder and nothing else in the person's Drive. Snapshot
+ * content is an encrypted envelope (see `envelope.ts`); intent locks are empty.
  *
  * Files:
  *   - `meridian-vault.msync` — the current snapshot. Drive keeps its earlier
  *     revisions, which the engine uses to notice a write it raced with.
  *   - `meridian-conflict-*.msync` — copies set aside when a conflict was
  *     resolved, so the side that was not chosen is never simply discarded.
+ *   - `meridian-lock-*.msync` — empty replacement intent, with no secrets.
  *
  * Errors are typed so the engine can tell "sign in again" (401), "offline"
  * (the request never reached Google) and other failures apart.
@@ -21,6 +22,7 @@ const USERINFO = 'https://www.googleapis.com/oauth2/v3/userinfo';
 
 export const VAULT_FILE_NAME = 'meridian-vault.msync';
 export const CONFLICT_FILE_PREFIX = 'meridian-conflict-';
+export const LOCK_FILE_PREFIX = 'meridian-lock-';
 
 export type DriveErrorKind = 'auth' | 'offline' | 'not-found' | 'remote';
 
@@ -41,6 +43,7 @@ export interface DriveFile {
   /** Changes on every content upload. */
   readonly headRevisionId: string;
   readonly modifiedTime: string;
+  readonly createdTime: string;
   readonly appProperties?: Readonly<Record<string, string>>;
 }
 
@@ -60,10 +63,11 @@ export interface DriveApi {
   listRevisions(fileId: string): Promise<DriveRevision[]>;
   downloadRevision(fileId: string, revisionId: string): Promise<Uint8Array>;
   listConflictCopies(): Promise<DriveFile[]>;
+  listLocks(): Promise<DriveFile[]>;
   deleteFile(fileId: string): Promise<void>;
 }
 
-const FILE_FIELDS = 'id,name,headRevisionId,modifiedTime,appProperties';
+const FILE_FIELDS = 'id,name,headRevisionId,modifiedTime,createdTime,appProperties';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -181,6 +185,10 @@ export class GoogleDrive implements DriveApi {
 
   listConflictCopies(): Promise<DriveFile[]> {
     return this.listFiles(`name contains '${escapeQuery(CONFLICT_FILE_PREFIX)}'`);
+  }
+
+  listLocks(): Promise<DriveFile[]> {
+    return this.listFiles(`name contains '${escapeQuery(LOCK_FILE_PREFIX)}'`);
   }
 
   async deleteFile(fileId: string): Promise<void> {

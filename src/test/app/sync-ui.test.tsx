@@ -48,6 +48,24 @@ function Harness({ engine, configured = true }: { readonly engine: SyncEngine | 
 }
 
 describe('Settings → Sync', () => {
+  it('shows the waiting message in the live status and retries with Sync now', async () => {
+    const account = new FakeDriveAccount();
+    const { engine, store } = await makeEngine(account);
+    await engine.createVault();
+    await store.accounts.create(createAccount({ id: 'pending', name: 'Pending', type: 'checking' }));
+    const held = await account.client().createFile('meridian-lock-test.msync', new Uint8Array(), { purpose: 'replace-key', holder: 'test' });
+    await engine.sync();
+    render(<Harness engine={engine} />);
+    const line = await screen.findByTestId('sync-status-line');
+    expect(line.getAttribute('role')).toBe('status');
+    expect(line.textContent).toContain('Another device is replacing the recovery code. Sync will continue when it finishes.');
+    expect(line.textContent).not.toContain('Problem:');
+    await account.client().deleteFile(held.id);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sync now' }));
+    await waitFor(() => expect(line.textContent).toContain('Up to date'));
+    expect(engine.status().pendingChanges).toBe(false);
+  });
+
   it.each(['success', 'offline'] as const)('closes after restoring while the follow-up upload is paused (%s)', async (outcome) => {
     const account = new FakeDriveAccount();
     let invalidateData = (): void => undefined;
