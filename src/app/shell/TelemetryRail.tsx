@@ -21,6 +21,8 @@ export interface TelemetryReading {
   /** `null` when the figure is not known (shown as an em dash). */
   readonly value: Money | null;
   readonly tone?: 'neutral' | 'positive' | 'negative';
+  /** Distinguish a fresh ledger from loading or unavailable figures. */
+  readonly unknownLabel?: string;
 }
 
 export interface TelemetryRailProps {
@@ -30,11 +32,11 @@ export interface TelemetryRailProps {
 }
 
 /** The readings with no figures yet: shown while loading or when the Store is unavailable. */
-export function placeholderReadings(): TelemetryReading[] {
+export function placeholderReadings(unknownLabel = 'not available'): TelemetryReading[] {
   return [
-    { id: 'net-worth', label: 'Net worth', value: null },
-    { id: 'budget-remaining', label: 'Left to spend', value: null },
-    { id: 'month-flow', label: 'Cash flow', value: null },
+    { id: 'net-worth', label: 'Net worth', value: null, unknownLabel },
+    { id: 'budget-remaining', label: 'Left to spend', value: null, unknownLabel },
+    { id: 'month-flow', label: 'Cash flow', value: null, unknownLabel },
   ];
 }
 
@@ -42,12 +44,13 @@ export function TelemetryRail({ readings, note }: TelemetryRailProps): ReactElem
   return (
     <div className="meridian-telemetry" data-testid="telemetry-rail" role="group" aria-label="Key figures">
       {readings.map((r) => (
-        <div key={r.id} className="meridian-telemetry__cell">
+        <div key={r.id} className="meridian-telemetry__cell" role="group"
+          aria-label={r.value === null ? `${r.label}: ${r.unknownLabel ?? 'not available'}` : r.label}>
           <span className="meridian-telemetry__label">{r.label}</span>
           {r.value === null ? (
             <span className="num meridian-telemetry__unknown">
               <span aria-hidden="true">—</span>
-              <span className="meridian-visually-hidden">not available</span>
+              <span className="meridian-visually-hidden">{r.unknownLabel ?? 'not available'}</span>
             </span>
           ) : (
             <MoneyText value={r.value} tone={r.tone ?? 'neutral'} />
