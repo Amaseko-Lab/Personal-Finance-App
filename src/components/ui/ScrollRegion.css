@@ -1,0 +1,5 @@
+/* Absolutely positioned children (visually hidden labels) are clipped here,
+   not left to widen the page. */
+.meridian-scroll-region {
+  position: relative;
+}
