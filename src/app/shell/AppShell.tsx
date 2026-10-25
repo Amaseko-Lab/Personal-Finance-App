@@ -2,10 +2,9 @@
  * AppShell — the structural frame of the application.
  *
  * Layout (Direction A):
- *   ≥1024px: persistent slim left rail + content column. The rail carries
+ *   ≥768px: persistent left rail (icons only through 1023px) + content column. The rail carries
  *   nav; the content column is telemetry rail (signature) → page header →
  *   page content. Flat regions separated by hairlines — no card grid.
- *   <1024px: compact top header + bottom tab bar (≤5 items, icon + label).
  *   <768px (phone): the bar is `MOBILE_NAV` (Home, Activity, a raised Add,
  *   Ask, More); More opens a bottom sheet and replaces the header's More.
  *
@@ -24,7 +23,6 @@
  */
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { Menu } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import { MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { useIsPhone } from './useIsPhone';
@@ -43,19 +41,21 @@ export interface AppShellProps {
   readonly hideTelemetry?: boolean;
 }
 
-function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElement {
+function NavList(): ReactElement {
   return (
-    <ul className={mobile ? 'meridian-nav__list meridian-nav__list--mobile' : 'meridian-nav__list'}>
+    <ul className="meridian-nav__list">
       {PRIMARY_NAV.map(({ id, label, path, Icon }) => (
         <li key={id}>
           <NavLink
             to={path}
+            aria-label={label}
+            title={label}
             end={path === '/'}
             className={({ isActive }) =>
               `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`
             }
           >
-            <Icon size={mobile ? 18 : 22} aria-hidden={true} />
+            <Icon size={22} aria-hidden={true} />
             <span className="meridian-nav__label">{label}</span>
           </NavLink>
         </li>
@@ -134,60 +134,6 @@ function BrandMark(): ReactElement {
 }
 
 /**
- * Mobile "More" menu (roadmap Stage 19): the bottom bar holds the five
- * primary sections, so the secondary destinations (Reports, Investments,
- * Assistant, Settings) live behind a disclosure in the compact header. It
- * closes on navigation and on Escape, returning focus to the button.
- */
-function MobileMore(): ReactElement {
-  const [open, setOpen] = useState(false);
-  const location = useLocation();
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => { setOpen(false); }, [location.pathname]);
-  const secondaryActive = SECONDARY_NAV.some((item) => location.pathname.startsWith(item.path));
-  return (
-    <div
-      className="meridian-more"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) {
-          setOpen(false);
-          button.current?.focus();
-        }
-      }}
-    >
-      <button
-        ref={button}
-        type="button"
-        className={`meridian-more__button${secondaryActive ? ' meridian-more__button--active' : ''}`}
-        aria-expanded={open}
-        aria-controls="meridian-more-menu"
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Menu size={16} aria-hidden={true} />
-        More
-      </button>
-      {open && (
-        <nav id="meridian-more-menu" className="meridian-more__menu" aria-label="More destinations">
-          <ul className="meridian-nav__list">
-            {SECONDARY_NAV.map(({ id, label, path, Icon }) => (
-              <li key={id}>
-                <NavLink
-                  to={path}
-                  className={({ isActive }) => `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`}
-                >
-                  <Icon size={15} aria-hidden={true} />
-                  <span className="meridian-nav__label">{label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
-    </div>
-  );
-}
-
-/**
  * The telemetry rail, wired to the ONE Overview model shared by the whole app.
  *
  * It never issues a second query: it reads the {@link OverviewProvider} context
@@ -206,6 +152,8 @@ function ShellTelemetry(): ReactElement {
   }
 
   const model = overview.model;
+  const noData = model.accounts.length === 0 && !model.history.hasAnyTransaction
+    && model.budgetPulse.available.isZero() && model.budgetPulse.spent.isZero();
   // Net worth stays neutral even when negative (design round 3 colour rules); its sign carries the meaning.
   const readings: TelemetryReading[] = [
     { id: 'net-worth', label: 'Net worth', value: model.netWorth },
@@ -214,7 +162,7 @@ function ShellTelemetry(): ReactElement {
   ];
   return (
     <TelemetryRail
-      readings={readings}
+      readings={noData ? placeholderReadings('no data yet') : readings}
       note={<>Budget and cash flow for <DateText value={String(model.month)} format="shortMonth" /></>}
     />
   );
@@ -295,6 +243,8 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
                 <li key={id} className={id === 'settings' ? 'meridian-nav__item--pinned' : undefined}>
                   <NavLink
                     to={path}
+                    aria-label={label}
+                    title={label}
                     className={({ isActive }) =>
                       `meridian-nav__link meridian-nav__link--secondary${
                         isActive ? ' meridian-nav__link--active' : ''
@@ -317,7 +267,6 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         <header ref={headerRef} className="meridian-mobile-header">
           <BrandMark />
           <span className="meridian-mobile-header__name">Meridian</span>
-          {!phone && <MobileMore />}
         </header>
 
         <PwaStatus />
@@ -332,9 +281,9 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         </main>
 
         {/* Mobile bottom tab bar (≤5 items, icon + label) */}
-        <nav ref={tabbarRef} className="meridian-tabbar" aria-label="Primary navigation">
-          {phone ? <PhoneTabs /> : <NavList mobile={true} />}
-        </nav>
+        {phone && <nav ref={tabbarRef} className="meridian-tabbar" aria-label="Primary navigation">
+          <PhoneTabs />
+        </nav>}
       </div>
     </div>
   );

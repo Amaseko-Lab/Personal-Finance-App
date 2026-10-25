@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { waitForReadyState } from './helpers';
 
 /**
  * Design-system foundation / Application-shell browser verification.
@@ -74,4 +76,87 @@ test('mobile viewport renders bottom tab bar without horizontal overflow', async
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(2);
+});
+
+for (const width of [375, 768, 1024, 1440]) {
+  test(`shell navigation, gutters, overflow and axe on every destination at ${width}px`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/', '/transactions', '/budget', '/goals', '/plan', '/reports', '/investments', '/assistant', '/settings']) {
+      await page.goto(`${path}?seed=portfolio&month=2026-09`);
+      await waitForReadyState(page);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const rail = page.getByRole('group', { name: 'Key figures', exact: true });
+      await expect(rail).toContainText('Sep 2026');
+      const sidebar = page.locator('.meridian-sidebar');
+      if (width < 768) {
+        await expect(sidebar).toBeHidden();
+        await expect(page.locator('.meridian-tabbar')).toBeVisible();
+        await expect(page.locator('.meridian-tabbar').getByRole('button', { name: 'More', exact: true })).toBeVisible();
+        expect((await rail.boundingBox())!.height).toBeLessThan(110);
+      } else {
+        await expect(sidebar).toBeVisible();
+        await expect(page.locator('.meridian-tabbar')).toHaveCount(0);
+        await expect(page.locator('.meridian-mobile-header')).toBeHidden();
+        for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Assistant', 'Settings']) {
+          await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
+        }
+        const label = sidebar.locator('.meridian-nav__label').first();
+        if (width === 768) {
+          await expect(label).toBeHidden();
+          await expect(sidebar.getByRole('button')).toBeHidden();
+        } else {
+          await expect(label).toBeVisible();
+        }
+      }
+      const railBox = (await rail.boundingBox())!;
+      const mainBox = (await page.locator('.meridian-main').boundingBox())!;
+      expect(railBox.x - mainBox.x, `${path}: left gutter`).toBeGreaterThanOrEqual(16);
+      expect(mainBox.x + mainBox.width - railBox.x - railBox.width, `${path}: right gutter`).toBeGreaterThanOrEqual(16);
+      for (const cell of await rail.locator('.meridian-telemetry__cell').all()) {
+        await expect(cell).toBeInViewport();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path}: page overflow`).toBeLessThanOrEqual(0);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(results.violations.map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target) })), `${path}: axe`).toEqual([]);
+    }
+    await page.screenshot({ path: test.info().outputPath(`shell-${width}.png`) });
+  });
+}
+
+test('tablet keyboard order and route focus survive resizing through phone and desktop widths', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto('/plan');
+  await waitForReadyState(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Plan' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  const sidebar = page.locator('.meridian-sidebar');
+  for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Assistant', 'Settings']) {
+    await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+  }
+  await sidebar.getByRole('link', { name: 'Transactions', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/transactions$/);
+  await expect(page.locator('#main-content')).toBeFocused();
+  await page.setViewportSize({ width: 767, height: 900 });
+  await expect(page.locator('.meridian-tabbar')).toBeVisible();
+  await page.setViewportSize({ width: 1023, height: 900 });
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar.locator('.meridian-nav__label').first()).toBeHidden();
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(sidebar.locator('.meridian-nav__label').first()).toBeVisible();
+  await expect(page.locator('#main-content')).toBeFocused();
+});
+
+test('a fresh ledger has accessible no-data dashes', async ({ page }) => {
+  await page.goto('/');
+  await waitForReadyState(page);
+  const rail = page.getByRole('group', { name: 'Key figures', exact: true });
+  for (const label of ['Net worth', 'Left to spend', 'Cash flow']) {
+    await expect(rail.getByRole('group', { name: `${label}: no data yet` })).toContainText('—');
+  }
+  await expect(rail).not.toContainText('$0.00');
 });
