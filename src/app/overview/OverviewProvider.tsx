@@ -1,9 +1,10 @@
 /**
  * Overview data context — the single owner of the ONE `loadOverview` call.
  *
- * The Overview page, the Net Worth deep link and the telemetry rail must all
+ * The Overview page, Budget, Goals and the telemetry rail must all
  * agree, so the whole app gets exactly one `loadOverview` per selected month,
- * owned here and shared through context. It uses `useStoreState()` (which never
+ * owned here and shared through context. Budget and Goals also use this selected
+ * month for their own queries and month controls. It uses `useStoreState()` (which never
  * throws) so the rail can render while the Store is still booting or has failed.
  *
  * ## Stale-request guard
