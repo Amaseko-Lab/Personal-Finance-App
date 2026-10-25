@@ -69,6 +69,20 @@
   overflow-wrap: break-word;
 }
 
+.meridian-budget__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-sm);
+  margin-right: var(--space-2);
+}
+
+.meridian-budget [data-budget-cell='rollover'] .meridian-btn {
+  white-space: normal;
+  text-align: left;
+  min-height: 48px;
+}
+
 .meridian-budget__category + .meridian-badge {
   margin-left: var(--space-2);
 }
@@ -86,10 +100,6 @@
   width: 96px;
   font-variant-numeric: tabular-nums;
   text-align: right;
-}
-
-.meridian-budget__rollover {
-  width: 136px;
 }
 
 .meridian-budget__write-error {
@@ -184,7 +194,8 @@
       'editor   editor'
       'carry    spent'
       'remaining remaining'
-      'used     used';
+      'used     used'
+      'rollover rollover';
     align-items: start;
     column-gap: var(--space-3);
     row-gap: var(--space-2);
@@ -226,21 +237,19 @@
     grid-area: used;
   }
 
+  .meridian-budget [data-budget-cell='rollover'] {
+    grid-area: rollover;
+    justify-self: end;
+  }
+
   .meridian-budget__editor-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .meridian-budget__amount,
-  .meridian-budget__rollover {
+  .meridian-budget__amount {
     width: 100%;
     min-width: 0;
-  }
-
-  /* Its own row: the longest option would otherwise set both columns' width. */
-  .meridian-budget__rollover {
-    grid-column: 1 / -1;
-    grid-row: 2;
   }
 
   .meridian-budget tfoot [data-budget-cell='assignment']::before,
