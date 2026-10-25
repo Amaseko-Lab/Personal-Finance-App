@@ -17,8 +17,9 @@
   currency before #19 are not repaired, and a ledger created before #66 in a
   zero- or three-decimal currency keeps its currency (the JPY display rounding
   finding applies only to those).
-- **Open follow-ups:** cross-device coordination for replacing the sync
-  recovery code (#29, design written 2026-10-25, not built); intermittent Chromium crashes in CI's E2E job (#49:
+- **Open follow-ups:** the owner's one-off Drive list-timing check for the
+  sync recovery-code lock (#29, built 2026-10-25; checklist in
+  [SYNC_SETUP.md](docs/SYNC_SETUP.md)); intermittent Chromium crashes in CI's E2E job (#49:
   since PR #57, E2E runs full Chromium in new headless mode instead of the
   headless shell, and the PWA installability check ignores only Chromium's
   `in-incognito` harness error; keep #49 open until CI has been stable for a
@@ -52,11 +53,10 @@
   own Claude key entry; it uses Settings → AI providers and asks for its own
   consent each session.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
-  (top table); the redesign audit (#82: Phase 0 audit done, waiting for the
-  owner to choose the first batch, see
-  [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md)); the sync key
-  replacement design (#29, seven owner questions in
-  [SYNC_KEY_REPLACEMENT.md](docs/architecture/SYNC_KEY_REPLACEMENT.md)).
+  (top table); the redesign (#82): first run, tablet shell and brand icons are
+  done (batch 15); next is Transactions, then Budget, the text-heavy pages and
+  Settings, per [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) and
+  the owner's decisions on #82.
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -119,6 +119,33 @@ dependency, no new network host. S-08 (the open security leftover) is filed as
   or more set aside than that cash. Found in an Android smoke test on
   LDPlayer (one −$4.50 expense, nothing set aside). Wording only; the
   availability equation is unchanged.
+
+## Batch 15: sync lock and redesign start (2026-10-25)
+
+- **#29 built.** Replacing the recovery code takes a lock file in the Drive
+  app folder; other devices check before and after every write and show
+  "Another device is replacing the recovery code" (`waiting`). 10-minute lock
+  timeout, the replacing device gives up after 5, a 3-second settle wait, and
+  a write-ahead `replaceIntent` (device-local sync state, stateVersion still
+  1) so a crash is finished or undone on next load. Ordinary uploads are not
+  locked. Still to do by the owner: the Drive list-timing check in
+  SYNC_SETUP.md. A failed post-write lock lookup (e.g. offline) also shows
+  `waiting`, on the safe side.
+- **#97 first run.** A welcome ("Everything you enter stays on this device
+  ...") with Set up an account / Import a statement; empty states instead of
+  $0.00 on Overview, Goals, Plan, Investments and Reports; Reports opens on
+  the latest month with cleared transactions. Sample data is not offered
+  (the seed path is destructive).
+- **#98 shell.** Icon sidebar 768-1023px, full sidebar from 1024px, phone bar
+  only under 768px; telemetry rail gutter and phone height fixed; "—" with
+  "no data yet" on a fresh ledger.
+- **#99 icons** from `LogoFiles/`: favicon, apple-touch, PWA (with maskable),
+  Android adaptive launcher and notification icon, sidebar mark. The Android
+  splash still shows the old mark (`scripts/splash-mark.svg`). Android debug
+  build checked locally.
+- **#100** Phase 0b audit section and 32 more screenshots.
+- Verified: typecheck, 1858 unit tests, build, E2E (sync spec in CI only),
+  `assembleDebug`.
 
 ## Batch 14: follow-ups (2026-10-25)
 
