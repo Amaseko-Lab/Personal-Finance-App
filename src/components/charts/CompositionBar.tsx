@@ -96,7 +96,7 @@ export function CompositionBar({ items, title, maxSegments = SLOTS, otherLabel =
           const swatch = slot === undefined ? 'none' : slot === -1 ? 'other' : String(slot + 1);
           return (
             <li key={item.id} className={active === item.id || (slot === -1 && active === 'other') ? 'is-active' : undefined}>
-              <span className={`meridian-composition__swatch meridian-series-${swatch}`} style={{ backgroundColor: item.color }} aria-hidden="true" />
+              <span className={`meridian-composition__swatch meridian-series-${swatch}`} style={{ backgroundColor: slot === undefined || slot === -1 ? undefined : item.color }} aria-hidden="true" />
               <span className="meridian-composition__label">{item.label}</span>
               <span className="meridian-composition__value">{exactSignedCellText(item.value)}</span>
               <span className="meridian-composition__share">{item.shareText ?? '—'}</span>
