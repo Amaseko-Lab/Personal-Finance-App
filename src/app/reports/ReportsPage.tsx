@@ -478,7 +478,8 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
         intro="Net spending is cleared expenses less refunds recorded against them; a negative value is a net refund. Splits count toward each allocated category."
       >
         {mix.items.length === 0 ? (
-          <EmptyState title={`No cleared expenses in ${name}`} guidance="Choose another month or period, or record expenses for this one." />
+          <EmptyState title={`No cleared expenses in ${name}`} guidance="Record or import expenses to see spending for this period."
+            action={<Link className="reports-link" to="/transactions">Go to transactions</Link>} />
         ) : (
           <>
             <CompositionBar
@@ -589,7 +590,8 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
 
       <Section id="reports-income" title={`Income by category · ${name}`} intro="Split income counts toward each allocated category; rows with no category form the Uncategorized bucket.">
         {model.incomeMix.items.length === 0 ? (
-          <EmptyState title={`No cleared income in ${name}`} guidance="Choose another month or period, or record income for this one." />
+          <EmptyState title={`No cleared income in ${name}`} guidance="Record or import income to see its sources for this period."
+            action={<Link className="reports-link" to="/transactions">Go to transactions</Link>} />
         ) : (
           <>
             <CompositionBar

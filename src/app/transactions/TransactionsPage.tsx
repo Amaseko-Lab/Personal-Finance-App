@@ -161,6 +161,8 @@ export function TransactionsPage({
   captureOpenRequest,
   addRequest,
   onAddRequestHandled,
+  importRequest,
+  onImportRequestHandled,
 }: {
   readonly initialQuery?: TransactionQuery;
   /** The route passes the URL-backed query; without it the query is local. */
@@ -169,6 +171,8 @@ export function TransactionsPage({
   readonly captureOpenRequest?: string | undefined;
   readonly addRequest?: string | undefined;
   readonly onAddRequestHandled?: () => void;
+  readonly importRequest?: string | undefined;
+  readonly onImportRequestHandled?: () => void;
 }): ReactElement {
   const store = useStore();
   const data = useTransactions(store, initialQuery, control);
@@ -197,6 +201,13 @@ export function TransactionsPage({
   const [statementOpenRequest, setStatementOpenRequest] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
   const importButtonRef = useRef<HTMLButtonElement>(null);
+  const lastImportRequest = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (importRequest === undefined || lastImportRequest.current === importRequest) return;
+    lastImportRequest.current = importRequest;
+    setImportChooserOpen(true);
+    onImportRequestHandled?.();
+  }, [importRequest, onImportRequestHandled]);
   const [singleKey, setSingleKey] = useState(loadSingleKeyShortcuts);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const pendingUndo = useRef<PendingUndo | null>(null);
@@ -754,7 +765,7 @@ export function TransactionsPage({
         }
       />
 
-      <Dialog open={importChooserOpen} label="Import transactions" onDismiss={() => setImportChooserOpen(false)}>
+      <Dialog open={importChooserOpen} label="Import transactions" onDismiss={() => setImportChooserOpen(false)} finalFocus={() => importButtonRef.current}>
         <h2 className="meridian-dialog__title">Import transactions</h2>
         <div className="meridian-dialog__body txn-action-choices">
           <Button onClick={() => { setImportChooserOpen(false); setCsvOpenRequest((request) => request + 1); }}>CSV</Button>

@@ -199,17 +199,73 @@ describe('Reports screen — URL and naming repairs', () => {
     await screen.findByRole('heading', { level: 2, name: 'Spending by category · March 2026' });
 
     await user.click(screen.getByRole('link', { name: 'bare reports link' }));
-    await waitFor(() => expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-03'));
-    expect(screen.getByRole('heading', { level: 2, name: 'Spending by category · March 2026' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-09'));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Spending by category · September 2026' })).toBeTruthy();
 
     await user.click(screen.getByRole('link', { name: 'july reports link' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'Spending by category · July 2026' })).toBeTruthy();
     expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-07');
   });
 
-  it('writes the default month into a bare /reports URL', async () => {
-    renderReports(await createStore(), '/reports');
-    await waitFor(() => expect(screen.getByTestId('url-search').textContent).toMatch(/^\?month=\d{4}-\d{2}$/));
+  it('opens the latest month with cleared data and preserves other URL parameters', async () => {
+    renderReports(await createStore(), '/reports?view=cashflow&period=3m');
+    await waitFor(() => expect(screen.getByTestId('url-search').textContent).toBe('?view=cashflow&period=3m&month=2026-09'));
+  });
+
+  it('ignores later pending entries when choosing the default month', async () => {
+    const store = await createStore();
+    const account = (await store.accounts.list())[0]!;
+    await store.transactions.saveMany([
+      createTransaction({ id: 'later-pending', accountId: account.id, date: '2027-01-01', amount: Money.fromDecimalString('-1.00'), kind: 'expense', status: 'pending' }),
+    ]);
+    renderReports(store, '/reports');
+    await waitFor(() => expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-09'));
+  });
+
+  it('falls back to the local month on an empty ledger with no invented figures', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 25));
+    try {
+      renderReports(await createStore(false), '/reports');
+      expect(await screen.findByText('No spending to report yet')).toBeTruthy();
+      expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-10');
+      expect(screen.getByRole('link', { name: 'Go to transactions' }).getAttribute('href')).toBe('/transactions');
+      expect(document.querySelector('.meridian-readout')).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('resolves an invalid month to the latest month while honoring a valid empty deep link', async () => {
+    renderReports(await createStore(), '/reports?month=invalid');
+    await waitFor(() => expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-09'));
+    await userEvent.setup().click(screen.getByRole('link', { name: 'july reports link' }));
+    expect(await screen.findByRole('heading', { name: 'Spending by category · July 2026' })).toBeTruthy();
+    expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-07');
+  });
+
+  it('does not overwrite a deep link when a slower default-month lookup finishes', async () => {
+    const store = await createStore();
+    const list = store.transactions.list.bind(store.transactions);
+    let release = () => {};
+    const lookup = vi.spyOn(store.transactions, 'list').mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => { release = resolve; });
+      return list();
+    });
+    renderReports(store, '/reports');
+    await waitFor(() => expect(lookup).toHaveBeenCalledOnce());
+    await userEvent.setup().click(screen.getByRole('link', { name: 'july reports link' }));
+    expect(await screen.findByRole('heading', { name: 'Spending by category · July 2026' })).toBeTruthy();
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByTestId('url-search').textContent).toBe('?month=2026-07');
+  });
+
+  it('offers retry when resolving the default month fails', async () => {
+    const store = await createStore();
+    vi.spyOn(store.transactions, 'list').mockRejectedValueOnce(new Error('Cannot read transactions'));
+    renderReports(store, '/reports');
+    expect((await screen.findByRole('alert')).textContent).toContain('Cannot read transactions');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Spending by category · September 2026' })).toBeTruthy();
   });
 
   it('gives colliding labels distinct accessible names (a category named "Uncategorized")', async () => {
@@ -249,8 +305,15 @@ describe('Reports screen — honest states', () => {
   it('shows an explicit empty month while keeping the series', async () => {
     renderReports(await createStore(), '/reports?month=2026-05');
     expect(await screen.findByText('No cleared expenses in May 2026')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Go to transactions' }).getAttribute('href')).toBe('/transactions');
     expect(screen.queryByTestId('category-mix')).toBeNull();
     expect(within(screen.getByRole('list', { name: /Net spending by month/ })).getAllByRole('button')).toHaveLength(12);
+  });
+
+  it('offers one next action when the income category view is empty', async () => {
+    renderReports(await createStore(), '/reports?month=2026-05&view=cashflow');
+    expect(await screen.findByText('No cleared income in May 2026')).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Go to transactions' })).toHaveLength(1);
   });
 
   it('renders a busy loading state', () => {

@@ -10,6 +10,7 @@ test('roadmap Stage 13: an OFX statement imports into a new account, reconciles,
   await page.goto('/transactions');
   const fresh = await waitForReadyState(page);
   expect(fresh.backend).not.toBe('unavailable');
+  await page.getByRole('link', { name: 'Set up an account' }).click();
   const setup = page.getByRole('form', { name: 'Add your first account' });
   await setup.getByLabel('Account name').fill('Everyday');
   await setup.getByRole('button', { name: 'Create account' }).click();
@@ -60,6 +61,7 @@ test('the statement import panel stays within a compact viewport', async ({ page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/transactions');
   await waitForReadyState(page);
+  await page.getByRole('link', { name: 'Set up an account' }).click();
   const setup = page.getByRole('form', { name: 'Add your first account' });
   await setup.getByLabel('Account name').fill('Compact');
   await setup.getByRole('button', { name: 'Create account' }).click();
