@@ -122,13 +122,16 @@ function PhoneTabs(): ReactElement {
   );
 }
 
-/** The Meridian mark: a globe with one meridian on an accent tile. */
+/** The Meridian mark: the brand-pack meridian glyph on an accent tile. */
 function BrandMark(): ReactElement {
   return (
-    <svg className="meridian-sidebar__mark" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-      <rect width="36" height="36" rx="11" fill="var(--c-accent)" />
-      <circle cx="18" cy="18" r="9" fill="none" stroke="var(--c-on-accent)" strokeWidth="2.5" />
-      <ellipse cx="18" cy="18" rx="3.8" ry="9" fill="none" stroke="var(--c-on-accent)" strokeWidth="2.5" />
+    <svg className="meridian-sidebar__mark" width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true">
+      <rect width="1024" height="1024" rx="225" fill="var(--c-accent)" />
+      <g fill="var(--c-on-accent)">
+        <path d="M 445 126 C 282 155 170 313 170 512 C 170 711 282 869 445 898 C 347 782 302 649 302 512 C 302 375 347 242 445 126 Z" />
+        <path d="M 579 126 C 742 155 854 313 854 512 C 854 711 742 869 579 898 C 677 782 722 649 722 512 C 722 375 677 242 579 126 Z" />
+        <path d="M 512 123 C 460 123 403 309 403 512 C 403 715 460 901 512 901 C 564 901 621 715 621 512 C 621 309 564 123 512 123 Z" />
+      </g>
     </svg>
   );
 }

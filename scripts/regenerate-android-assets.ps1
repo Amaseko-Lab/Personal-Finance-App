@@ -3,7 +3,7 @@ Add-Type -AssemblyName System.Drawing
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $res = Join-Path $root 'android/app/src/main/res'
-$logo = [xml](Get-Content -Raw (Join-Path $root 'public/icons/icon-512.svg'))
+$logo = [xml](Get-Content -Raw (Join-Path $root 'scripts/splash-mark.svg'))
 $tokens = Get-Content -Raw (Join-Path $root 'src/design-system/tokens.css')
 $null = $tokens -match '--c-page:\s*(#[0-9a-fA-F]{6})'
 $pageBackground = [System.Drawing.ColorTranslator]::FromHtml($Matches[1])
@@ -89,15 +89,6 @@ function Save-LauncherImage([string]$path, [int]$size, [bool]$foregroundOnly) {
     }
 }
 
-$mipmapSizes = @{ mdpi = 48; hdpi = 72; xhdpi = 96; xxhdpi = 144; xxxhdpi = 192 }
-foreach ($density in $mipmapSizes.Keys) {
-    $directory = Join-Path $res "mipmap-$density"
-    $size = $mipmapSizes[$density]
-    Save-LauncherImage (Join-Path $directory 'ic_launcher.png') $size $false
-    Save-LauncherImage (Join-Path $directory 'ic_launcher_round.png') $size $false
-    Save-LauncherImage (Join-Path $directory 'ic_launcher_foreground.png') $size $true
-}
-
 Get-ChildItem $res -Recurse -Filter splash.png | ForEach-Object {
     $source = [System.Drawing.Image]::FromFile($_.FullName)
     $width, $height = $source.Width, $source.Height
@@ -117,4 +108,4 @@ Get-ChildItem $res -Recurse -Filter splash.png | ForEach-Object {
     }
 }
 
-Write-Output 'Generated Android launcher and splash PNG assets from the Meridian mark geometry.'
+Write-Output 'Generated Android splash PNG assets from the Meridian mark geometry.'
