@@ -3,7 +3,8 @@
  *
  * Segments take the categorical series tokens in fixed order (never cycled);
  * past six items the rest fold into one "Other" segment in the neutral series
- * colour. Segments are separated by a 2 px surface gap. Every item is also in
+ * colour. Callers can supply stable token colours for individual identities;
+ * the folded Other run remains neutral. Segments have a 2 px surface gap. Every item is also in
  * the legend with its exact value and its share (supplied by the caller from
  * the exact values), so identity and magnitude never depend on colour or on
  * hovering. Items that cannot be a share (zero or a net refund) are listed in
@@ -23,6 +24,8 @@ export interface CompositionItem {
   readonly value: Money;
   /** Exact share text for the legend (e.g. `42.10%`), or `null` when not a share. */
   readonly shareText: string | null;
+  /** Optional stable identity colour, supplied as a design-token reference. */
+  readonly color?: string;
 }
 
 export interface CompositionBarProps {
@@ -77,7 +80,7 @@ export function CompositionBar({ items, title, maxSegments = SLOTS, otherLabel =
             <span
               key={run.id}
               className={`meridian-composition__segment meridian-series-${run.slot === -1 ? 'other' : run.slot + 1}`}
-              style={{ left: `${(run.start * 100).toFixed(3)}%`, width: `${((run.end - run.start) * 100).toFixed(3)}%` }}
+              style={{ backgroundColor: run.slot === -1 ? undefined : byId.get(run.id)?.color, left: `${(run.start * 100).toFixed(3)}%`, width: `${((run.end - run.start) * 100).toFixed(3)}%` }}
               onPointerEnter={() => setActive(run.id)}
               onPointerLeave={() => setActive((c) => (c === run.id ? null : c))}
               title={label}
@@ -93,7 +96,7 @@ export function CompositionBar({ items, title, maxSegments = SLOTS, otherLabel =
           const swatch = slot === undefined ? 'none' : slot === -1 ? 'other' : String(slot + 1);
           return (
             <li key={item.id} className={active === item.id || (slot === -1 && active === 'other') ? 'is-active' : undefined}>
-              <span className={`meridian-composition__swatch meridian-series-${swatch}`} aria-hidden="true" />
+              <span className={`meridian-composition__swatch meridian-series-${swatch}`} style={{ backgroundColor: slot === undefined || slot === -1 ? undefined : item.color }} aria-hidden="true" />
               <span className="meridian-composition__label">{item.label}</span>
               <span className="meridian-composition__value">{exactSignedCellText(item.value)}</span>
               <span className="meridian-composition__share">{item.shareText ?? '—'}</span>

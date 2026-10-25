@@ -362,10 +362,13 @@ code-reviewer, then docs-keeper; at most two agents in parallel).
    > choices stay the three existing rollover policies** under plain names
    > (Release it, Keep what's left, Keep what's left or over); "Move to
    > goals" is not built. Copy last month fills only categories with no
-   > amount yet, all or nothing, with Undo. Left for later: category series
-   > swatches (needs one category-to-colour mapping shared with Overview),
-   > the rollover choice as a row-end menu (it is still the editor's select,
-   > saved with Save), "38 left" / "54 over" wording beside the meter.
+   > amount yet, all or nothing, with Undo.
+   > **Follow-up 2026-10-25 (#95):** category swatches share one stable
+   > category-ID-to-series-token mapping with Overview's spending composition
+   > (names remain visible; the folded Other run stays neutral). The row-end
+   > Unspent money menu saves each policy choice immediately, preserving the
+   > saved assignment amount. Exact Money text beside the meter says how much
+   > is left or over, with the over amount in the attention tone.
 5. Mobile nav, mobile home and the captured-spending card.
 
 ## Done when

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { pickMonth, waitForReadyState } from './helpers';
+import AxeBuilder from '@axe-core/playwright';
 
 /**
  * Stage 8 — Budget Application UI, production build (vite preview, Chromium).
@@ -37,10 +38,9 @@ test('budget table column model is consistent: header and body cells match 1:1',
   await expect(page.locator('tbody tr')).toHaveCount(1); // seed month ⇒ exactly one category row
   const headerCells = await page.locator('thead th').count();
   const bodyCells = await page.locator('tbody tr').first().locator('td').count();
-  // The Assignment cell intentionally folds amount + rollover into one cell, so the
-  // header must be 6 columns to match the 6 body cells (regression for the 7-vs-6 bug).
-  expect(headerCells).toBe(6);
-  expect(bodyCells).toBe(6);
+  // Rollover now has a dedicated row-end cell; all seven columns must match.
+  expect(headerCells).toBe(7);
+  expect(bodyCells).toBe(7);
   expect(headerCells).toBe(bodyCells);
 
   const semanticAreas = await page.locator('tbody tr').first().locator('td').evaluateAll((cells) =>
@@ -56,6 +56,7 @@ test('budget table column model is consistent: header and body cells match 1:1',
     { semantic: 'spent', gridArea: 'spent' },
     { semantic: 'remaining', gridArea: 'remaining' },
     { semantic: 'used', gridArea: 'used' },
+    { semantic: 'rollover', gridArea: 'rollover' },
   ]);
 });
 
@@ -144,20 +145,41 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   const amount = row.getByLabel('Assigned for Groceries');
   await amount.fill('200.00');
   await amount.press('Tab');
-  const rollover = row.getByLabel('Rollover for Groceries');
-  await expect(rollover).toBeFocused();
-  await rollover.selectOption('full');
-  await rollover.press('Tab');
   const save = row.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeFocused();
   await save.press('Enter');
   await expect(summary).toContainText('$200.00');
   await expect(summary).toContainText('+$50.00');
+  await expect(row.locator('[data-budget-cell="used"]')).toContainText('$50.00 left');
+  const rollover = row.getByRole('button', { name: /Unspent money for Groceries/ });
+  await rollover.focus();
+  await rollover.press('Enter');
+  const menu = page.getByRole('menu', { name: /Unspent money for Groceries/ });
+  await expect(menu.getByRole('menuitem')).toHaveCount(3);
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(audit.violations).toEqual([]);
+  await page.keyboard.press('End');
+  await expect(menu.getByRole('menuitem', { name: 'Keep what’s left or over', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(rollover).toBeFocused();
+  await expect(rollover).toHaveText('Keep what’s left or over');
+  // Immediate policy save survives reload without another Save click.
+  await page.goto('/budget');
+  await waitForReadyState(page);
+  await pickMonth(page, 'budget-month', '2026-08');
+  await expect(rollover).toHaveText('Keep what’s left or over');
+  await expect(row).toContainText('+$50.00');
   await row.getByRole('button', { name: 'Clear assignment for Groceries' }).click();
   await expect(amount).toHaveValue('');
-  await expect(rollover).toHaveValue('none');
+  await expect(rollover).toHaveText('Release it');
   await expect(save).toBeFocused();
   await expect(summary).toContainText('−$150.00');
+  await expect(row.locator('[data-budget-cell="used"]')).toContainText('$150.00 over');
+  await page.evaluate(() => document.documentElement.setAttribute('data-text-size', 'xl'));
+  await rollover.click();
+  await expect(page.getByRole('menuitem', { name: 'Keep what’s left or over', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
+  await page.keyboard.press('Escape');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
   await controls.getByRole('button', { name: 'This month' }).click();
   const now = new Date();

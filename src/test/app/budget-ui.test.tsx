@@ -19,6 +19,8 @@ import { loadBudgetMonth } from '../../app/budget/query';
 import { loadGoals } from '../../app/goals/query';
 import { loadPlan } from '../../app/plan/query';
 import { loadOverview } from '../../app/overview/query';
+import { SpendingSection } from '../../app/overview/DashboardSections';
+import { categoryColor } from '../../viz/category-colors';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
 import { ToastProvider } from '../../components/ui';
 import { createMemoryStore, type Store } from '../../store';
@@ -210,15 +212,16 @@ describe('Budget screen — structure', () => {
     await renderBudget();
     const row = foodRow();
     const amount = within(row).getByRole('textbox', { name: 'Assigned for Food' });
-    const rollover = within(row).getByRole('combobox', { name: 'Rollover for Food' });
+    const rollover = within(row).getByRole('button', { name: /Unspent money for Food/ });
     expect((amount as HTMLInputElement).value).toBe('');
     expect(row.querySelector('label')).toBeNull();
     expect(screen.queryByText('no assignment')).toBeNull();
     amount.focus();
     await user.tab();
-    expect(document.activeElement).toBe(rollover);
-    await user.tab();
     expect(document.activeElement).toBe(within(row).getByRole('button', { name: 'Save' }));
+    await user.tab(); // spending drill
+    await user.tab();
+    expect(document.activeElement).toBe(rollover);
   });
 
   it('uses stored category names and readable legacy labels in row controls and drills', async () => {
@@ -333,6 +336,100 @@ describe('Budget screen — structure', () => {
 });
 
 describe('Budget screen — assignment editing', () => {
+  it('shares category identity with Overview segments and legend despite different row order', async () => {
+    const store = await renderBudget(async (s) => {
+      await s.transactions.create(expense('food-charge', '2026-03-02', '-10.00', 'food'));
+      await s.transactions.create(expense('fun-charge', '2026-03-02', '-90.00', 'fun'));
+    });
+    const model = await loadOverview(store, MONTH);
+    render(<MemoryRouter><SpendingSection model={model} /></MemoryRouter>);
+    for (const id of ['food', 'fun']) {
+      const label = id === 'food' ? 'Food' : 'Fun';
+      const swatch = document.querySelector<HTMLElement>(`[data-category-swatch="${id}"]`)!;
+      const composition = screen.getByTestId('dashboard-spending-composition');
+      const legend = within(composition).getByText(label).closest('li')!.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+      const segment = composition.querySelector<HTMLElement>(`[title="${label}"]`)!;
+      expect(swatch.style.backgroundColor).toBe(categoryColor(id));
+      expect(legend.style.backgroundColor).toBe(swatch.style.backgroundColor);
+      expect(segment.style.backgroundColor).toBe(swatch.style.backgroundColor);
+    }
+  });
+
+  it('saves a policy for an unassigned row with an exact zero amount', async () => {
+    const user = userEvent.setup();
+    const store = await renderBudget();
+    const trigger = within(foodRow()).getByRole('button', { name: /Unspent money for Food/ });
+    trigger.focus();
+    await user.keyboard('{Enter}{End}{Enter}');
+    await waitFor(async () => {
+      const saved = await store.budgetAssignments.get('food', MONTH);
+      expect(saved?.assigned.minorUnits).toBe(0n);
+      expect(saved?.rollover).toBe('full');
+    });
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('shows a failed policy save in its row, retains the policy and restores trigger focus', async () => {
+    const user = userEvent.setup();
+    const store = await renderBudget();
+    vi.spyOn(store.budgetAssignments, 'upsert').mockRejectedValue(new Error('Could not save. Try again.'));
+    const trigger = within(foodRow()).getByRole('button', { name: /Unspent money for Food/ });
+    trigger.focus();
+    await user.keyboard('{Enter}{End}{Enter}');
+    const alert = await within(foodRow()).findByRole('alert');
+    expect(alert.textContent).toBe('Could not save. Try again.');
+    expect(trigger.textContent).toBe('Release it');
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(await store.budgetAssignments.get('food', MONTH)).toBeUndefined();
+  });
+
+  it.each([
+    ['Release it', 'none'],
+    ['Keep what’s left', 'surplus_only'],
+    ['Keep what’s left or over', 'full'],
+  ] as const)('saves %s from the row-end keyboard menu and returns focus', async (label, policy) => {
+    const user = userEvent.setup();
+    const store = await renderBudget(async (s) => {
+      await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd('50.25'), rollover: 'full' }));
+    });
+    const amount = within(foodRow()).getByLabelText('Assigned for Food');
+    await user.clear(amount);
+    await user.type(amount, '99.99');
+    const trigger = within(foodRow()).getByRole('button', { name: /Unspent money for Food/ });
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    const menu = await screen.findByRole('menu', { name: /Unspent money for Food/ });
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(3);
+    await user.keyboard('{Home}');
+    for (let i = 0; i < ['none', 'surplus_only', 'full'].indexOf(policy); i++) await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: label }));
+    await user.keyboard('{Enter}');
+    await waitFor(async () => {
+      const saved = await store.budgetAssignments.get('food', MONTH);
+      expect(saved?.rollover).toBe(policy);
+      expect(saved?.assigned.toDecimalString()).toBe('50.25');
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    });
+    await user.keyboard('{ArrowDown}');
+    await screen.findByRole('menu');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it.each([['100.00', '-61.99', '$38.01 left'], ['10.00', '-64.09', '$54.09 over']] as const)(
+    'shows exact left or over wording beside the meter (%s, %s)', async (assigned, spent, text) => {
+      await renderBudget(async (s) => {
+        await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd(assigned), rollover: 'none' }));
+        await s.transactions.create(expense('spent', '2026-03-02', spent, 'food'));
+      });
+      const used = foodRow().querySelector('[data-budget-cell="used"]')!;
+      expect(used.textContent).toContain(text);
+      if (text.endsWith('over')) expect(used.querySelector('[data-budget-remainder]')?.getAttribute('style')).toContain('var(--c-attention)');
+      expect(foodRow().querySelector('[data-category-swatch="food"]')).not.toBeNull();
+    },
+  );
+
   it('saves in EUR and reloads Budget, Goals, Plan and Overview with the exact EUR amount', async () => {
     const user = userEvent.setup();
     const store = await renderBudget(undefined, 'EUR');
@@ -342,14 +439,14 @@ describe('Budget screen — assignment editing', () => {
     await waitFor(async () => {
       const assignment = await store.budgetAssignments.get('food', MONTH);
       expect(assignment?.assigned.toJSON()).toEqual(Money.fromDecimalString('120.50', 'EUR').toJSON());
-      expect(within(foodRow()).getByText(/\+?€120\.50/)).toBeDefined();
+      expect(foodRow().querySelector('[data-budget-cell="remaining"]')?.textContent).toBe('+€120.50');
     });
 
     // Remount the page over persisted facts, rather than retaining the saved view.
     cleanup();
     await renderStoredBudget(store);
     expect((within(foodRow()).getByLabelText('Assigned for Food') as HTMLInputElement).value).toBe('120.50');
-    expect(within(foodRow()).getByText(/\+?€120\.50/)).toBeDefined();
+    expect(foodRow().querySelector('[data-budget-cell="remaining"]')?.textContent).toBe('+€120.50');
     const summary = screen.getByTestId('budget-summary');
     expect(within(summary).getByText('Assigned').nextElementSibling?.textContent).toBe('€120.50');
     expect(within(summary).getByText('Left to spend').nextElementSibling?.textContent).toBe('+€120.50');
@@ -379,7 +476,7 @@ describe('Budget screen — assignment editing', () => {
       expect(list.some((a) => a.categoryId === 'food' && a.assigned.minorUnits === 12000n)).toBe(true);
       // The row shows the persisted 120.00 as remaining (no spending in the row).
       // The remaining cell renders an explicit + sign (sign="signed").
-      expect(within(foodRow()).getByText(/\+?\$120\.00/)).toBeDefined();
+      expect(foodRow().querySelector('[data-budget-cell="remaining"]')?.textContent).toBe('+$120.00');
     });
   });
 
@@ -418,15 +515,15 @@ describe('Budget screen — assignment editing', () => {
       );
     });
     const field = (): HTMLInputElement => within(foodRow()).getByLabelText('Assigned for Food') as HTMLInputElement;
-    const rollover = (): HTMLSelectElement => within(foodRow()).getByLabelText('Rollover for Food') as HTMLSelectElement;
+    const rollover = (): HTMLElement => within(foodRow()).getByRole('button', { name: /Unspent money for Food/ });
     expect(field().value).toBe('50.00');
-    expect(rollover().value).toBe('full');
+    expect(rollover().textContent).toBe('Keep what’s left or over');
 
     await user.click(screen.getByRole('button', { name: 'Clear assignment for Food' }));
     await waitFor(() => {
       expect(field().value).toBe('');
     });
-    expect(rollover().value).toBe('none');
+    expect(rollover().textContent).toBe('Release it');
     expect(await store.budgetAssignments.list()).toHaveLength(0);
 
     await user.click(within(foodRow()).getByRole('button', { name: 'Save' }));

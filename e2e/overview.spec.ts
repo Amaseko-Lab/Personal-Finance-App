@@ -18,6 +18,27 @@ async function gotoSeed(page: Page, path: string): Promise<void> {
   await waitForReadyState(page);
 }
 
+test('spending composition and Budget share stable category colours with visible label fallbacks', async ({ page }) => {
+  await gotoSeed(page, '/?seed=history&month=2026-08');
+  const composition = page.getByTestId('dashboard-spending-composition');
+  await expect(composition).toBeVisible();
+  // History deliberately has no saved category records. Dining is first ($300),
+  // with Overview's existing "Deleted category" label and Budget's readable ID.
+  await expect(page.getByRole('list', { name: 'Top spending categories' }).getByRole('link').first()).toHaveAttribute('href', /category=dining/);
+  const legend = composition.locator('li').first();
+  await expect(legend.locator('.meridian-composition__label')).toHaveText('Deleted category');
+  await expect(legend.locator('.meridian-composition__value')).toHaveText('$300.00');
+  const color = await legend.locator('.meridian-composition__swatch').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(color).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(composition.locator('.meridian-composition__segment').first()).toHaveCSS('background-color', color);
+  await page.goto('/budget');
+  await waitForReadyState(page);
+  await pickMonth(page, 'budget-month', '2026-08');
+  const row = page.locator('tbody tr').filter({ hasText: 'Dining' });
+  await expect(row.locator('.meridian-budget__category')).toHaveText('Dining');
+  await expect(row.locator('[data-category-swatch="dining"]')).toHaveCSS('background-color', color);
+});
+
 test('a failed Store initialization is surfaced on Overview, never a blank or fabricated summary', async ({ page }) => {
   // The Store gate for `/` must fail loudly, exactly as `/transactions` does:
   // no net-worth headline, no empty-state fiction, and a way to retry.

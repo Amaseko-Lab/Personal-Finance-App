@@ -8,6 +8,7 @@ import { formatMonthLabel } from './month-label';
 import { DateText } from '../format/DateText';
 import { formatMonth } from '../format/dates';
 import { basisPointsText } from '../../viz/format';
+import { categoryColor } from '../../viz/category-colors';
 import { budgetTone } from '../overview/DashboardSections';
 import { categorySpendingTransactions } from './spending-query';
 import { coverAmount } from './commands';
@@ -18,6 +19,10 @@ import {
   Callout,
   EmptyState,
   ErrorNote,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
   Meter,
   MoneyText,
   Readout,
@@ -53,7 +58,7 @@ function displayRow(row: BudgetRow): BudgetRow {
   };
 }
 
-/** Per-category inline editor: amount (exact decimal) + rollover policy. */
+/** Per-category inline editor: exact assigned amount. */
 function RowEditor({
   row,
   currency,
@@ -70,7 +75,6 @@ function RowEditor({
   readonly onClear: () => void;
 }): ReactElement {
   const [amount, setAmount] = useState(row.assignment?.assigned.toDecimalString() ?? '');
-  const [rollover, setRollover] = useState<RolloverPolicy>(row.rollover);
   const [validation, setValidation] = useState<string | null>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const errorId = useId();
@@ -81,9 +85,8 @@ function RowEditor({
   const persistedAmount = row.assignment?.assigned.toDecimalString() ?? '';
   useEffect(() => {
     setAmount(persistedAmount);
-    setRollover(row.rollover);
     setValidation(null);
-  }, [persistedAmount, row.rollover]);
+  }, [persistedAmount]);
 
   const submit = (): void => {
     const trimmed = amount.trim();
@@ -95,7 +98,7 @@ function RowEditor({
         return;
       }
       setValidation(null);
-      onSave(trimmed, rollover);
+      onSave(trimmed, row.rollover);
     } catch {
       setValidation('Enter an exact amount like 120.00 (no symbols).');
     }
@@ -117,16 +120,6 @@ function RowEditor({
           aria-invalid={fieldError !== undefined || undefined}
           aria-describedby={fieldError !== undefined ? errorId : undefined}
         />
-        <select
-          aria-label={`Rollover for ${row.name}`}
-          className="meridian-input meridian-select meridian-budget__rollover"
-          value={rollover}
-          onChange={(event) => setRollover(event.currentTarget.value as RolloverPolicy)}
-        >
-          {ROLLOVER_POLICIES.map((policy) => (
-            <option key={policy} value={policy}>{POLICY_LABELS[policy]}</option>
-          ))}
-        </select>
         <Button ref={saveRef} variant="secondary" size="sm" disabled={busy} onClick={submit}>
           Save
         </Button>
@@ -317,6 +310,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
             <TH numeric>Spent</TH>
             <TH numeric>Left</TH>
             <TH>Used</TH>
+            <TH>Unspent money</TH>
           </TR>
         </THead>
         <TBody>
@@ -326,6 +320,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
             return (
               <TR key={row.categoryId}>
                 <TD data-budget-cell="category">
+                  <span className="meridian-budget__swatch" data-category-swatch={row.categoryId} aria-hidden="true" style={{ backgroundColor: categoryColor(row.categoryId) }} />
                   <span className="meridian-budget__category">{row.name}</span>
                   {row.archived && <Badge tone="neutral">archived</Badge>}
                 </TD>
@@ -376,8 +371,30 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                         <span className="meridian-budget__used-text num">{basisPointsText(row.usedBp)}</span>
                       </>
                     )}
+                    <span data-budget-remainder style={{ color: row.isOverspent ? 'var(--c-attention)' : undefined }}>
+                      <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} />{' '}
+                      {row.isOverspent ? 'over' : 'left'}
+                    </span>
                     <StatusBadge row={row} />
                   </div>
+                </TD>
+                <TD data-budget-cell="rollover">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" aria-label={`Unspent money for ${row.name}: ${POLICY_LABELS[row.rollover]}`}>
+                        {POLICY_LABELS[row.rollover]}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" aria-label={`Unspent money for ${row.name}`}>
+                      {ROLLOVER_POLICIES.map((policy) => (
+                        <DropdownMenuItem key={policy} onSelect={() => {
+                          void setAssignment(row.categoryId, row.assigned, policy);
+                        }}>
+                          {POLICY_LABELS[policy]}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </TD>
               </TR>
             );
@@ -400,6 +417,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
               <MoneyText value={remaining} align="right" sign="signed" tone={remainingTone} />
             </TD>
             <TD data-budget-cell="used" />
+            <TD data-budget-cell="rollover" />
           </TR>
         </TFoot>
       </Table>
