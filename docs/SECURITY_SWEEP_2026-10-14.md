@@ -180,7 +180,7 @@ reviewed, up to 500 alerts. App-private and excluded from backup and transfer
 (`allowBackup="false"`, `data_extraction_rules.xml`), so exposure needs a rooted
 device. Matches the doc; noted for completeness.
 
-**Status (2026-10-17): open, waiting for an owner decision; not changed.** The
+**Status (2026-10-25): accepted by the owner (option a), documented in `SECURITY_PRIVACY_REVIEW.md` sections 1 and 7; no code change.** History (2026-10-17): The
 options are written up in issue #84: (a) accept and document, (b) encrypt
 the stored JSON with the platform Android Keystore (AES-GCM, no new
 dependency), (c) `androidx.security:security-crypto` (a new dependency, which

@@ -14,6 +14,7 @@ served with the production headers.
 | AI provider keys (optional, Anthropic or OpenRouter), used by receipt scanning and the assistant | `sessionStorage` by default; `localStorage`, unencrypted, only when the person ticks "Remember on this device". One entry in Settings → AI providers serves both features; the assistant has no key entry of its own. Never in the database, backups, sync or logs | Only to the provider it belongs to, as the request credential |
 | Receipt photo or PDF being scanned | Memory, while the scan dialog is open; never stored. Photos are re-encoded on the device first, which drops EXIF metadata including location. PDFs are sent as chosen (contents and metadata are not removed) under the fixed file name `receipt.pdf`; the real file name is never sent. The consent text says so | Only after per-session consent naming the provider and model, to `api.anthropic.com` or `openrouter.ai` (which passes it to the model's company) |
 | Preferences (theme, CSV column mappings, AI provider and model choice, whether the assistant uses AI or the built-in answers) | `localStorage` | Never |
+| Captured bank alerts waiting for review (Android app only) | Plain JSON in the app-private native SharedPreferences (`meridian_capture`, key `alerts`): title and text (merchant, amount, card last four), package and time, up to 500 alerts, until the person saves or dismisses them. Not encrypted (S-08, accepted 2026-10-25, see §7). Excluded from backup and device transfer | Never |
 | Purchase-reminder on/off switch (Android app only) | One boolean in the app-private native SharedPreferences (`meridian_capture`), not in the database, backups or sync | Never |
 | In-progress import batch ids (recovery) | `sessionStorage` / `localStorage` | Never |
 | Application files | Service worker cache (app shell only) | n/a, no financial data is cached |
@@ -264,6 +265,7 @@ Verified by:
 | Risk | Current state | Recommendation |
 |---|---|---|
 | Backups are unencrypted | Documented; the person controls the file | Optional passphrase-encrypted backups (WebCrypto AES-GCM) |
+| Android capture queue stored as plain JSON (S-08) | Accepted 2026-10-25: app-private and excluded from backup; readable only with root, a forensic extraction, or `adb run-as` on the debuggable build, which also reads the unencrypted ledger, Drive token and vault key beside it | Revisit with any decision to protect on-device data; the Keystore design is in issue #84 |
 | Database unencrypted at rest | Relies on the OS and browser profile | Revisit if multi-user devices become a target |
 | Web sign-out does not revoke the Google token or grant (S-04) | Accepted 2026-10-17: the token lasts about an hour and covers only the hidden app folder; Settings says sign-out is local on the web and where to remove access | Revisit if the CSP is widened for another reason or the web flow gains a long-lived grant |
 | API key readable by same-origin script | Session-only; CSP blocks injected scripts | Consider a local proxy mode for keys |
