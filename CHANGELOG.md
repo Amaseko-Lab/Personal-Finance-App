@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Added (design round 3, batch 5)
+- Phone layout (under 768px): a bottom bar with Home, Activity, a raised Add,
+  Ask and More (the other pages are in a More sheet), and a new home with
+  Left to spend (with a per-day guide), captured card purchases to confirm
+  (Android app), budgets to watch, recent activity, goals, net worth and a
+  link to the full budget.
+- Add opens straight into typing a transaction, with "Scan a receipt
+  instead"; the receipt scanner has "Type" to go back.
+- On phones, Ask with no AI provider set up opens a short setup screen, or
+  you can use the built-in assistant.
+
+### Changed (design round 3, batch 5)
+- On phones the month picker opens as a bottom sheet.
+
+### Added (design round 3, batch 4)
+- Budget shows **Ready to assign**: cleared cash not yet set aside for
+  budgets or goals (the same figure as Goals' "Available to budget").
+- When a category is over budget, Budget offers **"Cover $X from Ready to
+  assign"**, which raises that category's amount by the overspend (or by what
+  is ready), with Undo.
+- **Copy last month** fills categories that have no amount yet with last
+  month's amounts, with Undo.
+
+### Changed (design round 3, batch 4)
+- Budget: "Remaining" is now "Left to spend"; a Used column with a meter; a
+  total row; the rollover choices have plain names (Release it, Keep what's
+  left, Keep what's left or over); a line under the title says where the
+  month stands.
+
 ### Changed (design round 3, batch 3)
 - Design round 3: a new sidebar with the Meridian mark and Settings at the
   bottom, a quieter top row of figures (Net worth, Left to spend, Cash flow),

@@ -27,11 +27,12 @@
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
   [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
-- **Design round 3 (the dark navy and mint redesign), batches 1, 2, 2b
-  and 3 done** (#87, #88, #90, #91): dark-only tokens, self-hosted fonts, a
+- **Design round 3 (the dark navy and mint redesign), all batches done**
+  (#87, #88, #90, #91, #92, #93): dark-only tokens, self-hosted fonts, a
   17px type scale, the accent colour and text size preferences, the Radix and
-  vaul primitives with the MonthNav month picker, and the new shell and
-  Overview. Batches 4 (Budget) and 5 (mobile) follow in
+  vaul primitives with the MonthNav month picker, the new shell and
+  Overview, Budget, and the phone layout (bottom bar, mobile home, month
+  sheet). Brief:
   [DESIGN_ROUND_3_REDESIGN.md](docs/roadmap/DESIGN_ROUND_3_REDESIGN.md).
 - **Design round 2, P1–P2 done** (batch 5: #69–#73): Budget, Settings, the
   ledger header and import dialogs, and chart colours are on the shared
@@ -107,6 +108,36 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Design round 3, batch 5: mobile (2026-10-25, PR #93)
+
+- Under 768px the bottom bar is `MOBILE_NAV` (Home, Activity, a raised Add,
+  Ask, More); the web keeps `PRIMARY_NAV` / `SECONDARY_NAV`, and every route
+  and deep link is unchanged. `useIsPhone()` in `src/app/shell/useIsPhone.ts`
+  is the switch (width only; an Android tablet at 768px or wider gets the web
+  bar).
+- Ask is primary on phones only (owner decision 2026-10-18); with no AI
+  provider it opens a setup screen, and the built-in assistant is one tap
+  away. Add opens add-by-typing, with "Scan a receipt instead" and "Type"
+  between the two. The month picker is a bottom sheet on phones.
+- The mobile home (`src/app/overview/MobileHome.tsx`) uses the existing
+  Overview model; the per-day hint is an exact `Money.allocateEqually` share.
+- Verified: typecheck, unit tests, E2E, and a browser check at 375px. Not
+  verified on a phone: the captured-spending card with a real alert, and the
+  raised Add above the gesture bar.
+
+## Design round 3, batch 4: Budget (2026-10-24, PR #92)
+
+- Ready to assign is Goals' signed `availableToBudget` (shared
+  `availabilityPulse`); `BudgetMonthModel` gains `readyToAssign` and
+  `copyable`, `BudgetRow` gains `usedBp`.
+- Cover from Ready to assign (`coverAmount`, `coverFromReady` in
+  `src/app/budget/commands.ts`) raises the assignment through
+  `saveAssignment`; Undo restores or deletes. Copy last month
+  (`copyAssignments`) is all or nothing.
+- New shared `TFoot` in `src/components/ui/Table.tsx`.
+- Left for later: category swatches, a row-end rollover menu, "left/over"
+  meter wording, "Move to goals".
 
 ## Design round 3, batch 3: shell and Overview (2026-10-23, PR #91)
 
