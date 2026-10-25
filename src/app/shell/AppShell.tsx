@@ -6,6 +6,8 @@
  *   nav; the content column is telemetry rail (signature) → page header →
  *   page content. Flat regions separated by hairlines — no card grid.
  *   <1024px: compact top header + bottom tab bar (≤5 items, icon + label).
+ *   <768px (phone): the bar is `MOBILE_NAV` (Home, Activity, a raised Add,
+ *   Ask, More); More opens a bottom sheet and replaces the header's More.
  *
  * Keyboard/a11y: skip link, `<nav>` landmarks with labels, current location
  * marked with aria-current="page" (set by NavLink on the active link only)
@@ -23,15 +25,16 @@
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Menu } from 'lucide-react';
-import { NavLink, useLocation } from 'react-router';
-import { PRIMARY_NAV, SECONDARY_NAV } from './nav';
+import { NavLink, useLocation, useNavigate } from 'react-router';
+import { MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from './nav';
+import { useIsPhone } from './useIsPhone';
 import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
 import { useOverviewOptional } from '../overview/OverviewProvider';
 import { useStoreState } from '../store/StoreProvider';
 import { PwaStatus } from '../pwa/PwaStatus';
 import { SyncStatusBanner } from '../sync/SyncStatusBanner';
 import { DateText } from '../format/DateText';
-import { ToastProvider } from '../../components/ui';
+import { Drawer, ToastProvider } from '../../components/ui';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -58,6 +61,64 @@ function NavList({ mobile = false }: { readonly mobile?: boolean }): ReactElemen
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Router state the Add button sends: Transactions opens add-by-typing on it. */
+export const ADD_TRANSACTION_STATE = { addTransaction: true } as const;
+
+/** The phone bottom bar (`MOBILE_NAV`): links, the raised Add and the More sheet. */
+function PhoneTabs(): ReactElement {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => { setMoreOpen(false); }, [location.pathname]);
+  const moreActive = MOBILE_MORE_NAV.some((item) => location.pathname.startsWith(item.path));
+  return (
+    <>
+    <ul className="meridian-nav__list meridian-nav__list--mobile">
+      {MOBILE_NAV.map(({ id, label, path, Icon, action }) => (
+        <li key={id}>
+          {action === 'add' ? (
+            <button type="button" className="meridian-nav__link meridian-nav__add"
+              onClick={() => void navigate(path, { state: ADD_TRANSACTION_STATE })}>
+              <span className="meridian-nav__add-icon"><Icon size={24} aria-hidden={true} /></span>
+              <span className="meridian-nav__label">{label}</span>
+            </button>
+          ) : action === 'more' ? (
+            <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen}
+              className={`meridian-nav__link${moreActive ? ' meridian-nav__link--active' : ''}`}
+              onClick={() => setMoreOpen(true)}>
+              <Icon size={18} aria-hidden={true} />
+              <span className="meridian-nav__label">{label}</span>
+            </button>
+          ) : (
+            <NavLink to={path} end={path === '/'}
+              className={({ isActive }) => `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`}>
+              <Icon size={18} aria-hidden={true} />
+              <span className="meridian-nav__label">{label}</span>
+            </NavLink>
+          )}
+        </li>
+      ))}
+    </ul>
+      <Drawer open={moreOpen} onOpenChange={setMoreOpen} title="More">
+        <nav aria-label="More destinations">
+          <ul className="meridian-nav__list">
+            {MOBILE_MORE_NAV.map(({ id, label, path, Icon }) => (
+              <li key={id}>
+                {/* Closing in the same render drops the sheet's focus trap before the route-change focus runs. */}
+                <NavLink to={path} onClick={() => setMoreOpen(false)}
+                  className={({ isActive }) => `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`}>
+                  <Icon size={20} aria-hidden={true} />
+                  <span className="meridian-nav__label">{label}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </Drawer>
+    </>
   );
 }
 
@@ -166,6 +227,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   const renderedPath = useRef(location.pathname);
   const headerRef = useRef<HTMLElement>(null);
   const tabbarRef = useRef<HTMLElement>(null);
+  const phone = useIsPhone();
 
   // Route change → focus the error heading when present, otherwise the main region.
   useEffect(() => {
@@ -186,7 +248,10 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
       if (target.closest('.meridian-tabbar, .meridian-mobile-header, .meridian-skip-link, dialog') !== null) return;
       requestAnimationFrame(() => {
         if (document.activeElement !== target) return;
-        const bar = tabbarRef.current?.getBoundingClientRect();
+        // The phone bar's raised Add disc rises above the bar's own box.
+        const raised = tabbarRef.current?.querySelector('.meridian-nav__add-icon')?.getBoundingClientRect();
+        const box = tabbarRef.current?.getBoundingClientRect();
+        const bar = box === undefined ? undefined : { top: Math.min(box.top, raised?.top ?? box.top), height: box.height };
         const header = headerRef.current?.getBoundingClientRect();
         if (bar === undefined || header === undefined || bar.height === 0) return;
         const rect = target.getBoundingClientRect();
@@ -252,7 +317,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         <header ref={headerRef} className="meridian-mobile-header">
           <BrandMark />
           <span className="meridian-mobile-header__name">Meridian</span>
-          <MobileMore />
+          {!phone && <MobileMore />}
         </header>
 
         <PwaStatus />
@@ -268,7 +333,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
 
         {/* Mobile bottom tab bar (≤5 items, icon + label) */}
         <nav ref={tabbarRef} className="meridian-tabbar" aria-label="Primary navigation">
-          <NavList mobile={true} />
+          {phone ? <PhoneTabs /> : <NavList mobile={true} />}
         </nav>
       </div>
     </div>

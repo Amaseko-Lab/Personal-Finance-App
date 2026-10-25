@@ -84,6 +84,7 @@ import { useLedgerShortcuts } from './useLedgerShortcuts';
 import { resolveSelection, useSelection } from './useSelection';
 import { loadSingleKeyShortcuts, saveSingleKeyShortcuts } from './ledger-preferences';
 import './TransactionsPage.css';
+import './AddTyping.css';
 
 function KindBadge({ transaction }: { readonly transaction: Transaction }): ReactElement {
   switch (transaction.kind) {
@@ -158,12 +159,16 @@ export function TransactionsPage({
   control,
   options,
   captureOpenRequest,
+  addRequest,
+  onAddRequestHandled,
 }: {
   readonly initialQuery?: TransactionQuery;
   /** The route passes the URL-backed query; without it the query is local. */
   readonly control?: QueryControl;
   readonly options?: TransactionsPageOptions;
   readonly captureOpenRequest?: string | undefined;
+  readonly addRequest?: string | undefined;
+  readonly onAddRequestHandled?: () => void;
 }): ReactElement {
   const store = useStore();
   const data = useTransactions(store, initialQuery, control);
@@ -186,6 +191,9 @@ export function TransactionsPage({
   const [helpOpen, setHelpOpen] = useState(false);
   const [importChooserOpen, setImportChooserOpen] = useState(false);
   const [csvOpenRequest, setCsvOpenRequest] = useState(0);
+  const [receiptOpenRequest, setReceiptOpenRequest] = useState(0);
+  const lastAddRequest = useRef<string | undefined>(undefined);
+  const formHostRef = useRef<HTMLDivElement>(null);
   const [statementOpenRequest, setStatementOpenRequest] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
   const importButtonRef = useRef<HTMLButtonElement>(null);
@@ -282,6 +290,13 @@ export function TransactionsPage({
     setActionError(null);
     setFormOpen(true);
   }
+
+  useEffect(() => {
+    if (addRequest === undefined || lastAddRequest.current === addRequest || data.loading) return;
+    lastAddRequest.current = addRequest;
+    openAdd();
+    onAddRequestHandled?.();
+  }, [addRequest, data.loading]);
 
   function openEdit(transaction: Transaction): void {
     // A transfer leg with no partner is corrupt data. Editing it through the
@@ -721,7 +736,9 @@ export function TransactionsPage({
         actions={
           <>
             <Button ref={importButtonRef} aria-haspopup="dialog" onClick={() => setImportChooserOpen(true)}>Import</Button>
-            <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload} />
+            <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
+              openRequest={receiptOpenRequest} onType={openAdd}
+              returnFocus={() => formHostRef.current ?? addButtonRef.current} />
             {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
               openRequest={captureOpenRequest} />}
             <Button variant="ghost" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>
@@ -763,14 +780,20 @@ export function TransactionsPage({
       {exportError !== null && <ErrorNote title="CSV export failed" detail={exportError} />}
 
       {formOpen && (
-        <div className="txn-form-host">
-          <h2 className="txn-form-host__title">
-            {editing === null
-              ? 'Add transaction'
-              : editing.transferId !== undefined
-                ? 'Edit transfer'
-                : 'Edit transaction'}
-          </h2>
+        <div className="txn-form-host" ref={formHostRef} tabIndex={-1}>
+          <div className="txn-add-heading">
+            <h2 className="txn-form-host__title">
+              {editing === null
+                ? 'Add transaction'
+                : editing.transferId !== undefined
+                  ? 'Edit transfer'
+                  : 'Edit transaction'}
+            </h2>
+            {editing === null && <Button className="txn-scan-instead" aria-haspopup="dialog" onClick={() => {
+              setFormOpen(false);
+              setReceiptOpenRequest((request) => request + 1);
+            }}>Scan a receipt instead</Button>}
+          </div>
           <TransactionForm
             key={`${editing?.id ?? `new-${entryCount}`}:${reloadCount}`}
             accounts={data.accounts}

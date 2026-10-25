@@ -3,18 +3,20 @@
  * (Overview, Net worth, Budget, Goals, Reports).
  *
  * Previous and next arrows around the selected month. With `onSelect`, the
- * month is a button that opens a popover: a year stepper, a 3 by 4 month grid
+ * month is a button that opens a popover (a Drawer under 768px): a year stepper, a 3 by 4 month grid
  * (the selected month filled, the current month outlined), "This month" and
  * "Close". Picking a month closes it; Escape closes it too, and focus returns
  * to the month button. The month name is the only live region, so stepping
  * announces the new month and nothing else.
  */
 
-import { useRef, useState, type ReactElement } from 'react';
+import { useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { month, type Month } from '../../domain/budget/month';
 import { Button } from './Button';
-import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from './Popover';
+import { Popover, PopoverContent, PopoverTrigger } from './Popover';
+import { Drawer } from './Drawer';
 import './MonthNav.css';
+import './MonthPickerSheet.css';
 
 export interface MonthNavProps {
   /** Id of the month button that opens the picker (unique per page). */
@@ -77,25 +79,37 @@ export function MonthNav({ id, label, value, display, onPrevious, onNext, onSele
   );
 }
 
-interface MonthPickerProps {
+export interface MonthPickerProps {
   readonly id: string;
   readonly value: string;
   readonly display: string;
   readonly onSelect: (value: Month) => void;
   readonly onCurrent?: (() => void) | undefined;
-  /** The live month name shown on the button. */
+  /** Button contents: the live month label, or the mobile home's year and chevron. */
   readonly children: ReactElement;
 }
 
-function MonthPicker({ id, value, display, onSelect, onCurrent, children }: MonthPickerProps): ReactElement {
+// Keep the shared UI independent of app hooks, with the shell's phone breakpoint.
+function phoneMedia(): MediaQueryList | null {
+  return typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 767px)') : null;
+}
+function subscribePhone(callback: () => void): () => void {
+  const media = phoneMedia();
+  media?.addEventListener('change', callback);
+  return () => media?.removeEventListener('change', callback);
+}
+
+export function MonthPicker({ id, value, display, onSelect, onCurrent, children }: MonthPickerProps): ReactElement {
+  const sheet = useSyncExternalStore(subscribePhone, () => phoneMedia()?.matches ?? false, () => false);
   const selectedYear = Number(value.slice(0, 4));
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState(selectedYear);
   const selectedRef = useRef<HTMLButtonElement>(null);
+  const focusSelected = useRef(false);
   const today = thisMonth();
 
   const changeOpen = (next: boolean): void => {
-    if (next) setYear(selectedYear);
+    if (next) { setYear(selectedYear); focusSelected.current = true; }
     setOpen(next);
   };
   const pick = (picked: Month): void => {
@@ -103,22 +117,21 @@ function MonthPicker({ id, value, display, onSelect, onCurrent, children }: Mont
     onSelect(picked);
   };
 
-  return (
-    <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger asChild>
-        {/* The name starts with the visible month text, so speech input can still target it. */}
-        <Button id={id} size="sm" variant="ghost" className="meridian-month-nav__trigger" aria-label={`Choose month, ${display}`}>
-          {children}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        label="Choose a month"
-        className="meridian-month-picker"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          selectedRef.current?.focus();
-        }}
-      >
+  const trigger = (
+    <Button id={id} size="sm" variant="ghost" className="meridian-month-nav__trigger"
+      aria-label={`Choose month, ${display}`} {...(sheet ? { 'aria-haspopup': 'dialog' as const, 'aria-expanded': open, onClick: () => changeOpen(true) } : {})}>
+      {children}
+    </Button>
+  );
+  const content = (
+    <div className={sheet ? 'meridian-month-picker-sheet' : undefined} onFocusCapture={() => {
+      // Drawer remembers the opener before its first autofocus. Redirect that
+      // first focus to the selected month without replacing the opener.
+      if (sheet && focusSelected.current) {
+        focusSelected.current = false;
+        selectedRef.current?.focus();
+      }
+    }}>
         <div className="meridian-month-picker__year">
           <Button size="sm" aria-label="Previous year" onClick={() => setYear(year - 1)}>
             ‹
@@ -165,11 +178,18 @@ function MonthPicker({ id, value, display, onSelect, onCurrent, children }: Mont
           >
             This month
           </Button>
-          <PopoverClose asChild>
-            <Button size="sm">Close</Button>
-          </PopoverClose>
+          <Button size="sm" onClick={() => changeOpen(false)}>Close</Button>
         </div>
-      </PopoverContent>
+    </div>
+  );
+  if (sheet) return <>{trigger}<Drawer open={open} onOpenChange={changeOpen} title="Choose a month">{content}</Drawer></>;
+  return (
+    <Popover open={open} onOpenChange={changeOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent label="Choose a month" className="meridian-month-picker" onOpenAutoFocus={(event) => {
+        event.preventDefault();
+        selectedRef.current?.focus();
+      }}>{content}</PopoverContent>
     </Popover>
   );
 }

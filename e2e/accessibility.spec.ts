@@ -45,7 +45,8 @@ test('phone width: the dashboard and the More menu have no serious accessibility
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/?seed=portfolio');
   await waitForReadyState(page);
-  await expect(page.getByTestId('net-worth-market')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('mobile-left-to-spend')).toBeVisible({ timeout: 45_000 });
+  await audit(page, 'phone-home');
   await page.getByRole('button', { name: 'More' }).click();
   await expect(page.getByRole('navigation', { name: 'More destinations' })).toBeVisible();
   await audit(page, 'phone');

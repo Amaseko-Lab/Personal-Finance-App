@@ -1,0 +1,34 @@
+.mobile-home-page { min-width: 0; }
+.mobile-home-page .meridian-page-header { flex-wrap: nowrap; gap: var(--space-2); }
+.mobile-home-page .meridian-page-header__text { min-width: 0; }
+.mobile-home-page .meridian-page-header__title { overflow-wrap: anywhere; }
+.mobile-home-page .meridian-page-header__actions { flex-shrink: 0; }
+.mobile-home-page .meridian-empty__action a { display: inline-flex; align-items: center; min-height: var(--tap-target); }
+.mobile-home { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.mobile-home__card {
+  display: block;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  overflow-wrap: anywhere;
+}
+.mobile-home__card h2 { margin: 0 0 var(--space-3); font-size: var(--font-size-md); }
+.mobile-home__card p { font-size: var(--font-size-sm); color: var(--c-text-muted); }
+.mobile-home__figure { font-size: 48px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+.mobile-home ul { list-style: none; padding: 0; margin: 0; }
+.mobile-home li { min-width: 0; padding-block: var(--space-3); }
+.mobile-home li + li { border-top: 1px solid var(--c-border); }
+.mobile-home a { min-height: 48px; align-content: center; color: var(--c-text); text-underline-offset: .2em; }
+.mobile-home__card > a { display: flex; align-items: center; color: var(--c-accent); }
+.mobile-home__facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.mobile-home__recent { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); text-decoration: none; }
+.mobile-home__recent > span { min-width: 0; }
+.mobile-home__recent time, .mobile-home__hint { display: block; color: var(--c-text-muted); font-size: var(--font-size-sm); }
+.mobile-home__payee { display: block; }
+.mobile-home__sticky { position: sticky; top: var(--topbar-height); height: 0; margin-bottom: calc(-1 * var(--space-4)); z-index: 9; }
+.mobile-home__sticky[hidden] { display: none; }
+.mobile-home__sticky > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid var(--c-border); background: var(--c-surface-raised); font-size: var(--font-size-sm); }
+/* Keep keyboard focus unobscured even at large text sizes. */
+.mobile-home:focus-within .mobile-home__sticky { visibility: hidden; }
