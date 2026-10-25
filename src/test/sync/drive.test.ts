@@ -21,6 +21,18 @@ const json = (body: unknown, status = 200): Response => new Response(JSON.string
 const file = { id: 'f1', name: VAULT_FILE_NAME, headRevisionId: 'r1', modifiedTime: '2026-10-08T00:00:00Z' };
 
 describe('Google Drive client', () => {
+  it('lists replacement locks in appDataFolder with creation times and app properties', async () => {
+    const lock = { ...file, name: 'meridian-lock-attempt.msync', createdTime: '2026-10-25T12:00:00Z', appProperties: { purpose: 'replace-key', holder: 'attempt' } };
+    const { drive, calls } = client([json({ files: [lock] })]);
+    expect(await drive.listLocks()).toEqual([lock]);
+    const url = new URL(calls[0]!.url);
+    expect(url.searchParams.get('spaces')).toBe('appDataFolder');
+    expect(url.searchParams.get('q')).toBe("name contains 'meridian-lock-' and trashed = false");
+    expect(url.searchParams.get('fields')).toContain('createdTime');
+    expect(url.searchParams.get('fields')).toContain('appProperties');
+    expect(url.searchParams.get('orderBy')).toBe('createdTime');
+  });
+
   it('looks for the vault only in the app data folder, with the bearer token', async () => {
     const { drive, calls } = client([json({ files: [file] })]);
     expect(await drive.findVault()).toEqual(file);

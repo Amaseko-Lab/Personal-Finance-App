@@ -73,8 +73,11 @@ export function SyncPanel(): ReactElement {
         </Button>
       </>
     );
-  } else if (status.phase === 'setup') {
-    body = <SetUp engine={engine} status={status} onCreated={setNewCode} />;
+  } else if (status.phase === 'setup' || (!engine.isSetUp && status.phase === 'waiting')) {
+    body = <>
+      {status.phase === 'waiting' && <p role="status">{statusLine(status)}</p>}
+      <SetUp engine={engine} status={status} onCreated={setNewCode} />
+    </>;
   } else {
     body = <SetUpView engine={engine} status={status} onNewCode={setNewCode} />;
   }
@@ -238,6 +241,8 @@ function statusLine(status: SyncStatus): string {
       return `Up to date.${last}`;
     case 'syncing':
       return 'Syncing…';
+    case 'waiting':
+      return 'Another device is replacing the recovery code. Sync will continue when it finishes.';
     case 'offline':
       return `Offline — changes will sync when you are back online.${last}`;
     case 'needs-sign-in':

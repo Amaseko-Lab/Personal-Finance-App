@@ -21,10 +21,16 @@ be resolved by choosing one copy.
 | Data model | One encrypted snapshot of the whole database (the backup format), not an operation log. |
 | Merging | **None.** If both sides changed, the person chooses one copy; the other is kept as an encrypted conflict copy. |
 | Key | One random 32-byte vault key per sync, shown as a recovery code and a QR code. Not derived from a password. |
-| Revoking a device | Replace the recovery code (re-encrypts the cloud copy under a new key). Two races with another device acting at the same moment are open; proposed fix: [architecture/SYNC_KEY_REPLACEMENT.md](../architecture/SYNC_KEY_REPLACEMENT.md) (design only, 2026-10-25). |
+| Revoking a device | Replace the recovery code (re-encrypts the cloud copy under a new key). Cross-device coordination: [architecture/SYNC_KEY_REPLACEMENT.md](../architecture/SYNC_KEY_REPLACEMENT.md) (built, 2026-10-25). |
 
 ## Construction
 
+- **Recovery-code replacement**: an empty intent lock in `appDataFolder`,
+  before/after write checks, three-second settle wait and up to three sweep
+  passes fence other upgraded devices. Locks expire after ten minutes; the
+  replacing device refuses deletion after five. A device-only write-ahead
+  `replaceIntent` recovers interrupted replacement. Ordinary uploads keep
+  revision-based race detection and do not acquire locks.
 - **Envelope** (`src/sync/envelope.ts`): `MRDNSYNC` ‖ format 1 ‖ 16-byte key
   check ‖ 12-byte random nonce ‖ AES-256-GCM(gzip(JSON)). The full header is
   the associated data. Keys are separated with HKDF-SHA-256 (encryption key,
@@ -70,6 +76,13 @@ be resolved by choosing one copy.
 
 ## Accepted risks (T1)
 
+- Replacement lock names, timing, `purpose`/`holder` and `replaceLock` tags
+  reveal replacement activity to Google, but contain no key or ledger data.
+  Protection assumes timely Drive lists and clocks within five minutes;
+  older builds ignore locks. An in-flight upload may remain only on its
+  originating device until it joins again, and an old-key conflict copy can
+  remain readable until its writer retries deletion. Orphaned tagged files
+  are left alone if the replacing device is lost.
 - Data on each device (OPFS) and exported backup files stay unencrypted. Use
   the operating system's disk encryption and screen lock.
 - Malware or a malicious browser extension on an unlocked device can read the

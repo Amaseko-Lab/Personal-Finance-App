@@ -82,6 +82,11 @@ checked once after deploying:
   syncing. The copy you don't choose is kept under Settings → Sync → Conflict copies.
 - **"The recovery code was changed on another device"** — enter the new code
   from the device where it was replaced.
+- **"Another device is replacing the recovery code"** — wait for that device
+  to finish, then sync again (or let automatic sync retry). If it closed or
+  lost power, sync can pause for up to ten minutes. Reopen the replacing
+  device to finish or undo the interrupted replacement. Keep device clocks
+  accurate: a clock off by more than five minutes can defeat coordination.
 - **Lost a device, or the code may have leaked** — on a device you still have:
   Settings → Sync → More sync options → **Replace recovery code**, then enter the
   new code on your other devices. Also consider changing your Google password.
@@ -97,4 +102,33 @@ checked once after deploying:
   (choose Meridian, then Remove access). The Android app asks Google to remove
   it for you and tells you if that did not work.
 - **Remove everything from Google** — Google Drive → Settings → Manage apps →
-  Meridian → Delete hidden app data.
+  Meridian → **Delete hidden app data**. This deletes all Meridian sync files,
+  including tagged files left behind if a replacing device was lost. Other
+  devices leave those files alone because they might be the only surviving
+  vault. An older orphaned vault can prevent another device finding the
+  current sync; clearing hidden app data and setting up sync again resolves
+  that. Keep a local backup and recovery code before clearing hidden app
+  data; an online device may recreate its sync on its next run.
+
+## Checking a new build
+
+Drive list timing cannot be verified with the fake Drive used in tests. On
+the owner's real account, with two devices signed into the same account and
+both running the new build:
+
+- [ ] Using an authenticated Drive test client on device A, create an empty
+      `meridian-lock-<random>.msync` in `appDataFolder` with `purpose=replace-key`
+      and a random `holder` in `appProperties`. Do not put a recovery code or
+      ledger data in the file or share access tokens.
+- [ ] Immediately list locks from device B. Check that the new id and
+      `createdTime` appear; record any delay. Delete that test lock afterwards.
+- [ ] Repeat create → immediate list → delete ten times with fresh ids.
+      Confirm each lock is visible within the three-second settle window.
+- [ ] If any list lags by more than three seconds, stop rollout and use the
+      id-based design in [SYNC_KEY_REPLACEMENT](architecture/SYNC_KEY_REPLACEMENT.md)
+      before relying on this protection. Confirm recovery-code replacement
+      makes the other device wait, then request the new code, with its local
+      edits preserved as a conflict copy when joining.
+
+Older builds ignore these locks. Update other devices before replacing the
+code; ordinary uploads still use revision history to detect races.

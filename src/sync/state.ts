@@ -34,6 +34,14 @@ export interface SyncState {
    * Retried on every sync until Drive confirms each is gone.
    */
   readonly pendingDeletes?: readonly string[];
+  /** Write-ahead recovery record; device-only, just like vaultKey. */
+  readonly replaceIntent?: {
+    readonly lockId: string;
+    readonly newKey: Uint8Array;
+    /** New vault first, followed by re-encrypted copies. */
+    readonly createdIds: readonly string[];
+    readonly pendingDeletes: readonly string[];
+  };
   readonly googleEmail?: string;
   readonly token?: SyncToken;
 }
