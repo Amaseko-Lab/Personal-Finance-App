@@ -112,6 +112,14 @@ and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
 
+## Batch 15: negative availability message (2026-10-25)
+
+- When available to budget is negative, Overview's goal section and the Goals
+  summary now name the cause: cleared checking, savings and cash below zero,
+  or more set aside than that cash. Found in an Android smoke test on
+  LDPlayer (one −$4.50 expense, nothing set aside). Wording only; the
+  availability equation is unchanged.
+
 ## Batch 14: follow-ups (2026-10-25)
 
 - Budget and Goals now take the month from the shared Overview provider, so

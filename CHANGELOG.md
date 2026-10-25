@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed (batch 15)
+- Overview and Goals no longer say your budget and goals set aside too much
+  when your cleared cash is simply below zero; they now say the cash balance
+  is below zero.
+
 ### Changed (batch 14)
 - Budget and Goals open on the same month as the key figures at the top, and
   moving between months on one keeps it on the other (#94).

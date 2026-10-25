@@ -420,11 +420,16 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
           note="All recorded contributions, less withdrawals."
         />
       </ReadoutRow>
-      {model.availableToBudget.isNegative() && (
-        <Callout tone="negative" role="status" title="More is set aside than you have.">
-          Your budget and goals have set aside more than the cleared money in checking, savings and cash, so nothing is available for goals until that changes.
-        </Callout>
-      )}
+      {model.availableToBudget.isNegative() &&
+        (model.liquidCleared.isNegative() ? (
+          <Callout tone="negative" role="status" title="Your cleared cash is below zero.">
+            Your cleared money in checking, savings and cash adds up to less than zero, so nothing is available for goals until that changes.
+          </Callout>
+        ) : (
+          <Callout tone="negative" role="status" title="More is set aside than you have.">
+            Your budget and goals have set aside more than the cleared money in checking, savings and cash, so nothing is available for goals until that changes.
+          </Callout>
+        ))}
       <details className="goals-summary__details">
         <summary>How availability is calculated</summary>
         <p>Cleared checking, savings and cash − budget left − saved for goals = available to budget.</p>

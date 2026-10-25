@@ -204,6 +204,19 @@ describe('Goals screen', () => {
     expect((await store.goals.get('deadline'))?.target.minorUnits).toBe(100000n);
   });
 
+  it('blames a below-zero cash balance, not set-asides, when nothing is set aside', async () => {
+    await renderGoals(async (seedStore) => {
+      await seedStore.transactions.create(
+        createTransaction({ id: 'coffee', accountId: 'checking', date: '2026-08-03', amount: usd('-4.50'), kind: 'expense' }),
+      );
+      await seedStore.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+    });
+
+    expect(screen.getByTestId('available-to-budget').textContent).toBe('−$4.50');
+    expect(screen.getByText('Your cleared cash is below zero.')).toBeDefined();
+    expect(screen.queryByText('More is set aside than you have.')).toBeNull();
+  });
+
   it('shows overfunded amounts separately from remaining', async () => {
     await renderGoals(async (seedStore) => {
       await seedStore.goals.create(createGoal({ id: 'overfunded', name: 'Overfunded', target: usd('100') }));

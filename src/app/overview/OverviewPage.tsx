@@ -445,8 +445,9 @@ function GoalSection({ model, selected }: { readonly model: OverviewModel; reado
       </ReadoutRow>
       {availableNegative && (
         <Callout tone="negative" role="status">
-          Your budget and goals have set aside more than the cleared money in checking, savings
-          and cash, so nothing is available for goals.
+          {model.goalPulse.liquidCleared.isNegative()
+            ? 'Your cleared money in checking, savings and cash adds up to less than zero, so nothing is available for goals.'
+            : 'Your budget and goals have set aside more than the cleared money in checking, savings and cash, so nothing is available for goals.'}
         </Callout>
       )}
       <GoalMeters model={model} />
