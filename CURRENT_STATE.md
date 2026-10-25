@@ -1,4 +1,4 @@
-# Current state (2026-10-17)
+# Current state (2026-10-25)
 
 ## Where things stand
 
@@ -18,7 +18,7 @@
   zero- or three-decimal currency keeps its currency (the JPY display rounding
   finding applies only to those).
 - **Open follow-ups:** cross-device coordination for replacing the sync
-  recovery code (#29); intermittent Chromium crashes in CI's E2E job (#49:
+  recovery code (#29, design written 2026-10-25, not built); intermittent Chromium crashes in CI's E2E job (#49:
   since PR #57, E2E runs full Chromium in new headless mode instead of the
   headless shell, and the PWA installability check ignores only Chromium's
   `in-incognito` harness error; keep #49 open until CI has been stable for a
@@ -45,15 +45,18 @@
   scope check, narrower FileProvider and doc clean-ups, #80). Web sign-out
   stays local only (S-04, accepted and documented 2026-10-17; Settings says
   so). Still open: captured alert text is stored as plain JSON in the app's
-  preferences (S-08, #84), waiting for an owner decision (recommended:
-  accept; or encrypt with the Android Keystore). Report:
+  preferences (S-08, #84), accepted by the owner on 2026-10-25 and
+  documented. Report:
   [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
 - **Assistant on the shared AI providers (2026-10-17):** it no longer has its
   own Claude key entry; it uses Settings → AI providers and asks for its own
   consent each session.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
-  (top table); the Meridian 2.0 redesign audit (#82, waiting for the owner's
-  go-ahead).
+  (top table); the redesign audit (#82: Phase 0 audit done, waiting for the
+  owner to choose the first batch, see
+  [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md)); the sync key
+  replacement design (#29, seven owner questions in
+  [SYNC_KEY_REPLACEMENT.md](docs/architecture/SYNC_KEY_REPLACEMENT.md)).
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -108,6 +111,26 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Batch 14: follow-ups (2026-10-25)
+
+- Budget and Goals now take the month from the shared Overview provider, so
+  the telemetry rail always matches them (#94). Chart table number headers are
+  right-aligned with their cells (#94).
+- Budget leftovers from round 3 (#95): one category-to-colour mapping
+  (`src/viz/category-colors.ts`, a stable hash onto the six series tokens, so
+  two categories can share a colour; names always go with swatches), used by
+  Budget and Overview's spending bar; the rollover choice is a row-end
+  `DropdownMenu` that saves on choice; "left / over" text beside the meter.
+  Choosing a rollover on a category with no amount saves a zero amount, which
+  "Copy last month" then treats as filled.
+- #29: design only, `docs/architecture/SYNC_KEY_REPLACEMENT.md` (lock file
+  with write-then-check). `replaceKey` is unchanged and still has both races.
+- #82: Phase 0 audit, `docs/design/AUDIT_2026-10-25.md`, 36 screenshots. It
+  was captured on `main` before #95, so its Budget item 4 is partly done.
+- #84: S-08 accepted; `SECURITY_PRIVACY_REVIEW.md` sections 1 and 7.
+- Verified: typecheck, all unit tests, build, E2E (the sync spec needs
+  `VITE_GOOGLE_CLIENT_ID` at build, so it ran in CI only).
 
 ## Design round 3, batch 5: mobile (2026-10-25, PR #93)
 
