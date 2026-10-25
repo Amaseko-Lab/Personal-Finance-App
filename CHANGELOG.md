@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Changed (batch 14)
+- Budget and Goals open on the same month as the key figures at the top, and
+  moving between months on one keeps it on the other (#94).
+- Budget rows show the same category colour as Overview's spending bar,
+  meters say "$38.00 left" or "$54.00 over", and the unspent-money choice is a
+  menu at the end of each row that saves straight away (#95).
+
+### Fixed (batch 14)
+- Number headers in chart data tables line up with their columns (#94).
+
+### Added (batch 14, docs)
+- A design for replacing the sync recovery code safely across devices,
+  `docs/architecture/SYNC_KEY_REPLACEMENT.md` (#29); not built yet.
+- A visual audit of every screen after design round 3, with screenshots and a
+  ranked proposal, `docs/design/AUDIT_2026-10-25.md` (#82).
+- The plain-JSON Android capture queue (S-08) is accepted and documented (#84).
+
 ### Added (design round 3, batch 5)
 - Phone layout (under 768px): a bottom bar with Home, Activity, a raised Add,
   Ask and More (the other pages are in a More sheet), and a new home with

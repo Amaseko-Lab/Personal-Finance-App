@@ -21,7 +21,7 @@ be resolved by choosing one copy.
 | Data model | One encrypted snapshot of the whole database (the backup format), not an operation log. |
 | Merging | **None.** If both sides changed, the person chooses one copy; the other is kept as an encrypted conflict copy. |
 | Key | One random 32-byte vault key per sync, shown as a recovery code and a QR code. Not derived from a password. |
-| Revoking a device | Replace the recovery code (re-encrypts the cloud copy under a new key). |
+| Revoking a device | Replace the recovery code (re-encrypts the cloud copy under a new key). Two races with another device acting at the same moment are open; proposed fix: [architecture/SYNC_KEY_REPLACEMENT.md](../architecture/SYNC_KEY_REPLACEMENT.md) (design only, 2026-10-25). |
 
 ## Construction
 

@@ -7,10 +7,12 @@ import { useBudget, currentMonthKey } from './useBudget';
 import { formatMonthLabel } from './month-label';
 import { monthStatusLine } from '../format/dates';
 import { BudgetPage } from './BudgetPage';
+import { useOverviewOptional } from '../overview/OverviewProvider';
 
 export function BudgetRoute({ initialMonth }: { readonly initialMonth?: Month }): ReactElement {
   const store = useStore();
-  const budget = useBudget(store, initialMonth);
+  const sharedMonth = useOverviewOptional();
+  const budget = useBudget(store, initialMonth, sharedMonth);
   const { selected, gotoPreviousMonth, gotoNextMonth, gotoMonth } = budget;
 
   const gotoCurrentMonth = (): void => gotoMonth(currentMonthKey());

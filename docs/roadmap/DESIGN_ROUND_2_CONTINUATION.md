@@ -79,8 +79,11 @@ Details are in `CHANGELOG.md` (Unreleased) and the top block of
 
 ### P3 and small follow-ups
 
-- The telemetry rail's month differs from the month Budget and Goals open on.
-- The Overview chart's data table has misaligned headers.
+- ~~The telemetry rail's month differs from the month Budget and Goals open on.~~
+  Fixed (#94): Budget and Goals use Overview's shared selected month, including
+  month controls and navigation between pages; calculations are unchanged.
+- ~~The Overview chart's data table has misaligned headers.~~ Fixed (#94):
+  numeric headers and cells share right alignment; semantic table headers stay intact.
 - The net-worth chart shows zero months before the first data. Trimming them
   changes the "N months ending" count and the "Earlier months show zero" note,
   so decide on the wording first.

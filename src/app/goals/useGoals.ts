@@ -5,6 +5,7 @@ import type { Store } from '../../store';
 import { useDataRevision } from '../store/data-revision';
 import { deleteContribution, deleteGoal, saveContribution, saveGoal } from './commands';
 import { loadGoals, type GoalsModel } from './query';
+import type { OverviewData } from '../overview/OverviewProvider';
 
 export function currentGoalsMonth(now: Date = new Date()): Month {
   return month(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
@@ -30,8 +31,11 @@ function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error('Unknown goals error');
 }
 
-export function useGoals(store: Store, initialMonth?: Month): GoalsData {
-  const [selected, setSelected] = useState<Month>(initialMonth ?? currentGoalsMonth());
+export function useGoals(store: Store, initialMonth?: Month, sharedMonth?: Pick<OverviewData, 'selected' | 'gotoMonth'> | null): GoalsData {
+  // The app's Overview provider owns the month; isolated consumers retain a local default.
+  const [localMonth, setLocalMonth] = useState<Month>(initialMonth ?? currentGoalsMonth());
+  const selected = sharedMonth?.selected ?? localMonth;
+  const setSelected = sharedMonth?.gotoMonth ?? setLocalMonth;
   const [model, setModel] = useState<GoalsModel | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -108,8 +112,8 @@ export function useGoals(store: Store, initialMonth?: Month): GoalsData {
     error,
     selected,
     writeError,
-    gotoPreviousMonth: () => setSelected((value) => previousMonth(value)),
-    gotoNextMonth: () => setSelected((value) => nextMonth(value)),
+    gotoPreviousMonth: () => setSelected(previousMonth(selected)),
+    gotoNextMonth: () => setSelected(nextMonth(selected)),
     gotoMonth: (value) => setSelected(value),
     saveGoal: saveGoalMutation,
     deleteGoal: deleteGoalMutation,

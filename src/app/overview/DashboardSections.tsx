@@ -13,6 +13,7 @@ import { monthEndDate, monthStartDate, type Month } from '../../domain/budget/mo
 import { Meter, MoneyText, Readout, ReadoutRow, type MeterTone } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { basisPointsText } from '../../viz/format';
+import { categoryColor } from '../../viz/category-colors';
 import { shareTexts } from '../reports/shares';
 import { ASSET_CLASS_LABELS } from '../investments/labels';
 import { transactionsDrillLink } from './links';
@@ -77,7 +78,7 @@ export function SpendingSection({ model }: { readonly model: OverviewModel }): R
           <CompositionBar
             title={`Spending by category, ${shortMonthLabel(model.month)}`}
             testId="dashboard-spending-composition"
-            items={items.map((item) => ({ id: item.categoryId, label: item.label, value: item.value, shareText: shares.get(item.categoryId) ?? null }))}
+            items={items.map((item) => ({ id: item.categoryId, label: item.label, value: item.value, color: categoryColor(item.categoryId), shareText: shares.get(item.categoryId) ?? null }))}
           />
           <ul className="overview-ranked" aria-label="Top spending categories">
             {top.map((item) => (

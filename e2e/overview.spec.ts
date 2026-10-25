@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { waitForAppState, waitForReadyState } from './helpers';
+import { pickMonth, waitForAppState, waitForReadyState } from './helpers';
 
 /**
  * Stage 10 Overview journey — production build + real OPFS (Chromium only),
@@ -17,6 +17,27 @@ async function gotoSeed(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await waitForReadyState(page);
 }
+
+test('spending composition and Budget share stable category colours with visible label fallbacks', async ({ page }) => {
+  await gotoSeed(page, '/?seed=history&month=2026-08');
+  const composition = page.getByTestId('dashboard-spending-composition');
+  await expect(composition).toBeVisible();
+  // History deliberately has no saved category records. Dining is first ($300),
+  // with Overview's existing "Deleted category" label and Budget's readable ID.
+  await expect(page.getByRole('list', { name: 'Top spending categories' }).getByRole('link').first()).toHaveAttribute('href', /category=dining/);
+  const legend = composition.locator('li').first();
+  await expect(legend.locator('.meridian-composition__label')).toHaveText('Deleted category');
+  await expect(legend.locator('.meridian-composition__value')).toHaveText('$300.00');
+  const color = await legend.locator('.meridian-composition__swatch').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(color).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(composition.locator('.meridian-composition__segment').first()).toHaveCSS('background-color', color);
+  await page.goto('/budget');
+  await waitForReadyState(page);
+  await pickMonth(page, 'budget-month', '2026-08');
+  const row = page.locator('tbody tr').filter({ hasText: 'Dining' });
+  await expect(row.locator('.meridian-budget__category')).toHaveText('Dining');
+  await expect(row.locator('[data-category-swatch="dining"]')).toHaveCSS('background-color', color);
+});
 
 test('a failed Store initialization is surfaced on Overview, never a blank or fabricated summary', async ({ page }) => {
   // The Store gate for `/` must fail loudly, exactly as `/transactions` does:
@@ -127,6 +148,66 @@ test('keyboard-only chart/table journey updates the active point', async ({ page
   await page.keyboard.press('ArrowLeft');
   await expect(listbox).toHaveAttribute('aria-activedescendant', 'option-nw-2026-07');
 });
+
+test('chart table headers align with their columns at desktop and 375px', async ({ page }) => {
+  await gotoSeed(page, '/?seed=history&month=2026-08');
+  // At phone widths Overview uses MobileHome; the shared chart remains on Net Worth.
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width === 375) {
+      await page.goto('/net-worth?month=2026-08');
+      await waitForReadyState(page);
+    }
+    const table = page.locator('table.meridian-chart__table').first();
+    await expect(table).toBeVisible();
+    const headers = table.locator('thead th');
+    expect(await headers.count()).toBeGreaterThan(1);
+    for (const header of await headers.all()) {
+      await expect(header).toHaveAttribute('scope', 'col');
+      const numeric = await header.evaluate((el) => el.classList.contains('meridian-chart__cell--numeric'));
+      await expect(header).toHaveCSS('text-align', numeric ? 'right' : 'left');
+    }
+    for (const cell of await table.locator('tbody .meridian-chart__cell--numeric').all()) {
+      await expect(cell).toHaveCSS('text-align', 'right');
+    }
+    await expect(table.locator('tbody th').first()).toHaveAttribute('scope', 'row');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+for (const width of [1280, 375]) {
+  test(`Budget, Goals and the rail share the selected month at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await gotoSeed(page, '/budget?seed=history&month=2026-08');
+    const rail = page.getByRole('group', { name: 'Key figures' });
+    const assertMonth = async (label: string, shortLabel: string) => {
+      await expect(page.getByRole('button', { name: `Choose month, ${label}` })).toBeVisible();
+      await expect(rail).toContainText(`Budget and cash flow for ${shortLabel}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    };
+    const navigate = async (name: string) => {
+      if (width === 375) {
+        await page.getByRole('button', { name: 'More', exact: true }).click();
+        await page.getByRole('navigation', { name: 'More destinations' }).getByRole('link', { name, exact: true }).click();
+      } else {
+        await page.locator('.meridian-sidebar').getByRole('link', { name, exact: true }).click();
+      }
+    };
+    await assertMonth('August 2026', 'Aug 2026');
+    await expect(rail).toContainText('−$200.00');
+    await expect(rail).toContainText('$2,350.00');
+    await page.getByRole('button', { name: 'Next month', exact: true }).click();
+    await assertMonth('September 2026', 'Sep 2026');
+    await pickMonth(page, 'budget-month', '2026-07');
+    await assertMonth('July 2026', 'Jul 2026');
+    await navigate('Goals');
+    await assertMonth('July 2026', 'Jul 2026');
+    await page.getByRole('button', { name: 'Previous month', exact: true }).click();
+    await assertMonth('June 2026', 'Jun 2026');
+    await navigate('Budget');
+    await assertMonth('June 2026', 'Jun 2026');
+  });
+}
 
 test('compact viewport has no horizontal overflow', async ({ page }) => {
   for (const width of [360, 390]) {

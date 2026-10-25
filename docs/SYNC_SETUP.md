@@ -85,6 +85,9 @@ checked once after deploying:
 - **Lost a device, or the code may have leaked** — on a device you still have:
   Settings → Sync → More sync options → **Replace recovery code**, then enter the
   new code on your other devices. Also consider changing your Google password.
+  Replace it when no other device is syncing at that moment; how replacement
+  copes with devices acting at the same time is in
+  [architecture/SYNC_KEY_REPLACEMENT.md](architecture/SYNC_KEY_REPLACEMENT.md).
 - **Stop syncing on one device** — More sync options → **Turn off sync on this
   device**. Local data and the copy in Drive are kept.
 - **Take Meridian's access out of your Google Account** — in the web app, Sign out
