@@ -1,8 +1,8 @@
 /**
  * The Budget page data hook.
  *
- * Owns the *only* mutable application state for this screen: the currently
- * selected month plus the category open for drill-through. The authoritative
+ * Uses the app's shared selected month (or a local month in isolation) and owns
+ * the category open for drill-through. The authoritative
  * monthly rows are always composed by `loadBudgetMonth` over Store facts and
  * the pure `Budget` engine — React never derives a budget amount. After any
  * mutation the single `reload` path re-reads the Store, so what is rendered is
@@ -17,6 +17,7 @@ import { loadBudgetMonth, type BudgetMonthModel } from './query';
 import { saveAssignment, resetAssignment, coverAmount, coverFromReady, copyAssignments } from './commands';
 import { Money } from '../../domain/money/money';
 import type { RolloverPolicy } from '../../domain/budget/rollover-policy';
+import type { OverviewData } from '../overview/OverviewProvider';
 
 /** The caller's local wall-clock `YYYY-MM`, only to choose the initial view; never used in equations. */
 export function currentMonthKey(now: Date = new Date()): Month {
@@ -56,8 +57,11 @@ export interface BudgetData {
   readonly reload: () => Promise<void>;
 }
 
-export function useBudget(store: Store, initialMonth?: Month): BudgetData {
-  const [selected, setSelected] = useState<Month>(initialMonth ?? currentMonthKey());
+export function useBudget(store: Store, initialMonth?: Month, sharedMonth?: Pick<OverviewData, 'selected' | 'gotoMonth'> | null): BudgetData {
+  // The app's Overview provider owns the month; isolated consumers retain a local default.
+  const [localMonth, setLocalMonth] = useState<Month>(initialMonth ?? currentMonthKey());
+  const selected = sharedMonth?.selected ?? localMonth;
+  const setSelected = sharedMonth?.gotoMonth ?? setLocalMonth;
   const [model, setModel] = useState<BudgetMonthModel | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -183,14 +187,14 @@ export function useBudget(store: Store, initialMonth?: Month): BudgetData {
   }, [model, selected, store, exclusive, undoThenReload]);
 
   const gotoPreviousMonth = useCallback(() => {
-    setSelected((current) => previousMonth(current));
-  }, []);
+    setSelected(previousMonth(selected));
+  }, [selected, setSelected]);
   const gotoNextMonth = useCallback(() => {
-    setSelected((current) => nextMonth(current));
-  }, []);
+    setSelected(nextMonth(selected));
+  }, [selected, setSelected]);
   const gotoMonth = useCallback((target: Month) => {
     setSelected(target);
-  }, []);
+  }, [setSelected]);
 
   const openDrill = useCallback((categoryId: string) => setDrillCategoryId(categoryId), []);
   const closeDrill = useCallback(() => setDrillCategoryId(null), []);
