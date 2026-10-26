@@ -1,6 +1,7 @@
-# Typecheck, unit tests and Chromium E2E on every pull request and on main.
-# Branch protection on main should require both jobs ("Typecheck and unit
-# tests", "Browser tests").
+# Typecheck, unit tests, the Android debug build and Chromium E2E on every
+# pull request and on main. Branch protection on main should require the
+# jobs ("Typecheck and unit tests", "Android build and unit tests",
+# "Browser tests").
 name: CI
 
 on:
@@ -31,6 +32,26 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx vitest run
+
+  android:
+    name: Android build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run android:sync
+      - run: ./gradlew assembleDebug testDebugUnitTest
+        working-directory: android
 
   e2e:
     name: Browser tests
