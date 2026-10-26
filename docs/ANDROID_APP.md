@@ -154,9 +154,9 @@ One-time setup by the owner:
    secrets `ANDROID_KEYSTORE_BASE64` (the keystore file in base64, for example
    `[Convert]::ToBase64String([IO.File]::ReadAllBytes("meridian-release.jks"))`
    in PowerShell), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
-   `ANDROID_KEY_PASSWORD`, and the variable `VITE_GOOGLE_CLIENT_ID` (the same
-   value as in `.env.android` or `.env.local`). The workflow stops without
-   publishing if a signing secret is missing.
+   `ANDROID_KEY_PASSWORD`. The workflow stops without publishing if one is
+   missing. No client ID is needed: Android sign-in is identified by package
+   and signing certificate (see below).
 3. Register the release key's SHA-1 as a second Android OAuth client (step 5
    of [Google Drive sync on Android](#google-drive-sync-on-android)). Get it
    with `keytool -list -v -keystore meridian-release.jks -alias meridian`.

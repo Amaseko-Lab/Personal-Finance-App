@@ -22,7 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       MERIDIAN_VERSION_CODE: ${{ github.run_number }}
       MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       MERIDIAN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
