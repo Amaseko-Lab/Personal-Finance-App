@@ -1,7 +1,8 @@
 # Replacing the sync key across devices (design)
 
-**Status: design only, 2026-10-25 (GitHub issue #29, follow-up from PR #23).**
-No code changes with this document. Owner decisions are listed at the end.
+**Status: built, 2026-10-25 (GitHub issue #29, follow-up from PR #23).**
+Implements the owner's seven decisions below. The real-account list-lag check
+is still manual; see [Checking a new build](../SYNC_SETUP.md#checking-a-new-build).
 
 Background: [security/SYNC_DECISION.md](../security/SYNC_DECISION.md) (sync
 model), [SYNC_SETUP.md](../SYNC_SETUP.md) (person-facing steps),
@@ -186,6 +187,13 @@ been caught by R's delete (upload) or missed by R's sweep (copy), so:
 If the second list call fails (offline), treat it as "a lock might exist" and
 do the same.
 
+The implementation also gets the original vault id directly after the
+post-write lock check. A delayed response can arrive after replacement has
+finished and the lock is gone; a missing original vault still fences that
+write. The check never falls back to discovering a different vault. Loading
+an interrupted replacement while offline or signed out defers recovery,
+allowing a fresh Google token to be saved before retrying it.
+
 ### Why this closes the races (the argument)
 
 Take any write `W` by O and the lock creation `L` by R.
@@ -213,8 +221,10 @@ R can crash, close the tab, lose power or go offline holding the lock.
   (so Settings → Sync can still show the code); if the old vault still exists,
   it deletes `createdIds` and the lock.
 - Other devices never delete files tagged `replaceLock`. If R's device is
-  lost mid-replace, the tagged files stay as harmless clutter under a key
-  nobody holds. Deleting them is not worth the risk of removing the only
+  lost mid-replace, the tagged files stay under a key nobody holds. An older
+  orphan vault can obstruct discovery of a later vault; clearing hidden app
+  data and setting sync up again is the manual recovery. Deleting tagged files
+  automatically is not worth the risk of removing the only
   live vault in the case where R crashed *after* the old vault was deleted.
 
 ### Device that was offline during the replace
@@ -296,7 +306,12 @@ a failure style for a normal, temporary state. Needs UX_RULES wording review.
 
 ## Implementation plan
 
-Not started; for a later task, after the owner's answers below.
+Implemented with the owner's decisions recorded on issue #29 on 2026-10-25:
+the small lock/intent design, ten-minute expiry and five-minute deletion
+limit, a `waiting` phase, an injectable three-second settle wait, older builds
+accepted, ordinary uploads retaining `checkForRace`, and orphaned tagged files
+left alone. No heartbeats or renewal. `replaceIntent` also records the old
+copy ids for cleanup after adopting the new key on reload.
 
 Files to change:
 

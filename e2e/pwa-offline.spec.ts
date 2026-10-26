@@ -80,17 +80,20 @@ test('production build ships a valid, installable manifest and a complete versio
     name: 'Meridian', short_name: 'Meridian', id: '/', start_url: '/', scope: '/',
     display: 'standalone', theme_color: '#090c14', background_color: '#090c14',
   });
-  expect(manifest.icons.map((icon) => icon.sizes).sort()).toEqual(['192x192', '512x512']);
-  expect(manifest.icons.some((icon) => icon.purpose?.split(' ').includes('maskable'))).toBe(true);
+  expect(manifest.icons.map((icon) => icon.sizes).sort()).toEqual(['192x192', '512x512', '512x512']);
+  expect(manifest.icons.filter((icon) => icon.purpose === 'maskable')).toHaveLength(1);
   for (const icon of manifest.icons) {
     const response = await request.get(icon.src);
     expect(response.ok()).toBe(true);
     expect(response.headers()['content-type']).toContain(icon.type);
-    const [width, height] = icon.sizes.split('x');
-    const body = await response.text();
-    expect(body).toContain(`width="${width}"`);
-    expect(body).toContain(`height="${height}"`);
+    // PNG IHDR: width and height are big-endian uint32 at bytes 16 and 20.
+    const body = await response.body();
+    expect(`${body.readUInt32BE(16)}x${body.readUInt32BE(20)}`).toBe(icon.sizes);
     expect(precache).toContain(icon.src);
+  }
+  for (const url of ['/icons/favicon.svg', '/icons/favicon-32.png', '/icons/apple-touch-icon.png']) {
+    expect((await request.get(url)).ok()).toBe(true);
+    expect(precache).toContain(url);
   }
 
   // The browser itself agrees the app is installable once the worker controls it.

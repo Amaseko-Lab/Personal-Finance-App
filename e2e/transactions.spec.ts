@@ -309,6 +309,7 @@ test('first run asks for an account, and the account persists', async ({ page })
   expect(empty.accountCount).toBe(0);
   expect(empty.transactionCount).toBe(0);
 
+  await page.getByRole('link', { name: 'Set up an account' }).click();
   await expect(page.getByText('Add your first account')).toBeVisible();
   const form = page.getByRole('form', { name: 'Add your first account' });
   await form.getByLabel('Account name').fill('Everyday Checking');

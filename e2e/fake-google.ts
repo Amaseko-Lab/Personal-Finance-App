@@ -72,7 +72,7 @@ export class FakeGoogle {
 
   private view(file: FakeFile): Record<string, unknown> {
     const head = file.revisions[file.revisions.length - 1]!;
-    return { id: file.id, name: file.name, headRevisionId: head.id, modifiedTime: head.modifiedTime, ...(file.appProperties ? { appProperties: file.appProperties } : {}) };
+    return { id: file.id, name: file.name, headRevisionId: head.id, createdTime: file.createdTime, modifiedTime: head.modifiedTime, ...(file.appProperties ? { appProperties: file.appProperties } : {}) };
   }
 
   private async api(route: Route, request: Request): Promise<void> {

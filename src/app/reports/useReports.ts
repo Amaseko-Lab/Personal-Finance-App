@@ -1,7 +1,8 @@
 /**
  * The Reports page data hook (Stage 14), modelled on `useNetWorth`:
  *
- *   - the selected month starts from `?month=YYYY-MM` (else the local month)
+ *   - the selected month starts from `?month=YYYY-MM` (else the latest cleared
+ *     transaction month, falling back to the local month on an empty ledger)
  *     and is written back to the URL on every change, so a report is
  *     addressable and reproducible after reload;
  *   - one `loadReports` per selected month, guarded by a request identity so a
@@ -56,9 +57,8 @@ function monthFromParams(value: string | null): Month | undefined {
 
 export function useReports(store: Store): ReportsData {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selected, setSelected] = useState<Month>(
-    () => monthFromParams(searchParams.get('month')) ?? currentGoalsMonth(),
-  );
+  const urlMonth = monthFromParams(searchParams.get('month'));
+  const selected = urlMonth ?? currentGoalsMonth();
   const [model, setModel] = useState<ReportsModel | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -70,21 +70,6 @@ export function useReports(store: Store): ReportsData {
   const viewParam = searchParams.get('view');
   const view: ReportView = isReportView(viewParam) ? viewParam : 'spending';
 
-  // Keep the URL and the selection in agreement so a reload reproduces the
-  // report on screen: a URL month (e.g. a link to `?month=`) wins; a URL
-  // without a valid month (e.g. the sidebar link) gets the selection written back.
-  const urlMonth = monthFromParams(searchParams.get('month'));
-  useEffect(() => {
-    if (urlMonth === undefined) {
-      const sp = new URLSearchParams(searchParams.toString());
-      sp.set('month', String(selected));
-      setSearchParams(sp, { replace: true });
-    } else if (urlMonth !== selected) {
-      setSelected(urlMonth);
-    }
-    // Deliberately keyed on the URL month only: selection changes write the URL themselves.
-  }, [urlMonth]);
-
   useEffect(() => {
     const current = requestId.current + 1;
     requestId.current = current;
@@ -93,6 +78,18 @@ export function useReports(store: Store): ReportsData {
     setModel(null);
     void (async () => {
       try {
+        if (urlMonth === undefined) {
+          const transactions = await store.transactions.list();
+          if (current !== requestId.current) return;
+          // Reports exclude pending entries. A real zero-valued or transfer
+          // entry still counts as data; amounts never decide the month.
+          const latest = transactions.filter((tx) => tx.status === 'cleared')
+            .map((tx) => String(tx.date).slice(0, 7)).sort().at(-1);
+          const sp = new URLSearchParams(searchParams.toString());
+          sp.set('month', latest ?? String(currentGoalsMonth()));
+          setSearchParams(sp, { replace: true });
+          return;
+        }
         const next = await loadReports(store, selected, { period });
         if (current !== requestId.current) return;
         setModel(next);
@@ -103,11 +100,11 @@ export function useReports(store: Store): ReportsData {
         if (current === requestId.current) setLoading(false);
       }
     })();
-  }, [store, selected, period, revision, attempt]);
+    return () => { requestId.current += 1; };
+  }, [store, selected, urlMonth, period, revision, attempt, searchParams, setSearchParams]);
 
   const select = useCallback(
     (value: Month): void => {
-      setSelected(value);
       const sp = new URLSearchParams(searchParams.toString());
       sp.set('month', String(value));
       setSearchParams(sp, { replace: true });

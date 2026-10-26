@@ -101,7 +101,7 @@ backups or sync, and an uninstall clears it.
 
 Needs JDK 21 and the Android SDK (platform 36).
 
-The Android launcher icon and splash use the mark in `public/icons/icon-512.svg` and the page background token in `src/design-system/tokens.css`; regenerate their Android PNG assets with `powershell -ExecutionPolicy Bypass -File scripts/regenerate-android-assets.ps1` (Windows PowerShell and System.Drawing, no npm packages).
+The Android launcher icons come from the brand pack (adaptive foreground/background/monochrome PNGs in `mipmap-*dpi`, plus `ic_capture_notification.xml` for notifications). The splash still uses the earlier mark in `scripts/splash-mark.svg` and the page background token in `src/design-system/tokens.css`; regenerate the splash PNGs with `powershell -ExecutionPolicy Bypass -File scripts/regenerate-android-assets.ps1` (Windows PowerShell and System.Drawing, no npm packages).
 
 ```bash
 npm run android:sync                       # vite build --mode android + copy into android/

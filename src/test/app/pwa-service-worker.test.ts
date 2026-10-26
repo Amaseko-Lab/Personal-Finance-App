@@ -19,7 +19,7 @@ const PRECACHE = [
   '/src/spike/harness.html',
   '/manifest.webmanifest',
   '/offline.html',
-  '/icons/icon-192.svg',
+  '/icons/icon-192.png',
 ];
 
 type Handler = (event: unknown) => void;

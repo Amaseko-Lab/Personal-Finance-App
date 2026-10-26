@@ -25,7 +25,8 @@ async function openSettings(page: Page): Promise<void> {
 async function openInvestments(page: Page): Promise<void> {
   await sidebar(page).getByRole('link', { name: 'Investments' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Investments' })).toBeVisible();
-  await expect(page.getByTestId('investments-total')).toBeVisible({ timeout: 45_000 });
+  // Loaded: the summary, or (with no investment account) the empty state instead of a $0.00 total.
+  await expect(page.getByTestId('investments-total').or(page.getByText('No investment accounts yet'))).toBeVisible({ timeout: 45_000 });
 }
 
 async function mainText(page: Page, path: string, ready: RegExp): Promise<string> {
@@ -140,6 +141,7 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   await expect(page.getByTestId('net-worth')).toHaveText(SEED_1_NET_WORTH, { timeout: 45_000 });
   await openInvestments(page);
   await expect(page.getByText('No investment accounts yet')).toBeVisible();
+  await expect(page.getByTestId('investments-total')).toHaveCount(0);
 
   await openSettings(page);
   await page.getByLabel('Choose a backup file').setInputFiles(backupPath!);

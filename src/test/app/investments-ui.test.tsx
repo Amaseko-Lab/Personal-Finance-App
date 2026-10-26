@@ -42,7 +42,7 @@ async function renderInvestments(seed?: (store: Store) => Promise<void>): Promis
       </MemoryRouter>
     </StoreProvider>,
   );
-  await screen.findByTestId('investments-total');
+  await waitFor(() => expect(screen.queryByText('No investment accounts yet') ?? screen.queryByTestId('investments-total')).not.toBeNull());
   return store;
 }
 
@@ -65,8 +65,8 @@ describe('Investments screen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Investments' })).toBeDefined();
     expect(screen.getByText('No investment accounts yet')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Open Settings →' }).getAttribute('href')).toBe('/settings');
-    expect(screen.getByTestId('investments-total').textContent).toBe('$0.00');
-    expect(screen.getByTestId('investments-net-worth-note').textContent).toMatch(/not included in net worth/);
+    expect(screen.queryByTestId('investments-total')).toBeNull();
+    expect(screen.queryByTestId('investments-net-worth-note')).toBeNull();
   });
 
   it('shows an investment account with no holdings and its separate ledger balance', async () => {

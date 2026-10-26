@@ -119,5 +119,7 @@ describe('Plan page (roadmap Stage 15)', () => {
   it('explains that there is nothing to project on an empty ledger', async () => {
     await renderPlan(false);
     expect(await screen.findByText('Nothing to project from yet')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Go to transactions' }).getAttribute('href')).toBe('/transactions');
+    expect(document.querySelector('.meridian-readout')).toBeNull();
   });
 });

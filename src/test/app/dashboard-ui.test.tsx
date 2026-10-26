@@ -129,8 +129,9 @@ describe('Overview dashboard (roadmap Stage 17)', () => {
     render(<MemoryRouter><OverviewPage data={await dataFor(store)} /></MemoryRouter>);
     expect(screen.queryByTestId('net-worth-market')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Investments' })).toBeNull();
-    expect(screen.getByText('No cleared spending this month.')).toBeDefined();
-    expect(screen.getByTestId('flow-savings-rate').textContent).toBe('—');
+    expect(screen.getByText('Your account is ready')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Add your first transaction' })).toBeDefined();
+    expect(screen.queryByTestId('flow-savings-rate')).toBeNull();
   });
 });
 

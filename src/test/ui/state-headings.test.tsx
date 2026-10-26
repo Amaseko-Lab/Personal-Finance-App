@@ -101,7 +101,7 @@ describe('TransactionsRoute', () => {
 
   it('first-run setup keeps the single page h1 and an h2 empty-state title', async () => {
     await renderRoute(async () => []);
-    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Add your first account' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Welcome to Meridian' })).toBeTruthy());
     expect(h1s()).toHaveLength(1);
     expect(h1s()[0]?.textContent).toBe('Transactions');
   });

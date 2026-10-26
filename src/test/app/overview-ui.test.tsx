@@ -185,9 +185,21 @@ describe('Overview screen — states', () => {
         <OverviewPage data={asData(model)} />
       </MemoryRouter>,
     );
-    expect(screen.getByText('No accounts yet')).toBeDefined();
-    const cta = screen.getByRole('link', { name: 'Add your first account' });
-    expect(cta.getAttribute('href')).toBe('/transactions');
+    expect(screen.getByText('Welcome to Meridian')).toBeDefined();
+    expect(screen.getByText(/Everything you enter stays on this device/)).toBeDefined();
+    const cta = screen.getByRole('link', { name: 'Set up an account' });
+    expect(cta.getAttribute('href')).toBe('/transactions?setup=account');
+    expect(screen.getByRole('link', { name: 'Import a statement' }).getAttribute('href')).toBe('/transactions?setup=import');
+    expect(screen.queryByTestId('net-worth')).toBeNull();
+  });
+
+  it('prompts an account-only ledger to record its first transaction without zero summaries', async () => {
+    const store = await createStore();
+    await store.accounts.create(createAccount({ id: 'empty', name: 'Checking', type: 'checking' }));
+    render(<MemoryRouter><OverviewPage data={asData(await loadOverview(store, '2026-08'))} /></MemoryRouter>);
+    expect(screen.getByText('Your account is ready')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Add your first transaction' }).getAttribute('href')).toBe('/transactions');
+    expect(screen.queryByTestId('net-worth')).toBeNull();
   });
 
   it('shows a negative net worth with its sign and a plain explanation', async () => {
@@ -208,6 +220,37 @@ describe('Overview screen — states', () => {
     expect(screen.getByTestId('net-worth').textContent).toBe('−$50.00');
     expect(screen.getByText(/negative[^.]*liabilities|Your net worth is negative/)).toBeDefined();
     expect(screen.getByRole('status').textContent).toBe('Your net worth is negative: your cleared debts are larger than your cleared assets.');
+  });
+
+  it('explains negative availability by its cause: below-zero cash or over-allocation', async () => {
+    const store = await createStore();
+    await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }));
+    await store.transactions.saveMany([
+      createTransaction({ id: 'coffee', accountId: 'acc-checking', date: '2026-08-03', amount: usd('-4.50'), kind: 'expense' }),
+    ]);
+    const cashNegative = await loadOverview(store, '2026-08');
+    const { unmount } = render(
+      <MemoryRouter>
+        <OverviewPage data={asData(cashNegative)} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('available-to-budget').textContent).toBe('−$4.50');
+    expect(screen.getByText(/cleared money in checking, savings and cash adds up to less than zero/)).toBeDefined();
+    expect(screen.queryByText(/have set aside more than/)).toBeNull();
+    unmount();
+
+    await store.transactions.saveMany([
+      createTransaction({ id: 'ob', accountId: 'acc-checking', date: '2026-07-01', amount: usd('100.00'), kind: 'openingBalance' }),
+    ]);
+    await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'groceries', month: '2026-08', assigned: usd('200.00'), rollover: 'none' }));
+    const overAllocated = await loadOverview(store, '2026-08');
+    render(
+      <MemoryRouter>
+        <OverviewPage data={asData(overAllocated)} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Your budget and goals have set aside more than the cleared money/)).toBeDefined();
+    expect(screen.queryByText(/adds up to less than zero/)).toBeNull();
   });
 
   it('honestly explains sparse history while retaining the period labels', async () => {

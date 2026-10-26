@@ -30,6 +30,7 @@ async function device(account: FakeDriveAccount, wrap: (drive: DriveApi) => Driv
     drive: wrap(account.client()),
     storage,
     now: () => NOW,
+    settle: async () => undefined,
   });
   await engine.setToken({ accessToken: 'token', expiresAt: NOW.getTime() + 3_600_000 }, 'me@example.com');
   return { store, engine, storage };
@@ -106,12 +107,13 @@ describe('replaceKey safety', () => {
 
     // Everything is created under the new key before anything is deleted.
     const writes = account.calls.slice(callsBefore).filter((c) => c === 'createFile' || c === 'deleteFile');
-    expect(writes).toEqual(['createFile', 'createFile', 'deleteFile', 'deleteFile']);
+    // Lock first, then new vault and copy; lock is deleted last.
+    expect(writes).toEqual(['createFile', 'createFile', 'createFile', 'deleteFile', 'deleteFile', 'deleteFile']);
 
     const copies = account.conflictCopies();
     expect(copies).toHaveLength(1);
     expect(oldIds).not.toContain(copies[0]!.id);
-    expect(copies[0]!.appProperties).toEqual(props);
+    expect(copies[0]!.appProperties).toEqual({ ...props, replaceLock: expect.any(String) });
     const keys = await deriveVaultKeys(await parseRecoveryCode(fresh));
     const payload = await openSnapshot(keys, copies[0]!.revisions[0]!.bytes);
     expect(payload.backup.accounts.map((x) => x.name)).toContain('From B');
@@ -159,10 +161,11 @@ describe('replaceKey safety', () => {
       listRevisions: (id) => drive.listRevisions(id),
       downloadRevision: (id, rev) => drive.downloadRevision(id, rev),
       listConflictCopies: () => drive.listConflictCopies(),
+      listLocks: () => drive.listLocks(),
       deleteFile: (id) => drive.deleteFile(id),
       createFile: async (...args) => {
         const file = await drive.createFile(...args);
-        if (armed) created = true;
+        if (armed && args[0] === 'meridian-vault.msync') created = true;
         return file;
       },
       // The first head read after replaceKey created its files is the re-check before deleting.
@@ -183,7 +186,12 @@ describe('replaceKey safety', () => {
     const code = await a.engine.recoveryCode();
     late = async () => {
       await addAccount(b, 'acc-late', 'Late from B');
-      await b.engine.sync();
+      // Model an older build, which ignores the replacement lock.
+      const bytes = await sealSnapshot(await deriveVaultKeys(await parseRecoveryCode(code)), {
+        kind: 'meridian-sync-snapshot', payloadVersion: 1, createdAt: NOW.toISOString(), sequence: 99,
+        backup: await b.store.backup.export(),
+      });
+      await account.client().updateFile(account.vault()!.id, bytes);
     };
     armed = true;
 
@@ -205,6 +213,7 @@ describe('replaceKey safety', () => {
       listRevisions: (id) => drive.listRevisions(id),
       downloadRevision: (id, rev) => drive.downloadRevision(id, rev),
       listConflictCopies: () => drive.listConflictCopies(),
+      listLocks: () => drive.listLocks(),
       deleteFile: (id) => drive.deleteFile(id),
       createFile: async (...args) => {
         if (fail) {
@@ -236,6 +245,7 @@ describe('replaceKey safety', () => {
         listRevisions: (id) => drive.listRevisions(id),
         downloadRevision: (id, rev) => drive.downloadRevision(id, rev),
         listConflictCopies: () => drive.listConflictCopies(),
+        listLocks: () => drive.listLocks(),
         deleteFile: async (id) => {
           if (failing.has(id)) throw new DriveError('offline', 'delete failed');
           return drive.deleteFile(id);

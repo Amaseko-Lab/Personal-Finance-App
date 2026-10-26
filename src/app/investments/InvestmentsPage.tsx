@@ -641,7 +641,7 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
 
       {model !== null && (
         <>
-          <Summary model={model} />
+          {model.accounts.length > 0 && <Summary model={model} />}
           {model.accounts.length > 0 && <Portfolio model={model} />}
           {model.accounts.length === 0 ? (
             <EmptyState

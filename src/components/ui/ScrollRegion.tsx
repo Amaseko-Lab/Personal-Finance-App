@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import './ScrollRegion.css';
 
 export interface ScrollRegionProps {
   readonly className?: string;
@@ -48,7 +49,7 @@ export function ScrollRegion({
     : {};
 
   return (
-    <div ref={ref} className={className} {...regionProps}>
+    <div ref={ref} className={className === undefined ? 'meridian-scroll-region' : `meridian-scroll-region ${className}`} {...regionProps}>
       {children}
     </div>
   );

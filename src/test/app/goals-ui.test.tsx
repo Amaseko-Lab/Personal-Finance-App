@@ -108,6 +108,8 @@ describe('Goals screen', () => {
     const store = await renderGoals();
 
     expect(screen.getByText('No savings goals yet')).toBeDefined();
+    expect(document.querySelector('.meridian-readout')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Create your first goal' })).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'New goal' }));
     await user.type(screen.getByLabelText('Goal name'), 'Emergency reserve');
     await user.type(screen.getByLabelText('Target amount'), '1000.00');
@@ -200,6 +202,19 @@ describe('Goals screen', () => {
     expect(screen.getByText('More is set aside than you have.')).toBeDefined();
     expect(screen.getByText('Not enough available for this deadline')).toBeDefined();
     expect((await store.goals.get('deadline'))?.target.minorUnits).toBe(100000n);
+  });
+
+  it('blames a below-zero cash balance, not set-asides, when nothing is set aside', async () => {
+    await renderGoals(async (seedStore) => {
+      await seedStore.transactions.create(
+        createTransaction({ id: 'coffee', accountId: 'checking', date: '2026-08-03', amount: usd('-4.50'), kind: 'expense' }),
+      );
+      await seedStore.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+    });
+
+    expect(screen.getByTestId('available-to-budget').textContent).toBe('−$4.50');
+    expect(screen.getByText('Your cleared cash is below zero.')).toBeDefined();
+    expect(screen.queryByText('More is set aside than you have.')).toBeNull();
   });
 
   it('shows overfunded amounts separately from remaining', async () => {

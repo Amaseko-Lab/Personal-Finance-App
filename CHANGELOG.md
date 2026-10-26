@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Added (batch 15)
+- Replacing the sync recovery code is now safe when another device is syncing
+  at the same moment: other devices wait ("Another device is replacing the
+  recovery code") and nothing is saved under the old code (#29).
+- A first-run welcome that says your data stays on this device, with "Set up
+  an account" and "Import a statement" (#97).
+- New app icons from the Meridian brand pack: favicon, install icons and the
+  Android launcher and notification icons (#99).
+- A second audit pass (loading and error states, tablet widths, keyboard)
+  in `docs/design/AUDIT_2026-10-25.md` (#100).
+
+### Changed (batch 15)
+- Tablets (768px and wider) get the sidebar, as icons until 1024px; the bottom
+  bar is for phones only (#98).
+- Pages with no data yet show a clear next step instead of $0.00 figures; the
+  key figures at the top show "—" on a new ledger (#97, #98).
+- Reports opens on the latest month that has transactions (#97).
+
+### Fixed (batch 15)
+- The key figures at the top no longer touch the screen edge at tablet width,
+  and take less room on phones (#98).
+
+### Fixed (batch 15)
+- Overview and Goals no longer say your budget and goals set aside too much
+  when your cleared cash is simply below zero; they now say the cash balance
+  is below zero.
+
 ### Changed (batch 14)
 - Budget and Goals open on the same month as the key figures at the top, and
   moving between months on one keeps it on the other (#94).

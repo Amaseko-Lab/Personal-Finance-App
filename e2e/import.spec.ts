@@ -45,6 +45,7 @@ test('Stage 6 import is compact and completes by keyboard in the production OPFS
   const fresh = await waitForReadyState(page);
   expect(fresh.backend).not.toBe('unavailable');
 
+  await page.getByRole('link', { name: 'Set up an account' }).click();
   const setup = page.getByRole('form', { name: 'Add your first account' });
   await setup.getByLabel('Account name').fill('Keyboard Checking');
   await setup.getByRole('button', { name: 'Create account' }).click();
@@ -97,6 +98,7 @@ test('Stage 6 CSV import persists, dedupes, recovers result, and undoes only its
   const errors: string[] = []; page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('/transactions');
   const fresh = await waitForReadyState(page); expect(fresh.backend).not.toBe('unavailable'); expect(fresh.transactionCount).toBe(0);
+  await page.getByRole('link', { name: 'Set up an account' }).click();
   const setup = page.getByRole('form', { name: 'Add your first account' });
   await setup.getByLabel('Account name').fill('Everyday Checking');
   await setup.getByRole('button', { name: 'Create account' }).click();

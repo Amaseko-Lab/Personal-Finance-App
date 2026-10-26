@@ -36,11 +36,10 @@ function currentIn(nav: HTMLElement): { readonly current: string[]; readonly act
   };
 }
 
-function navs(): { readonly sidebar: HTMLElement; readonly secondary: HTMLElement; readonly tabbar: HTMLElement } {
+function navs(): { readonly sidebar: HTMLElement; readonly secondary: HTMLElement } {
   const primary = screen.getAllByRole('navigation', { name: 'Primary navigation' });
   return {
     sidebar: primary[0]!,
-    tabbar: primary[1]!,
     secondary: screen.getByRole('navigation', { name: 'Secondary navigation' }),
   };
 }
@@ -65,16 +64,15 @@ describe('AppShell — aria-current contract', () => {
   for (const { path, primary, secondary } of MATRIX) {
     it(`marks exactly the current destination for ${path}`, () => {
       renderShell(path);
-      const { sidebar, tabbar, secondary: secondaryNav } = navs();
+      const { sidebar, secondary: secondaryNav } = navs();
       const expectedPrimary = primary === null ? [] : [`${primary}=page`];
       const expectedSecondary = secondary === null ? [] : [`${secondary}=page`];
       expect(currentIn(sidebar).current).toEqual(expectedPrimary);
-      // The mobile tab bar mirrors the primary list (only one is ever displayed).
-      expect(currentIn(tabbar).current).toEqual(expectedPrimary);
+      // At web widths the sidebar is the only primary navigation.
+      expect(screen.getAllByRole('navigation', { name: 'Primary navigation' })).toHaveLength(1);
       expect(currentIn(secondaryNav).current).toEqual(expectedSecondary);
       // Visual state and accessibility state agree.
       expect(currentIn(sidebar).active).toEqual(primary === null ? [] : [primary]);
-      expect(currentIn(tabbar).active).toEqual(primary === null ? [] : [primary]);
       expect(currentIn(secondaryNav).active).toEqual(secondary === null ? [] : [secondary]);
     });
   }

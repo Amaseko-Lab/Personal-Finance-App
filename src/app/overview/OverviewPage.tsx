@@ -31,7 +31,6 @@ import type { CalendarDate } from '../../domain/ledger/calendar-date';
 import {
   Callout,
   DeltaText,
-  EmptyState,
   ErrorNote,
   Meter,
   MonthNav,
@@ -65,6 +64,7 @@ import { accountTypeLabel } from '../format/account-types';
 import { DateText } from '../format/DateText';
 import { monthStatusLine } from '../format/dates';
 import './OverviewPage.css';
+import { FirstRunWelcome, NoTransactionsState } from '../transactions/FirstRunWelcome';
 
 const MONTH_NAMES: readonly string[] = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -445,8 +445,9 @@ function GoalSection({ model, selected }: { readonly model: OverviewModel; reado
       </ReadoutRow>
       {availableNegative && (
         <Callout tone="negative" role="status">
-          Your budget and goals have set aside more than the cleared money in checking, savings
-          and cash, so nothing is available for goals.
+          {model.goalPulse.liquidCleared.isNegative()
+            ? 'Your cleared money in checking, savings and cash adds up to less than zero, so nothing is available for goals.'
+            : 'Your budget and goals have set aside more than the cleared money in checking, savings and cash, so nothing is available for goals.'}
         </Callout>
       )}
       <GoalMeters model={model} />
@@ -544,12 +545,11 @@ export function OverviewPage({ data }: { readonly data: OverviewData }): ReactEl
     <OverviewHeader data={data} />
     <div className="overview-page">
       {brandNew ? (
-        <EmptyState
-          title="No accounts yet"
-          guidance="Add an account, then record or import its transactions. Balances, net worth and reports are all built from them."
-          action={<Link className="overview-link-button" to="/transactions">Add your first account</Link>}
-        />
-      ) : (
+        <FirstRunWelcome />
+      ) : !model.history.hasAnyTransaction ? <>
+        <NoTransactionsState />
+        {model.investments !== null && <Link className="overview-link" to="/investments">Investment holdings and market value →</Link>}
+      </> : (
         <>
           <div className="overview-row">
             <NetWorthSection model={model} />

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { EmptyState, ErrorNote, Meter, MoneyText, Skeleton } from '../../components/ui';
+import { ErrorNote, Meter, MoneyText, Skeleton } from '../../components/ui';
 import { MonthPicker } from '../../components/ui/MonthNav';
 import { filterQueuedAlerts, groupAlerts, type CapturedPurchase } from '../../capture/alerts';
 import { isNativeApp, nativeCaptureQueue, type CaptureQueue } from '../../capture/native';
@@ -14,6 +14,7 @@ import type { OverviewModel } from './query';
 import { transactionsDrillLink } from './links';
 import { dailyAllowance } from './daily-allowance';
 import './MobileHome.css';
+import { FirstRunWelcome, NoTransactionsState } from '../transactions/FirstRunWelcome';
 
 function Card({ title, children }: { title: string; children: ReactNode }): ReactElement {
   const id = `mobile-${title.toLowerCase().replaceAll(' ', '-')}`;
@@ -117,7 +118,8 @@ export function MobileHome({ data, queue = nativeCaptureQueue }: { data: Overvie
   let content: ReactNode;
   if (data.error !== null) content = <ErrorNote title="We couldn't load your overview" detail={`${data.error.message} Reload the page to try again.`} />;
   else if (data.loading || model === null) content = <div aria-busy="true" aria-live="polite"><span>Loading your overview…</span><Skeleton width="100%" height={220} /></div>;
-  else if (model.accounts.length === 0 && !model.history.hasAnyTransaction) content = <EmptyState title="No accounts yet" guidance="Add an account, then record or import its transactions. Balances, net worth and reports are all built from them." action={<Link to="/transactions">Add your first account</Link>} />;
+  else if (model.accounts.length === 0 && !model.history.hasAnyTransaction) content = <FirstRunWelcome />;
+  else if (!model.history.hasAnyTransaction) content = <NoTransactionsState />;
   else content = <HomeContent model={model} selected={data.selected} queue={queue} />;
   return <div className="mobile-home-page">
     <PageHeader title={display} {...(data.error === null ? { actions: <MonthPicker id="mobile-home-month" value={data.selected} display={display} onSelect={data.gotoMonth}><span>{data.selected.slice(0, 4)} <span aria-hidden="true">⌄</span></span></MonthPicker> } : {})} />
