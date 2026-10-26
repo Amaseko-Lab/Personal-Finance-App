@@ -166,6 +166,42 @@ phone from a debug build to a release build means uninstalling first, which
 deletes the app's local ledger, so turn on sync or save a backup before
 uninstalling.
 
+### Install and update with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs the APK from the
+repository's GitHub Releases and offers each new tag as an update. The
+repository is private, so Obtainium needs a GitHub token that can read it.
+The repository stays private; nothing here makes it public.
+
+1. On GitHub: Settings → Developer settings → Personal access tokens →
+   **Fine-grained tokens** → Generate new token. Resource owner
+   `Amaseko-Lab`, **Only select repositories** → this repository,
+   Repository permissions → **Contents: Read-only** (that covers releases
+   and their assets). Give it an expiry; nothing else is needed.
+2. In Obtainium: Settings → GitHub → paste the token into the personal
+   access token field. Obtainium sends it only to GitHub (as an
+   `Authorization` header on its GitHub API requests), and it stays on the
+   phone; it never goes into Meridian, its database, backups or sync.
+3. Add app → source URL `https://github.com/Amaseko-Lab/Personal-Finance-App`
+   → Add. Obtainium picks the newest non-prerelease release that has an APK,
+   which is `meridian-<version>.apk`; no filter is needed.
+4. Install. Later tags appear as updates in Obtainium and install over the
+   existing app with its data kept, because every release APK has the same
+   package (`app.meridian.finance`), the same signing key and a higher
+   `versionCode` (the workflow run number).
+
+When the token expires, Obtainium's update checks fail with a GitHub
+authentication error: generate a new one the same way and replace it in
+Obtainium's settings. Revoking the token on GitHub cuts Obtainium's access at
+once. If the release keystore is ever replaced, Android refuses the update
+(different signer) and the app must be uninstalled first, which deletes the
+local ledger; turn on sync or save a backup before that.
+
+To publish the next version: push a tag such as `v1.2.0` from `main`
+(`git tag v1.2.0 && git push origin v1.2.0`). The workflow attaches the APK to
+that tag's release, creating it if needed; edit the release notes on GitHub
+afterwards if you want more than the generated ones.
+
 ## Known limits (spike)
 
 - The phone app has its own ledger, separate from the phone's PWA in Chrome.

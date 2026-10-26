@@ -1,7 +1,10 @@
-# Current state (2026-10-25)
+# Current state (2026-10-26)
 
 ## Where things stand
 
+- **Android 1.1.0** is released as a signed APK on the v1.1.0 GitHub
+  Release, built by the tag workflow; Obtainium can install and update it
+  with a read-only GitHub token ([ANDROID_APP.md](docs/ANDROID_APP.md)).
 - **Version 1.0.0** is released. `main` adds post-1.0 work on top of it:
   design round 1 (plain-language UI, second-tab handling, data safety, ledger
   keyboard and bulk actions; PR #6), encrypted Google Drive sync (set up and
@@ -111,6 +114,18 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Android release automation (2026-10-26, PR #103, #102)
+
+- CI builds the debug APK and runs the Java unit tests on every PR. A `v*`
+  tag builds a release APK signed with the keystore from GitHub secrets and
+  attaches `meridian-<version>.apk` to that tag's GitHub Release
+  (`versionCode` = workflow run number, `versionName` = tag). Ran end to end
+  for v1.1.0 on 2026-10-26.
+- Obtainium setup for the private repository (fine-grained token, Contents
+  read-only) is documented in ANDROID_APP.md. Not yet confirmed on the
+  owner's phone: the Obtainium install, an update from one tag to the next
+  keeping data, and Drive sign-in with the release OAuth client.
 
 ## Batch 15: negative availability message (2026-10-25)
 
