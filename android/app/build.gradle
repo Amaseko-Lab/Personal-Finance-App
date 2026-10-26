@@ -7,8 +7,9 @@ android {
         applicationId "app.meridian.finance"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // The release workflow sets these from the run number and the tag.
+        versionCode = (System.getenv("MERIDIAN_VERSION_CODE") ?: "1").toInteger()
+        versionName = System.getenv("MERIDIAN_VERSION_NAME") ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +17,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing comes only from the environment (GitHub secrets in the
+    // release workflow); without it a local assembleRelease stays unsigned.
+    def releaseKeystore = System.getenv("MERIDIAN_KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("MERIDIAN_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MERIDIAN_KEY_ALIAS")
+                keyPassword System.getenv("MERIDIAN_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

@@ -130,6 +130,42 @@ point the JDK's socket directory at a path with no spaces, for example:
    listener is not stopped in the background. The Captured spending panel
    shows when an alert was last kept.
 
+## Release builds
+
+CI builds the debug APK and runs the Java unit tests on every pull request
+("Android build and unit tests"). Signed release APKs come from
+`.github/workflows/android-release.yml`: pushing a tag such as `v1.2.0`
+attaches `meridian-1.2.0.apk` to that tag's GitHub Release, and a manual run
+(Actions → Android release → Run workflow) keeps the APK as a workflow
+artifact only. `versionCode` is the workflow run number and `versionName` is
+the tag without the `v`; local builds stay `1` / `1.0`.
+
+One-time setup by the owner:
+
+1. Create the release keystore once, outside the repository, and back it up
+   somewhere other than GitHub. If it is lost, later APKs cannot be
+   installed over the existing app.
+
+   ```bash
+   keytool -genkeypair -v -keystore meridian-release.jks -alias meridian -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. In the repository's Settings → Secrets and variables → Actions, add the
+   secrets `ANDROID_KEYSTORE_BASE64` (the keystore file in base64, for example
+   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("meridian-release.jks"))`
+   in PowerShell), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+   `ANDROID_KEY_PASSWORD`, and the variable `VITE_GOOGLE_CLIENT_ID` (the same
+   value as in `.env.android` or `.env.local`). The workflow stops without
+   publishing if a signing secret is missing.
+3. Register the release key's SHA-1 as a second Android OAuth client (step 5
+   of [Google Drive sync on Android](#google-drive-sync-on-android)). Get it
+   with `keytool -list -v -keystore meridian-release.jks -alias meridian`.
+
+A release-signed APK cannot install over a debug-signed one. Switching a
+phone from a debug build to a release build means uninstalling first, which
+deletes the app's local ledger, so turn on sync or save a backup before
+uninstalling.
+
 ## Known limits (spike)
 
 - The phone app has its own ledger, separate from the phone's PWA in Chrome.
