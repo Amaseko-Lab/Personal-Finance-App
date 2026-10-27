@@ -57,7 +57,7 @@ export function SyncStatusBanner(): ReactElement | null {
         'attention',
         <>
           <span>Sync is paused — the recovery code was changed on another device.</span>
-          <Link className="meridian-btn meridian-btn--secondary meridian-btn--sm" to="/settings#sync-title">
+          <Link className="meridian-btn meridian-btn--secondary meridian-btn--sm" to="/settings/sync">
             Enter new code
           </Link>
         </>,

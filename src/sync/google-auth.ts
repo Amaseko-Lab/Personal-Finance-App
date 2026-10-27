@@ -246,7 +246,7 @@ export function consumeGoogleCallback(): CallbackResult {
   const stored = sessionStorage.getItem(PENDING_KEY);
   sessionStorage.removeItem(PENDING_KEY);
   const result = parseCallback(window.location.hash, stored, Date.now());
-  let returnTo = '/settings';
+  let returnTo = '/settings/sync';
   try {
     const candidate = stored === null ? null : (JSON.parse(stored) as PendingSignIn).returnTo;
     // Only same-origin paths; never a protocol-relative or absolute URL.

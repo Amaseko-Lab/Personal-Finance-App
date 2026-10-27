@@ -16,8 +16,15 @@ import { FakeGoogle } from './fake-google';
 
 async function signIn(page: Page, button: string): Promise<void> {
   await page.getByRole('button', { name: button }).click();
-  await page.waitForURL((url) => url.pathname === '/settings' && url.hash === '');
+  await page.waitForURL((url) => url.pathname === '/settings/sync' && url.hash === '');
   await waitForReadyState(page);
+}
+
+/** Settings sections are separate pages (#104); move between them in-app, without a reload. */
+async function openSection(page: Page, name: string): Promise<void> {
+  await page.getByRole('link', { name: 'Back to Settings' }).click();
+  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: new RegExp(`^${name}`) }).click();
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 }
 
 test('two devices stay in step through Google Drive', async ({ browser }) => {
@@ -27,9 +34,9 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
   const deviceA = await browser.newContext();
   await google.attach(deviceA);
   const a = await deviceA.newPage();
-  await a.goto('/settings?seed=1');
+  await a.goto('/settings/sync?seed=1');
   await waitForReadyState(a);
-  await a.goto('/settings');
+  await a.goto('/settings/sync');
   await waitForReadyState(a);
   await signIn(a, 'Sign in with Google');
   expect(a.url()).not.toContain('access_token');
@@ -48,14 +55,16 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
   const deviceB = await browser.newContext();
   await google.attach(deviceB);
   const b = await deviceB.newPage();
-  await b.goto('/settings');
+  await b.goto('/settings/sync');
   await waitForReadyState(b);
   await signIn(b, 'Sign in with Google');
   await b.getByLabel('Recovery code').fill(code.toLowerCase());
   await b.getByRole('button', { name: 'Join sync' }).click();
   await expect(b.getByTestId('sync-status-line')).toContainText('Up to date');
   const accountItems = (page: Page) => page.locator('section[aria-labelledby="accounts-title"]  tbody tr');
+  await openSection(b, 'Accounts');
   await expect(accountItems(b)).toContainText(['Checking', 'Savings']);
+  await openSection(b, 'Sync');
 
   // A replacement on another device is a temporary waiting state. Its full
   // message remains readable at 375px and Sync now retries once the lock goes.
@@ -78,12 +87,15 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
 
   // A change on A reaches B.
   const revisions = google.vault()!.revisions.length;
+  await openSection(a, 'Accounts');
   await a.getByLabel('Account name').fill('Holiday fund');
   await a.getByRole('button', { name: 'Create account' }).click();
   await expect.poll(() => google.vault()!.revisions.length, { timeout: 15_000 }).toBeGreaterThan(revisions);
   await b.reload();
   await waitForReadyState(b);
+  await openSection(b, 'Accounts');
   await expect(accountItems(b)).toContainText(['Checking', 'Holiday fund', 'Savings'], { timeout: 15_000 });
+  await openSection(b, 'Sync');
 
   // An expired sign-in pauses sync with a banner; signing in again resumes it.
   google.revokeAllTokens();
@@ -91,7 +103,7 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
   const banner = b.getByTestId('sync-status');
   await expect(banner).toHaveAttribute('data-sync-kind', 'needs-sign-in');
   await banner.getByRole('button', { name: 'Sign in again' }).click();
-  await b.waitForURL((url) => url.pathname === '/settings' && url.hash === '');
+  await b.waitForURL((url) => url.pathname === '/settings/sync' && url.hash === '');
   await waitForReadyState(b);
   await expect(b.getByTestId('sync-status-line')).toContainText('Up to date');
   await expect(b.getByTestId('sync-status')).toHaveCount(0);
@@ -121,9 +133,10 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
   await a2.waitForURL((url) => url.pathname === '/budget' && url.hash === '');
   await waitForReadyState(a2);
   expect(google.signIns.filter((p) => p === 'none').length).toBe(silentBefore + 1);
-  await a2.goto('/settings');
+  await a2.goto('/settings/sync');
   await waitForReadyState(a2);
   await expect(a2.getByTestId('sync-status-line')).toContainText('Up to date');
+  await openSection(a2, 'Accounts');
   await expect(accountItems(a2)).toContainText(['Checking', 'Holiday fund', 'Savings']);
 
   await deviceA.close();

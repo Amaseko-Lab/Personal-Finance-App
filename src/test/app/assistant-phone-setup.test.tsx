@@ -30,7 +30,7 @@ it.each(['no-provider', 'no-key', 'no-model'] as const)('shows phone setup for %
   if (state === 'no-model') settings.setKey('openrouter', 'test-key', false);
   mount();
   const link = await screen.findByRole('link', { name: 'Set up an AI provider' });
-  expect(link.getAttribute('href')).toBe('/settings#ai-providers');
+  expect(link.getAttribute('href')).toBe('/settings/ai-providers');
   expect(screen.getByRole('heading', { level: 1, name: 'Ask about your money' })).toBeDefined();
   expect(screen.getByText(/Nothing is sent until you set one up/)).toBeDefined();
   expect(screen.queryByLabelText('Your question')).toBeNull();

@@ -68,7 +68,7 @@ export function SyncPanel(): ReactElement {
           Keep this device and your other devices in step through your Google Drive. Your data is encrypted on this
           device before it is uploaded, so Google cannot read it. Meridian only sees its own hidden app folder in your Drive.
         </p>
-        <Button variant="primary" onClick={() => beginGoogleSignIn({ returnTo: '/settings', chooseAccount: true })}>
+        <Button variant="primary" onClick={() => beginGoogleSignIn({ returnTo: '/settings/sync', chooseAccount: true })}>
           Sign in with Google
         </Button>
       </>
@@ -309,7 +309,7 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
       ) : (
         <div className="settings-form">
           {status.phase === 'needs-sign-in' && (
-            <Button variant="primary" onClick={() => beginGoogleSignIn({ returnTo: '/settings', loginHint: status.googleEmail })}>
+            <Button variant="primary" onClick={() => beginGoogleSignIn({ returnTo: '/settings/sync', loginHint: status.googleEmail })}>
               Sign in again
             </Button>
           )}

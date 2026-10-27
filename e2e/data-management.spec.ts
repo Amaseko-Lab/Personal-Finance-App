@@ -8,7 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
  * away from any seed URL before reload, per the repository rule, so `reload`
  * proves persisted state rather than re-running the seeder.
  *
- * The data-management panel lives on `/settings`. Restore flow: choose file →
+ * The data-management panel lives on `/settings/data`. Restore flow: choose file →
  * validate → summary → typed REPLACE → atomic replace → success → app-wide re-read.
  */
 
@@ -22,7 +22,8 @@ async function gotoOverview(page: Page, path: string, expected: string): Promise
 }
 
 async function gotoSettings(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: /^Data/ }).click();
   await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible();
 }
 
@@ -45,6 +46,7 @@ test('export a populated dataset, replace the current one, then restore it into 
 
   // 2. Modify the current dataset: add an account, then switch to a different corpus
   //    (?seed=history) so restored vs. pre-restore numbers differ noticeably.
+  await page.goto('/settings/accounts');
   await page.getByLabel('Account name').fill('Stage 11 temp');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('Stage 11 temp').first()).toBeVisible();
@@ -73,7 +75,10 @@ test('export a populated dataset, replace the current one, then restore it into 
   await expect(page.getByText(/Backup restored/)).toBeVisible({ timeout: 45_000 });
   await expect(page.getByTestId('telemetry-rail')).toContainText(SEED_1_NET_WORTH);
 
-  // 5. The settings account list shows the payload's dataset, not the pre-restore history one.
+  // 5. The settings account list shows the payload's dataset, not the pre-restore history one
+  //    (reached through the in-app links, so still the same session).
+  await page.getByRole('link', { name: 'Back to Settings' }).click();
+  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: /^Accounts/ }).click();
   const accountsSection = page.locator('section.settings-section').filter({ has: page.getByRole('heading', { name: 'Accounts' }) });
   const accountRows = accountsSection.getByRole('row');
   await expect(accountRows.filter({ hasText: 'Checking' }).first()).toBeVisible();
@@ -138,7 +143,7 @@ test('legacy format 1 restore is labelled honestly and repopulates newer collect
 
 test('storage durability and integrity surfaces render honestly, including compact viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/settings?seed=1');
+  await page.goto('/settings/data?seed=1');
   await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible({ timeout: 45_000 });
 
   // Durability rows render the classifier's values, never a fabricated guarantee.
@@ -157,7 +162,7 @@ test('storage durability and integrity surfaces render honestly, including compa
     page.getByText(/Persistent storage granted|Persistent storage was not granted|Could not respond|durable-storage request failed/),
   ).toBeVisible({ timeout: 15_000 });
 
-  // Single-DOM compact layout: no horizontal overflow at 390px on the full settings page.
+  // Single-DOM compact layout: no horizontal overflow at 390px on the Data settings page.
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

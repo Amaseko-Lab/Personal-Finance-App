@@ -5,21 +5,26 @@ test('Stage 7 production journey manages accounts and applies an inspectable rul
   await gotoSeededTransactions(page);
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  const sections = page.getByRole('navigation', { name: 'Settings sections' });
+  await sections.getByRole('link', { name: /^Categories/ }).click();
 
   await page.getByLabel('Category name').fill('Groceries');
   await page.getByRole('button', { name: 'Create category' }).click();
   await expect(page.getByText('Category created.')).toBeVisible();
 
+  await page.getByRole('link', { name: 'Back to Settings' }).click();
+  await sections.getByRole('link', { name: /^Rules/ }).click();
   await page.getByLabel('Payee pattern').fill('Seed groceries');
   await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
   await page.getByRole('button', { name: 'Create rule' }).click();
   await expect(page.getByRole('table', { name: 'Inspect affected transactions before applying' })).toContainText('Seed groceries');
-  // Scoped (the Stage 11 storage panel adds a second, unrelated table to /settings).
   await expect(page.getByRole('table', { name: 'Inspect affected transactions before applying' })).toContainText('Groceries');
   await page.getByRole('button', { name: 'Apply inspected changes' }).click();
   await expect(page.getByText('Rules applied.')).toBeVisible();
   await expect(page.getByText('0 transactions would change if the current rules are applied.')).toBeVisible();
 
+  await page.getByRole('link', { name: 'Back to Settings' }).click();
+  await sections.getByRole('link', { name: /^Accounts/ }).click();
   const accountRow = page.getByRole('row').filter({ hasText: 'Checking' }).first();
   await accountRow.getByRole('button', { name: /^Edit .*Checking/ }).click();
   await page.getByLabel('Account name').fill('Seed Checking Renamed');

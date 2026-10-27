@@ -358,7 +358,7 @@ test('goals by keyboard: a failed save focuses the error, and deletion confirms 
 });
 
 test('investments: a holding delete confirms, Keep keeps it, confirmation deletes it and its prices', async ({ page }) => {
-  await page.goto('/settings?seed=1');
+  await page.goto('/settings/accounts?seed=1');
   await waitForReadyState(page);
   await page.getByLabel('Account name').fill('Brokerage');
   await page.getByLabel('Type').selectOption('investment');

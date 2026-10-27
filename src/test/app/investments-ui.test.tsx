@@ -64,7 +64,7 @@ describe('Investments screen', () => {
     });
     expect(screen.getByRole('heading', { level: 1, name: 'Investments' })).toBeDefined();
     expect(screen.getByText('No investment accounts yet')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Open Settings →' }).getAttribute('href')).toBe('/settings');
+    expect(screen.getByRole('link', { name: 'Open Settings →' }).getAttribute('href')).toBe('/settings/accounts');
     expect(screen.queryByTestId('investments-total')).toBeNull();
     expect(screen.queryByTestId('investments-net-worth-note')).toBeNull();
   });

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { TransactionsPage } from '../../app/transactions/TransactionsPage';
 import { SettingsPage } from '../../app/sections/SettingsPage';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
@@ -160,7 +160,7 @@ describe('import history in Settings', () => {
     const { parseOfx } = await import('../../import');
     const preview = await createOfxImportPreview(store, { statement: parseOfx(ofx).statements[0]!, accountId: 'checking' });
     await commitImport(store, preview, 'august.ofx');
-    render(<StoreProvider boot={() => Promise.resolve(store)}><MemoryRouter><StoreReady loading={null} failed={(e) => e.message}><SettingsPage /></StoreReady></MemoryRouter></StoreProvider>);
+    render(<StoreProvider boot={() => Promise.resolve(store)}><MemoryRouter initialEntries={['/settings/data']}><Routes><Route path="/settings/:section?" element={<StoreReady loading={null} failed={(e) => e.message}><SettingsPage /></StoreReady>} /></Routes></MemoryRouter></StoreProvider>);
     const section = await screen.findByRole('region', { name: 'Import history' });
     expect(await within(section).findByText('august.ofx')).toBeDefined();
     expect(within(section).getByText('OFX/QFX')).toBeDefined();

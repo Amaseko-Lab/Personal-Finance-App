@@ -84,7 +84,7 @@ test('the assistant answers with the provider set up in Settings only after its 
     return route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }) });
   });
 
-  await page.goto('/settings');
+  await page.goto('/settings/ai-providers');
   await waitForReadyState(page);
   await page.getByLabel('AI provider', { exact: true }).selectOption('openrouter');
   await page.getByLabel('OpenRouter API key').fill(TEST_KEY);
@@ -143,6 +143,6 @@ test('at phone width, choosing AI with no provider set up points to Settings and
   expect(overflow).toBeLessThanOrEqual(0);
   await expectNoSeriousViolations(page, 'assistant at phone width');
   await status.getByRole('link', { name: 'Open AI providers in Settings' }).click();
-  await expect(page).toHaveURL(/\/settings#ai-providers$/);
-  await expect(page.getByRole('heading', { name: 'AI providers' })).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/ai-providers$/);
+  await expect(page.getByRole('heading', { name: 'AI providers', level: 1 })).toBeVisible();
 });
