@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Changed
+- Settings is now a list of sections; each opens its own page with a back
+  link, instead of one long page with buttons at the top. Old `/settings#…`
+  links still open the right section (#104).
+
+### Fixed
+- Android app: the top bar and tab bar no longer move when you scroll past
+  the top or bottom, and the page scrollbar no longer runs over them (#105).
+- Android app: long-pressing a page no longer selects its text and tapping no
+  longer shows a grey box; pages ease in when they open (#105).
+
 ### Added (Android release)
 - Signed Android release APKs are built from version tags and attached to
   GitHub Releases, and can be installed and updated with Obtainium (#102,
