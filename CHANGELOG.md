@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added (Android release)
+- Signed Android release APKs are built from version tags and attached to
+  GitHub Releases, and can be installed and updated with Obtainium (#102,
+  #103). CI now builds the Android app and runs its unit tests on every pull
+  request.
+
 ### Added (batch 15)
 - Replacing the sync recovery code is now safe when another device is syncing
   at the same moment: other devices wait ("Another device is replacing the
