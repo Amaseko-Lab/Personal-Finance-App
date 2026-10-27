@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import type { ReactElement } from 'react';
 import { describe, it, expect, afterEach } from 'vitest';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { render, screen, waitFor, within, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
@@ -13,10 +15,19 @@ import { Money } from '../../domain/money/money';
 let store: Store | undefined;
 afterEach(async () => { cleanup(); if (store !== undefined) { await store.close(); store = undefined; } });
 
-async function renderSettings(): Promise<Store> {
+function Where(): ReactElement { const location = useLocation(); return <output data-testid="where">{location.pathname + location.hash}</output>; }
+
+function mount(path: string): void {
+  render(<StoreProvider boot={() => Promise.resolve(store!)}><MemoryRouter initialEntries={[path]}>
+    <Routes><Route path="/settings/:section?" element={<StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady>} /></Routes>
+    <Where />
+  </MemoryRouter></StoreProvider>);
+}
+
+async function renderSettings(path = '/settings/accounts'): Promise<Store> {
   store = await createMemoryStore();
-  render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
-  await screen.findByRole('heading', { name: 'Settings' });
+  mount(path);
+  await screen.findByRole('heading', { level: 1 });
   return store;
 }
 
@@ -43,7 +54,7 @@ describe('SettingsPage Stage 7 journeys', () => {
   it("creates a new account in the ledger's existing currency", async () => {
     store = await createMemoryStore();
     await store.accounts.create({ id: 'a', name: 'DBS', type: 'checking', currency: 'SGD' });
-    render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
+    mount('/settings/accounts');
     await screen.findByText('DBS');
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Account name'), 'OCBC');
@@ -59,8 +70,8 @@ describe('SettingsPage Stage 7 journeys', () => {
     await s.categories.create(createCategory({ id: 'food', name: 'Food' }));
     await s.categories.create(createCategory({ id: 'other', name: 'Other' }));
     await s.transactions.create(createTransaction({ id: 't', accountId: 'a', date: '2026-01-01', amount: Money.fromDecimalString('-1.00', 'USD'), kind: 'expense', memo: 'Cafe' }));
-    render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
-    await screen.findByRole('heading', { name: 'Settings' });
+    mount('/settings/rules');
+    await screen.findByRole('heading', { name: 'Rules', level: 1 });
     await waitFor(() => expect(screen.getAllByText('Food').length).toBeGreaterThan(0));
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Payee pattern'), 'Cafe');
@@ -80,7 +91,7 @@ describe('SettingsPage Stage 7 journeys', () => {
     await s.categories.create(createCategory({ id: 'groc', name: 'Groceries', archived: true }));
     await s.categories.create(createCategory({ id: 'food', name: 'Food' }));
     await s.categorizationRules.create(createCategorizationRule({ id: 'r1', payeePattern: 'Coffee', categoryId: 'groc', enabled: true, order: 0 }));
-    render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
+    mount('/settings/rules');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Edit rule Coffee' }));
     const select = screen.getByLabelText('Category') as HTMLSelectElement;
@@ -101,7 +112,7 @@ describe('SettingsPage Stage 7 journeys', () => {
     await s.categories.create(createCategory({ id: 'food', name: 'Food' }));
     await s.categorizationRules.create(createCategorizationRule({ id: 'r1', payeePattern: 'Coffee', categoryId: 'food', enabled: true, order: 0 }));
     await s.categorizationRules.create(createCategorizationRule({ id: 'r2', payeePattern: 'Lunch', categoryId: 'food', enabled: true, order: 1 }));
-    render(<StoreProvider boot={() => Promise.resolve(store!)}><StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}><SettingsPage /></StoreReady></StoreProvider>);
+    mount('/settings/rules');
     const down = await screen.findByRole('button', { name: 'Move down: Coffee rule' });
     expect(down.textContent).toBe('Move down');
     expect(screen.getByRole('button', { name: 'Move up: Lunch rule' }).textContent).toBe('Move up');
@@ -111,36 +122,43 @@ describe('SettingsPage Stage 7 journeys', () => {
     expect((await s.categorizationRules.get('r1'))!.order).toBe(1);
   });
 
-  it('offers keyboard-reachable section links and marks the current one', async () => {
-    window.location.hash = '';
-    await renderSettings();
+  it('lists every section as a link to its own page, which links back', async () => {
+    await renderSettings('/settings');
     const user = userEvent.setup();
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    const labels = within(nav).getAllByRole('link').map((link) => link.textContent);
-    expect(labels).toEqual(['Accounts', 'Categories', 'Rules', 'Data', 'Sync', 'AI providers', 'Appearance']);
-    expect(within(nav).getByRole('link', { name: 'Accounts' }).getAttribute('aria-current')).toBe('location');
-    const rules = within(nav).getByRole('link', { name: 'Rules' });
-    expect(rules.getAttribute('href')).toBe('#rules');
-    expect(document.getElementById('rules')).not.toBeNull();
-    await user.click(rules);
-    expect(rules.getAttribute('aria-current')).toBe('location');
-    expect(within(nav).getByRole('link', { name: 'Accounts' }).getAttribute('aria-current')).toBeNull();
-    window.location.hash = '';
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['accounts', 'categories', 'rules', 'data', 'sync', 'ai-providers', 'appearance'].map((id) => `/settings/${id}`));
+    // Only the list shows: no section's controls are on the page yet.
+    expect(screen.queryByLabelText('Account name')).toBeNull();
+    await user.click(within(nav).getByRole('link', { name: /^Rules/ }));
+    expect(await screen.findByRole('heading', { name: 'Rules', level: 1 })).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('/settings/rules');
+    expect(screen.getByLabelText('Payee pattern')).toBeTruthy();
+    expect(screen.queryByLabelText('Account name')).toBeNull();
+    const back = screen.getByRole('link', { name: 'Back to Settings' });
+    expect(back.textContent).toBe('Settings');
+    await user.click(back);
+    expect(await screen.findByRole('navigation', { name: 'Settings sections' })).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('/settings');
   });
 
-  it('does not crash on a malformed URL hash', async () => {
-    window.location.hash = '#%E0';
-    await renderSettings();
-    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(within(nav).getByRole('link', { name: 'Accounts' }).getAttribute('aria-current')).toBe('location');
-    window.location.hash = '';
+  it('sends old /settings#… links to the page for that section', async () => {
+    store = await createMemoryStore();
+    mount('/settings#rules');
+    expect(await screen.findByRole('heading', { name: 'Rules', level: 1 })).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('/settings/rules');
+    cleanup();
+    mount('/settings#sync-title');
+    expect(await screen.findByRole('heading', { name: 'Sync', level: 1 })).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('/settings/sync');
   });
 
-  it('opens on the section named by the URL hash', async () => {
-    window.location.hash = '#sync-title';
-    await renderSettings();
-    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    await waitFor(() => expect(within(nav).getByRole('link', { name: 'Sync' }).getAttribute('aria-current')).toBe('location'));
-    window.location.hash = '';
+  it('shows the list for a malformed hash or an unknown section', async () => {
+    await renderSettings('/settings#%E0');
+    expect(screen.getByRole('navigation', { name: 'Settings sections' })).toBeTruthy();
+    cleanup();
+    mount('/settings/nope');
+    expect(await screen.findByRole('navigation', { name: 'Settings sections' })).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('/settings');
   });
 });

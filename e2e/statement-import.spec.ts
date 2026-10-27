@@ -44,7 +44,7 @@ test('roadmap Stage 13: an OFX statement imports into a new account, reconciles,
   await expect(page.getByText('Duplicate 5')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel statement import' }).click();
 
-  await page.goto('/settings');
+  await page.goto('/settings/data');
   await waitForReadyState(page);
   const history = page.getByRole('region', { name: 'Import history' });
   await expect(history.getByText('statement.ofx')).toBeVisible();

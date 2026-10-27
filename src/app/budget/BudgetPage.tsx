@@ -213,7 +213,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
       <EmptyState
         title="No budget categories yet"
         guidance="Budgets are set per category. Add your categories in Settings, then come back here to give each one a monthly amount."
-        action={<Link to="/settings">Add categories in Settings</Link>}
+        action={<Link to="/settings/categories">Add categories in Settings</Link>}
       />
     );
   }

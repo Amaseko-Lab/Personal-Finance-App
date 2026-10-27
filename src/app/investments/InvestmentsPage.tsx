@@ -647,7 +647,7 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
             <EmptyState
               title="No investment accounts yet"
               guidance="Create an account with the Investment type, then record its holdings and prices here."
-              action={<Link className="investments-link" to="/settings">Open Settings →</Link>}
+              action={<Link className="investments-link" to="/settings/accounts">Open Settings →</Link>}
             />
           ) : (
             model.accounts.map((section) => (

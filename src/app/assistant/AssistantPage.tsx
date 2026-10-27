@@ -79,7 +79,7 @@ function Reply({ message, onAsk, disabled }: { readonly message: AssistantMessag
   );
 }
 
-const SETTINGS_LINK = '/settings#ai-providers';
+const SETTINGS_LINK = '/settings/ai-providers';
 const BUILT_IN_SESSION_KEY = 'meridian.assistant.builtInSession.v1';
 
 /** The next step in Settings when the shared provider cannot answer yet. */

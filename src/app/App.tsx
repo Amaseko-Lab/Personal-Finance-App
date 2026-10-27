@@ -147,7 +147,7 @@ export default function App(): ReactElement {
                   }
                 />
                 <Route
-                  path="/settings"
+                  path="/settings/:section?"
                   element={
                     <StoreGate><SettingsPage /></StoreGate>
                   }

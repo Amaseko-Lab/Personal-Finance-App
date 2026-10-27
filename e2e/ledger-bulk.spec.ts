@@ -33,7 +33,7 @@ function categoryOf(page: Page, memo: string) {
 test('j/k/x select rows by keyboard and bulk categorize writes every eligible row', async ({ page }) => {
   await page.goto('/settings?seed=1');
   await waitForReadyState(page);
-  await page.goto('/settings');
+  await page.goto('/settings/categories');
   await waitForReadyState(page);
   await page.getByLabel('Category name').fill('Food');
   await page.getByRole('button', { name: 'Create category' }).click();

@@ -17,9 +17,11 @@ function sidebar(page: Page) {
   return page.getByRole('complementary', { name: 'Primary' });
 }
 
-async function openSettings(page: Page): Promise<void> {
+/** Opens one Settings section through the in-app links (each section is its own page). */
+async function openSettings(page: Page, section: 'Accounts' | 'Data'): Promise<void> {
   await sidebar(page).getByRole('link', { name: 'Settings' }).click();
-  await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: new RegExp(`^${section}`) }).click();
+  await expect(page.getByRole('heading', { name: section, level: 1 })).toBeVisible();
 }
 
 async function openInvestments(page: Page): Promise<void> {
@@ -71,7 +73,7 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   // 1. A known ledger plus an (empty) investment account created in Settings.
   await page.goto('/?seed=1');
   await expect(page.getByTestId('net-worth')).toHaveText(SEED_1_NET_WORTH, { timeout: 45_000 });
-  await openSettings(page); // leaves the seed URL
+  await openSettings(page, 'Accounts'); // leaves the seed URL
   await page.getByLabel('Account name').fill('Brokerage');
   await page.getByLabel('Type').selectOption('investment');
   await page.getByRole('button', { name: 'Create account' }).click();
@@ -131,7 +133,7 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   expect(await mainText(page, '/transactions', /Seed salary/)).toBe(transactionsBefore);
 
   // 9. Back up (format 3), wipe the dataset, restore, and recover exact holdings and value.
-  await page.goto('/settings');
+  await page.goto('/settings/data');
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const backupPath = await (await downloadPromise).path();
@@ -143,7 +145,7 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   await expect(page.getByText('No investment accounts yet')).toBeVisible();
   await expect(page.getByTestId('investments-total')).toHaveCount(0);
 
-  await openSettings(page);
+  await openSettings(page, 'Data');
   await page.getByLabel('Choose a backup file').setInputFiles(backupPath!);
   await expect(page.getByRole('heading', { name: 'What is in this backup' })).toBeVisible();
   const summary = page.locator('dl').filter({ hasText: 'Investment holdings' });
@@ -168,7 +170,7 @@ test('the investments page stacks without horizontal overflow at 390px', async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?seed=1');
   await expect(page.getByTestId('net-worth')).toHaveText(SEED_1_NET_WORTH, { timeout: 45_000 });
-  await page.goto('/settings');
+  await page.goto('/settings/accounts');
   await page.getByLabel('Account name').fill('Brokerage');
   await page.getByLabel('Type').selectOption('investment');
   await page.getByRole('button', { name: 'Create account' }).click();

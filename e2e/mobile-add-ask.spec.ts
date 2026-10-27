@@ -61,8 +61,8 @@ for (const textSize of ['m', 'xl'] as const) {
       expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
       expect((await setup.boundingBox())!.height).toBeGreaterThanOrEqual(48);
       await setup.click();
-      await expect(page).toHaveURL(/\/settings#ai-providers$/);
-      await expect(page.getByRole('heading', { name: 'AI providers', exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/\/settings\/ai-providers$/);
+      await expect(page.getByRole('heading', { name: 'AI providers', level: 1 })).toBeVisible();
       await page.locator('.meridian-tabbar').getByRole('link', { name: 'Ask', exact: true }).click();
       await page.getByRole('button', { name: 'Use the built-in assistant' }).click();
       await expect(page.getByLabel('Your question')).toBeVisible();

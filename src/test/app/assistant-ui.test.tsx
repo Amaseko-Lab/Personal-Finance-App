@@ -145,7 +145,7 @@ describe('Assistant page (roadmap Stage 18)', () => {
     const status = screen.getByTestId('assistant-provider-status');
     expect(status.textContent).toContain('No AI provider is set up yet');
     expect(status.textContent).toContain('the built-in assistant answers');
-    expect(within(status).getByRole('link', { name: 'Open AI providers in Settings' }).getAttribute('href')).toBe('/settings#ai-providers');
+    expect(within(status).getByRole('link', { name: 'Open AI providers in Settings' }).getAttribute('href')).toBe('/settings/ai-providers');
     expect(screen.queryByRole('checkbox', { name: /Send the data summary/ })).toBeNull();
 
     await user.type(screen.getByLabelText('Your question'), 'What is my net worth?{Enter}');
@@ -188,7 +188,7 @@ describe('Assistant page (roadmap Stage 18)', () => {
 
     await user.click(screen.getByRole('radio', { name: /AI provider/ }));
     expect(screen.getByText(/Anthropic → Claude Opus 5\.5/)).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Change in Settings' }).getAttribute('href')).toBe('/settings#ai-providers');
+    expect(screen.getByRole('link', { name: 'Change in Settings' }).getAttribute('href')).toBe('/settings/ai-providers');
     expect((consentBox() as HTMLInputElement).checked).toBe(false);
     expect(screen.getByTestId('assistant-provider-status').textContent).toContain('Until the box is ticked');
     await user.click(screen.getByText('Preview exactly what is sent'));

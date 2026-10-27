@@ -13,9 +13,9 @@ const ACCENT_KEY = 'meridian.accent.v1';
 const TEXT_SIZE_KEY = 'meridian.textsize.v1';
 
 async function openSettings(page: Page): Promise<void> {
-  await page.goto('/settings?seed=portfolio');
+  await page.goto('/settings/appearance?seed=portfolio');
   await waitForReadyState(page);
-  await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('heading', { name: 'Appearance', level: 1 })).toBeVisible({ timeout: 45_000 });
 }
 
 const root = (page: Page, attribute: string): Promise<string | null> =>
@@ -33,7 +33,7 @@ test('picking Sky changes the accent at once and survives a reload', async ({ pa
 
   await page.reload();
   await waitForReadyState(page);
-  await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('heading', { name: 'Appearance', level: 1 })).toBeVisible({ timeout: 45_000 });
   expect(await root(page, 'data-accent')).toBe('sky');
   await expect(page.getByRole('radio', { name: 'Sky' })).toBeChecked();
   await expect(previewButton).toHaveCSS('background-color', 'rgb(92, 203, 255)');
@@ -56,7 +56,7 @@ test('picking Extra large scales the text and survives a reload', async ({ page 
 
   await page.reload();
   await waitForReadyState(page);
-  await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('heading', { name: 'Appearance', level: 1 })).toBeVisible({ timeout: 45_000 });
   expect(await root(page, 'data-text-size')).toBe('xl');
   await expect(page.getByRole('radio', { name: 'Extra large' })).toBeChecked();
 });
@@ -93,7 +93,7 @@ test('Settings › Appearance has no serious accessibility violations with Iris 
 test.describe('Extra large at 375px', () => {
   test.use({ viewport: { width: 375, height: 800 } });
 
-  const ROUTES = ['/', '/transactions', '/budget', '/goals', '/plan', '/reports', '/investments', '/assistant', '/settings'];
+  const ROUTES = ['/', '/transactions', '/budget', '/goals', '/plan', '/reports', '/investments', '/assistant', '/settings', '/settings/accounts', '/settings/categories', '/settings/rules', '/settings/data', '/settings/sync', '/settings/ai-providers', '/settings/appearance'];
 
   test('no route scrolls sideways and the tab bar labels still fit', async ({ page }) => {
     test.setTimeout(180_000);

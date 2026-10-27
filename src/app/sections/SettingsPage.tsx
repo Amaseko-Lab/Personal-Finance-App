@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageHeader } from '../shell/AppShell';
 import { Button, SelectField, TextField, Badge, Callout, ErrorNote, Table, THead, TBody, TR, TH, TD } from '../../components/ui';
 import { createAccount, type Account, type AccountType, restoreAccount } from '../../domain/ledger/account';
@@ -18,15 +20,16 @@ import { formatDate } from '../format/dates';
 import './SettingsPage.css';
 
 const SETTINGS_SECTIONS = [
-  { id: 'accounts', label: 'Accounts' },
-  { id: 'categories', label: 'Categories' },
-  { id: 'rules', label: 'Rules' },
-  { id: 'data', label: 'Data' },
-  { id: 'sync', label: 'Sync' },
-  { id: 'ai-providers', label: 'AI providers' },
-  { id: 'appearance', label: 'Appearance' },
+  { id: 'accounts', label: 'Accounts', summary: 'Add, rename and archive accounts' },
+  { id: 'categories', label: 'Categories', summary: 'The categories you sort spending into' },
+  { id: 'rules', label: 'Rules', summary: 'Sort payees into categories automatically' },
+  { id: 'data', label: 'Data', summary: 'Backups, restore, import history and storage' },
+  { id: 'sync', label: 'Sync', summary: 'Keep your devices in step through Google Drive' },
+  { id: 'ai-providers', label: 'AI providers', summary: 'Keys and models for receipts and the assistant' },
+  { id: 'appearance', label: 'Appearance', summary: 'Theme, accent colour and text size' },
 ] as const;
-type SettingsSectionId = typeof SETTINGS_SECTIONS[number]['id'];
+type SettingsSection = typeof SETTINGS_SECTIONS[number];
+type SettingsSectionId = SettingsSection['id'];
 
 /** The element id a URL hash names; a malformed escape such as `#%E0` falls back to the raw text. */
 function hashId(hash: string): string {
@@ -34,22 +37,46 @@ function hashId(hash: string): string {
   try { return decodeURIComponent(raw); } catch { return raw; }
 }
 
-/** The section a URL hash points at. Also resolves ids inside a section (such as `#sync-title`). */
+/** The section an old `/settings#…` link points at: `#rules`, or an id inside it such as `#sync-title`. */
 function sectionForHash(hash: string): SettingsSectionId | null {
   const id = hashId(hash);
-  if (id === '') return null;
-  const direct = SETTINGS_SECTIONS.find((section) => section.id === id);
-  if (direct !== undefined) return direct.id;
-  const group = document.getElementById(id)?.closest('[data-settings-section]');
-  const groupId = group?.getAttribute('data-settings-section');
-  return SETTINGS_SECTIONS.find((section) => section.id === groupId)?.id ?? null;
+  return SETTINGS_SECTIONS.find((section) => id === section.id || id.startsWith(`${section.id}-`))?.id ?? null;
 }
 
 function newId(prefix: string): string {
   return `${prefix}-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
 }
 
+/** `/settings` lists the sections; `/settings/:section` opens one, with a way back. */
 export function SettingsPage(): ReactElement {
+  const { section: sectionId } = useParams();
+  const { hash } = useLocation();
+  if (sectionId === undefined) {
+    const linked = sectionForHash(hash);
+    return linked === null ? <SettingsIndex /> : <Navigate to={`/settings/${linked}`} replace={true} />;
+  }
+  const section = SETTINGS_SECTIONS.find((candidate) => candidate.id === sectionId);
+  return section === undefined ? <Navigate to="/settings" replace={true} /> : <SettingsSectionPage section={section} />;
+}
+
+function SettingsIndex(): ReactElement {
+  return <>
+    <PageHeader title="Settings" />
+    <nav aria-label="Settings sections">
+      <ul className="settings-list">{SETTINGS_SECTIONS.map((section) => <li key={section.id}>
+        <Link to={`/settings/${section.id}`}>
+          <span className="settings-list__text">
+            <span className="settings-list__label">{section.label}</span>
+            <span className="settings-list__summary">{section.summary}</span>
+          </span>
+          <ChevronRight aria-hidden="true" size={20} />
+        </Link>
+      </li>)}</ul>
+    </nav>
+  </>;
+}
+
+function SettingsSectionPage({ section }: { readonly section: SettingsSection }): ReactElement {
   const store = useStore();
   // Bumped by a successful restore, so these lists re-read the replaced Store.
   const revision = useDataRevision();
@@ -67,30 +94,12 @@ export function SettingsPage(): ReactElement {
   const [editingRule, setEditingRule] = useState<CategorizationRule | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [currentSection, setCurrentSection] = useState<SettingsSectionId>('accounts');
-
-  // Follow the URL hash: deep links such as /settings#rules, and the in-page links.
-  const followHash = useCallback((scroll: boolean): void => {
-    const section = sectionForHash(window.location.hash);
-    if (section === null) return;
-    setCurrentSection(section);
-    if (scroll) document.getElementById(hashId(window.location.hash))?.scrollIntoView?.();
-  }, []);
-  useEffect(() => {
-    const onHashChange = (): void => followHash(false);
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, [followHash]);
-  // The panels fill in after the store loads, so scroll to a deep link once they exist.
-  useEffect(() => { if (loaded) followHash(true); }, [loaded, followHash]);
 
   async function reload(): Promise<void> {
     const [nextAccounts, nextCategories, nextRules, nextTransactions] = await Promise.all([
       store.accounts.list(), store.categories.list(), store.categorizationRules.list(), store.transactions.list(),
     ]);
     setAccounts(nextAccounts); setCategories(nextCategories); setRules(nextRules); setTransactions(nextTransactions);
-    setLoaded(true);
   }
   useEffect(() => { void reload(); }, [store, revision]);
 
@@ -116,16 +125,13 @@ export function SettingsPage(): ReactElement {
   function cancelRuleEdit(): void { setEditingRule(null); setPattern(''); setRuleCategory(''); }
 
   return <>
-    <PageHeader title="Settings" context="Accounts, categories, rules, your data, sync and appearance" />
-    <nav className="settings-nav" aria-label="Settings sections">
-      <ul>{SETTINGS_SECTIONS.map((section) => <li key={section.id}>
-        <a href={`#${section.id}`} aria-current={currentSection === section.id ? 'location' : undefined} onClick={() => setCurrentSection(section.id)}>{section.label}</a>
-      </li>)}</ul>
-    </nav>
+    {/* The visible text stays in the name (WCAG 2.5.3); "Back to" tells it apart from the Settings nav link. */}
+    <Link className="settings-back" to="/settings" aria-label="Back to Settings"><ChevronLeft aria-hidden="true" size={20} />Settings</Link>
+    <PageHeader title={section.label} />
     {error !== null && <ErrorNote title="That change did not save" detail={error} />}
     {message !== null && <Callout tone="info" role="status">{message}</Callout>}
 
-    <div id="accounts" className="settings-group" data-settings-section="accounts">
+    {section.id === 'accounts' && <div className="settings-group">
     <section className="settings-section" aria-labelledby="accounts-title">
       <h2 id="accounts-title">Accounts</h2>
       <div className="settings-form">
@@ -153,9 +159,9 @@ export function SettingsPage(): ReactElement {
         </Table>
       )}
     </section>
-    </div>
+    </div>}
 
-    <div id="categories" className="settings-group" data-settings-section="categories">
+    {section.id === 'categories' && <div className="settings-group">
     <section className="settings-section" aria-labelledby="categories-title">
       <h2 id="categories-title">Categories</h2>
       <div className="settings-form">
@@ -181,9 +187,9 @@ export function SettingsPage(): ReactElement {
         </Table>
       )}
     </section>
-    </div>
+    </div>}
 
-    <div id="rules" className="settings-group" data-settings-section="rules">
+    {section.id === 'rules' && <div className="settings-group">
     <section className="settings-section" aria-labelledby="rules-title">
       <h2 id="rules-title">Categorization rules</h2>
       <div className="settings-form">
@@ -233,23 +239,23 @@ export function SettingsPage(): ReactElement {
         </Table>
       )}
     </section>
-    </div>
+    </div>}
 
-    <div id="data" className="settings-group" data-settings-section="data">
+    {section.id === 'data' && <div className="settings-group">
       <ImportHistoryPanel store={store} />
       <DataManagementPanel store={store} />
-    </div>
+    </div>}
 
-    <div id="sync" className="settings-group" data-settings-section="sync">
+    {section.id === 'sync' && <div className="settings-group">
       <SyncPanel />
-    </div>
+    </div>}
 
-    <div id="ai-providers" className="settings-group" data-settings-section="ai-providers">
+    {section.id === 'ai-providers' && <div className="settings-group">
       <AiProvidersPanel />
-    </div>
+    </div>}
 
-    <div id="appearance" className="settings-group" data-settings-section="appearance">
+    {section.id === 'appearance' && <div className="settings-group">
       <AppearancePanel />
-    </div>
+    </div>}
   </>;
 }

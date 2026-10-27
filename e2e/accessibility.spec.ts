@@ -18,7 +18,11 @@ const ROUTES: readonly { readonly path: string; readonly ready: (page: Page) => 
   { path: '/reports', ready: (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 45_000 }) },
   { path: '/investments', ready: (p) => expect(p.getByTestId('market-net-worth')).toBeVisible({ timeout: 45_000 }) },
   { path: '/assistant', ready: (p) => expect(p.getByRole('group', { name: 'Suggested questions' })).toBeVisible({ timeout: 45_000 }) },
-  { path: '/settings', ready: (p) => expect(p.getByRole('heading', { name: 'Appearance' })).toBeVisible({ timeout: 45_000 }) },
+  // The Settings list, then each section on its own page (#104).
+  ...['/settings', '/settings/accounts', '/settings/categories', '/settings/rules', '/settings/data', '/settings/sync', '/settings/ai-providers', '/settings/appearance'].map((path) => ({
+    path,
+    ready: (p: Page) => expect(p.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 45_000 }),
+  })),
 ];
 
 async function audit(page: Page, label: string): Promise<void> {
