@@ -85,6 +85,43 @@ button {
   }
 }
 
+/* ---- Android app: behaves like an app, not a document -------------------- */
+
+/* No long-press text selection or grey tap box on pages; fields stay editable
+   and selectable. Buttons keep their own :active feedback. */
+html[data-native] body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-native] :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Each page eases in when it opens (the shell remounts <main> per route). */
+@keyframes meridian-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html[data-native] .meridian-content {
+  animation: meridian-page-in 200ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-native] .meridian-content {
+    animation-name: meridian-fade;
+  }
+}
+
 /* ---- Scrollbars: quiet, instrument-like ---------------------------------- */
 
 * {

@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import '../design-system/fonts.css';
@@ -11,6 +12,8 @@ import { prepareSync } from './sync/startup';
 // Apply the saved accent and text size before the first render so there is no flash.
 applyAccentPreference(readAccentPreference());
 applyTextSizePreference(readTextSizePreference());
+// The Android app styles itself as an app, not a web page (global.css, html[data-native]).
+if (Capacitor.isNativePlatform()) document.documentElement.dataset.native = '';
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {

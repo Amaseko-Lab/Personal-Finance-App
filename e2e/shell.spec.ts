@@ -78,6 +78,34 @@ test('mobile viewport renders bottom tab bar without horizontal overflow', async
   expect(overflow).toBeLessThanOrEqual(2);
 });
 
+test('the Android app blocks page text selection and eases each page in; the website does neither', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const styles = () => page.evaluate(() => ({
+    body: getComputedStyle(document.body).userSelect,
+    tap: getComputedStyle(document.body).getPropertyValue('-webkit-tap-highlight-color'),
+    main: getComputedStyle(document.querySelector('main')!).animationName,
+  }));
+  await gotoShell(page);
+  expect(await styles()).toMatchObject({ body: 'auto', main: 'none' });
+
+  // main.tsx sets this flag when Capacitor reports the native app.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset.native = ''; }));
+  await gotoShell(page, '/transactions');
+  await waitForReadyState(page);
+  expect(await styles()).toEqual({ body: 'none', tap: 'rgba(0, 0, 0, 0)', main: 'meridian-page-in' });
+  // Fields stay selectable so text can still be edited, copied and pasted.
+  expect(await page.evaluate(() => ['input', 'textarea'].map((tag) => {
+    const field = document.querySelector('main')!.appendChild(document.createElement(tag));
+    const value = getComputedStyle(field).userSelect;
+    field.remove();
+    return value;
+  }))).toEqual(['text', 'text']);
+  // Moving to another tab remounts <main>, so the new page eases in too.
+  await page.getByRole('navigation', { name: 'Primary navigation' }).last().getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  expect((await styles()).main).toBe('meridian-page-in');
+});
+
 for (const width of [375, 768, 1024, 1440]) {
   test(`shell navigation, gutters, overflow and axe on every destination at ${width}px`, async ({ page }) => {
     test.setTimeout(180_000);
