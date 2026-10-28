@@ -1,0 +1,25 @@
+.calculation-details {
+  border-top: 1px solid var(--c-border-subtle);
+  padding-top: var(--space-3);
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.calculation-details summary {
+  color: var(--c-text);
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 48px;
+  align-content: center;
+}
+
+.calculation-details p,
+.calculation-details ul {
+  margin: var(--space-2) 0 0;
+}
+
+.calculation-details ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+}

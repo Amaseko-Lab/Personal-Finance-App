@@ -1,5 +1,54 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { pickMonth, waitForReadyState } from './helpers';
+
+for (const width of [375, 768, 1024, 1440]) {
+  test(`seeded goals disclosure, meters and layout at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/goals?seed=portfolio');
+    await waitForReadyState(page);
+    const cards = page.getByRole('article');
+    await expect(cards.first()).toBeVisible();
+    const disclosure = page.locator('.goals-summary details');
+    await expect(disclosure).not.toHaveAttribute('open');
+    await expect(disclosure.getByText('Active accounts only.', { exact: false })).not.toBeVisible();
+    await expect(cards.first().getByRole('progressbar')).toHaveAttribute('aria-label', / progress$/);
+    await expect(cards.first().getByRole('progressbar')).toHaveAttribute('aria-valuetext', /% saved$/);
+    if (width === 768 || width === 1024) {
+      const rows = await page.locator('.goals-summary .meridian-readout').evaluateAll((tiles) => {
+        const counts: Record<number, number> = {};
+        for (const tile of tiles) {
+          const top = Math.round(tile.getBoundingClientRect().top);
+          counts[top] = (counts[top] ?? 0) + 1;
+        }
+        return Object.values(counts);
+      });
+      expect(rows).toEqual([3, 2]);
+    }
+    if (width === 1440) {
+      const first = await cards.first().boundingBox();
+      expect(first!.y).toBeLessThan(900);
+      expect((await cards.first().getByRole('heading', { level: 2 }).boundingBox())!.y).toBeLessThan(900);
+    }
+    for (const extraLarge of width === 375 ? [false, true] : [false]) {
+      if (extraLarge) await page.evaluate(() => document.documentElement.setAttribute('data-text-size', 'xl'));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      if (width === 375 || width === 1440) {
+        const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(audit.violations).toEqual([]);
+      }
+      if (width === 375) {
+        for (const button of await cards.first().locator('.goal-card__actions button').all()) {
+          expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+        }
+      }
+    }
+    await disclosure.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(disclosure.getByText('Active accounts only.', { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
 
 test.describe('savings goals', () => {
   test('creates a goal, records a signed contribution, and reloads it from the production Store', async ({ page }) => {

@@ -27,6 +27,7 @@ import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
 import { PageHeader } from '../shell/AppShell';
+import '../calculation-details.css';
 import './InvestmentsPage.css';
 
 /** The local calendar day, used only as the price form's default value. */
@@ -550,8 +551,7 @@ function Summary({ model }: { readonly model: InvestmentsModel }): ReactElement 
       </p>
       <p className="investments-note" data-testid="investments-net-worth-note">
         Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
-        figure, which counts each account&apos;s ledger balance, shown with every account below). The market-value
-        view beside it swaps in holdings value for accounts whose holdings are all priced, and shows the difference.
+        figure, which counts each account&apos;s ledger balance, shown with every account below).
       </p>
     </section>
   );
@@ -619,9 +619,14 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
     <>
     <PageHeader
       title="Investments"
-      description="Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. No market data feed: prices are yours."
     />
     <div className="investments-page">
+
+      <details className="calculation-details">
+        <summary>How this is calculated</summary>
+        <p>Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. No market data feed: prices are yours.</p>
+        <p>The market-value view beside it swaps in holdings value for accounts whose holdings are all priced, and shows the difference.</p>
+      </details>
 
       {message !== null && message !== '' && <p role="status" className="investments-status">{message}</p>}
 

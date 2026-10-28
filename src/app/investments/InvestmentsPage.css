@@ -84,7 +84,7 @@
 
 .investments-table-wrap {
   width: 100%;
-  overflow-x: auto;
+  min-width: 0;
 }
 
 .investments-table {
@@ -219,7 +219,7 @@
 }
 
 /* Compact: the same table stacks into labelled records (no horizontal page overflow). */
-@media (max-width: 720px) {
+@media (max-width: 1279px) {
   .investments-table thead {
     position: absolute;
     width: 1px;
@@ -262,11 +262,34 @@
   }
 
   .investments-table__actions {
+    display: flex;
     justify-content: flex-start;
   }
 
   .investments-table__actions::before {
     display: none !important;
+  }
+}
+
+.investments-allocation .meridian-composition__legend {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.investments-allocation .meridian-composition__legend li {
+  font-size: var(--font-size-sm);
+  padding-block: var(--space-2);
+}
+
+.investments-allocation .meridian-composition__label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .investments-table__actions .meridian-btn {
+    min-width: 48px;
+    min-height: 48px;
   }
 }
 
