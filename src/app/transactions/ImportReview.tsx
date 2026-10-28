@@ -95,12 +95,12 @@ export function PreviewTable({ preview }: { readonly preview: ImportApplicationP
         </thead>
         <tbody>
           {preview.groups.accepted.map((row) => (
-            <tr key={row.source.record}>
-              <td>Record {row.source.record} · line {row.source.line}</td>
-              <td><DateText value={String(row.transaction.date)} /></td>
-              <td>{row.transaction.memo}</td>
-              <td>{row.transaction.status === 'pending' ? 'Pending' : 'Cleared'}</td>
-              <td><MoneyText value={row.transaction.amount} sign="auto" /></td>
+            <tr key={row.source.record} className="csv-import__preview-row">
+              <td className="csv-import__cell-source">Record {row.source.record} · line {row.source.line}</td>
+              <td className="csv-import__cell-date"><DateText value={String(row.transaction.date)} /></td>
+              <td className="csv-import__cell-memo">{row.transaction.memo}</td>
+              <td className="csv-import__cell-status">{row.transaction.status === 'pending' ? 'Pending' : 'Cleared'}</td>
+              <td className="csv-import__cell-amount"><MoneyText value={row.transaction.amount} sign="auto" /></td>
             </tr>
           ))}
         </tbody>

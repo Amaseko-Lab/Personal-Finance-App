@@ -38,3 +38,29 @@ dialog.csv-import__panel { margin: 0; max-width: none; }
 .csv-import .meridian-field, .csv-import .meridian-checkbox, .csv-import .meridian-callout { margin-block: var(--space-3); }
 .csv-import__mapping .meridian-field { margin-block: 0; }
 .csv-import input[type="file"] { height: auto; min-height: var(--tap-target); padding: var(--space-2); overflow: hidden; }
+
+/* Steps and Cancel sit under the heading; Cancel is an outlined button. */
+.csv-import__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
+.csv-import__bar .csv-import__steps { margin: 0; }
+.csv-import__steps li { padding: var(--space-1) var(--space-2); border: 1px solid transparent; border-radius: var(--radius-sm); }
+.csv-import__steps [aria-current="step"] { border-color: var(--c-border-strong); text-decoration: none; }
+.csv-import__bar .meridian-btn { min-height: var(--tap-target); }
+
+@media (max-width: 640px) {
+  /* Review rows: line 1 memo and amount; line 2 (muted) date · status · record and line. */
+  .csv-import tr.csv-import__preview-row { display: grid; grid-template-columns: auto auto 1fr; padding: var(--space-2) var(--space-3); }
+  .csv-import__preview-row td { padding: 0; border: 0; }
+  .csv-import__preview-row .csv-import__cell-memo { grid-row: 1; grid-column: 1 / 3; font-weight: 600; }
+  .csv-import__preview-row .csv-import__cell-amount { grid-row: 1; grid-column: 3; justify-self: end; padding-left: var(--space-3); }
+  .csv-import__preview-row .csv-import__cell-date,
+  .csv-import__preview-row .csv-import__cell-status,
+  .csv-import__preview-row .csv-import__cell-source { grid-row: 2; color: var(--c-text-muted); font-size: var(--font-size-sm); }
+  .csv-import__preview-row .csv-import__cell-date { grid-column: 1; }
+  .csv-import__preview-row .csv-import__cell-status { grid-column: 2; }
+  .csv-import__preview-row .csv-import__cell-source { grid-column: 3; }
+  .csv-import__preview-row .csv-import__cell-status::before,
+  .csv-import__preview-row .csv-import__cell-source::before { content: "\00a0·\00a0"; }
+  /* The commit button stays in view while the long list scrolls. */
+  .csv-import__actions--sticky { position: sticky; bottom: calc(-1 * var(--space-3)); z-index: 1; margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3)); padding: var(--space-3); background: var(--c-surface); border-top: 1px solid var(--c-border); }
+  .csv-import__actions--sticky .meridian-btn { min-height: var(--tap-target); }
+}
