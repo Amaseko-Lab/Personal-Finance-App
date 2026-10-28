@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { gotoSeededTransactions, waitForAppState, waitForReadyState } from './helpers';
+import { gotoSeededTransactions, openTransactionsAction, waitForAppState, waitForReadyState } from './helpers';
 
 /**
  * The Transactions workflow, end to end against the PRODUCTION build:
@@ -84,10 +84,27 @@ test('phone rows are two lines, with checkboxes and the bulk bar only in Select 
   test('Import chooser and More support keyboard, focus, contrast and 375px layout', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await gotoSeededTransactions(page);
-    for (const [triggerName, dialogName] of [['Import', 'Import transactions'], ['More', 'More actions']] as const) {
-      const trigger = page.getByRole('main').getByRole('button', { name: triggerName, exact: true });
-      await trigger.focus();
+    // The header is one line: the title and a bordered More, nothing else.
+    const header = page.locator('.meridian-page-header');
+    const moreButton = page.getByRole('main').getByRole('button', { name: 'More', exact: true });
+    await expect(page.getByRole('main').getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: 'Add transaction', exact: true })).toHaveCount(0);
+    expect((await header.boundingBox())!.height).toBeLessThan(90);
+    expect(await moreButton.evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px');
+    // Search and Filters share one row, and Search keeps its visible label.
+    const search = await page.getByLabel('Search').boundingBox();
+    const filters = await page.getByRole('button', { name: /^Filters/ }).boundingBox();
+    expect(Math.abs((search!.y + search!.height) - (filters!.y + filters!.height))).toBeLessThanOrEqual(2);
+    await expect(page.locator('label', { hasText: 'Search' })).toBeVisible();
+    // Import and Scan receipt open from More; More itself opens its own dialog. Focus returns to More each time.
+    for (const [item, dialogName] of [['Import', 'Import transactions'], ['Scan receipt', 'Scan a receipt'], [null, 'More actions']] as const) {
+      await moreButton.focus();
       await page.keyboard.press('Enter');
+      if (item !== null) {
+        const moreDialog = page.getByRole('dialog', { name: 'More actions', exact: true });
+        await moreDialog.getByRole('button', { name: item, exact: true }).focus();
+        await page.keyboard.press('Enter');
+      }
       const dialog = page.getByRole('dialog', { name: dialogName, exact: true });
       await expect(dialog).toBeVisible();
       for (let index = 0; index < 5; index += 1) {
@@ -97,12 +114,15 @@ test('phone rows are two lines, with checkboxes and the bulk bar only in Select 
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
       expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
-      await page.screenshot({ path: test.info().outputPath(`${triggerName}.png`) });
+      await page.screenshot({ path: test.info().outputPath(`${item ?? 'More'}.png`) });
       await page.keyboard.press('Escape');
-      await expect(trigger).toBeFocused();
+      await expect(moreButton).toBeFocused();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await openTransactionsAction(page, 'Import');
+    const chooser = page.getByRole('dialog', { name: 'Import transactions', exact: true });
+    await expect(chooser).toContainText('A spreadsheet export from your bank or another app.');
+    await expect(chooser).toContainText('read on this device and is not uploaded');
     await page.getByRole('button', { name: 'CSV', exact: true }).click();
     await page.getByLabel('CSV file').setInputFiles('src/test/fixtures/import/supported.csv');
     await expect(page.getByLabel('Destination account')).toBeVisible();
@@ -110,6 +130,19 @@ test('phone rows are two lines, with checkboxes and the bulk bar only in Select 
     await page.keyboard.press('Escape');
   });
 }
+
+test('desktop header: Add transaction is the only primary button; Import, Scan receipt and More are bordered', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoSeededTransactions(page);
+  const main = page.getByRole('main');
+  const classOf = (name: string) => main.getByRole('button', { name, exact: true }).first().getAttribute('class');
+  expect(await classOf('Add transaction')).toContain('meridian-btn--primary');
+  for (const name of ['Import', 'Scan receipt', 'More']) {
+    const button = main.getByRole('button', { name, exact: true });
+    expect(await button.getAttribute('class')).not.toContain('meridian-btn--primary');
+    expect(await button.evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px');
+  }
+});
 
 test('touch-only devices hide Shortcuts and show no row Delete or checkbox outside Select mode', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });

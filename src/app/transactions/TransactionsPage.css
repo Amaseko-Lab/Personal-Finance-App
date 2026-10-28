@@ -27,7 +27,7 @@
 }
 
 .txn-filters__bar > .meridian-field {
-  flex: 0 1 360px;
+  flex: 1 1 auto;
 }
 
 .txn-filters__panel {
@@ -268,6 +268,20 @@
   gap: var(--space-3);
 }
 
+/* An import choice: the button, then what it accepts. */
+.txn-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.txn-choice__hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--c-text-muted);
+}
+
 /* A hybrid touch + mouse device still offers keyboard help. */
 @media (hover: none) and (pointer: coarse) and (any-hover: none) {
   .txn-shortcuts-trigger {
@@ -426,14 +440,6 @@
   .txn-cell--category {
     grid-area: category;
     font-size: var(--font-size-sm);
-  }
-
-  .txn-filters__bar {
-    flex-wrap: wrap;
-  }
-
-  .txn-filters__bar > .meridian-field {
-    flex: 1 1 100%;
   }
 
   .txn-bulkbar {
