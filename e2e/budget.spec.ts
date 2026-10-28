@@ -145,20 +145,20 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   const amount = row.getByLabel('Assigned for Groceries');
   await amount.fill('200.00');
   await amount.press('Tab');
-  const save = row.getByRole('button', { name: 'Save', exact: true });
-  await expect(save).toBeFocused();
-  await save.press('Enter');
+  await expect(row.getByRole('button', { name: /View .* spent on Groceries/ })).toBeFocused();
   await expect(summary).toContainText('$200.00');
   await expect(summary).toContainText('+$50.00');
-  await expect(row.locator('[data-budget-cell="used"]')).toContainText('$50.00 left');
+  await expect(row.locator('.meridian-budget__compact-remainder')).toHaveText('$50.00 left');
   const rollover = row.getByRole('button', { name: /Unspent money for Groceries/ });
   await rollover.focus();
   await rollover.press('Enter');
   const menu = page.getByRole('menu', { name: /Unspent money for Groceries/ });
-  await expect(menu.getByRole('menuitem')).toHaveCount(3);
+  await expect(menu.getByRole('menuitem')).toHaveCount(4);
   const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(audit.violations).toEqual([]);
   await page.keyboard.press('End');
+  await expect(menu.getByRole('menuitem', { name: 'Clear assignment' })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
   await expect(menu.getByRole('menuitem', { name: 'Keep what’s left or over', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(rollover).toBeFocused();
@@ -169,12 +169,13 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   await pickMonth(page, 'budget-month', '2026-08');
   await expect(rollover).toHaveText('Keep what’s left or over');
   await expect(row).toContainText('+$50.00');
-  await row.getByRole('button', { name: 'Clear assignment for Groceries' }).click();
+  await rollover.click();
+  await page.getByRole('menuitem', { name: 'Clear assignment' }).click();
   await expect(amount).toHaveValue('');
   await expect(rollover).toHaveText('Release it');
-  await expect(save).toBeFocused();
+  await expect(amount).toBeFocused();
   await expect(summary).toContainText('−$150.00');
-  await expect(row.locator('[data-budget-cell="used"]')).toContainText('$150.00 over');
+  await expect(row.locator('.meridian-budget__compact-remainder')).toHaveText('$150.00 over');
   await page.evaluate(() => document.documentElement.setAttribute('data-text-size', 'xl'));
   await rollover.click();
   await expect(page.getByRole('menuitem', { name: 'Keep what’s left or over', exact: true })).toBeVisible();
@@ -210,3 +211,90 @@ test('covering an overspend from Ready to assign updates Budget and the Overview
   await expect(page.getByTestId('budget-remaining')).toHaveText('−$50.00');
   await expect(page.getByTestId('available-capacity')).toHaveText('$35,525.00');
 });
+
+async function portfolioBudget(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/budget?seed=portfolio');
+  await waitForReadyState(page);
+  await pickMonth(page, 'budget-month', '2026-09');
+  await expect(page.locator('.meridian-badge').filter({ hasText: 'nearly used' })).toBeVisible();
+}
+
+test('each desktop category row has three keyboard stops, and menu Clear returns to Assigned', async ({ page }) => {
+  await portfolioBudget(page, 1440);
+  const rows = page.locator('.meridian-budget tbody tr');
+  const count = await rows.count();
+  expect(count).toBeGreaterThan(1);
+  for (let i = 0; i < count; i++) {
+    const row = rows.nth(i);
+    const input = row.getByRole('textbox');
+    await input.focus();
+    await page.keyboard.press('Tab');
+    await expect(row.getByRole('button', { name: /View / })).toBeFocused();
+    await page.keyboard.press('Tab');
+    const menu = row.getByRole('button', { name: /Unspent money/ });
+    await expect(menu).toBeFocused();
+    await page.keyboard.press('Tab');
+    if (i + 1 < count) await expect(rows.nth(i + 1).getByRole('textbox')).toBeFocused();
+    else expect(await row.evaluate((element) => element.contains(document.activeElement))).toBe(false);
+  }
+  const groceries = groceriesRow(page);
+  const input = groceries.getByRole('textbox');
+  await input.fill('700.00');
+  await input.press('Tab');
+  await expect(groceries.locator('[data-budget-cell="remaining"]')).toHaveText('+$100.00');
+  await groceries.getByRole('button', { name: /Unspent money/ }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('End');
+  await expect(page.getByRole('menuitem', { name: 'Clear assignment' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
+  await page.goto('/budget');
+  await waitForReadyState(page);
+  await pickMonth(page, 'budget-month', '2026-09');
+  await expect(groceries.getByRole('textbox')).toHaveValue('');
+});
+
+for (const width of [375, 768, 1024, 1440]) {
+  test(`populated Budget fits at ${width}px with compact rows and accessible controls`, async ({ page }) => {
+    await portfolioBudget(page, width);
+    const budget = page.getByRole('region', { name: 'Budget for September 2026' });
+    const salary = budget.locator('tbody tr').filter({ hasText: 'Salary' });
+    await expect(salary.locator('[data-budget-cell="used"]')).toHaveText('—');
+    await expect(budget).not.toContainText('+$0.00');
+    await expect(groceriesRow(page).locator('.meridian-badge').filter({ hasText: 'nearly used' })).toHaveClass(/meridian-badge--attention/);
+    for (const size of ['default', 'xl']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-text-size', value), size);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
+      if (width < 1024) {
+        expect(await budget.locator('.meridian-table-wrap').evaluate((element) => element.scrollWidth > element.clientWidth + 1)).toBe(false);
+      }
+      if (width === 375) {
+        for (const row of await budget.locator('tbody tr').all()) {
+          expect((await row.boundingBox())!.height).toBeLessThanOrEqual(140);
+          const used = (await row.locator('[data-budget-cell="used"]').boundingBox())!;
+          const carry = (await row.locator('[data-budget-cell="carry"]').boundingBox())!;
+          const badge = row.locator('.meridian-badge');
+          if (await badge.count()) {
+            const box = (await badge.boundingBox())!;
+            expect(box.x + box.width).toBeLessThanOrEqual(carry.x);
+            expect(box.x).toBeGreaterThanOrEqual(used.x);
+          }
+          for (const control of await row.locator('input, button').all()) {
+            const box = (await control.boundingBox())!;
+            expect(box.height).toBeGreaterThanOrEqual(48);
+            expect(box.width).toBeGreaterThanOrEqual(48);
+          }
+        }
+        const cover = budget.getByRole('button', { name: /Cover .* from Ready to assign/ }).first();
+        expect((await cover.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      }
+      if (width === 375 || width === 1440) {
+        const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(audit.violations).toEqual([]);
+      }
+      await page.screenshot({ path: `test-results/budget-${width}-${size}.png`, fullPage: true });
+    }
+  });
+}
