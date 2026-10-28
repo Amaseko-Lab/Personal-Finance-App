@@ -139,3 +139,34 @@ test('Stage 6 CSV import persists, dedupes, recovers result, and undoes only its
   await expect(page.getByText('Valid mixed')).toBeVisible(); await expect(page.getByText('Invalid mixed')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('the import review step is two lines per transaction at 375px, with the commit button in reach', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/transactions');
+  await waitForReadyState(page);
+  await page.getByRole('link', { name: 'Set up an account' }).click();
+  const setup = page.getByRole('form', { name: 'Add your first account' });
+  await setup.getByLabel('Account name').fill('Phone');
+  await setup.getByRole('button', { name: 'Create account' }).click();
+  await mapAndReview(page, supported);
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import transactions' });
+  // Cancel and the steps sit under the heading; Cancel is an outlined button.
+  const heading = await dialog.getByRole('heading', { name: 'Import transactions' }).boundingBox();
+  const cancel = dialog.getByRole('button', { name: 'Cancel import' });
+  expect((await cancel.boundingBox())!.y).toBeGreaterThan(heading!.y);
+  expect(await cancel.evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px');
+  // Line 1: memo and amount side by side. Line 2: date, status, record below.
+  const row = dialog.locator('tr.csv-import__preview-row').first();
+  const [memo, amount, date, source] = await Promise.all(['memo', 'amount', 'date', 'source'].map((k) => row.locator(`.csv-import__cell-${k}`).boundingBox()));
+  expect(Math.abs(memo!.y - amount!.y)).toBeLessThan(4);
+  expect(date!.y).toBeGreaterThan(memo!.y + memo!.height - 2);
+  expect(Math.abs(date!.y - source!.y)).toBeLessThan(4);
+  expect((await row.boundingBox())!.height).toBeLessThan(110);
+  // The commit button is in view without scrolling to the end of the list.
+  const commit = dialog.getByRole('button', { name: 'Import 3 transactions' });
+  await expect(commit).toBeInViewport();
+  expect((await commit.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  const overflow = await dialog.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});

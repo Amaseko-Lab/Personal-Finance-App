@@ -20,7 +20,8 @@ import { calendarDate } from '../../domain/ledger/calendar-date';
 import type { Transaction } from '../../domain/ledger/transaction';
 import { isPdf, prepareReceiptFile, type ReceiptFile, type ReceiptReading } from '../../receipts';
 import type { Store } from '../../store';
-import { Button, Dialog } from '../../components/ui';
+import { Link } from 'react-router';
+import { Button, Callout, Dialog } from '../../components/ui';
 import { ReceiptDuplicateChoice, type DuplicateDecision } from './ReceiptDuplicateChoice';
 import { ReceiptReviewForm, type ReceiptReviewValues } from './ReceiptReviewForm';
 import {
@@ -67,6 +68,7 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('file');
   const [file, setFile] = useState<ReceiptFile | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [reading, setReading] = useState<ReceiptReading>({});
@@ -85,7 +87,7 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
   useEffect(() => { if (open && step !== 'file') headingRef.current?.focus(); }, [open, step]);
 
   function reset(): void {
-    setStep('file'); setFile(null); setPreviewUrl(null); setConsent(false); setReading({}); setReadNote(null);
+    setStep('file'); setFile(null); setFileName(null); setPreviewUrl(null); setConsent(false); setReading({}); setReadNote(null);
     setSuggestion(undefined); setValues(null); setMatches([]); setOutcome(null); setBusy(false); setError(null);
   }
   function close(): void { setOpen(false); reset(); }
@@ -101,7 +103,7 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
     const chosen = event.target.files?.[0];
     event.target.value = '';
     if (chosen === undefined) return;
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setFileName(chosen.name);
     try {
       const prepared = await prepareFile(chosen);
       setFile(prepared);
@@ -246,8 +248,8 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
       <div className="receipt-scan__head">
         <h2>Scan a receipt</h2>
         <div className="receipt-type-actions">
-          {onType !== undefined && <Button variant="ghost" disabled={busy} onClick={() => { close(); onType(); }}>Type</Button>}
-          <Button variant="ghost" disabled={busy} onClick={close}>{step === 'done' ? 'Close' : 'Cancel'}</Button>
+          {onType !== undefined && <Button variant="secondary" disabled={busy} onClick={() => { close(); onType(); }}>Type</Button>}
+          <Button variant="secondary" disabled={busy} onClick={close}>{step === 'done' ? 'Close' : 'Cancel'}</Button>
         </div>
       </div>
       <h3 ref={headingRef} tabIndex={-1}>{headings[step]}</h3>
@@ -256,11 +258,21 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
         {previewUrl !== null && (step === 'send' || step === 'review') && <img className="receipt-scan__image" src={previewUrl} alt="The receipt you chose" />}
         <div>
           {step === 'file' && <>
-            <label className="receipt-scan__file">Take a photo<input ref={photoRef} type="file" accept="image/*" capture="environment" disabled={busy} onChange={(e) => void chooseFile(e)} /></label>
-            <label className="receipt-scan__file">Or choose a photo or PDF<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.pdf" disabled={busy} onChange={(e) => void chooseFile(e)} /></label>
+            {(ready.state === 'no-provider' || ready.state === 'no-key' || ready.state === 'no-model') && (
+              <Callout tone="attention" role="note">
+                An AI provider is needed to read a receipt for you. <Link to="/settings/ai-providers">Set one up in Settings, under AI providers</Link>, or choose a receipt and enter the details yourself.
+              </Callout>
+            )}
+            {/* The real inputs stay (label, camera, screen readers); the label is drawn as a button. */}
+            <label className="meridian-btn meridian-btn--secondary meridian-btn--md receipt-scan__pick">Take a photo<input ref={photoRef} type="file" accept="image/*" capture="environment" disabled={busy} onChange={(e) => void chooseFile(e)} /></label>
+            <label className="meridian-btn meridian-btn--secondary meridian-btn--md receipt-scan__pick">Or choose a photo or PDF<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.pdf" disabled={busy} onChange={(e) => void chooseFile(e)} /></label>
+            {fileName !== null && <p className="receipt-scan__note" role="status">Chosen: {fileName}</p>}
             <p className="receipt-scan__hint">Photos are shrunk on this device before anything is sent, which also removes their location data. The image is never stored.</p>
           </>}
-          {step === 'send' && sendStep()}
+          {step === 'send' && <>
+            {fileName !== null && <p className="receipt-scan__note">Chosen: {fileName}</p>}
+            {sendStep()}
+          </>}
           {/* Kept mounted (hidden) while deciding about a duplicate, so "Back to details" keeps what was typed. */}
           {(step === 'review' || step === 'duplicates') && <div hidden={step !== 'review'}>
             {readNote !== null && <p role="status" className="receipt-scan__note">{readNote}</p>}
