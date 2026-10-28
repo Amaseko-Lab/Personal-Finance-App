@@ -18,6 +18,7 @@ const SHORTCUTS: readonly {
   { keys: ['j', 'k'], joiner: ' / ', action: 'Next / previous row' },
   { keys: ['x'], action: 'Select or unselect the row' },
   { keys: ['e'], action: 'Edit the row (Enter on the row also edits)' },
+  { keys: ['Delete'], action: 'Delete the row (Undo follows)' },
   { keys: ['Esc'], action: 'Clear the selection' },
   { keys: ['Ctrl', 'Z'], joiner: ' + ', action: 'Undo the last delete (⌘ + Z on a Mac)' },
   { keys: ['?'], action: 'Show these shortcuts' },
@@ -55,7 +56,7 @@ export function ShortcutSheet({ open, singleKey, onSingleKeyChange, onClose }: S
         </dl>
         <Checkbox
           label="Single-key shortcuts"
-          hint="Turn off if you use speech input or keys fire by accident. Esc and Ctrl+Z keep working."
+          hint="Turn off if you use speech input or keys fire by accident. Esc, Delete and Ctrl+Z keep working."
           checked={singleKey}
           onChange={(event) => onSingleKeyChange(event.target.checked)}
         />

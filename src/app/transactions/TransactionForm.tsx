@@ -47,6 +47,8 @@ export interface TransactionFormProps {
    */
   readonly carryOver?: FormCarryOver | undefined;
   readonly onCancel: () => void;
+  /** Editing only: delete this entry (the page's row delete, with Undo). */
+  readonly onDelete?: (() => void) | undefined;
   /** `addAnother` is true when "Save and add another" submitted the form. */
   readonly onSubmit: (values: TransactionFormValues, options: { readonly addAnother: boolean }) => Promise<void>;
 }
@@ -189,6 +191,7 @@ export function TransactionForm({
   transferPartner,
   carryOver,
   onCancel,
+  onDelete,
   onSubmit,
 }: TransactionFormProps): ReactElement {
   // A transfer can only be edited as a transfer when both legs are present.
@@ -544,6 +547,11 @@ export function TransactionForm({
         <Button type="button" onClick={onCancel} disabled={submitting}>
           Cancel
         </Button>
+        {editing !== undefined && onDelete !== undefined && (
+          <Button type="button" variant="destructive" onClick={onDelete} disabled={submitting}>
+            Delete
+          </Button>
+        )}
       </div>
     </form>
   );
