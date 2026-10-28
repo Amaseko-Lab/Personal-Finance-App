@@ -1,4 +1,44 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { waitForReadyState } from './helpers';
+
+for (const width of [375, 768, 1024, 1440]) {
+  test(`seeded investments disclosure and unclipped actions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/investments?seed=portfolio');
+    await waitForReadyState(page);
+    await expect(page.getByTestId('investments-total')).toBeVisible({ timeout: 45_000 });
+    const disclosure = page.locator('details').filter({ has: page.locator('summary', { hasText: 'How this is calculated' }) });
+    await expect(disclosure).not.toHaveAttribute('open');
+    await expect(disclosure.getByText(/The market-value view beside it/)).not.toBeVisible();
+    await expect(page.getByTestId('investments-net-worth-note')).toBeVisible();
+    for (const extraLarge of width === 375 ? [false, true] : [false]) {
+      if (extraLarge) await page.evaluate(() => document.documentElement.setAttribute('data-text-size', 'xl'));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      for (const account of await page.locator('.investments-account').all()) {
+        const card = (await account.boundingBox())!;
+        expect(await account.locator('.investments-table-wrap').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        for (const button of await account.locator('.investments-table__actions button').all()) {
+          const box = (await button.boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(card.x);
+          expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+          expect(box.x + box.width).toBeLessThanOrEqual(width);
+          if (width === 375) expect(box.height).toBeGreaterThanOrEqual(48);
+        }
+      }
+      const legend = page.locator('.investments-allocation .meridian-composition__legend').first();
+      expect(await legend.locator('li').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+      if (width === 375 || width === 1440) {
+        const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(audit.violations).toEqual([]);
+      }
+    }
+    await disclosure.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(disclosure.getByText(/The market-value view beside it/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
 
 /**
  * Stage 15 — investment holdings and manual valuation, production E2E
