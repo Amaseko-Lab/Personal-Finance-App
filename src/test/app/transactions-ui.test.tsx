@@ -10,7 +10,7 @@
  * can never be converted into an ordinary row.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, within, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, within, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { TransactionsPage } from '../../app/transactions/TransactionsPage';
@@ -105,6 +105,17 @@ describe('ledger header actions', () => {
     screen.getByRole('button', { name: 'Edit Whole Foods' }).focus();
     await user.keyboard('?');
     await user.keyboard('{Delete}');
+    expect(await store.transactions.list()).toHaveLength(1);
+  });
+
+  it('ignores Delete on a row checkbox and a held (auto-repeating) Delete', async () => {
+    const store = await renderPage(wholeFoods);
+    const checkbox = screen.getByRole('checkbox', { name: /^Select Whole Foods/ });
+    checkbox.focus();
+    fireEvent.keyDown(checkbox, { key: 'Delete' });
+    const payee = screen.getByRole('button', { name: 'Edit Whole Foods' });
+    payee.focus();
+    fireEvent.keyDown(payee, { key: 'Delete', repeat: true });
     expect(await store.transactions.list()).toHaveLength(1);
   });
 

@@ -472,18 +472,26 @@ export function TransactionsPage({
     return true;
   }
 
-  /** A row's Delete: no confirmation — Undo is the safety net. */
-  async function deleteRow(transaction: Transaction): Promise<void> {
+  // One row delete at a time: Undo keeps only the latest, so a second press mid-delete must not stack.
+  const deletingRow = useRef(false);
+
+  /** A row's Delete: no confirmation — Undo is the safety net. Resolves true when it deleted. */
+  async function deleteRow(transaction: Transaction): Promise<boolean> {
+    if (deletingRow.current) return false;
+    deletingRow.current = true;
     setActionError(null);
     const partner = partnerOf(transaction);
     const rows = partner !== undefined ? [transaction, partner] : [transaction];
     try {
-      await deleteNow(
+      return await deleteNow(
         transaction.transferId !== undefined ? { transferIds: [transaction.transferId] } : { ids: [transaction.id] },
         rows,
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
+      return false;
+    } finally {
+      deletingRow.current = false;
     }
   }
 
@@ -855,8 +863,8 @@ export function TransactionsPage({
             {...(editing !== null
               ? {
                   onDelete: () => {
-                    void deleteRow(editing);
-                    closeForm();
+                    // Close only once deleted, so a failed delete keeps the person's edits.
+                    void deleteRow(editing).then((deleted) => { if (deleted) closeForm(); });
                   },
                 }
               : {})}

@@ -94,8 +94,10 @@ export function useLedgerShortcuts(handlers: LedgerShortcutHandlers, options: Le
       }
       const activeRow = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('tr[data-ledger-row]') ?? null;
       if (event.key === 'Delete') {
-        const id = activeRow?.dataset.ledgerRow;
-        if (id === undefined) return;
+        // Only from the row's own button (on its checkbox a selection may be meant), and once per press.
+        const onRowButton = (document.activeElement as HTMLElement | null)?.matches('[data-row-focus]') === true;
+        const id = onRowButton ? activeRow?.dataset.ledgerRow : undefined;
+        if (id === undefined || event.repeat) return;
         h.deleteRow(id);
         event.preventDefault();
         return;
