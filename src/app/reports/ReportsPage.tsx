@@ -21,7 +21,7 @@ import { useMemo, useState, type KeyboardEvent, type ReactElement, type ReactNod
 import { Link } from 'react-router';
 import type { Month } from '../../domain/budget/month';
 import type { Money } from '../../domain/money/money';
-import { Button, EmptyState, ErrorNote, MoneyText, MonthNav, Readout, ReadoutRow, ScrollRegion, Skeleton } from '../../components/ui';
+import { Button, EmptyState, ErrorNote, MoneyText, MonthNav, Readout, ReadoutRow, ScrollRegion, Skeleton, TH, TD } from '../../components/ui';
 import { PageHeader } from '../shell/AppShell';
 import { CashFlowChart, ChartDataTable, CompositionBar, MoneyBar } from '../../components/charts';
 import {
@@ -116,16 +116,16 @@ function PeriodControl({ data }: { readonly data: ReportsData }): ReactElement |
 
 function Header({ data, intro }: { readonly data: ReportsData; readonly intro?: string }): ReactElement {
   return (
-    <PageHeader
-      title="Reports"
-      {...(intro !== undefined ? { description: intro } : {})}
-      actions={
-        <div className="reports-page__controls">
-          <MonthControl data={data} />
-          <PeriodControl data={data} />
-        </div>
-      }
-    />
+    <div className="reports-header">
+      <PageHeader
+        title="Reports"
+        {...(intro !== undefined ? { description: intro } : {})}
+      />
+      <div className="reports-page__controls">
+        <MonthControl data={data} />
+        <PeriodControl data={data} />
+      </div>
+    </div>
   );
 }
 
@@ -420,39 +420,39 @@ function TrendsTable({ model }: { readonly model: ReportsModel }): ReactElement 
   const names = accessibleNames(model.categoryTrends.items);
   return (
     <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
-      <table className="meridian-chart__table reports-trends" data-testid="category-trends">
-        <caption>
+      <table className="meridian-table reports-trends" data-testid="category-trends">
+        <caption className="meridian-table__caption">
           Net spending in {periodName(model)} against {model.categoryTrends.previousRange.label}, largest changes first
         </caption>
         <thead>
           <tr>
-            <th scope="col">Category</th>
-            <th scope="col" className="meridian-chart__cell--numeric">{periodName(model)}</th>
-            <th scope="col" className="meridian-chart__cell--numeric">{model.categoryTrends.previousRange.label}</th>
-            <th scope="col" className="meridian-chart__cell--numeric">Change</th>
-            <th scope="col" className="meridian-chart__cell--numeric">Change %</th>
+            <TH scope="col">Category</TH>
+            <TH scope="col" numeric>{periodName(model)}</TH>
+            <TH scope="col" numeric>{model.categoryTrends.previousRange.label}</TH>
+            <TH scope="col" numeric>Change</TH>
+            <TH scope="col" numeric>Change %</TH>
           </tr>
         </thead>
         <tbody>
           {items.map((item) => (
             <tr key={item.id} data-testid={`trend-row-${item.id}`}>
-              <th scope="row">{names.get(item.id) ?? item.label}</th>
-              <td className="meridian-chart__cell--numeric">{exactSignedCellText(item.current)}</td>
-              <td className="meridian-chart__cell--numeric">{exactSignedCellText(item.previous)}</td>
-              <td className="meridian-chart__cell--numeric">
+              <th scope="row" className="meridian-table__td">{names.get(item.id) ?? item.label}</th>
+              <TD numeric>{exactSignedCellText(item.current)}</TD>
+              <TD numeric>{exactSignedCellText(item.previous)}</TD>
+              <TD numeric>
                 {exactSignedCellText(item.change, { showPlus: true })}
                 <span className="reports-visually-hidden">{item.change.isPositive() ? ' (spending more)' : item.change.isNegative() ? ' (spending less)' : ' (no change)'}</span>
-              </td>
-              <td className="meridian-chart__cell--numeric">{item.changeBp === null ? 'new' : basisPointsText(item.changeBp, { showPlus: true })}</td>
+              </TD>
+              <TD numeric>{item.changeBp === null ? 'new' : basisPointsText(item.changeBp, { showPlus: true })}</TD>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row">All categories</th>
-            <td className="meridian-chart__cell--numeric">{exactSignedCellText(model.categoryTrends.currentTotal)}</td>
-            <td className="meridian-chart__cell--numeric">{exactSignedCellText(model.categoryTrends.previousTotal)}</td>
-            <td className="meridian-chart__cell--numeric" colSpan={2} />
+            <th scope="row" className="meridian-table__td">All categories</th>
+            <TD numeric>{exactSignedCellText(model.categoryTrends.currentTotal)}</TD>
+            <TD numeric>{exactSignedCellText(model.categoryTrends.previousTotal)}</TD>
+            <TD numeric colSpan={2} />
           </tr>
         </tfoot>
       </table>

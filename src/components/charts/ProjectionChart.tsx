@@ -48,9 +48,9 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
     ),
     [points, currency],
   );
-  const [active, setActive] = useState(points.length - 1);
+  const [active, setActive] = useState<number | null>(null);
   const plotRef = useRef<HTMLDivElement>(null);
-  const index = Math.min(Math.max(active, 0), points.length - 1);
+  const index = Math.min(Math.max(active ?? points.length - 1, 0), points.length - 1);
   const point = points[index];
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -94,7 +94,9 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
         aria-label={`${title}. Use the arrow keys to move between years.`}
         aria-describedby={tableId}
         onKeyDown={onKeyDown}
+        onFocus={() => setActive(index)}
         onPointerMove={onPointerMove}
+        onPointerDown={onPointerMove}
       >
         <svg className="meridian-projection__svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <line className="meridian-projection__grid" x1={28} x2={WIDTH - 28} y1={28} y2={28} />
@@ -102,17 +104,17 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
           {showBand && geometry.band !== '' && <path className="meridian-projection__band" d={geometry.band} />}
           {showReal && <path className="meridian-projection__real" d={geometry.paths[1]} vectorEffect="non-scaling-stroke" />}
           <path className="meridian-projection__base" d={geometry.paths[0]} vectorEffect="non-scaling-stroke" />
-          <line className="meridian-projection__crosshair" x1={cx} x2={cx} y1={20} y2={HEIGHT - 20} vectorEffect="non-scaling-stroke" />
+          {active !== null && <line className="meridian-projection__crosshair" x1={cx} x2={cx} y1={20} y2={HEIGHT - 20} vectorEffect="non-scaling-stroke" />}
         </svg>
-        <span className="meridian-projection__dot" style={{ left: `${(cx / WIDTH) * 100}%`, top: `${(geometry.ys[0]![index]! / HEIGHT) * 100}%` }} aria-hidden="true" />
+        {active !== null && <span className="meridian-projection__dot" style={{ left: `${(cx / WIDTH) * 100}%`, top: `${(geometry.ys[0]![index]! / HEIGHT) * 100}%` }} aria-hidden="true" />}
         <span className="meridian-projection__axis meridian-projection__axis--max" aria-hidden="true">{shortAxisMoneyLabel(geometry.maxValue)}</span>
         {geometry.minValue.isNegative() && <span className="meridian-projection__axis meridian-projection__axis--min" aria-hidden="true">{shortAxisMoneyLabel(geometry.minValue)}</span>}
-        <div className={`meridian-projection__readout${leftSide ? ' meridian-projection__readout--left' : ''}`} style={leftSide ? { right: `${100 - (cx / WIDTH) * 100}%` } : { left: `${(cx / WIDTH) * 100}%` }} aria-live="polite" data-testid="projection-readout">
+        {active !== null && <div className={`meridian-projection__readout${leftSide ? ' meridian-projection__readout--left' : ''}`} style={leftSide ? { right: `${100 - (cx / WIDTH) * 100}%` } : { left: `${(cx / WIDTH) * 100}%` }} aria-live="polite" data-testid="projection-readout">
           <strong>{point.label}</strong>
           <span><span className="meridian-flowchart__line-key meridian-projection__key--base-line" />Projected <b>{exactSignedCellText(point.base)}</b></span>
           {showReal && <span><span className="meridian-flowchart__line-key meridian-projection__key--real-line" />Today&apos;s money <b>{exactSignedCellText(point.real)}</b></span>}
           {showBand && <span>Range <b>{exactSignedCellText(point.low)}</b> to <b>{exactSignedCellText(point.high)}</b></span>}
-        </div>
+        </div>}
       </div>
       <div className="meridian-flowchart__table" role="region" aria-label={`${title}, by year (exact values)`} tabIndex={0}>
         <table id={tableId} className="meridian-chart__table">
