@@ -48,6 +48,8 @@ export interface CapturedSpendingPanelProps {
   readonly hideTrigger?: boolean;
   /** Where focus goes on close when the page owns the trigger. */
   readonly returnFocus?: () => HTMLElement | null;
+  /** Purchases waiting, for a trigger the page owns. */
+  readonly onCountChange?: (count: number) => void;
 }
 
 function readCardAccounts(): Record<string, string> {
@@ -73,7 +75,7 @@ function purchaseTitle(p: CapturedPurchase): string {
   return `${p.parsed.currency ?? ''} ${p.parsed.total}${p.parsed.merchant !== undefined ? ` at ${p.parsed.merchant}` : ''}`.trim();
 }
 
-export function CapturedSpendingPanel({ store, accounts, categories, reload, queue = nativeCaptureQueue, openRequest, hideTrigger = false, returnFocus }: CapturedSpendingPanelProps): ReactElement {
+export function CapturedSpendingPanel({ store, accounts, categories, reload, queue = nativeCaptureQueue, openRequest, hideTrigger = false, returnFocus, onCountChange }: CapturedSpendingPanelProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<CaptureStatus | null>(null);
   const [purchases, setPurchases] = useState<CapturedPurchase[]>([]);
@@ -207,6 +209,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   const initialAccountId = (current?.parsed?.cardLast4 !== undefined ? readCardAccounts()[current.parsed.cardLast4] : undefined) ?? '';
   const accountName = accounts.find((a) => a.id === values?.accountId)?.name ?? 'this account';
   const count = purchases.length;
+  useEffect(() => { onCountChange?.(count); }, [count, onCountChange]);
 
   function statusLine(): ReactElement | null {
     if (status === null) return null;

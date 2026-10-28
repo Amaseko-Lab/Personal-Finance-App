@@ -216,6 +216,7 @@ export function TransactionsPage({
     receiptFromForm.current ? (formHostRef.current ?? addButtonRef.current) : moreButtonRef.current;
   // A tap on Captured spending (phone) or a notification tap (router key) both reach the panel as one request.
   const [captureTap, setCaptureTap] = useState<string | undefined>(undefined);
+  const [captureCount, setCaptureCount] = useState(0);
   useEffect(() => { if (captureOpenRequest !== undefined) setCaptureTap(captureOpenRequest); }, [captureOpenRequest]);
   const lastImportRequest = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -808,7 +809,7 @@ export function TransactionsPage({
               openRequest={receiptOpenRequest} onType={openAdd} hideTrigger={isPhone}
               returnFocus={receiptFocus} />
             {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
-              openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} />}
+              openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} onCountChange={setCaptureCount} />}
             <Button ref={moreButtonRef} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>
             {/* The phone bar's raised Add opens the same add-by-typing form, so the header drops its copy there. */}
             {!isPhone && (
@@ -850,7 +851,9 @@ export function TransactionsPage({
             <>
               <Button aria-haspopup="dialog" onClick={() => { setMoreOpen(false); setImportChooserOpen(true); }}>Import</Button>
               <Button aria-haspopup="dialog" onClick={() => { setMoreOpen(false); receiptFromForm.current = false; setReceiptOpenRequest((request) => request + 1); }}>Scan receipt</Button>
-              {isNativeApp() && <Button aria-haspopup="dialog" onClick={() => { setMoreOpen(false); setCaptureTap(`more-${Date.now()}`); }}>Captured spending</Button>}
+              {isNativeApp() && <Button aria-haspopup="dialog" onClick={() => { setMoreOpen(false); setCaptureTap(`more-${Date.now()}`); }}>
+                {captureCount > 0 ? `Captured spending (${captureCount})` : 'Captured spending'}
+              </Button>}
             </>
           )}
           <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); exportCsv(); }}>

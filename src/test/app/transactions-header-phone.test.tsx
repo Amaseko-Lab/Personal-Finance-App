@@ -14,13 +14,13 @@ import { createMemoryStore, type Store } from '../../store';
 import { createAccount } from '../../domain/ledger/account';
 import { ToastProvider } from '../../components/ui';
 
-const native = vi.hoisted(() => ({ on: false }));
+const native = vi.hoisted(() => ({ on: false, alerts: [] as unknown[] }));
 vi.mock('../../capture/native', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../capture/native')>()),
   isNativeApp: () => native.on,
   nativeCaptureQueue: {
     status: async () => ({ accessGranted: true, notificationsGranted: true, remindersEnabled: true, queued: 0 }),
-    list: async () => [],
+    list: async () => native.alerts,
     remove: async () => undefined, openAccessSettings: async () => undefined,
     requestNotifications: async () => undefined, setRemindersEnabled: async () => undefined,
   },
@@ -31,6 +31,7 @@ afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
   native.on = false;
+  native.alerts = [];
   await store?.close();
 });
 
@@ -76,6 +77,14 @@ describe('phone header', () => {
     const panel = await screen.findByRole('dialog', { name: 'Captured spending' });
     await user.click(within(panel).getByRole('button', { name: 'Close' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'More' }));
+  });
+
+  it('shows the waiting purchase count on Captured spending in More', async () => {
+    native.alerts = [{ id: 'w1', source: 'wallet', packageName: 'com.google.android.apps.walletnfcrel', title: 'NTUC FairPrice App Payment', text: 'SGD9.57 with DBS Visa Plat', postedAt: Date.now() }];
+    const user = await renderPhone(true);
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    const more = screen.getByRole('dialog', { name: 'More actions' });
+    expect(await within(more).findByRole('button', { name: 'Captured spending (1)' })).toBeDefined();
   });
 
   it.each([
