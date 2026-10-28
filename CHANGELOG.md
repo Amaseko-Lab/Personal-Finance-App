@@ -3,6 +3,24 @@
 ## Unreleased
 
 ### Changed
+- Transactions on phones: rows take two lines, and checkboxes and bulk
+  actions appear only after you tap Select (Done or Esc leaves it). The
+  header has one More button holding Import, Scan receipt, Captured spending
+  (with its count), Export CSV and Shortcuts; the bottom bar's Add replaces
+  the header's (#110, #112).
+- Transactions on desktop: each row has two Tab stops (checkbox and payee);
+  press Delete on a row to delete it, with Undo. The edit form has a Delete
+  button, the Account column no longer wraps, and Add transaction is the only
+  primary button, with Import, Scan receipt and More bordered (#110, #112).
+- The Import chooser says what each file type is and that the file is read on
+  this device, not uploaded. Search and Filters share one row (#112).
+- Import review shows two lines per transaction on phones, with the import
+  button kept in view; the steps and an outlined "Cancel import" sit under
+  the heading (#111).
+- The receipt scanner's file pickers are 48px buttons that show the chosen
+  file's name, and its first screen says when an AI provider is needed, with
+  a link to Settings (#111).
+- The add and edit transaction form uses two columns from 1024px wide (#113).
 - Settings is now a list of sections; each opens its own page with a back
   link, instead of one long page with buttons at the top. Old `/settings#…`
   links still open the right section (#104).
