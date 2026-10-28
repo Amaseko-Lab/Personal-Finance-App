@@ -375,7 +375,7 @@ export function TransactionForm({
   return (
     <form
       ref={formRef}
-      className="txn-form"
+      className={mode === 'transfer' ? 'txn-form txn-form--paired txn-form--transfer' : 'txn-form txn-form--paired'}
       aria-label={formLabel}
       onSubmit={(e) => void handleSubmit(e)}
       noValidate={true}

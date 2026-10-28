@@ -1,4 +1,4 @@
-/* Transaction form — dense single column, hairline structure, no cards. */
+/* Transaction form — dense single column; two columns from 1024px, hairline structure, no cards. */
 
 .txn-form {
   display: flex;
@@ -38,5 +38,25 @@
   .txn-form {
     max-width: none;
     padding: var(--space-4);
+  }
+}
+
+/* From 1024px the DOM order (Account, Date | Amount, Type | Category, Status | Memo)
+   is the visual order row by row, so Tab and screen readers follow the screen. */
+@media (min-width: 1024px) {
+  .txn-form--paired {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: var(--space-5);
+    max-width: 880px;
+  }
+
+  .txn-form--paired > .txn-form__mode,
+  .txn-form--paired > .txn-form__splits,
+  .txn-form--paired > .txn-form__error,
+  .txn-form--paired > .txn-form__actions,
+  .txn-form--paired:not(.txn-form--transfer) > .txn-form__mode + .meridian-field {
+    grid-column: 1 / -1;
   }
 }

@@ -138,3 +138,15 @@ describe('TransactionForm split Remove buttons', () => {
     expect(screen.queryByRole('button', { name: /Remove split/ })).toBeNull();
   });
 });
+
+describe('TransactionForm paired layout order', () => {
+  it('keeps DOM order equal to the row-by-row reading order (Date|Amount, Type|Category)', () => {
+    setup();
+    const form = screen.getByRole('form', { name: 'Add transaction' });
+    const order = ['Account', 'Date', 'Amount', 'Type', 'Category', 'Status', 'Memo'].map((l) => screen.getByLabelText(l));
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(form.className).toContain('txn-form--paired');
+  });
+});
