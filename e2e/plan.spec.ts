@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { waitForReadyState } from './helpers';
 
 /**
@@ -47,4 +48,63 @@ test('the plan page fits a phone-width viewport without horizontal scrolling', a
   await expect(page.getByTestId('plan-start')).toContainText('$79,050.00', { timeout: 45_000 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+for (const width of [375, 768, 1024, 1440]) {
+  test(`results precede assumptions and Plan fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/plan?seed=portfolio');
+    await waitForReadyState(page);
+    const lead = page.getByTestId('plan-final');
+    const input = page.getByLabel('Scenario name');
+    await expect(lead).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('projection-readout')).toHaveCount(0);
+    const chart = page.getByRole('group', { name: /Use the arrow keys/ });
+    const leadBox = (await lead.boundingBox())!;
+    const inputBox = (await input.boundingBox())!;
+    const chartBox = (await chart.boundingBox())!;
+    await page.screenshot({ path: test.info().outputPath(`plan-${width}.png`), fullPage: true });
+    if (width >= 1024) {
+      expect(leadBox.y + leadBox.height).toBeLessThan(900);
+      expect(inputBox.y + inputBox.height).toBeLessThan(900);
+      expect(chartBox.y).toBeLessThan(900);
+      expect(leadBox.x + leadBox.width).toBeLessThanOrEqual(inputBox.x);
+    } else {
+      expect(chartBox.y + chartBox.height).toBeLessThan(inputBox.y);
+    }
+    expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe('17px');
+    if (width === 1440) {
+      const labels = page.locator('.plan-form .meridian-field__label');
+      for (const label of await labels.all()) {
+        expect(await label.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length;
+        })).toBe(1);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (width === 375 || width === 1440) {
+      expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
+    }
+    await chart.focus();
+    await expect(page.getByTestId('projection-readout')).toBeVisible();
+    await page.keyboard.press('Home');
+    await expect(page.getByTestId('projection-readout')).toContainText('Now');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('region', { name: /by year \(exact values\)/ })).toBeFocused();
+  });
+}
+
+test('Plan fits at 375px with Extra large text and phone touch targets', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('meridian.textsize.v1', 'xl'));
+  await page.goto('/plan?seed=portfolio');
+  await waitForReadyState(page);
+  await expect(page.getByLabel('Scenario name')).toBeVisible({ timeout: 45_000 });
+  for (const control of await page.locator('.plan-page button, .plan-page .meridian-input, .plan-form__check, .plan-form__radios label').all()) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect((await control.boundingBox())!.width).toBeGreaterThanOrEqual(48);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

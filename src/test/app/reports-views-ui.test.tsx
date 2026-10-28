@@ -65,6 +65,11 @@ describe('report views (roadmap Stage 14)', () => {
     expect(screen.getByTestId('report-total').textContent).toBe('$814.10');
     const trends = screen.getByTestId('category-trends');
     expect(within(trends).getByText(/against Mar – May 2026/)).toBeDefined();
+    expect(trends.classList.contains('meridian-table')).toBe(true);
+    for (const row of trends.querySelectorAll('tbody tr')) {
+      expect(row.querySelectorAll('td.meridian-table__td--numeric')).toHaveLength(4);
+    }
+    expect(trends.querySelectorAll('thead th.meridian-table__th--numeric')).toHaveLength(4);
   });
 
   it('shows exact tooltips on focus in the cash-flow chart and selects a month', async () => {
