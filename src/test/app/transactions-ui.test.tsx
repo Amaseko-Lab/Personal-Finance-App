@@ -27,6 +27,8 @@ import { ToastProvider } from '../../components/ui';
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
 
 describe('ledger header actions', () => {
+  afterEach(() => localStorage.clear());
+
   it('chooses either importer by keyboard and returns focus to Import on Escape', async () => {
     await renderPage();
     const user = userEvent.setup();
@@ -69,12 +71,85 @@ describe('ledger header actions', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('keeps row Delete named and reachable by Tab from the payee', async () => {
+  it('keeps row Delete named for the mouse but out of the Tab order (two stops per row)', async () => {
     await renderPage(wholeFoods);
     const user = userEvent.setup();
-    screen.getByRole('button', { name: 'Edit Whole Foods' }).focus();
+    const del = screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' });
+    expect(del.tabIndex).toBe(-1);
+    screen.getByRole('checkbox', { name: /^Select Whole Foods/ }).focus();
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete Whole Foods Aug 2, 2026' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+    await user.tab();
+    expect(document.activeElement).not.toBe(del);
+  });
+
+  it('Delete on a focused row deletes it with Undo, even with single-key shortcuts off', async () => {
+    localStorage.setItem('meridian.ledger.singleKeyShortcuts.v1', 'off');
+    const user = userEvent.setup();
+    const store = await renderPage(wholeFoods);
+    screen.getByRole('button', { name: 'Edit Whole Foods' }).focus();
+    await user.keyboard('{Delete}');
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(0));
+    expect(toastText()).toBe('Deleted “Whole Foods” (Aug 2, 2026).');
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(1));
+  });
+
+  it('ignores Delete while typing, with a dialog open, or with no row focused', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(wholeFoods);
+    await user.click(screen.getByLabelText('Search'));
+    await user.keyboard('{Delete}');
+    await user.click(document.body);
+    await user.keyboard('{Delete}');
+    screen.getByRole('button', { name: 'Edit Whole Foods' }).focus();
+    await user.keyboard('?');
+    await user.keyboard('{Delete}');
+    expect(await store.transactions.list()).toHaveLength(1);
+  });
+
+  it('deletes from the edit form through the same path, with Undo', async () => {
+    const user = userEvent.setup();
+    const store = await renderPage(wholeFoods);
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    expect(within(screen.getByRole('form')).queryByRole('button', { name: 'Delete' })).toBeNull();
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('button', { name: 'Edit Whole Foods' }));
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Delete' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(0));
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(toastText()).toBe('Deleted “Whole Foods” (Aug 2, 2026).');
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await store.transactions.list()).toHaveLength(1));
+  });
+
+  it('on a phone, checkboxes and the bulk bar appear only in Select mode; Done and Escape leave it', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    try {
+      const user = userEvent.setup();
+      await renderPage(wholeFoods);
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Delete Whole Foods/ })).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'Select' }));
+      await user.click(screen.getByRole('checkbox', { name: 'Select all on this page' }));
+      expect(screen.getByRole('region', { name: 'Bulk actions' }).textContent).toContain('1 selected');
+      await user.click(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'Select' }));
+      await user.click(screen.getByRole('checkbox', { name: /^Select Whole Foods/ }));
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
+      // Leaving Select mode cleared the selection.
+      await user.click(screen.getByRole('button', { name: 'Select' }));
+      expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

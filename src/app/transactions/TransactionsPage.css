@@ -211,6 +211,23 @@
 
 .txn-cell--account {
   color: var(--c-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.txn-selectbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.txn-selectbar__all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
 }
 
 .txn-cell__sub {
@@ -447,5 +464,48 @@
 
   .txn-pagination__controls {
     justify-content: space-between;
+  }
+}
+
+/* ---- Phone (under 768px): two-line rows ----
+ * Line 1: payee and amount. Line 2, muted: date · account · category, badges.
+ * The ::after is the line break between them.
+ */
+@media (max-width: 767px) {
+  .txn-ledger .meridian-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-2);
+    row-gap: 0;
+    padding: var(--space-2) 0;
+  }
+
+  .txn-ledger .meridian-table tr::after {
+    content: '';
+    order: 3;
+    flex-basis: 100%;
+    height: 0;
+  }
+
+  .txn-cell--select { order: 0; padding-right: var(--space-2); }
+  .txn-cell--payee { order: 1; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .txn-cell--amount { order: 2; }
+  .txn-cell--date { order: 4; }
+  .txn-cell--account { order: 5; min-width: 0; max-width: 100%; text-align: left; }
+  .txn-cell--category { order: 6; color: var(--c-text-muted); }
+  .txn-cell--type { order: 7; margin-left: auto; text-align: right; }
+
+  .txn-cell--account::before,
+  .txn-cell--category::before {
+    content: '·';
+    content: '·' / '';
+    margin-right: var(--space-2);
+  }
+
+  .txn-cell--category,
+  .txn-cell--account,
+  .txn-cell--date {
+    font-size: var(--font-size-sm);
   }
 }

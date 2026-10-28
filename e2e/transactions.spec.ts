@@ -34,8 +34,50 @@ test('row Delete appears on hover and keyboard focus while retaining its accessi
   await edit.focus();
   await expect(del).toHaveCSS('opacity', '1');
   await expect(del).toHaveCSS('pointer-events', 'auto');
+  // Two Tab stops per row: the checkbox, then the payee. Delete is mouse-only.
+  await expect(del).toHaveAttribute('tabindex', '-1');
   await page.keyboard.press('Tab');
-  await expect(del).toBeFocused();
+  await expect(del).not.toBeFocused();
+});
+
+test('desktop rows have two Tab stops each and the Account column stays on one line', async ({ page }) => {
+  await gotoSeededTransactions(page);
+  const rows = page.locator('tr[data-ledger-row]');
+  await expect(rows).toHaveCount(5);
+  const stops = await rows.first().evaluate((tr) =>
+    [...tr.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')].filter((el) => el.tabIndex >= 0).length);
+  expect(stops).toBe(2);
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const wraps = await page.locator('.txn-cell--account').evaluateAll((cells) =>
+      cells.some((cell) => cell.scrollHeight > cell.clientHeight + 1));
+    expect(wraps, `account wraps at ${width}`).toBe(false);
+  }
+});
+
+test('phone rows are two lines, with checkboxes and the bulk bar only in Select mode', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await gotoSeededTransactions(page);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Delete Seed/ })).toHaveCount(0);
+  const heights = await page.locator('tr[data-ledger-row]').evaluateAll((trs) => trs.map((tr) => tr.getBoundingClientRect().height));
+  for (const h of heights) expect(h).toBeLessThan(100);
+
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('checkbox', { name: /^Select Seed groceries/ }).check();
+  await expect(page.getByRole('region', { name: 'Bulk actions' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Bulk actions' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Select all on this page' }).check();
+  await expect(page.getByRole('region', { name: 'Bulk actions' })).toContainText('selected');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Bulk actions' })).toHaveCount(0);
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 });
 
 {
@@ -69,24 +111,22 @@ test('row Delete appears on hover and keyboard focus while retaining its accessi
   });
 }
 
-test('touch-only devices hide Shortcuts and keep row Delete visible without hover or row focus', async ({ browser }) => {
+test('touch-only devices hide Shortcuts and show no row Delete or checkbox outside Select mode', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   try {
     const page = await context.newPage();
     await gotoSeededTransactions(page);
     expect(await page.evaluate(() => matchMedia('(hover: none) and (pointer: coarse) and (any-hover: none)').matches)).toBe(true);
     await page.getByRole('main').focus();
-    const del = page.getByRole('button', { name: /^Delete Seed groceries/ });
-    await expect(del).toHaveCSS('opacity', '1');
-    await expect(del).toHaveCSS('pointer-events', 'auto');
+    await expect(page.getByRole('button', { name: /^Delete Seed groceries/ })).toHaveCount(0);
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).tap();
     await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Shortcuts' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Close', exact: true }).tap();
-    const checkbox = page.getByRole('checkbox', { name: /^Select Seed groceries/ });
-    await checkbox.tap();
-    const row = page.locator('tr[data-ledger-row]').filter({ has: checkbox });
-    await expect(row.getByRole('button', { name: /^Delete Seed groceries/ })).toHaveCSS('opacity', '1');
+    await page.getByRole('button', { name: 'Select', exact: true }).tap();
+    await page.getByRole('checkbox', { name: /^Select Seed groceries/ }).tap();
+    await expect(page.getByRole('region', { name: 'Bulk actions' })).toBeVisible();
   } finally {
     await context.close();
   }

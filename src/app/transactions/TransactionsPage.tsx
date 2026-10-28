@@ -32,6 +32,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { PageHeader } from '../shell/AppShell';
+import { useIsPhone } from '../shell/useIsPhone';
 import {
   Badge,
   Button,
@@ -179,6 +180,11 @@ export function TransactionsPage({
   const { result, query, patchQuery } = data;
   const toast = useToast();
   const selection = useSelection();
+  // Phone (under 768px): rows carry no checkbox until Select mode is on.
+  const isPhone = useIsPhone();
+  const [selectMode, setSelectMode] = useState(false);
+  const selecting = !isPhone || selectMode;
+  const selectToggleRef = useRef<HTMLButtonElement>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -293,6 +299,13 @@ export function TransactionsPage({
     }
     hadSelection.current = has;
   }, [selection.keys]);
+
+  /** Leave Select mode: the checkboxes go and so does the selection. */
+  function exitSelectMode(): void {
+    setSelectMode(false);
+    clearSelection();
+    selectToggleRef.current?.focus();
+  }
 
   function openAdd(): void {
     editorFocus.capture();
@@ -552,7 +565,15 @@ export function TransactionsPage({
         const t = findTransaction(id);
         if (t !== undefined) openEdit(t);
       },
+      deleteRow: (id) => {
+        const t = findTransaction(id);
+        if (t !== undefined) void deleteRow(t);
+      },
       escape: () => {
+        if (isPhone && selectMode) {
+          exitSelectMode();
+          return true;
+        }
         if (selection.keys.size === 0) return false;
         clearSelection();
         return true;
@@ -645,27 +666,35 @@ export function TransactionsPage({
         <Table stickyHeader={true}>
           <THead>
             <tr>
-              <TH className="txn-cell--select" width="36px">
-                <input
-                  ref={selectAllRef}
-                  type="checkbox"
-                  className="txn-check"
-                  aria-label="Select all on this page"
-                  checked={allOnPageSelected}
-                  onChange={() => selection.setMany(pageRows, !allOnPageSelected)}
-                />
-              </TH>
+              {selecting && (
+                <TH className="txn-cell--select" width="36px">
+                  {isPhone ? (
+                    <span className="txn-visually-hidden">Select</span>
+                  ) : (
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      className="txn-check"
+                      aria-label="Select all on this page"
+                      checked={allOnPageSelected}
+                      onChange={() => selection.setMany(pageRows, !allOnPageSelected)}
+                    />
+                  )}
+                </TH>
+              )}
               <TH width="104px">Date</TH>
               <TH width="26%">Payee / memo</TH>
               <TH width="14%">Category</TH>
               <TH width="160px">Type</TH>
-              <TH width="13%">Account</TH>
+              <TH width="16%">Account</TH>
               <TH numeric={true} width="130px">
                 Amount
               </TH>
-              <TH width="90px">
-                <span className="txn-visually-hidden">Actions</span>
-              </TH>
+              {!isPhone && (
+                <TH width="90px">
+                  <span className="txn-visually-hidden">Actions</span>
+                </TH>
+              )}
             </tr>
           </THead>
           <TBody>
@@ -675,15 +704,17 @@ export function TransactionsPage({
               const selected = selection.has(t);
               return (
                 <TR key={t.id} data-ledger-row={t.id} className={selected ? 'txn-row--selected' : undefined}>
-                  <TD className="txn-cell--select">
-                    <input
-                      type="checkbox"
-                      className="txn-check"
-                      aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
-                      checked={selected}
-                      onChange={() => selection.toggle(t)}
-                    />
-                  </TD>
+                  {selecting && (
+                    <TD className="txn-cell--select">
+                      <input
+                        type="checkbox"
+                        className="txn-check"
+                        aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
+                        checked={selected}
+                        onChange={() => selection.toggle(t)}
+                      />
+                    </TD>
+                  )}
                   <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>
                   <TD className="txn-cell--payee">
                     <button
@@ -695,7 +726,7 @@ export function TransactionsPage({
                     >
                       {payee}
                     </button>
-                    {item.counterpartyAccount !== undefined && (
+                    {!isPhone && item.counterpartyAccount !== undefined && (
                       <div className="txn-cell__sub">
                         {item.account?.name ?? '—'} → {item.counterpartyAccount.name}
                       </div>
@@ -713,21 +744,29 @@ export function TransactionsPage({
                       </>
                     )}
                   </TD>
-                  <TD className="txn-cell--account">{item.account?.name ?? '—'}</TD>
+                  <TD className="txn-cell--account" title={item.account?.name}>
+                    {isPhone && item.counterpartyAccount !== undefined
+                      ? `${item.account?.name ?? '—'} → ${item.counterpartyAccount.name}`
+                      : (item.account?.name ?? '—')}
+                  </TD>
                   <TD className="txn-cell--amount" numeric={true}>
                     <MoneyText value={t.amount} sign="signed" align="right" />
                   </TD>
-                  <TD className="txn-cell--actions">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="txn-row__delete"
-                      aria-label={`Delete ${payee} ${formatDate(String(t.date))}`}
-                      onClick={() => void deleteRow(t)}
-                    >
-                      Delete
-                    </Button>
-                  </TD>
+                  {!isPhone && (
+                    <TD className="txn-cell--actions">
+                      {/* Mouse only: keyboard users press Delete on the row (two Tab stops per row). */}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="txn-row__delete"
+                        tabIndex={-1}
+                        aria-label={`Delete ${payee} ${formatDate(String(t.date))}`}
+                        onClick={() => void deleteRow(t)}
+                      >
+                        Delete
+                      </Button>
+                    </TD>
+                  )}
                 </TR>
               );
             })}
@@ -813,6 +852,14 @@ export function TransactionsPage({
             {...(transferPartner !== undefined ? { transferPartner } : {})}
             {...(carryOver !== undefined ? { carryOver } : {})}
             onCancel={closeForm}
+            {...(editing !== null
+              ? {
+                  onDelete: () => {
+                    void deleteRow(editing);
+                    closeForm();
+                  },
+                }
+              : {})}
             onSubmit={handleSubmit}
           />
         </div>
@@ -843,6 +890,26 @@ export function TransactionsPage({
             selectAllRef.current?.focus();
           }}
         />
+      )}
+
+      {isPhone && !data.loading && data.error === null && !result.isEmptySource && !result.isEmptyByFilter && (
+        <div className="txn-selectbar">
+          <Button ref={selectToggleRef} size="sm" onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}>
+            {selectMode ? 'Done' : 'Select'}
+          </Button>
+          {selectMode && (
+            <label className="txn-selectbar__all">
+              <input
+                ref={selectAllRef}
+                type="checkbox"
+                className="txn-check"
+                checked={allOnPageSelected}
+                onChange={() => selection.setMany(pageRows, !allOnPageSelected)}
+              />
+              Select all on this page
+            </label>
+          )}
+        </div>
       )}
 
       {renderBody()}
