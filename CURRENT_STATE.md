@@ -57,10 +57,12 @@
   consent each session.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
   (top table); the redesign (#82): first run, tablet shell and brand icons are
-  done (batch 15), Settings is split into one page per section (#104), and
-  Transactions is reworked (batch 16, #110–#113); next is Budget and the
-  text-heavy pages, per [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md)
-  and the owner's decisions on #82.
+  done (batch 15), Settings is split into one page per section (#104),
+  Transactions is reworked (batch 16, #110–#113), and Budget, Goals,
+  Investments, Plan and Reports are finished (batch 17, #115–#117). Left in
+  the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal: a
+  sync/backup status surface (item 6), category chips and icons (item 7), and
+  motion and skeletons (item 9).
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -115,6 +117,36 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Budget and the text-heavy pages (2026-10-28, batch 17: #115–#117)
+
+- Budget (#115): no Save or Clear buttons. The Assigned input saves on Enter
+  or on blur when the value changed (never for an empty field); a menu action
+  started while a blur save is in flight waits for it. Clear assignment is
+  the last item in the row-end menu and returns focus to the input. Three
+  Tab stops per category row. From 90% to under 100% used the badge says
+  "nearly used" (attention), matching `budgetTone`. Zero shows without a
+  sign; an income row with nothing assigned or spent shows a muted dash in
+  Used. Below 1024px rows are compact (category and left/over, then the
+  input and menu, then the meter).
+- Goals and Investments (#116): the readout notes and the Investments intro
+  moved word for word into "How this is calculated" disclosures (shared
+  `src/app/calculation-details.css`); the not-in-net-worth line stays
+  visible. Goal cards have a `Meter`; Delete is last and quieter. The
+  Investments holdings table stacks into labelled records below 1280px
+  (was 720px), so its row actions are never clipped.
+- Plan and Reports (#117): Plan's DOM order is framing, lead result,
+  readouts, chart, then "Adjust assumptions"; from 1024px the form is a
+  sticky 22rem column on the right. The "previewing default assumptions"
+  note is at the top of the form (beside the results from 1024px, after
+  them below); the scenario bar above the results already says "Default
+  assumptions (not saved)". `ProjectionChart` shows no readout,
+  crosshair or dot until focus, hover or tap. Reports' controls are a row
+  under the intro; "Biggest changes" uses `TH`/`TD` numeric cells.
+- Not verified on a phone or with a screen reader. The moved Investments
+  sentence "The market-value view beside it…" reads oddly inside the
+  disclosure, since "it" was the net-worth line; left word for word per the
+  owner's decision on #82.
 
 ## Transactions rework (2026-10-28, batch 16: #110–#113)
 
