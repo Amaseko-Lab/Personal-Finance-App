@@ -44,6 +44,12 @@ export interface CapturedSpendingPanelProps {
   readonly queue?: CaptureQueue;
   /** A fresh router location key for each notification tap, including taps while already on this page. */
   readonly openRequest?: string | undefined;
+  /** The page owns the trigger (phone: it sits in More); the panel only opens on `openRequest`. */
+  readonly hideTrigger?: boolean;
+  /** Where focus goes on close when the page owns the trigger. */
+  readonly returnFocus?: () => HTMLElement | null;
+  /** Purchases waiting, for a trigger the page owns. */
+  readonly onCountChange?: (count: number) => void;
 }
 
 function readCardAccounts(): Record<string, string> {
@@ -69,7 +75,7 @@ function purchaseTitle(p: CapturedPurchase): string {
   return `${p.parsed.currency ?? ''} ${p.parsed.total}${p.parsed.merchant !== undefined ? ` at ${p.parsed.merchant}` : ''}`.trim();
 }
 
-export function CapturedSpendingPanel({ store, accounts, categories, reload, queue = nativeCaptureQueue, openRequest }: CapturedSpendingPanelProps): ReactElement {
+export function CapturedSpendingPanel({ store, accounts, categories, reload, queue = nativeCaptureQueue, openRequest, hideTrigger = false, returnFocus, onCountChange }: CapturedSpendingPanelProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<CaptureStatus | null>(null);
   const [purchases, setPurchases] = useState<CapturedPurchase[]>([]);
@@ -203,6 +209,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   const initialAccountId = (current?.parsed?.cardLast4 !== undefined ? readCardAccounts()[current.parsed.cardLast4] : undefined) ?? '';
   const accountName = accounts.find((a) => a.id === values?.accountId)?.name ?? 'this account';
   const count = purchases.length;
+  useEffect(() => { onCountChange?.(count); }, [count, onCountChange]);
 
   function statusLine(): ReactElement | null {
     if (status === null) return null;
@@ -218,10 +225,11 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   }
 
   return <div className="receipt-scan">
-    <Button onClick={() => { void refresh(); setOpen(true); }}>
+    {!hideTrigger && <Button onClick={() => { void refresh(); setOpen(true); }}>
       {count > 0 ? `Captured spending (${count})` : 'Captured spending'}
-    </Button>
-    <Dialog open={open} label="Captured spending" onDismiss={close} dismissible={!busy} className="receipt-scan__panel">
+    </Button>}
+    <Dialog open={open} label="Captured spending" onDismiss={close} dismissible={!busy} className="receipt-scan__panel"
+      {...(hideTrigger && returnFocus !== undefined ? { finalFocus: returnFocus } : {})}>
       <div className="receipt-scan__head">
         <h2>Captured spending</h2>
         <Button variant="ghost" disabled={busy} onClick={close}>Close</Button>

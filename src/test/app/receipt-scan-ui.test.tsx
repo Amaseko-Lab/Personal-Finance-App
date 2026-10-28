@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { createAiSettingsStore, type AiSettingsStore, type FetchLike, type StorageAccess } from '../../ai';
 import { ReceiptScanPanel, LAST_RECEIPT_ACCOUNT_KEY } from '../../app/transactions/ReceiptScanPanel';
 import { createCategory } from '../../domain/categorization/category';
@@ -57,7 +58,7 @@ afterEach(async () => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); 
 async function mount(file: ReceiptFile = photo, fetch?: FetchLike): Promise<ReturnType<typeof userEvent.setup>> {
   const user = userEvent.setup();
   render(<ReceiptScanPanel store={store} accounts={await store.accounts.list()} categories={await store.categories.list()} reload={reload}
-    settingsStore={settings} prepareFile={async () => file} {...(fetch !== undefined ? { readerDeps: { fetch } } : {})} />);
+    settingsStore={settings} prepareFile={async () => file} {...(fetch !== undefined ? { readerDeps: { fetch } } : {})} />, { wrapper: MemoryRouter });
   await user.click(screen.getByRole('button', { name: 'Scan receipt' }));
   const dialog = screen.getByRole('dialog', { name: 'Scan a receipt' });
   await user.upload(within(dialog).getByLabelText('Or choose a photo or PDF'), new File(['x'], file.kind === 'pdf' ? 'r.pdf' : 'r.jpg', { type: file.kind === 'pdf' ? 'application/pdf' : 'image/jpeg' }));
@@ -77,7 +78,7 @@ describe('scanning a receipt', () => {
     const onType = vi.fn();
     const props = { store, accounts: await store.accounts.list(), categories: await store.categories.list(), reload,
       settingsStore: settings, onType, prepareFile: () => new Promise<ReceiptFile>((resolve) => { finish = resolve; }) };
-    const view = render(<ReceiptScanPanel {...props} openRequest={1} />);
+    const view = render(<ReceiptScanPanel {...props} openRequest={1} />, { wrapper: MemoryRouter });
     const dialog = await screen.findByRole('dialog', { name: 'Scan a receipt' });
     await user.upload(within(dialog).getByLabelText('Or choose a photo or PDF'), new File(['x'], 'r.jpg', { type: 'image/jpeg' }));
     const type = within(dialog).getByRole('button', { name: 'Type' }) as HTMLButtonElement;
@@ -93,6 +94,32 @@ describe('scanning a receipt', () => {
     expect(screen.queryByRole('dialog', { name: 'Scan a receipt' })).toBeNull();
     view.rerender(<ReceiptScanPanel {...props} openRequest={2} />);
     expect(screen.queryByRole('dialog', { name: 'Scan a receipt' })).toBeNull();
+  });
+
+  it('says on the first screen that an AI provider is needed, only when none is set up', async () => {
+    const props = { store, accounts: await store.accounts.list(), categories: await store.categories.list(), reload, settingsStore: settings };
+    const first = render(<ReceiptScanPanel {...props} openRequest={1} />, { wrapper: MemoryRouter });
+    const dialog = await screen.findByRole('dialog', { name: 'Scan a receipt' });
+    expect(within(dialog).getByText(/An AI provider is needed/)).toBeDefined();
+    expect(within(dialog).getByRole('link', { name: /AI providers/ }).getAttribute('href')).toBe('/settings/ai-providers');
+    first.unmount();
+    connectOpenRouter();
+    render(<ReceiptScanPanel {...props} openRequest={1} />, { wrapper: MemoryRouter });
+    await screen.findByRole('dialog', { name: 'Scan a receipt' });
+    expect(screen.queryByText(/An AI provider is needed/)).toBeNull();
+  });
+
+  it('shows the name of the chosen file', async () => {
+    await mount();
+    expect(screen.getByText('Chosen: r.jpg')).toBeDefined();
+  });
+
+  it('draws both pickers as buttons around the real inputs, keeping the camera capture', async () => {
+    render(<ReceiptScanPanel store={store} accounts={[]} categories={[]} reload={reload} settingsStore={settings} openRequest={1} />, { wrapper: MemoryRouter });
+    const camera = await screen.findByLabelText('Take a photo');
+    expect(camera.getAttribute('capture')).toBe('environment');
+    expect(camera.closest('label')?.className).toContain('meridian-btn');
+    expect(screen.getByLabelText('Or choose a photo or PDF').closest('label')?.className).toContain('meridian-btn');
   });
 
   it('without a provider, the details are typed in by hand and saved', async () => {

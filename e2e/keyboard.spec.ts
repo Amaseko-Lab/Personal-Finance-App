@@ -215,7 +215,9 @@ test('single delete by keyboard: immediate, focus moves to the next row, Ctrl+Z 
   });
 
   // UX_RULES §4: one row deletes at once — no confirmation, Undo instead.
-  await activateWithKeyboard(page.getByRole('button', { name: 'Delete Seed groceries Aug 2, 2026' }));
+  // The row's Delete button is mouse-only (tabindex -1); the Delete key on the row does it.
+  await page.getByRole('button', { name: 'Edit Seed groceries' }).focus();
+  await page.keyboard.press('Delete');
   await expect(page.locator(SUMMARY)).toContainText('4 records');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   // The row is gone, so focus moves to the next row's payee.

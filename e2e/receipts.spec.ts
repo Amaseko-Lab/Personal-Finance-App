@@ -1,5 +1,5 @@
 import { test, expect, type Request, type Route } from '@playwright/test';
-import { waitForReadyState } from './helpers';
+import { openTransactionsAction, waitForReadyState } from './helpers';
 
 /**
  * Receipt scanning end to end, against a simulated OpenRouter: no request
@@ -59,7 +59,7 @@ test('a receipt photo is read by the chosen provider after consent, reviewed, an
 
   await page.goto('/transactions');
   await waitForReadyState(page);
-  await page.getByRole('button', { name: 'Scan receipt' }).click();
+  await openTransactionsAction(page, 'Scan receipt');
   const dialog = page.getByRole('dialog', { name: 'Scan a receipt' });
   await dialog.getByLabel('Or choose a photo or PDF').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG });
   await expect(dialog.getByText('OpenRouter → Acme Vision')).toBeVisible();
@@ -82,4 +82,22 @@ test('a receipt photo is read by the chosen provider after consent, reviewed, an
   expect((await waitForReadyState(page)).transactionCount).toBe(1);
   await expect(page.getByText('Corner Grocer')).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test('the scanner says up front that an AI provider is needed, and links to Settings', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/transactions');
+  await waitForReadyState(page);
+  await page.getByRole('link', { name: 'Set up an account' }).click();
+  const setup = page.getByRole('form', { name: 'Add your first account' });
+  await setup.getByLabel('Account name').fill('Everyday');
+  await setup.getByRole('button', { name: 'Create account' }).click();
+  await openTransactionsAction(page, 'Scan receipt');
+  const dialog = page.getByRole('dialog', { name: 'Scan a receipt' });
+  await expect(dialog.getByText(/An AI provider is needed/)).toBeVisible();
+  // The pickers are 48px buttons around the real, labelled inputs.
+  const pick = dialog.getByLabel('Or choose a photo or PDF').locator('xpath=..');
+  expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  await dialog.getByRole('link', { name: /AI providers/ }).click();
+  await expect(page).toHaveURL(/\/settings\/ai-providers$/);
 });

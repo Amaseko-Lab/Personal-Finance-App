@@ -1,4 +1,4 @@
-# Current state (2026-10-27)
+# Current state (2026-10-28)
 
 ## Where things stand
 
@@ -57,9 +57,10 @@
   consent each session.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
   (top table); the redesign (#82): first run, tablet shell and brand icons are
-  done (batch 15), and Settings is split into one page per section (#104);
-  next is Transactions, then Budget and the text-heavy pages, per [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) and
-  the owner's decisions on #82.
+  done (batch 15), Settings is split into one page per section (#104), and
+  Transactions is reworked (batch 16, #110–#113); next is Budget and the
+  text-heavy pages, per [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md)
+  and the owner's decisions on #82.
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -114,6 +115,39 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Transactions rework (2026-10-28, batch 16: #110–#113)
+
+- Rows (#110): under 768px rows are two lines (about 85px; the brief aimed
+  for 64–72) and the checkboxes and `BulkBar` appear only in Select mode
+  (Done or Esc leaves it and clears the selection). From 768px, Tab visits
+  each row's checkbox and payee only; the row Delete button is mouse-only
+  (`tabIndex=-1`). The Delete key on the row's payee button deletes it
+  through the usual Undo path: it works with single-key shortcuts off,
+  ignores auto-repeat and the row checkbox, and row deletes run one at a time
+  (Undo keeps only the latest). The edit form's Delete closes the form only
+  once the delete succeeds. The Account column truncates, with the full name
+  as a tooltip.
+- Header (#112): on phones the header has only More (48px), holding Import,
+  Scan receipt, Captured spending (native app, with its waiting count),
+  Export CSV and Shortcuts; the bottom bar's raised Add replaces the header
+  Add. Focus returns to More after dialogs opened from it.
+  `ReceiptScanPanel` and `CapturedSpendingPanel` take `hideTrigger`,
+  `returnFocus` and `onCountChange`. The Import chooser has per-choice hints
+  and a not-uploaded line. Search fills the filter row at every width.
+- Dialogs (#111): import preview rows (CSV and statement) are two lines at
+  640px and below, with a sticky commit bar; the steps and an outlined Cancel
+  sit under the heading. The receipt pickers are labels styled as buttons
+  around the real file inputs (camera `capture` kept), and the scanner shows
+  an "AI provider needed" notice linking to `/settings/ai-providers` before a
+  file is chosen.
+- Add form (#113): two columns from 1024px (`txn-form--paired`); the DOM
+  order is the reading order, locked by a unit test.
+- Not verified on a phone: the sticky import bar, the two-line rows and
+  Select mode. Follow-ups: a whole-row tap target on phone rows (the payee
+  button is 25px tall); closing a receipt scan opened from the phone add form
+  sends focus to the page, not the bottom-bar Add; no test covers a
+  notification tap reaching Captured spending on a phone.
 
 ## Settings split into pages (2026-10-27, PR #108, #104)
 

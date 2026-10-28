@@ -129,6 +129,11 @@ describe('CSV saved mappings', () => {
     expect(withoutTimestamp).not.toContain('12,50');
     await user.click(screen.getByRole('button', { name: 'Preview import' }));
     expect(screen.getByTestId('import-total').textContent).toContain('−$887.50');
+    // Each preview row carries memo + amount (line 1) and date, status, record/line (line 2, muted on phone).
+    const rent = screen.getByText('Rent').closest('tr')!;
+    expect(rent.className).toContain('csv-import__preview-row');
+    expect(['memo', 'amount', 'date', 'status', 'source'].map((k) => rent.querySelector(`.csv-import__cell-${k}`)?.textContent))
+      .toEqual(['Rent', expect.stringContaining('900.00'), expect.stringContaining('2026'), 'Cleared', 'Record 2 · line 2']);
 
     await user.click(screen.getByRole('button', { name: 'Cancel import' }));
     await user.click(screen.getByRole('button', { name: 'Import' }));

@@ -10,7 +10,7 @@
  *   - for an IME composition or an event something else already handled;
  *   - with Ctrl/Cmd/Alt held, except Ctrl/Cmd+Z (Undo);
  *   - for character keys, when the user turned single-key shortcuts off
- *     (WCAG 2.1.4). Escape and Ctrl/Cmd+Z are not character keys and stay on.
+ *     (WCAG 2.1.4). Escape, Delete and Ctrl/Cmd+Z are not character keys and stay on.
  *
  * Row movement focuses the row's payee button: the "active row" is simply the
  * row holding DOM focus (`tr:focus-within`), so there is no roving tabindex and
@@ -28,6 +28,8 @@ export interface LedgerShortcutHandlers {
   readonly toggleRow: (transactionId: string) => void;
   /** `e` on a focused row */
   readonly editRow: (transactionId: string) => void;
+  /** Delete on a focused row (a non-character key, so it ignores the single-key switch). */
+  readonly deleteRow: (transactionId: string) => void;
   /** Escape: returns true when it did something (a selection was cleared). */
   readonly escape: () => boolean;
   /** Ctrl/Cmd+Z: returns true when there was something to undo. */
@@ -90,10 +92,19 @@ export function useLedgerShortcuts(handlers: LedgerShortcutHandlers, options: Le
         if (h.escape()) event.preventDefault();
         return;
       }
+      const activeRow = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('tr[data-ledger-row]') ?? null;
+      if (event.key === 'Delete') {
+        // Only from the row's own button (on its checkbox a selection may be meant), and once per press.
+        const onRowButton = (document.activeElement as HTMLElement | null)?.matches('[data-row-focus]') === true;
+        const id = onRowButton ? activeRow?.dataset.ledgerRow : undefined;
+        if (id === undefined || event.repeat) return;
+        h.deleteRow(id);
+        event.preventDefault();
+        return;
+      }
       if (!o.singleKey) return;
 
       const rows = rowElements(o.rows());
-      const activeRow = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('tr[data-ledger-row]') ?? null;
       const index = activeRow !== null ? rows.indexOf(activeRow) : -1;
       const activeId = activeRow?.dataset.ledgerRow;
 
