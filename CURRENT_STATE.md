@@ -1,4 +1,4 @@
-# Current state (2026-10-26)
+# Current state (2026-10-27)
 
 ## Where things stand
 
@@ -57,8 +57,8 @@
   consent each session.
 - **Next work:** candidates in [NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md)
   (top table); the redesign (#82): first run, tablet shell and brand icons are
-  done (batch 15); next is Transactions, then Budget, the text-heavy pages and
-  Settings, per [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) and
+  done (batch 15), and Settings is split into one page per section (#104);
+  next is Transactions, then Budget and the text-heavy pages, per [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) and
   the owner's decisions on #82.
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
@@ -114,6 +114,29 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Settings split into pages (2026-10-27, PR #108, #104)
+
+- `/settings` lists the seven sections; `/settings/:section` shows one, with
+  a "Back to Settings" link and the section name as its `h1` (a lone panel's
+  own `h2` stays for screen readers only). Old `/settings#<id>` links
+  redirect to the matching section. The assistant, the sync banner, the
+  Google sign-in return and the empty-state links go straight to their
+  section. Same layout at every width; a desktop two-pane layout is a
+  possible follow-up.
+- The accessibility, hardening and Extra-large overflow E2E sweeps now visit
+  the list and all seven section pages, so CI's browser job took about 20
+  minutes on PR #108 (about 8 before).
+
+## Android app shell polish (2026-10-27, PR #107, #105)
+
+- `MainActivity` turns off the WebView's overscroll stretch (which dragged
+  the fixed bars along) and its page scrollbar (which ran over both bars).
+- `main.tsx` sets `html[data-native]` in the Capacitor app. Under that flag
+  `global.css` stops page text selection and the tap highlight (fields stay
+  selectable) and eases each page in (a fade only with reduced motion). The
+  website is unaffected. Verified by E2E with the flag set by hand; not yet
+  tried on a phone.
 
 ## Android release automation (2026-10-26, PR #103, #102)
 
