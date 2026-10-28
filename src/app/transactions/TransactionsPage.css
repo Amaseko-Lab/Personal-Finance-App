@@ -478,6 +478,13 @@
  * The ::after is the line break between them.
  */
 @media (max-width: 767px) {
+  /* Phone tap targets (48px): the header's More, Filters, and Select / Done. */
+  .txn-more,
+  .txn-filters__bar .meridian-btn,
+  .txn-selectbar .meridian-btn {
+    min-height: var(--tap-target);
+  }
+
   .txn-ledger .meridian-table tr {
     display: flex;
     flex-wrap: wrap;

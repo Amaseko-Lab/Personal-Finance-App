@@ -810,7 +810,7 @@ export function TransactionsPage({
               returnFocus={receiptFocus} />
             {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
               openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} onCountChange={setCaptureCount} />}
-            <Button ref={moreButtonRef} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>
+            <Button ref={moreButtonRef} className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>
             {/* The phone bar's raised Add opens the same add-by-typing form, so the header drops its copy there. */}
             {!isPhone && (
               <Button

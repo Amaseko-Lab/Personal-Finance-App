@@ -96,6 +96,10 @@ test('phone rows are two lines, with checkboxes and the bulk bar only in Select 
     const filters = await page.getByRole('button', { name: /^Filters/ }).boundingBox();
     expect(Math.abs((search!.y + search!.height) - (filters!.y + filters!.height))).toBeLessThanOrEqual(2);
     await expect(page.locator('label', { hasText: 'Search' })).toBeVisible();
+    // Phone tap targets (48px): More, Filters, and Select.
+    for (const button of [moreButton, page.getByRole('button', { name: /^Filters/ }), page.getByRole('button', { name: 'Select', exact: true })]) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
     // Import and Scan receipt open from More; More itself opens its own dialog. Focus returns to More each time.
     for (const [item, dialogName] of [['Import', 'Import transactions'], ['Scan receipt', 'Scan a receipt'], [null, 'More actions']] as const) {
       await moreButton.focus();
