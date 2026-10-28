@@ -6,7 +6,7 @@
  * `data-state` / `data-state-json` onto `#root`; these helpers only read it.
  */
 
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The successful snapshot. */
 export type AppStateReady = Extract<AppState, { ok: true }>;
@@ -187,4 +187,23 @@ export async function pickMonth(page: Page, buttonId: string, value: string): Pr
   await press(picker.getByRole('button', { name: `${MONTH_NAMES[monthNumber - 1]} ${year}` }));
   await expect(picker).toBeHidden();
   await expect(trigger).toBeFocused();
+}
+
+/**
+ * Transactions header: Import and Scan receipt are header buttons from 768px
+ * up and live inside the More dialog below it. Returns the header control that
+ * opened the dialog, which is where focus comes back to.
+ */
+export async function openTransactionsAction(page: Page, name: 'Import' | 'Scan receipt', keyboard = false): Promise<Locator> {
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
+  const press = async (control: Locator): Promise<void> => {
+    if (!keyboard) return control.click();
+    await control.focus();
+    await expect(control).toBeFocused();
+    await page.keyboard.press('Enter');
+  };
+  const header = page.getByRole('main').getByRole('button', { name: phone ? 'More' : name, exact: true });
+  await press(header);
+  if (phone) await press(page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name, exact: true }));
+  return header;
 }

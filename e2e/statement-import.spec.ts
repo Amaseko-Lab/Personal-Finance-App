@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
-import { waitForReadyState } from './helpers';
+import { openTransactionsAction, waitForReadyState } from './helpers';
 
 const ofx = path.resolve('src/test/fixtures/import/statement.ofx');
 
@@ -15,7 +15,7 @@ test('roadmap Stage 13: an OFX statement imports into a new account, reconciles,
   await setup.getByLabel('Account name').fill('Everyday');
   await setup.getByRole('button', { name: 'Create account' }).click();
 
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await openTransactionsAction(page, 'Import');
   await page.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' }).click();
   await page.getByLabel('Statement file (OFX, QFX or QIF)').setInputFiles(ofx);
   await expect(page.getByTestId('statement-facts')).toContainText('••••4321');
@@ -35,7 +35,7 @@ test('roadmap Stage 13: an OFX statement imports into a new account, reconciles,
   await expect(page.getByText('ACME PAYROLL — Salary August')).toBeVisible();
 
   // Re-importing the same file into the same account finds every row.
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await openTransactionsAction(page, 'Import');
   await page.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' }).click();
   await page.getByLabel('Statement file (OFX, QFX or QIF)').setInputFiles(ofx);
   await page.getByLabel('Destination account').selectOption({ label: 'Example Bank checking ••••4321' });
@@ -65,7 +65,7 @@ test('the statement import panel stays within a compact viewport', async ({ page
   const setup = page.getByRole('form', { name: 'Add your first account' });
   await setup.getByLabel('Account name').fill('Compact');
   await setup.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await openTransactionsAction(page, 'Import');
   await page.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' }).click();
   await page.getByLabel('Statement file (OFX, QFX or QIF)').setInputFiles(ofx);
   await page.getByRole('button', { name: 'Validate statement' }).click();

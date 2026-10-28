@@ -1,12 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
-import { waitForReadyState } from './helpers';
+import { openTransactionsAction, waitForReadyState } from './helpers';
 
 const supported = path.resolve('src/test/fixtures/import/supported.csv');
 const mixed = path.resolve('e2e/fixtures/import-mixed.csv');
 
 async function mapAndReview(page: Page, file: string): Promise<void> {
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await openTransactionsAction(page, 'Import');
   await page.getByRole('button', { name: 'CSV', exact: true }).click();
   await page.getByLabel('CSV file').setInputFiles(file);
   await page.getByLabel('Date column').selectOption('Date');
@@ -50,7 +50,7 @@ test('Stage 6 import is compact and completes by keyboard in the production OPFS
   await setup.getByLabel('Account name').fill('Keyboard Checking');
   await setup.getByRole('button', { name: 'Create account' }).click();
 
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Import', exact: true }));
+  await openTransactionsAction(page, 'Import', true);
   await activateWithKeyboard(page, page.getByRole('button', { name: 'CSV', exact: true }));
   // Repository Stage 16: the wizard is a modal dialog; keyboard focus starts inside it.
   const panel = page.getByRole('dialog', { name: 'Import transactions from CSV' });

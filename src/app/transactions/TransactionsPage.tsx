@@ -207,6 +207,16 @@ export function TransactionsPage({
   const [statementOpenRequest, setStatementOpenRequest] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
   const importButtonRef = useRef<HTMLButtonElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  // Phone: Import, Scan receipt and Captured spending live inside More, so focus comes back to More.
+  const triggerFocus = (): HTMLElement | null => (isPhone ? moreButtonRef : importButtonRef).current;
+  // Receipt scan opened from the add form returns to the form, otherwise to its trigger.
+  const receiptFromForm = useRef(false);
+  const receiptFocus = (): HTMLElement | null =>
+    receiptFromForm.current ? (formHostRef.current ?? addButtonRef.current) : moreButtonRef.current;
+  // A tap on Captured spending (phone) or a notification tap (router key) both reach the panel as one request.
+  const [captureTap, setCaptureTap] = useState<string | undefined>(undefined);
+  useEffect(() => { if (captureOpenRequest !== undefined) setCaptureTap(captureOpenRequest); }, [captureOpenRequest]);
   const lastImportRequest = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (importRequest === undefined || lastImportRequest.current === importRequest) return;
@@ -793,39 +803,56 @@ export function TransactionsPage({
         context={`${result.total} ${result.total === 1 ? 'record' : 'records'}${filtersActive ? ' · filtered' : ''}`}
         actions={
           <>
-            <Button ref={importButtonRef} aria-haspopup="dialog" onClick={() => setImportChooserOpen(true)}>Import</Button>
+            {!isPhone && <Button ref={importButtonRef} aria-haspopup="dialog" onClick={() => setImportChooserOpen(true)}>Import</Button>}
             <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
-              openRequest={receiptOpenRequest} onType={openAdd}
-              returnFocus={() => formHostRef.current ?? addButtonRef.current} />
+              openRequest={receiptOpenRequest} onType={openAdd} hideTrigger={isPhone}
+              returnFocus={receiptFocus} />
             {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
-              openRequest={captureOpenRequest} />}
-            <Button variant="ghost" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>
-            <Button
-              ref={addButtonRef}
-              variant="primary"
-              aria-keyshortcuts={singleKey ? 'n' : undefined}
-              onClick={openAdd}
-            >
-              Add transaction
-            </Button>
+              openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} />}
+            <Button ref={moreButtonRef} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>
+            {/* The phone bar's raised Add opens the same add-by-typing form, so the header drops its copy there. */}
+            {!isPhone && (
+              <Button
+                ref={addButtonRef}
+                variant="primary"
+                aria-keyshortcuts={singleKey ? 'n' : undefined}
+                onClick={openAdd}
+              >
+                Add transaction
+              </Button>
+            )}
           </>
         }
       />
 
-      <Dialog open={importChooserOpen} label="Import transactions" onDismiss={() => setImportChooserOpen(false)} finalFocus={() => importButtonRef.current}>
+      <Dialog open={importChooserOpen} label="Import transactions" onDismiss={() => setImportChooserOpen(false)} finalFocus={triggerFocus}>
         <h2 className="meridian-dialog__title">Import transactions</h2>
         <div className="meridian-dialog__body txn-action-choices">
-          <Button onClick={() => { setImportChooserOpen(false); setCsvOpenRequest((request) => request + 1); }}>CSV</Button>
-          <Button onClick={() => { setImportChooserOpen(false); setStatementOpenRequest((request) => request + 1); }}>Bank statement (OFX, QFX or QIF)</Button>
+          <div className="txn-choice">
+            <Button aria-describedby="txn-import-csv-hint" onClick={() => { setImportChooserOpen(false); setCsvOpenRequest((request) => request + 1); }}>CSV</Button>
+            <p id="txn-import-csv-hint" className="txn-choice__hint">A spreadsheet export from your bank or another app.</p>
+          </div>
+          <div className="txn-choice">
+            <Button aria-describedby="txn-import-statement-hint" onClick={() => { setImportChooserOpen(false); setStatementOpenRequest((request) => request + 1); }}>Bank statement (OFX, QFX or QIF)</Button>
+            <p id="txn-import-statement-hint" className="txn-choice__hint">A statement file from online banking.</p>
+          </div>
+          <p className="txn-choice__hint">The file is read on this device and is not uploaded.</p>
         </div>
         <div className="meridian-dialog__actions"><Button variant="ghost" onClick={() => setImportChooserOpen(false)}>Cancel</Button></div>
       </Dialog>
-      <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} openRequest={csvOpenRequest} returnFocus={() => importButtonRef.current} />
-      <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} openRequest={statementOpenRequest} returnFocus={() => importButtonRef.current} />
+      <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} openRequest={csvOpenRequest} returnFocus={triggerFocus} />
+      <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} openRequest={statementOpenRequest} returnFocus={triggerFocus} />
 
-      <Dialog open={moreOpen} label="More actions" onDismiss={() => setMoreOpen(false)}>
+      <Dialog open={moreOpen} label="More actions" onDismiss={() => setMoreOpen(false)} finalFocus={() => moreButtonRef.current}>
         <h2 className="meridian-dialog__title">More actions</h2>
         <div className="meridian-dialog__body txn-action-choices">
+          {isPhone && (
+            <>
+              <Button aria-haspopup="dialog" onClick={() => { setMoreOpen(false); setImportChooserOpen(true); }}>Import</Button>
+              <Button aria-haspopup="dialog" onClick={() => { setMoreOpen(false); receiptFromForm.current = false; setReceiptOpenRequest((request) => request + 1); }}>Scan receipt</Button>
+              {isNativeApp() && <Button aria-haspopup="dialog" onClick={() => { setMoreOpen(false); setCaptureTap(`more-${Date.now()}`); }}>Captured spending</Button>}
+            </>
+          )}
           <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); exportCsv(); }}>
             {exporting ? 'Preparing CSV…' : 'Export CSV'}
           </Button>
@@ -849,6 +876,7 @@ export function TransactionsPage({
             </h2>
             {editing === null && <Button className="txn-scan-instead" aria-haspopup="dialog" onClick={() => {
               setFormOpen(false);
+              receiptFromForm.current = true;
               setReceiptOpenRequest((request) => request + 1);
             }}>Scan a receipt instead</Button>}
           </div>
