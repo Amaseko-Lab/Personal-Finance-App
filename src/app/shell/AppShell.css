@@ -398,6 +398,11 @@
   color: var(--c-text);
 }
 
+/* Same top offset as .meridian-page-header, so the title stays put when the page arrives. */
+.meridian-store-state:has(> .meridian-store-state__title--page) {
+  padding-top: var(--space-2);
+}
+
 .meridian-store-state__status {
   margin: var(--space-2) 0 0;
 }
