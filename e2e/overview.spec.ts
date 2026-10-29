@@ -36,7 +36,7 @@ test('spending composition and Budget share stable category colours with visible
   await pickMonth(page, 'budget-month', '2026-08');
   const row = page.locator('tbody tr').filter({ hasText: 'Dining' });
   await expect(row.locator('.meridian-budget__category')).toHaveText('Dining');
-  await expect(row.locator('[data-category-swatch="dining"]')).toHaveCSS('background-color', color);
+  await expect(row.locator('.meridian-category-chip__dot')).toHaveCSS('background-color', color);
 });
 
 test('a failed Store initialization is surfaced on Overview, never a blank or fabricated summary', async ({ page }) => {

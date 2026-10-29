@@ -35,6 +35,7 @@ import { PageHeader } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
 import {
   Badge,
+  CategoryChip,
   Button,
   ConfirmDialog,
   Dialog,
@@ -112,8 +113,8 @@ function CategoryCell({
     return <span className="txn-cell__none">—</span>;
   }
   if (transaction.splits.length > 0) return <>Split ({transaction.splits.length})</>;
-  if (transaction.categoryId === undefined) return <span className="txn-cell__muted">Uncategorized</span>;
-  return <>{categories.find((c) => c.id === transaction.categoryId)?.name ?? transaction.categoryId}</>;
+  if (transaction.categoryId === undefined) return <CategoryChip />;
+  return <CategoryChip categoryId={transaction.categoryId} name={categories.find((c) => c.id === transaction.categoryId)?.name} />;
 }
 
 /** The row's primary text: the memo when there is one, else what the row is. */
