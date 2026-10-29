@@ -28,6 +28,8 @@ import {
   Badge,
   Button,
   Callout,
+  Readout,
+  ReadoutRow,
   ErrorNote,
   Skeleton,
   Table,
@@ -45,6 +47,9 @@ import {
   type UseDataManagementOptions,
 } from './useDataManagement';
 import { formatDate } from '../format/dates';
+import { useSync } from '../sync/SyncProvider';
+import { StatusText } from './StatusText';
+import { backupStatus } from './backup-status';
 import './DataManagementPanel.css';
 
 export interface DataManagementPanelProps {
@@ -141,6 +146,8 @@ export function DataManagementPanel({
     input.value = '';
   }
 
+  const { configured, status: syncStatus } = useSync();
+  const backup = backupStatus(data.lastDownloadedAt, syncStatus?.phase ?? (configured ? null : 'off'));
   const restoredSize = data.lastExport !== null ? reportedSize(data.lastExport.bytes) : null;
 
   return (
@@ -149,6 +156,14 @@ export function DataManagementPanel({
       aria-labelledby="data-management-title"
     >
       <h2 id="data-management-title">Your data</h2>
+      <ReadoutRow minWidth="16rem">
+        <Readout
+          label="Backup on this device"
+          testId="backup-status"
+          value={<StatusText {...backup} />}
+          note="The app cannot tell whether the file was kept. Backups downloaded before this was tracked show as none until the next download."
+        />
+      </ReadoutRow>
 
       {/* ---- Backup: export -------------------------------------------- */}
       <h3>Backup</h3>

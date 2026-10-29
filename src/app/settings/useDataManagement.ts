@@ -36,6 +36,7 @@ import {
   type ExportResult,
 } from './data-commands';
 import { downloadTextFile, type DownloadAction } from './download';
+import { readLastDownloadedAt, recordBackupDownloaded } from './backup-status';
 import { assertFileSize, MAX_BACKUP_FILE_BYTES } from '../../import/limits';
 
 /** The exact word the user must type to confirm a destructive restore. */
@@ -67,6 +68,8 @@ export interface DataManagementData {
   readonly exportPhase: ExportPhase;
   readonly exportError: string | null;
   readonly lastExport: ExportResult | null;
+  /** ISO time of the last successful download on this device (null if none recorded). */
+  readonly lastDownloadedAt: string | null;
   /** Export the complete dataset and download it (also the "export first" action). */
   readonly exportBackup: () => Promise<void>;
 
@@ -120,6 +123,7 @@ export function useDataManagement(
   const [exportPhase, setExportPhase] = useState<ExportPhase>('idle');
   const [exportError, setExportError] = useState<string | null>(null);
   const [lastExport, setLastExport] = useState<ExportResult | null>(null);
+  const [lastDownloadedAt, setLastDownloadedAt] = useState<string | null>(readLastDownloadedAt);
 
   const [restorePhase, setRestorePhase] = useState<RestorePhase>('idle');
   const [restoreError, setRestoreError] = useState<string | null>(null);
@@ -178,8 +182,11 @@ export function useDataManagement(
     setExportError(null);
     try {
       const result = await exportBackupForDownload(store, { download, now });
+      // Only a finished download counts, even if the person left this page meanwhile; restore and import never reach this line.
+      const downloadedAt = recordBackupDownloaded(now());
       if (!mounted.current) return;
       setLastExport(result);
+      setLastDownloadedAt(downloadedAt);
       setExportPhase('exported');
     } catch (caught) {
       if (!mounted.current) return;
@@ -292,6 +299,7 @@ export function useDataManagement(
     exportPhase,
     exportError,
     lastExport,
+    lastDownloadedAt,
     exportBackup,
     restorePhase,
     restoreError,

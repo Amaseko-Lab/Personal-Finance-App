@@ -168,3 +168,23 @@ test('storage durability and integrity surfaces render honestly, including compa
   );
   expect(overflow).toBeLessThanOrEqual(2);
 });
+test('the Settings list and the Data row show the backup status, and a download updates it', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/settings?seed=1');
+  const list = page.getByRole('navigation', { name: 'Settings sections' });
+  await expect(list.getByRole('link', { name: /^Data\s*Needs attention:\s*No backup yet/ })).toBeVisible({ timeout: 45_000 });
+  await expect(list.getByRole('link', { name: /^Sync\s*(Off|Not set up yet)/ })).toBeVisible();
+
+  await list.getByRole('link', { name: /^Data/ }).click();
+  const row = page.getByTestId('backup-status');
+  await expect(row).toContainText('No backup yet');
+  await expect(row).toContainText('cannot tell whether the file was kept');
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download backup' }).click();
+  await downloadPromise;
+  await expect(row).toContainText('Last backup downloaded on this device:');
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(2);
+});

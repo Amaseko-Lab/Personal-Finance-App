@@ -10,6 +10,8 @@ import { createMemoryStore, type Store } from '../../store';
 import { createCategory } from '../../domain/categorization/category';
 import { createTransaction } from '../../domain/ledger/transaction';
 import { createCategorizationRule } from '../../domain/categorization/rule';
+import { SyncContext } from '../../app/sync/SyncProvider';
+import type { SyncStatus } from '../../sync/engine';
 import { Money } from '../../domain/money/money';
 
 let store: Store | undefined;
@@ -160,5 +162,28 @@ describe('SettingsPage Stage 7 journeys', () => {
     mount('/settings/nope');
     expect(await screen.findByRole('navigation', { name: 'Settings sections' })).toBeTruthy();
     expect(screen.getByTestId('where').textContent).toBe('/settings');
+  });
+
+  it('shows live Sync and Data status in the list, with the reminder only when sync is off', async () => {
+    window.localStorage.removeItem('meridian.backup.lastDownloadedAt.v1');
+    const status = (over: Partial<SyncStatus>): SyncStatus => ({ phase: 'off', lastSyncedAt: null, googleEmail: null, pendingChanges: false, message: null, conflict: null, oldCopiesPending: false, ...over });
+    store = await createMemoryStore();
+    const list = (value: SyncStatus): void => {
+      render(<SyncContext.Provider value={{ configured: true, engine: null, status: value, signInError: null, clearSignInError: () => undefined }}>
+        <StoreProvider boot={() => Promise.resolve(store!)}><MemoryRouter initialEntries={['/settings']}>
+          <Routes><Route path="/settings/:section?" element={<StoreReady loading={<div>loading</div>} failed={(e) => <div>{e.message}</div>}><SettingsPage /></StoreReady>} /></Routes>
+        </MemoryRouter></StoreProvider>
+      </SyncContext.Provider>);
+    };
+    list(status({ phase: 'off' }));
+    const nav = await screen.findByRole('navigation', { name: 'Settings sections' });
+    expect(within(nav).getByRole('link', { name: /Sync\s*Off/ })).toBeTruthy();
+    // The reminder is announced as needing attention, not shown by colour and glyph alone.
+    expect(within(nav).getByRole('link', { name: /Data\s*Needs attention:\s*No backup yet/ })).toBeTruthy();
+    cleanup();
+    list(status({ phase: 'synced', lastSyncedAt: new Date().toISOString(), googleEmail: 'you@gmail.com' }));
+    const synced = await screen.findByRole('navigation', { name: 'Settings sections' });
+    expect(within(synced).getByRole('link', { name: /Sync\s*Synced just now · you@gmail.com/ })).toBeTruthy();
+    expect(within(synced).getByRole('link', { name: /Data\s*No backup downloaded on this device yet/ })).toBeTruthy();
   });
 });

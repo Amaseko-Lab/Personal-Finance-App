@@ -59,11 +59,11 @@
   (top table); the redesign (#82): first run, tablet shell and brand icons are
   done (batch 15), Settings is split into one page per section (#104),
   Transactions is reworked (batch 16, #110–#113), and Budget, Goals,
-  Investments, Plan and Reports are finished (batch 17, #115–#117), and
+  Investments, Plan and Reports are finished (batch 17, #115–#117),
   categories show as colour chips (batch 18, #119; no icons, by the owner's
-  choice). Left in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md)
-  proposal: a sync/backup status surface (item 6), and motion and skeletons
-  (item 9).
+  choice), and Settings shows sync and backup status (batch 19, #121). Left
+  in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal:
+  motion and skeletons (item 9).
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -118,6 +118,25 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Sync and backup status in Settings (2026-10-29, batch 19: #121)
+
+- Owner decisions (2026-10-29): Settings only (no rail or home line; the
+  existing `SyncStatusBanner` still covers problems), and a 30-day backup
+  reminder while sync is off.
+- The Settings list shows live status on the Sync and Data entries, and both
+  sections start with a `Readout` status row. Sync wording comes from
+  `syncStatusText` (`src/app/sync/format.ts`), one line per phase; the
+  attention phases reuse the banner's wording.
+- A successful backup download records one ISO timestamp in `localStorage`
+  (`meridian.backup.lastDownloadedAt.v1`, per device; listed in
+  SECURITY_PRIVACY_REVIEW). It is recorded even if the person leaves Data
+  mid-download; failures, restores and imports never record it. Installs that
+  downloaded earlier show "No backup yet" until the next download.
+- `backupStatus` (`src/app/settings/backup-status.ts`) gives the reminder only
+  while sync is `off` or `setup` and the last download is more than 30 whole
+  days old or missing. Attention lines (`StatusText`) carry a "!" glyph and a
+  visually hidden "Needs attention:" prefix, as well as colour.
 
 ## Category chips (2026-10-29, batch 18: #119)
 

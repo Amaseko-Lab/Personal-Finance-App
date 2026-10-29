@@ -14,6 +14,10 @@ import { DataManagementPanel } from '../settings/DataManagementPanel';
 import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
 import { AppearancePanel } from '../theme/AppearancePanel';
 import { SyncPanel } from '../sync/SyncPanel';
+import { useSync } from '../sync/SyncProvider';
+import { syncStatusText } from '../sync/format';
+import { StatusText } from '../settings/StatusText';
+import { backupStatus, readLastDownloadedAt } from '../settings/backup-status';
 import { useDataRevision } from '../store/data-revision';
 import { ACCOUNT_TYPE_OPTIONS, accountTypeLabel } from '../format/account-types';
 import { formatDate } from '../format/dates';
@@ -59,7 +63,18 @@ export function SettingsPage(): ReactElement {
   return section === undefined ? <Navigate to="/settings" replace={true} /> : <SettingsSectionPage section={section} />;
 }
 
+/** Live status for the Sync and Data entries; null keeps the fixed summary. */
+function useLiveSummaries(): Readonly<Partial<Record<SettingsSectionId, { text: string; attention: boolean }>>> {
+  const { configured, status } = useSync();
+  const [lastDownloadedAt] = useState(readLastDownloadedAt);
+  return {
+    ...(status === null ? {} : { sync: syncStatusText(status) }),
+    data: backupStatus(lastDownloadedAt, status?.phase ?? (configured ? null : 'off')),
+  };
+}
+
 function SettingsIndex(): ReactElement {
+  const live = useLiveSummaries();
   return <>
     <PageHeader title="Settings" />
     <nav aria-label="Settings sections">
@@ -67,7 +82,7 @@ function SettingsIndex(): ReactElement {
         <Link to={`/settings/${section.id}`}>
           <span className="settings-list__text">
             <span className="settings-list__label">{section.label}</span>
-            <span className="settings-list__summary">{section.summary}</span>
+            <span className="settings-list__summary">{live[section.id] === undefined ? section.summary : <StatusText {...live[section.id]!} />}</span>
           </span>
           <ChevronRight aria-hidden="true" size={20} />
         </Link>

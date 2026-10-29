@@ -7,7 +7,7 @@
  * controllable behaviour is injected by wrapping the real Store in a small
  * proxy that overrides one method — never a hand-built fake Store.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DataManagementPanel } from '../../app/settings/DataManagementPanel';
@@ -608,5 +608,57 @@ describe('DataManagementPanel — failure focus', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('download blocked');
     await waitFor(() => expect(document.activeElement).toBe(alert.parentElement));
+  });
+});
+
+describe('DataManagementPanel — backup status row', () => {
+  const KEY = 'meridian.backup.lastDownloadedAt.v1';
+  const statusRow = (): HTMLElement => screen.getByTestId('backup-status');
+
+  beforeEach(() => window.localStorage.removeItem(KEY));
+  afterEach(() => window.localStorage.removeItem(KEY));
+
+  it('starts with no backup, records only a successful download, then shows its date', async () => {
+    const store = await newStore();
+    render(<DataManagementPanel store={store} options={{ download: vi.fn(), now: () => new Date() }} />);
+    // Sync is not configured here, so it counts as off and the reminder applies.
+    expect(statusRow().textContent).toContain('No backup yet');
+    expect(statusRow().textContent).toContain('cannot tell whether the file was kept');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Download backup' }));
+    await screen.findByText(/meridian-backup-/);
+    expect(window.localStorage.getItem(KEY)).not.toBeNull();
+    expect(statusRow().textContent).toContain('Last backup downloaded on this device:');
+    expect(statusRow().textContent).toContain('2026');
+  });
+
+  it('does not record a failed export or a restore', async () => {
+    const store = await newStore();
+    vi.spyOn(store.backup, 'export').mockRejectedValueOnce(new Error('simulated export failure'));
+    renderPanel(store);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Download backup' }));
+    await screen.findByRole('alert');
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+
+    const origin = await createMemoryStore();
+    openStores.push(origin);
+    await origin.accounts.create({ id: 'new', name: 'Origin', type: 'savings', currency: 'USD' });
+    await validateBackup(user, await origin.backup.exportJSON({ created: '2026-09-20T05:34:03Z' }));
+    await user.type(screen.getByLabelText('Type REPLACE to confirm'), RESTORE_CONFIRMATION_WORD);
+    await user.click(screen.getByRole('button', { name: 'Replace my data' }));
+    await screen.findByText(/Backup restored\./);
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('still works when localStorage is unavailable', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    const store = await newStore();
+    renderPanel(store);
+    expect(statusRow().textContent).toContain('No backup yet');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Download backup' }));
+    await screen.findByText(new RegExp(FILENAME));
   });
 });

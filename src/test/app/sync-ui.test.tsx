@@ -48,6 +48,12 @@ function Harness({ engine, configured = true }: { readonly engine: SyncEngine | 
 }
 
 describe('Settings → Sync', () => {
+  it('starts with a plain-words status row', async () => {
+    const { engine } = await makeEngine(new FakeDriveAccount());
+    render(<Harness engine={engine} />);
+    expect((await screen.findByTestId('sync-status-row')).textContent).toContain('Not set up yet');
+  });
+
   it('shows the waiting message in the live status and retries with Sync now', async () => {
     const account = new FakeDriveAccount();
     const { engine, store } = await makeEngine(account);
