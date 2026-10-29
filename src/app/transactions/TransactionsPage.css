@@ -516,9 +516,9 @@
     z-index: 2;
   }
 
-  /* After the focus and selected tints above, which paint the cells. */
-  .txn-ledger tbody tr:active,
-  .txn-ledger tbody tr:active .meridian-table__td {
+  /* Pressed feedback on the whole row. While pressed the row is also hovered, and the
+     hover rule above clears the cells' focus and selected tints, so this shows through. */
+  .txn-ledger tbody tr:active {
     background: var(--c-surface-hover);
   }
 
