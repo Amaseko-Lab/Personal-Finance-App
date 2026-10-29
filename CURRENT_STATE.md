@@ -1,4 +1,4 @@
-# Current state (2026-10-28)
+# Current state (2026-10-29)
 
 ## Where things stand
 
@@ -59,10 +59,11 @@
   (top table); the redesign (#82): first run, tablet shell and brand icons are
   done (batch 15), Settings is split into one page per section (#104),
   Transactions is reworked (batch 16, #110–#113), and Budget, Goals,
-  Investments, Plan and Reports are finished (batch 17, #115–#117). Left in
-  the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal: a
-  sync/backup status surface (item 6), category chips and icons (item 7), and
-  motion and skeletons (item 9).
+  Investments, Plan and Reports are finished (batch 17, #115–#117), and
+  categories show as colour chips (batch 18, #119; no icons, by the owner's
+  choice). Left in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md)
+  proposal: a sync/backup status surface (item 6), and motion and skeletons
+  (item 9).
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -117,6 +118,21 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Category chips (2026-10-29, batch 18: #119)
+
+- Owner decisions (2026-10-29): chips are a colour dot and the name only
+  (no icons, no schema change), and categories use the five real series
+  colours, with grey (`--c-series-other`) kept for "Other" and Uncategorized.
+- `categoryColor` hashes ids onto `--c-series-1`–`5`, so some categories
+  changed colour once, everywhere at the same time. The shared
+  `CategoryChip` (`src/components/ui/`) shows an `aria-hidden` dot and the
+  name, which wraps like plain text; Uncategorized is a hollow grey ring. It
+  is used in the Transactions Category cell, Budget rows, Settings →
+  Categories and the design system page.
+- Reports' spending and income compositions now take `categoryColor` (grey
+  for no category). Before, they coloured by rank, so the sixth category was
+  the same grey as "Other".
 
 ## Budget and the text-heavy pages (2026-10-28, batch 17: #115–#117)
 

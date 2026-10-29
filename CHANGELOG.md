@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Changed
+- Categories show as a colour dot and their name in Transactions, Budget and
+  Settings → Categories. Categories use five colours, and grey is kept for
+  "Other" and Uncategorized, so some categories change colour once. Reports
+  now colours each category the same as everywhere else (#119).
 - Budget: the Assigned amount saves when you press Enter or leave the field,
   so rows no longer have Save and Clear buttons; Clear assignment is in the
   row's menu. A category that is 90% used says "nearly used" in amber, zero
