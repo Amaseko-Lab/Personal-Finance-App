@@ -510,6 +510,12 @@
     z-index: 1;
   }
 
+  /* The checkbox itself stays the top target where it is drawn. */
+  .txn-ledger .txn-check {
+    position: relative;
+    z-index: 2;
+  }
+
   /* After the focus and selected tints above, which paint the cells. */
   .txn-ledger tbody tr:active,
   .txn-ledger tbody tr:active .meridian-table__td {
