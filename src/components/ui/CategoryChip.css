@@ -1,11 +1,9 @@
-/* Category chip: a colour dot and the name; truncates in tight cells. */
+/* Category chip: a colour dot and the name. The name wraps like plain text, so long names never widen a column. */
 
 .meridian-category-chip {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
-  max-width: 100%;
-  min-width: 0;
 }
 
 .meridian-category-chip__dot {
@@ -13,6 +11,8 @@
   box-sizing: border-box;
   width: 10px;
   height: 10px;
+  /* Centred on the first line of the name. */
+  margin-top: calc((1lh - 10px) / 2);
   border-radius: 50%;
 }
 
@@ -23,11 +23,4 @@
 .meridian-category-chip--none .meridian-category-chip__dot {
   border: 1.5px solid var(--c-series-other);
   background: transparent;
-}
-
-.meridian-category-chip__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

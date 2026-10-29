@@ -12,7 +12,7 @@ export interface CategoryChipProps {
 export function CategoryChip({ categoryId, name }: CategoryChipProps): ReactElement {
   const label = categoryId === undefined ? 'Uncategorized' : (name ?? categoryId);
   return (
-    <span className={`meridian-category-chip${categoryId === undefined ? ' meridian-category-chip--none' : ''}`} title={label}>
+    <span className={`meridian-category-chip${categoryId === undefined ? ' meridian-category-chip--none' : ''}`}>
       <span
         className="meridian-category-chip__dot"
         aria-hidden="true"
