@@ -741,7 +741,11 @@ export function TransactionsPage({
                       type="button"
                       className="txn-cell__link"
                       data-row-focus=""
-                      onClick={() => openEdit(t)}
+                      onClick={(e) => {
+                        // Phone select mode: a tap (the stretched ::after) toggles the row; Enter/Space still edit.
+                        if (isPhone && selectMode && e.detail > 0) selection.toggle(t);
+                        else openEdit(t);
+                      }}
                       aria-label={`Edit ${payee}`}
                     >
                       {payee}
