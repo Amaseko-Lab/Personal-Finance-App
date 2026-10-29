@@ -728,13 +728,16 @@ export function TransactionsPage({
                 <TR key={t.id} data-ledger-row={t.id} className={selected ? 'txn-row--selected' : undefined}>
                   {selecting && (
                     <TD className="txn-cell--select">
-                      <input
-                        type="checkbox"
-                        className="txn-check"
-                        aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
-                        checked={selected}
-                        onChange={() => selection.toggle(t)}
-                      />
+                      {/* On a phone in Select mode the label covers the row, so a tap anywhere toggles it. */}
+                      <label className="txn-check-hit">
+                        <input
+                          type="checkbox"
+                          className="txn-check"
+                          aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
+                          checked={selected}
+                          onChange={() => selection.toggle(t)}
+                        />
+                      </label>
                     </TD>
                   )}
                   <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>
@@ -743,11 +746,7 @@ export function TransactionsPage({
                       type="button"
                       className="txn-cell__link"
                       data-row-focus=""
-                      onClick={(e) => {
-                        // Phone select mode: a tap (the stretched ::after) toggles the row; Enter/Space still edit.
-                        if (isPhone && selectMode && e.detail > 0) selection.toggle(t);
-                        else openEdit(t);
-                      }}
+                      onClick={() => openEdit(t)}
                       aria-label={`Edit ${payee}`}
                     >
                       {payee}

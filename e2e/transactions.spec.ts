@@ -77,7 +77,11 @@ test('phone: a tap anywhere on a row edits it (or toggles it in Select mode); de
   await expect(editForm).toHaveCount(0);
   await tapAmount();
   await expect(row.getByRole('checkbox')).not.toBeChecked();
-
+  // The payee button keeps its name and its action: from the keyboard it still edits in Select mode.
+  await row.getByRole('button', { name: 'Edit Seed groceries' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(editForm).toBeVisible();
+  await expect(row.getByRole('checkbox')).not.toBeChecked();
 });
 
 test('desktop: clicking a row outside the payee does not open it; the checkbox still works', async ({ page }) => {

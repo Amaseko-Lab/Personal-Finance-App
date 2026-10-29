@@ -496,21 +496,24 @@
     min-height: var(--tap-target);
   }
 
-  /* Stretched link: the payee button's ::after covers the row, so a tap anywhere opens it
-     (or toggles it in select mode). No new focus stop; the checkbox stays above it. */
-  .txn-ledger .txn-cell__link::after {
+  /* Stretched link: the payee button's ::after covers the row, so a tap anywhere opens it.
+     In Select mode the checkbox's label covers it instead, so a tap toggles the row.
+     No new focus stops. */
+  .txn-ledger .txn-cell__link::after,
+  .txn-ledger .txn-check-hit::after {
     content: '';
     position: absolute;
     inset: 0;
   }
 
-  .txn-ledger tbody tr:active {
-    background: var(--c-surface-hover);
+  .txn-ledger .txn-check-hit::after {
+    z-index: 1;
   }
 
-  .txn-ledger .txn-check {
-    position: relative;
-    z-index: 1;
+  /* After the focus and selected tints above, which paint the cells. */
+  .txn-ledger tbody tr:active,
+  .txn-ledger tbody tr:active .meridian-table__td {
+    background: var(--c-surface-hover);
   }
 
   .txn-ledger .meridian-table tr::after {
