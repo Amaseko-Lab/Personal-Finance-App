@@ -78,7 +78,7 @@ test('mobile viewport renders bottom tab bar without horizontal overflow', async
   expect(overflow).toBeLessThanOrEqual(2);
 });
 
-test('the Android app blocks page text selection and eases each page in; the website does neither', async ({ page }) => {
+test('every page eases in; the Android app also blocks page text selection', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const styles = () => page.evaluate(() => ({
     body: getComputedStyle(document.body).userSelect,
@@ -86,7 +86,7 @@ test('the Android app blocks page text selection and eases each page in; the web
     main: getComputedStyle(document.querySelector('main')!).animationName,
   }));
   await gotoShell(page);
-  expect(await styles()).toMatchObject({ body: 'auto', main: 'none' });
+  expect(await styles()).toMatchObject({ body: 'auto', main: 'meridian-page-in' });
 
   // main.tsx sets this flag when Capacitor reports the native app.
   await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset.native = ''; }));
@@ -104,6 +104,37 @@ test('the Android app blocks page text selection and eases each page in; the web
   await page.getByRole('navigation', { name: 'Primary navigation' }).last().getByRole('link', { name: 'Home' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect((await styles()).main).toBe('meridian-page-in');
+});
+
+test.describe('reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('skeletons do not shimmer and pages fade in', async ({ page }) => {
+    await gotoShell(page);
+    const names = () => page.evaluate(() => {
+      const skeleton = document.body.appendChild(document.createElement('span'));
+      skeleton.className = 'meridian-skeleton';
+      // The shimmer is the highlight on ::after.
+      const name = getComputedStyle(skeleton, '::after').animationName;
+      skeleton.remove();
+      return { skeleton: name, main: getComputedStyle(document.querySelector('main')!).animationName };
+    });
+    expect(await names()).toEqual({ skeleton: 'none', main: 'meridian-fade' });
+    // Without the preference the same skeleton shimmers, so the check above is not vacuous.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await names()).toEqual({ skeleton: 'meridian-shimmer', main: 'meridian-page-in' });
+    // The loading screen's shape stays still either way: it is up while the database opens.
+    const shapeSkeleton = await page.evaluate(() => {
+      const shape = document.body.appendChild(document.createElement('div'));
+      shape.className = 'meridian-loading-shape';
+      const skeleton = shape.appendChild(document.createElement('span'));
+      skeleton.className = 'meridian-skeleton';
+      const name = getComputedStyle(skeleton, '::after').animationName;
+      shape.remove();
+      return name;
+    });
+    expect(shapeSkeleton).toBe('none');
+  });
 });
 
 for (const width of [375, 768, 1024, 1440]) {

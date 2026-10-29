@@ -61,9 +61,12 @@
   Transactions is reworked (batch 16, #110–#113), and Budget, Goals,
   Investments, Plan and Reports are finished (batch 17, #115–#117),
   categories show as colour chips (batch 18, #119; no icons, by the owner's
-  choice), and Settings shows sync and backup status (batch 19, #121). Left
-  in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal:
-  motion and skeletons (item 9).
+  choice), Settings shows sync and backup status (batch 19, #121), and
+  loading screens and the page ease-in are done (batch 20, #123). Every item
+  in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal is
+  now done; held: new motion such as animated figures (needs a
+  screen-recording review), and the look of the "another tab" and "could not
+  be opened" states (audit P3).
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
   tests use `navigator.locks`, which Node 22 lacks; under Node 22 the 22 tests
   in `src/test/persistence/{tab-lock,tab-takeover,worker-client,worker-open-failure}.test.ts`
@@ -118,6 +121,29 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Loading screens and page ease-in (2026-10-29, batch 20: #123)
+
+- Owner decisions (2026-10-29): pages ease in on the website too; loading
+  screens show the real page title over one shared placeholder shape; no new
+  motion beyond loading (animated figures wait for a screen-recording review).
+- `LoadingState` takes `pageTitle` and `shape`. `RouteLoading` and
+  `StoreGate` (`src/app/App.tsx`) take the title from the nav labels plus
+  `/net-worth` and `/assistant` ("Ask about your money"); the phone home
+  draws none, since its heading is the month. The title is drawn only
+  (`aria-hidden`), at the page header's position: the `h1` still says
+  "Loading…" (hidden) or "Opening your local database…", so the page's real
+  heading never exists before the page does. Tests and screen readers rely on
+  that.
+- The placeholder fades in after 300ms (CSS) and does not shimmer: an
+  endless animation while the database opens took CPU from the opening (the
+  full E2E suite went from 7.6 to 15.6 minutes with 25 timeouts; with the
+  shape still it is back to 7.8 minutes, 168 of 168). Elsewhere the skeleton
+  shimmer is now a highlight on `::after` moved by `transform` instead of a
+  repainted `background-position`, and is still under reduced motion.
+- `meridian-page-in` now applies to `.meridian-content` on the web as well
+  as under `html[data-native]`; `<main>` is keyed on the path, so it plays
+  once per route.
 
 ## Sync and backup status in Settings (2026-10-29, batch 19: #121)
 
