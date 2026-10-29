@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageHeader } from '../shell/AppShell';
-import { Button, SelectField, TextField, Badge, Callout, ErrorNote, Table, THead, TBody, TR, TH, TD } from '../../components/ui';
+import { Button, SelectField, TextField, Badge, CategoryChip, Callout, ErrorNote, Table, THead, TBody, TR, TH, TD } from '../../components/ui';
 import { createAccount, type Account, type AccountType, restoreAccount } from '../../domain/ledger/account';
 import { createCategory, archiveCategory, type Category } from '../../domain/categorization/category';
 import { createCategorizationRule, previewRuleImpact, type CategorizationRule } from '../../domain/categorization/rule';
@@ -178,7 +178,7 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
         <Table caption="Categories">
           <THead><TR><TH scope="col">Name</TH><TH scope="col">Actions</TH></TR></THead>
           <TBody>{categories.map((category) => <TR key={category.id}>
-            <TD>{category.name} {category.archived && <Badge>Archived</Badge>}</TD>
+            <TD><CategoryChip categoryId={category.id} name={category.name} /> {category.archived && <Badge>Archived</Badge>}</TD>
             <TD><span className="settings-actions">
               <Button size="sm" aria-label={`Edit ${category.name}`} onClick={() => { setEditingCategory(category); setCategoryName(category.name); }}>Edit</Button>
               {!category.archived && <Button size="sm" aria-label={`Archive ${category.name}`} onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')}>Archive</Button>}

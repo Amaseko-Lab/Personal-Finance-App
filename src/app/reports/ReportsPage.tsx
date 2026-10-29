@@ -37,6 +37,7 @@ import {
   spendingDirectionText,
 } from '../../viz/selectors';
 import { basisPointsText, exactSignedCellText } from '../../viz/format';
+import { categoryColor } from '../../viz/category-colors';
 import { formatMonthLabel } from '../budget/month-label';
 import { transactionsDrillLink } from '../overview/links';
 import { UNCATEGORIZED_FILTER } from '../transactions/query';
@@ -289,6 +290,11 @@ function CategoryBreakdown({
  * `Uncategorized` bucket label; colliding rows get their identity appended so
  * every control and drill region stays distinguishable.
  */
+/** The same colour a category has everywhere else; grey (like "Other") only for no category. */
+function mixColor(categoryId: string | null): string {
+  return categoryId === null ? 'var(--c-series-other)' : categoryColor(categoryId);
+}
+
 function accessibleNames(items: readonly { id: string; label: string; categoryId: string | null }[]): ReadonlyMap<string, string> {
   const counts = new Map<string, number>();
   for (const item of items) counts.set(item.label, (counts.get(item.label) ?? 0) + 1);
@@ -485,7 +491,7 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
             <CompositionBar
               title={`Share of spending, ${name}`}
               testId="spending-composition"
-              items={mix.items.map((item) => ({ id: item.id, label: names.get(item.id) ?? item.label, value: item.value, shareText: shares.get(item.id) ?? null }))}
+              items={mix.items.map((item) => ({ id: item.id, label: names.get(item.id) ?? item.label, value: item.value, color: mixColor(item.categoryId), shareText: shares.get(item.id) ?? null }))}
             />
             <CategoryBreakdown series={mix} openId={openItem?.id ?? null} onToggle={toggle} />
             {mix.items.some((item) => item.direction === 'net-refund') && (
@@ -597,7 +603,7 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
             <CompositionBar
               title={`Share of income, ${name}`}
               testId="income-composition"
-              items={model.incomeMix.items.map((item) => ({ id: item.id, label: item.label, value: item.value, shareText: incomeShares.get(item.id) ?? null }))}
+              items={model.incomeMix.items.map((item) => ({ id: item.id, label: item.label, value: item.value, color: mixColor(item.categoryId), shareText: incomeShares.get(item.id) ?? null }))}
             />
             <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
               <table className="meridian-chart__table" data-testid="income-mix">

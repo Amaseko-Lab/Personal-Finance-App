@@ -59,6 +59,15 @@ describe('report views (roadmap Stage 14)', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Net worth · end of Jun – Aug 2026' })).toBeDefined();
   });
 
+  it('colours each spending category as everywhere else; grey only for Other and no category', async () => {
+    await renderReports('/reports?month=2026-08');
+    const swatches = [...(await screen.findByTestId('spending-composition')).querySelectorAll<HTMLElement>('.meridian-composition__swatch')];
+    // Folded into Other, or no share of the bar (a net refund): drawn by class, not by category.
+    const byCategory = swatches.filter((s) => !s.classList.contains('meridian-series-other') && !s.classList.contains('meridian-series-none'));
+    expect(byCategory.length).toBeGreaterThan(1);
+    for (const swatch of byCategory) expect(swatch.style.backgroundColor).toMatch(/^var\(--c-series-([1-5]|other)\)$/);
+  });
+
   it('restores a report from its URL and shows period trends and totals', async () => {
     await renderReports('/reports?month=2026-08&period=3m');
     expect(await screen.findByRole('heading', { level: 2, name: 'Spending by category · Jun – Aug 2026' })).toBeDefined();

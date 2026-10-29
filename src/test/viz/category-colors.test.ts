@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { categoryColor } from '../../viz/category-colors';
 
 describe('category colours', () => {
-  it('uses only the six series tokens, including for unknown and Unicode IDs', () => {
+  it('uses only series tokens 1-5 (never the grey 6), including for unknown and Unicode IDs', () => {
     for (const id of ['food', 'fun', '', 'pet_care', '食品', ...Array.from({ length: 100 }, (_, i) => `category-${i}`)]) {
-      expect(categoryColor(id)).toMatch(/^var\(--c-series-[1-6]\)$/);
+      expect(categoryColor(id)).toMatch(/^var\(--c-series-[1-5]\)$/);
     }
   });
 

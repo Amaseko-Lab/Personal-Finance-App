@@ -8,13 +8,13 @@ import { formatMonthLabel } from './month-label';
 import { DateText } from '../format/DateText';
 import { formatMonth } from '../format/dates';
 import { basisPointsText } from '../../viz/format';
-import { categoryColor } from '../../viz/category-colors';
 import { budgetTone } from '../overview/DashboardSections';
 import { categorySpendingTransactions } from './spending-query';
 import { coverAmount } from './commands';
 import type { BudgetData } from './useBudget';
 import {
   Badge,
+  CategoryChip,
   Button,
   Callout,
   EmptyState,
@@ -342,8 +342,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
             return (
               <TR key={row.categoryId}>
                 <TD data-budget-cell="category">
-                  <span className="meridian-budget__swatch" data-category-swatch={row.categoryId} aria-hidden="true" style={{ backgroundColor: categoryColor(row.categoryId) }} />
-                  <span className="meridian-budget__category">{row.name}</span>
+                  <span className="meridian-budget__category"><CategoryChip categoryId={row.categoryId} name={row.name} /></span>
                   {row.archived && <Badge tone="neutral">archived</Badge>}
                   <span className="meridian-budget__compact-remainder">
                     <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} /> {row.isOverspent ? 'over' : 'left'}
