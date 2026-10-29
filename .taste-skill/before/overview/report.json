@@ -1,0 +1,1861 @@
+{
+ "url": "http://localhost:5199/?seed=portfolio",
+ "at": "2026-10-21T06:40:26.055Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 4,
+   "filled": [
+    0.38,
+    0.35,
+    0.16,
+    0.14
+   ],
+   "motion": {
+    "elements": 4,
+    "css": 4,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 2833,
+     "screens": 3.1,
+     "words": 711,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 16,
+     "sections": 9,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Overview",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 20,
+     "vw": 1.4,
+     "font": "ui-sans-serif",
+     "weight": 600,
+     "tracking": -0.01,
+     "leading": 1.2,
+     "top": 64,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": {
+     "text": "Overview",
+     "words": 1,
+     "lines": 1,
+     "size": 20,
+     "font": "ui-sans-serif"
+    },
+    "headings": [
+     {
+      "text": "$70,700.00",
+      "words": 1,
+      "chars": 10,
+      "lines": 1,
+      "size": 28,
+      "vw": 1.9,
+      "font": "ui-sans-serif",
+      "weight": 600,
+      "tracking": 0.04,
+      "leading": 1.45,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.12,
+      "top": 237,
+      "tag": "span",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 1,
+     "maxLines": 1,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "ui-sans-serif",
+       "share": 1,
+       "mono": false
+      },
+      {
+       "family": "Arial",
+       "share": 0,
+       "mono": false
+      }
+     ],
+     "familyCount": 2,
+     "sizes": [
+      11,
+      13,
+      14,
+      17,
+      20,
+      28
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "ui-sans-serif",
+      "size": 13,
+      "leading": 1.45,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 7.3
+     },
+     "measureChars": 131,
+     "max": {
+      "size": 28,
+      "vw": 1.9,
+      "font": "ui-sans-serif",
+      "text": "$70,700.00"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 58,
+     "microLabelShare": 0.134,
+     "microSamples": [
+      "Meridian",
+      "Net worth",
+      "Budget remaining",
+      "Month cash flow",
+      "Today at market value",
+      "Date"
+     ],
+     "upperShare": 0.14,
+     "centerShare": 0.01,
+     "smallText": 27
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#17161a",
+     "bodyBgHsl": {
+      "h": 255,
+      "s": 0.08,
+      "l": 0.09
+     },
+     "dark": true,
+     "sectionBgs": [],
+     "textColors": [
+      {
+       "color": "#a8a49c",
+       "share": 0.37
+      },
+      {
+       "color": "#e8e6e1",
+       "share": 0.34
+      },
+      {
+       "color": "#9a9791",
+       "share": 0.18
+      },
+      {
+       "color": "#8fbcab",
+       "share": 0.07
+      },
+      {
+       "color": "#7fae8a",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#6fa793",
+      "hsl": {
+       "h": 159,
+       "s": 0.24,
+       "l": 0.55
+      },
+      "fg": "#101a16"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 2,
+     "radius": 3,
+     "height": 35,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to content",
+      "Overview"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 27,
+     "hairlineSamples": [
+      "aside.meridian-sidebar 224px",
+      "div.meridian-telemetry 1216px",
+      "div.meridian-page-header 1152px",
+      "section.overview-section 1152px",
+      "div.meridian-readout 1152px"
+     ],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 3,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 153
+      },
+      {
+       "count": 6,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 1058
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "svg",
+      "ratio": 0.13
+     }
+    ],
+    "nav": {
+     "links": 3,
+     "fixed": true,
+     "height": 900,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": []
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 2833,
+    "margins": {
+     "left": 49,
+     "right": 32
+    },
+    "sections": [
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 153,
+      "height": 882,
+      "words": 177,
+      "media": 1,
+      "middle": 174,
+      "heading": {
+       "text": "$70,700.00",
+       "size": 28,
+       "tag": "span"
+      },
+      "left": 256,
+      "right": 44,
+      "textLeft": 256,
+      "textRight": 44,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "div.overview-grid",
+      "tag": "div",
+      "top": 1058,
+      "height": 1087,
+      "words": 302,
+      "media": 0,
+      "middle": 32,
+      "heading": {
+       "text": "Current-month flow",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 256,
+      "right": 32,
+      "textLeft": 256,
+      "textRight": 32,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 2169,
+      "height": 288,
+      "words": 50,
+      "media": 0,
+      "middle": 167,
+      "heading": {
+       "text": "Account balances",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 256,
+      "right": 222,
+      "textLeft": 256,
+      "textRight": 222,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 2481,
+      "height": 272,
+      "words": 68,
+      "media": 0,
+      "middle": 588,
+      "heading": {
+       "text": "Recent transactions",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 256,
+      "right": 32,
+      "textLeft": 256,
+      "textRight": 32,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Overview",
+      "size": 20,
+      "top": 64,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 256,
+      "n": 7
+     },
+     {
+      "x": 848,
+      "n": 4
+     }
+    ],
+    "leftBlocks": 11,
+    "bodySize": 13,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0.14,
+    "voidBox": {
+     "x": 1080,
+     "y": 120,
+     "w": 240,
+     "h": 780
+    }
+   },
+   "app": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "dark": true,
+    "ground": "#17161a",
+    "sidebar": {
+     "w": 224,
+     "tag": "aside",
+     "links": 10,
+     "share": 0.16
+    },
+    "topbar": {
+     "h": 40
+    },
+    "canvas": {
+     "left": 32,
+     "right": -1179
+    },
+    "hero": {
+     "text": "Overview",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 20,
+     "vw": 1.4,
+     "font": "ui-sans-serif",
+     "weight": 600,
+     "tracking": -0.01,
+     "leading": 1.2,
+     "top": 64,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 9,
+    "layout": {
+     "panels": 10,
+     "firstScreen": 2,
+     "ragged": [
+      {
+       "diff": 274,
+       "top": 1058
+      },
+      {
+       "diff": 124,
+       "top": 1529
+      },
+      {
+       "diff": 77,
+       "top": 1876
+      }
+     ],
+     "voids": []
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 24,
+     "radii": [
+      [
+       0,
+       24
+      ]
+     ],
+     "heavyBorders": 0,
+     "borderSamples": [],
+     "heavyShadows": 0,
+     "softShadows": 0,
+     "shadowSamples": [],
+     "glass": 0
+    },
+    "chips": {
+     "count": 0,
+     "hues": 0,
+     "samples": []
+    },
+    "numbers": {
+     "cells": 74,
+     "leftAligned": 0,
+     "figures": 105,
+     "tabularShare": 1,
+     "kpiMax": 28
+    },
+    "rows": {
+     "count": 34,
+     "median": 28
+    },
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.24,
+     "tiny": 0,
+     "tinySamples": [],
+     "sizes": [
+      11,
+      13,
+      14,
+      17,
+      20,
+      28
+     ]
+    },
+    "title": {
+     "text": "Overview",
+     "size": 20,
+     "top": 64
+    },
+    "colourShare": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 4,
+   "filled": [
+    0.51,
+    0.49,
+    0.42,
+    0.35
+   ],
+   "motion": {
+    "elements": 4,
+    "css": 4,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 3575,
+     "screens": 3.5,
+     "words": 707,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 16,
+     "sections": 9,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Overview",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 20,
+     "vw": 2.6,
+     "font": "ui-sans-serif",
+     "weight": 600,
+     "tracking": -0.01,
+     "leading": 1.2,
+     "top": 108,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": {
+     "text": "Overview",
+     "words": 1,
+     "lines": 1,
+     "size": 20,
+     "font": "ui-sans-serif"
+    },
+    "headings": [
+     {
+      "text": "$70,700.00",
+      "words": 1,
+      "chars": 10,
+      "lines": 1,
+      "size": 28,
+      "vw": 3.6,
+      "font": "ui-sans-serif",
+      "weight": 600,
+      "tracking": 0.04,
+      "leading": 1.45,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.22,
+      "top": 323,
+      "tag": "span",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 1,
+     "maxLines": 1,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "ui-sans-serif",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      11,
+      13,
+      14,
+      17,
+      20,
+      28
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "ui-sans-serif",
+      "size": 13,
+      "leading": 1.45,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 7.3
+     },
+     "measureChars": 104,
+     "max": {
+      "size": 28,
+      "vw": 3.6,
+      "font": "ui-sans-serif",
+      "text": "$70,700.00"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 58,
+     "microLabelShare": 0.135,
+     "microSamples": [
+      "Meridian",
+      "Net worth",
+      "Budget remaining",
+      "Month cash flow",
+      "Today at market value",
+      "Date"
+     ],
+     "upperShare": 0.14,
+     "centerShare": 0.01,
+     "smallText": 28
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#17161a",
+     "bodyBgHsl": {
+      "h": 255,
+      "s": 0.08,
+      "l": 0.09
+     },
+     "dark": true,
+     "sectionBgs": [],
+     "textColors": [
+      {
+       "color": "#a8a49c",
+       "share": 0.37
+      },
+      {
+       "color": "#e8e6e1",
+       "share": 0.34
+      },
+      {
+       "color": "#9a9791",
+       "share": 0.19
+      },
+      {
+       "color": "#8fbcab",
+       "share": 0.07
+      },
+      {
+       "color": "#7fae8a",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#6fa793",
+      "hsl": {
+       "h": 159,
+       "s": 0.24,
+       "l": 0.55
+      },
+      "fg": "#101a16"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 2,
+     "radius": 3,
+     "height": 35,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to content",
+      "More"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 1,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 28,
+     "hairlineSamples": [
+      "header.meridian-mobile-header 768px",
+      "div.meridian-telemetry 768px",
+      "div.meridian-page-header 736px",
+      "section.overview-section 736px",
+      "div.meridian-readout 736px"
+     ],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 1475
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "svg",
+      "ratio": 0.21
+     }
+    ],
+    "nav": {
+     "links": 0,
+     "fixed": true,
+     "height": 0,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": []
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 3575,
+    "margins": {
+     "left": 16,
+     "right": 16
+    },
+    "sections": [
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 239,
+      "height": 901,
+      "words": 177,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "$70,700.00",
+       "size": 28,
+       "tag": "span"
+      },
+      "left": 16,
+      "right": 28,
+      "textLeft": 16,
+      "textRight": 28,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 1164,
+      "height": 438,
+      "words": 103,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Current-month flow",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section.overview-card",
+      "tag": "section",
+      "top": 1626,
+      "height": 173,
+      "words": 23,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Where the money went",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 421,
+      "textLeft": 16,
+      "textRight": 421,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 1823,
+      "height": 184,
+      "words": 31,
+      "media": 0,
+      "middle": 77,
+      "heading": {
+       "text": "Budget pulse",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 48,
+      "textLeft": 16,
+      "textRight": 48,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 2031,
+      "height": 305,
+      "words": 77,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Goals & availability",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section.overview-card",
+      "tag": "section",
+      "top": 2360,
+      "height": 269,
+      "words": 33,
+      "media": 0,
+      "middle": 100,
+      "heading": {
+       "text": "Investments",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 20,
+      "textLeft": 16,
+      "textRight": 20,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section.overview-card",
+      "tag": "section",
+      "top": 2653,
+      "height": 171,
+      "words": 35,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Plan",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 100,
+      "textLeft": 16,
+      "textRight": 100,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 2848,
+      "height": 288,
+      "words": 50,
+      "media": 0,
+      "middle": 24,
+      "heading": {
+       "text": "Account balances",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 123,
+      "textLeft": 16,
+      "textRight": 123,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 3159,
+      "height": 272,
+      "words": 68,
+      "media": 0,
+      "middle": 172,
+      "heading": {
+       "text": "Recent transactions",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Overview",
+      "size": 20,
+      "top": 108,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 16,
+      "n": 11
+     }
+    ],
+    "leftBlocks": 11,
+    "bodySize": 13,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "dark": true,
+    "ground": "#17161a",
+    "sidebar": null,
+    "topbar": {
+     "h": 52
+    },
+    "canvas": {
+     "left": 16,
+     "right": -1537
+    },
+    "hero": {
+     "text": "Overview",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 20,
+     "vw": 2.6,
+     "font": "ui-sans-serif",
+     "weight": 600,
+     "tracking": -0.01,
+     "leading": 1.2,
+     "top": 108,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 9,
+    "layout": {
+     "panels": 9,
+     "firstScreen": 1,
+     "ragged": [],
+     "voids": []
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 19,
+     "radii": [
+      [
+       0,
+       19
+      ]
+     ],
+     "heavyBorders": 0,
+     "borderSamples": [],
+     "heavyShadows": 0,
+     "softShadows": 0,
+     "shadowSamples": [],
+     "glass": 0
+    },
+    "chips": {
+     "count": 0,
+     "hues": 0,
+     "samples": []
+    },
+    "numbers": {
+     "cells": 74,
+     "leftAligned": 0,
+     "figures": 105,
+     "tabularShare": 1,
+     "kpiMax": 28
+    },
+    "rows": {
+     "count": 34,
+     "median": 28
+    },
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.25,
+     "tiny": 0,
+     "tinySamples": [],
+     "sizes": [
+      11,
+      13,
+      14,
+      17,
+      20,
+      28
+     ]
+    },
+    "title": {
+     "text": "Overview",
+     "size": 20,
+     "top": 108
+    },
+    "colourShare": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 6,
+   "filled": [
+    0.63,
+    0.65,
+    0.5,
+    0.43,
+    0.45,
+    0.37
+   ],
+   "motion": {
+    "elements": 4,
+    "css": 4,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 4453,
+     "screens": 5.3,
+     "words": 707,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 16,
+     "sections": 9,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Overview",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 20,
+     "vw": 5.1,
+     "font": "ui-sans-serif",
+     "weight": 600,
+     "tracking": -0.01,
+     "leading": 1.2,
+     "top": 158,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": {
+     "text": "Overview",
+     "words": 1,
+     "lines": 1,
+     "size": 20,
+     "font": "ui-sans-serif"
+    },
+    "headings": [
+     {
+      "text": "$70,700.00",
+      "words": 1,
+      "chars": 10,
+      "lines": 1,
+      "size": 28,
+      "vw": 7.2,
+      "font": "ui-sans-serif",
+      "weight": 600,
+      "tracking": 0.04,
+      "leading": 1.45,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.44,
+      "top": 426,
+      "tag": "span",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 1,
+     "maxLines": 1,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "ui-sans-serif",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      11,
+      13,
+      14,
+      17,
+      20,
+      28
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "ui-sans-serif",
+      "size": 13,
+      "leading": 1.45,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 7.3
+     },
+     "measureChars": 46,
+     "max": {
+      "size": 28,
+      "vw": 7.2,
+      "font": "ui-sans-serif",
+      "text": "$70,700.00"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 55,
+     "microLabelShare": 0.125,
+     "microSamples": [
+      "Meridian",
+      "Today at market value",
+      "Date",
+      "Net worth",
+      "Change",
+      "Nov 2024"
+     ],
+     "upperShare": 0.14,
+     "centerShare": 0.01,
+     "smallText": 28
+    },
+    "eyebrows": [
+     {
+      "text": "Nov 2024",
+      "above": "$70,700.00",
+      "upper": true,
+      "tracked": true,
+      "mono": false,
+      "pill": false,
+      "size": 11,
+      "top": 394
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#17161a",
+     "bodyBgHsl": {
+      "h": 255,
+      "s": 0.08,
+      "l": 0.09
+     },
+     "dark": true,
+     "sectionBgs": [],
+     "textColors": [
+      {
+       "color": "#a8a49c",
+       "share": 0.37
+      },
+      {
+       "color": "#e8e6e1",
+       "share": 0.34
+      },
+      {
+       "color": "#9a9791",
+       "share": 0.19
+      },
+      {
+       "color": "#8fbcab",
+       "share": 0.07
+      },
+      {
+       "color": "#7fae8a",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#6fa793",
+      "hsl": {
+       "h": 159,
+       "s": 0.24,
+       "l": 0.55
+      },
+      "fg": "#101a16"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 2,
+     "radius": 3,
+     "height": 35,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to content",
+      "More"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 1,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 27,
+     "hairlineSamples": [
+      "header.meridian-mobile-header 390px",
+      "div.meridian-telemetry 390px",
+      "div.meridian-telemetry__note 390px",
+      "div.meridian-page-header 358px",
+      "section.overview-section 358px"
+     ],
+     "outlinedBoxes": 1,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 1542
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "svg",
+      "ratio": 0.16
+     }
+    ],
+    "nav": {
+     "links": 0,
+     "fixed": true,
+     "height": 0,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": []
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 4453,
+    "margins": {
+     "left": 16,
+     "right": 16
+    },
+    "sections": [
+     {
+      "sel": "div.meridian-page-header",
+      "tag": "div",
+      "top": 158,
+      "height": 145,
+      "words": 16,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Overview",
+       "size": 20,
+       "tag": "h1"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 60,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 323,
+      "height": 841,
+      "words": 177,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "$70,700.00",
+       "size": 28,
+       "tag": "span"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 17,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 1187,
+      "height": 573,
+      "words": 103,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Current-month flow",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 32,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section.overview-card",
+      "tag": "section",
+      "top": 1784,
+      "height": 173,
+      "words": 23,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Where the money went",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 43,
+      "textLeft": 16,
+      "textRight": 43,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 1981,
+      "height": 268,
+      "words": 31,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Budget pulse",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 24,
+      "textLeft": 16,
+      "textRight": 24,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 2273,
+      "height": 408,
+      "words": 77,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Goals & availability",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section.overview-card",
+      "tag": "section",
+      "top": 2706,
+      "height": 314,
+      "words": 33,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Investments",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 20,
+      "textLeft": 16,
+      "textRight": 20,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section.overview-card",
+      "tag": "section",
+      "top": 3044,
+      "height": 210,
+      "words": 35,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Plan",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 24,
+      "textLeft": 16,
+      "textRight": 24,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 3278,
+      "height": 340,
+      "words": 50,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Account balances",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 37,
+      "textLeft": 16,
+      "textRight": 37,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.overview-section",
+      "tag": "section",
+      "top": 3641,
+      "height": 667,
+      "words": 68,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Recent transactions",
+       "size": 17,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Overview",
+      "size": 20,
+      "top": 158,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [
+     {
+      "text": "Net worth",
+      "side": "left",
+      "px": 12
+     },
+     {
+      "text": "$70,700.00",
+      "side": "left",
+      "px": 12
+     },
+     {
+      "text": "Budget and cash flow for",
+      "side": "left",
+      "px": 12
+     }
+    ],
+    "edges": [
+     {
+      "x": 16,
+      "n": 11
+     }
+    ],
+    "leftBlocks": 11,
+    "bodySize": 13,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "dark": true,
+    "ground": "#17161a",
+    "sidebar": null,
+    "topbar": {
+     "h": 52
+    },
+    "canvas": {
+     "left": 16,
+     "right": -1915
+    },
+    "hero": {
+     "text": "Overview",
+     "words": 1,
+     "chars": 8,
+     "lines": 1,
+     "size": 20,
+     "vw": 5.1,
+     "font": "ui-sans-serif",
+     "weight": 600,
+     "tracking": -0.01,
+     "leading": 1.2,
+     "top": 158,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 9,
+    "layout": {
+     "panels": 9,
+     "firstScreen": 1,
+     "ragged": [],
+     "voids": []
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 20,
+     "radii": [
+      [
+       0,
+       19
+      ],
+      [
+       3,
+       1
+      ]
+     ],
+     "heavyBorders": 1,
+     "borderSamples": [
+      "#8aa3c4 on #232d3a (5.38:1)"
+     ],
+     "heavyShadows": 0,
+     "softShadows": 0,
+     "shadowSamples": [],
+     "glass": 0
+    },
+    "chips": {
+     "count": 0,
+     "hues": 0,
+     "samples": []
+    },
+    "numbers": {
+     "cells": 74,
+     "leftAligned": 0,
+     "figures": 105,
+     "tabularShare": 1,
+     "kpiMax": 28
+    },
+    "rows": {
+     "count": 34,
+     "median": 28
+    },
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.25,
+     "tiny": 0,
+     "tinySamples": [],
+     "sizes": [
+      11,
+      13,
+      14,
+      17,
+      20,
+      28
+     ]
+    },
+    "title": {
+     "text": "Overview",
+     "size": 20,
+     "top": 158
+    },
+    "colourShare": 0
+   },
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "FAIL",
+   "id": "micro-label",
+   "width": 1440,
+   "message": "58 tiny uppercase letter-spaced labels (e.g. \"Meridian\", \"Net worth\", \"Budget remaining\", \"Month cash flow\").",
+   "fix": "Use sentence-case text at a readable size, or delete the label.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "ragged-row",
+   "width": 1440,
+   "message": "3 pair(s) of cards in one row end at different heights (by 274px, 124px, 77px).",
+   "fix": "Cards that share a row share a bottom edge: balance them by their content (the same number of rows, a block of similar height beside it), or stack them. In testing, ragged rows were marked down every time."
+  },
+  {
+   "level": "WARN",
+   "id": "below-fold",
+   "width": 1440,
+   "message": "Only 2 of 10 blocks start on the first 1440px screen.",
+   "fix": "Every block the brief names shows its header and first rows on the first desktop screen: size the headline block to its question, cap long lists with \"View all\", and put time-sensitive blocks before long tables."
+  },
+  {
+   "level": "WARN",
+   "id": "no-data-hue",
+   "width": 1440,
+   "message": "The screen has 9 charts or timelines but no hue on any of its data (0.0% coloured pixels).",
+   "fix": "Put the style's one chart hue (or the brand's) on the screen's main data element: today's line, the booked bars, the current period, the cover margin. Keep the chrome neutral; the hue still stays under the style's colour budget.",
+   "alsoAt": [
+    768
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "edge-text",
+   "width": 390,
+   "message": "3 text block(s) sit 12–15px from the phone's edge: \"Net worth\" (12px); \"$70,700.00\" (12px); \"Budget and cash flow for\" (12px)",
+   "fix": "The page margin is 16–20px on a phone; the header and the corner labels sit on it too."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "C:\\Self Project\\Personal Finance App\\.taste-skill\\before\\overview\\desktop-fold.jpg",
+   "pages": [
+    "C:\\Self Project\\Personal Finance App\\.taste-skill\\before\\overview\\desktop-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "C:\\Self Project\\Personal Finance App\\.taste-skill\\before\\overview\\tablet-fold.jpg",
+   "pages": [
+    "C:\\Self Project\\Personal Finance App\\.taste-skill\\before\\overview\\tablet-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "C:\\Self Project\\Personal Finance App\\.taste-skill\\before\\overview\\mobile-fold.jpg",
+   "pages": [
+    "C:\\Self Project\\Personal Finance App\\.taste-skill\\before\\overview\\mobile-page-01.jpg"
+   ],
+   "film": []
+  }
+ ]
+}
