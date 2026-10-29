@@ -20,6 +20,7 @@ import { DataRevisionProvider } from './store/data-revision';
 import { bootStore, onStoreHandedOver } from './store/boot';
 import { StoreFailure } from './store/StoreFailure';
 import { PRIMARY_NAV, SECONDARY_NAV } from './shell/nav';
+import { useIsPhone } from './shell/useIsPhone';
 import { LoadingState } from '../components/ui';
 import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
@@ -52,7 +53,10 @@ const PAGE_TITLES: ReadonlyMap<string, string> = new Map([
 ]);
 
 function usePageTitle(): string | undefined {
-  return PAGE_TITLES.get(useLocation().pathname);
+  const path = useLocation().pathname;
+  // The phone home's h1 is the chosen month, which is not known until the Store opens.
+  const phoneHome = useIsPhone() && path === '/';
+  return phoneHome ? undefined : PAGE_TITLES.get(path);
 }
 
 export function RouteLoading(): ReactElement {
