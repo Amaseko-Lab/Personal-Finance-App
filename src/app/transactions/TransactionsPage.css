@@ -492,6 +492,25 @@
     column-gap: var(--space-2);
     row-gap: 0;
     padding: var(--space-2) 0;
+    position: relative;
+    min-height: var(--tap-target);
+  }
+
+  /* Stretched link: the payee button's ::after covers the row, so a tap anywhere opens it
+     (or toggles it in select mode). No new focus stop; the checkbox stays above it. */
+  .txn-ledger .txn-cell__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .txn-ledger tbody tr:active {
+    background: var(--c-surface-hover);
+  }
+
+  .txn-ledger .txn-check {
+    position: relative;
+    z-index: 1;
   }
 
   .txn-ledger .meridian-table tr::after {
