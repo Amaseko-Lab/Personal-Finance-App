@@ -123,6 +123,17 @@ test.describe('reduced motion', () => {
     // Without the preference the same skeleton shimmers, so the check above is not vacuous.
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     expect(await names()).toEqual({ skeleton: 'meridian-shimmer', main: 'meridian-page-in' });
+    // The loading screen's shape stays still either way: it is up while the database opens.
+    const shapeSkeleton = await page.evaluate(() => {
+      const shape = document.body.appendChild(document.createElement('div'));
+      shape.className = 'meridian-loading-shape';
+      const skeleton = shape.appendChild(document.createElement('span'));
+      skeleton.className = 'meridian-skeleton';
+      const name = getComputedStyle(skeleton, '::after').animationName;
+      shape.remove();
+      return name;
+    });
+    expect(shapeSkeleton).toBe('none');
   });
 });
 

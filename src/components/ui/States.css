@@ -149,6 +149,12 @@
   display: block;
 }
 
+/* Still, not shimmering: this shape is up while the database opens, and an
+   endless animation there takes CPU from the opening itself. */
+.meridian-loading-shape .meridian-skeleton::after {
+  animation: none;
+}
+
 @keyframes meridian-loading-in {
   from { opacity: 0; }
   to { opacity: 1; }

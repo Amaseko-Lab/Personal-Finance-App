@@ -13,10 +13,11 @@
 - Loading screens show the page's own title where its heading will be, above
   a placeholder shaped like a page, so nothing jumps when the page arrives.
   The "Opening your local database…" screen uses the same layout. The
-  placeholder appears only after 300ms, so fast loads don't flash it; it no
-  longer flickers with reduced motion on, and its shimmer is lighter on the
-  device. Pages now ease in on the website as well as in the Android app
-  (#123).
+  placeholder appears only after 300ms, so fast loads don't flash it, and it
+  stays still so it doesn't slow the database opening. Loading placeholders
+  no longer flicker with reduced motion on, and their shimmer elsewhere is
+  lighter on the device. Pages now ease in on the website as well as in the
+  Android app (#123).
 - Categories show as a colour dot and their name in Transactions, Budget and
   Settings → Categories. Categories use five colours, and grey is kept for
   "Other" and Uncategorized, so some categories change colour once. Reports

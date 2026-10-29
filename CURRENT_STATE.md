@@ -135,11 +135,12 @@ dependency, no new network host. S-08 (the open security leftover) is filed as
   "Loading…" (hidden) or "Opening your local database…", so the page's real
   heading never exists before the page does. Tests and screen readers rely on
   that.
-- The placeholder fades in after 300ms (CSS). The skeleton shimmer is now a
-  highlight on `::after` moved by `transform`, so the compositor runs it
-  (the old `background-position` shimmer repainted every frame and, on the
-  boot screen, doubled the E2E suite's run time); under reduced motion it is
-  still.
+- The placeholder fades in after 300ms (CSS) and does not shimmer: an
+  endless animation while the database opens took CPU from the opening (the
+  full E2E suite went from 7.6 to 15.6 minutes with 25 timeouts; with the
+  shape still it is back to 7.8 minutes, 168 of 168). Elsewhere the skeleton
+  shimmer is now a highlight on `::after` moved by `transform` instead of a
+  repainted `background-position`, and is still under reduced motion.
 - `meridian-page-in` now applies to `.meridian-content` on the web as well
   as under `html[data-native]`; `<main>` is keyed on the path, so it plays
   once per route.
