@@ -88,21 +88,37 @@ export function Skeleton({ width = '100%', height = 14 }: { readonly width?: num
 }
 
 export interface LoadingStateProps {
-  /** What is loading, in words ("Opening your local database…"). */
-  readonly title: string;
+  /** What is loading, in words ("Opening your local database…") or the page's own title. */
+  readonly title: ReactNode;
   /** Keep the title for assistive technology only, showing skeletons instead. */
   readonly hideTitle?: boolean;
+  /** A visible status line under the title ("Opening your local database…"). */
+  readonly status?: string;
+  /** Show the page-shaped placeholder: three figures and one panel. */
+  readonly shape?: boolean;
   readonly children?: ReactNode;
 }
 
 /**
  * A whole-page loading screen: the one `h1` names what is happening, inside a
- * busy, polite live region so assistive technology announces it once.
+ * busy, polite live region so assistive technology announces it once. The
+ * shape fades in after a short delay (CSS) so a fast load never flashes it.
  */
-export function LoadingState({ title, hideTitle = false, children }: LoadingStateProps): ReactElement {
+export function LoadingState({ title, hideTitle = false, status, shape = false, children }: LoadingStateProps): ReactElement {
   return (
     <div className="meridian-store-state" aria-busy="true" aria-live="polite">
-      <h1 className={hideTitle ? 'meridian-visually-hidden' : 'meridian-store-state__title'}>{title}</h1>
+      <h1 className={hideTitle ? 'meridian-visually-hidden' : shape ? 'meridian-store-state__title meridian-store-state__title--page' : 'meridian-store-state__title'}>{title}</h1>
+      {status !== undefined && <p className="meridian-store-state__status">{status}</p>}
+      {shape && (
+        <div className="meridian-loading-shape">
+          <div className="meridian-loading-shape__figures">
+            <Skeleton height={64} />
+            <Skeleton height={64} />
+            <Skeleton height={64} />
+          </div>
+          <Skeleton height={220} />
+        </div>
+      )}
       {children}
     </div>
   );

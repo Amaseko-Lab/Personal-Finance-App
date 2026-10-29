@@ -13,13 +13,14 @@
  */
 
 import { lazy, Suspense, type ReactElement } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router';
 import { AppShell } from './shell/AppShell';
 import { StoreProvider, StoreReady } from './store/StoreProvider';
 import { DataRevisionProvider } from './store/data-revision';
 import { bootStore, onStoreHandedOver } from './store/boot';
 import { StoreFailure } from './store/StoreFailure';
-import { LoadingState, Skeleton } from '../components/ui';
+import { PRIMARY_NAV, SECONDARY_NAV } from './shell/nav';
+import { LoadingState } from '../components/ui';
 import { OverviewProvider } from './overview/OverviewProvider';
 import { OverviewRoute } from './overview/OverviewRoute';
 import { SyncProvider } from './sync/SyncProvider';
@@ -40,20 +41,36 @@ const AssistantRoute = lazy(() => import('./assistant/AssistantRoute').then((m) 
 const SettingsPage = lazy(() => import('./sections/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const DesignSystemPage = lazy(() => import('./sections/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
 
-function RouteLoading(): ReactElement {
+/**
+ * The h1 each page renders, by path, so the loading screen's heading does not
+ * change when the page arrives. Nav labels, except where the page differs.
+ */
+const PAGE_TITLES: ReadonlyMap<string, string> = new Map([
+  ...[...PRIMARY_NAV, ...SECONDARY_NAV].map((s): [string, string] => [s.path, s.label]),
+  ['/net-worth', 'Net worth'],
+  ['/assistant', 'Ask about your money'],
+]);
+
+function usePageTitle(): string | undefined {
+  return PAGE_TITLES.get(useLocation().pathname);
+}
+
+export function RouteLoading(): ReactElement {
+  const title = usePageTitle();
   return (
-    <LoadingState title="Loading…" hideTitle={true}>
-      <Skeleton width="40%" height={28} />
-      <Skeleton width="100%" height={200} />
-    </LoadingState>
+    <LoadingState
+      title={title === undefined ? 'Loading…' : <>{title}<span className="meridian-visually-hidden">, loading…</span></>}
+      shape={true}
+    />
   );
 }
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
 function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
+  const title = usePageTitle();
   return (
     <StoreReady
-      loading={<LoadingState title="Opening your local database…" />}
+      loading={<LoadingState title={title ?? 'Meridian'} status="Opening your local database…" shape={true} />}
       failed={(error, retry) => <StoreFailure error={error} retry={retry} />}
     >
       {children}
