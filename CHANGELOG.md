@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+- Settings shows sync and backup status: the Settings list gives live Sync
+  and Data status, and Settings → Sync and → Data each start with a status
+  row. Data says when a backup was last downloaded on this device and, while
+  sync is off, reminds you once 30 days have passed or if there is none yet
+  (#121).
+
 ### Changed
 - Categories show as a colour dot and their name in Transactions, Budget and
   Settings → Categories. Categories use five colours, and grey is kept for
