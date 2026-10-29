@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import { Badge, Button, ConfirmDialog, ErrorNote, TextField } from '../../components/ui';
+import { Badge, Button, Readout, ReadoutRow, ConfirmDialog, ErrorNote, TextField } from '../../components/ui';
 import type { ConflictCopy, SyncEngine, SyncStatus } from '../../sync/engine';
 import { EnvelopeError } from '../../sync/envelope';
 import { beginGoogleSignIn, usesNativeGoogleAuth } from '../../sync/google-auth';
@@ -18,7 +18,8 @@ import { useSync } from './SyncProvider';
 import { reopenSyncConflictDialog } from './SyncConflictDialog';
 import { QrCode } from './QrCode';
 import { QrScanner, canScanQr } from './QrScanner';
-import { formatSyncTime } from './format';
+import { StatusText } from '../settings/StatusText';
+import { formatSyncTime, syncStatusText } from './format';
 import './SyncPanel.css';
 
 function message(err: unknown): string {
@@ -85,6 +86,7 @@ export function SyncPanel(): ReactElement {
   return (
     <section className="settings-section" aria-labelledby="sync-title">
       <h2 id="sync-title">Sync between devices</h2>
+      {status !== null && <SyncStatusRow status={status} />}
       {signInError !== null && (
         <div className="sync-row">
           <ErrorNote title="Google sign-in did not finish" detail={signInError} />
@@ -95,6 +97,15 @@ export function SyncPanel(): ReactElement {
       )}
       {body}
     </section>
+  );
+}
+
+function SyncStatusRow({ status }: { readonly status: SyncStatus }): ReactElement {
+  const { text, attention } = syncStatusText(status);
+  return (
+    <ReadoutRow minWidth="16rem">
+      <Readout label="Sync status" testId="sync-status-row" value={<StatusText text={text} attention={attention} />} />
+    </ReadoutRow>
   );
 }
 

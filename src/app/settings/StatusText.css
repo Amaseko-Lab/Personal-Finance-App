@@ -1,0 +1,14 @@
+.meridian-status-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--c-attention-soft);
+  color: var(--c-attention);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.meridian-status-text__glyph { font-weight: 700; }
