@@ -66,11 +66,13 @@ export function RouteLoading(): ReactElement {
 }
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
-function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
+export function StoreGate({ children }: { readonly children: ReactElement }): ReactElement {
   const title = usePageTitle();
   return (
     <StoreReady
-      loading={<LoadingState title={title ?? 'Meridian'} status="Opening your local database…" shape={true} />}
+      loading={title === undefined
+        ? <LoadingState title="Opening your local database…" shape={true} />
+        : <LoadingState title={title} status="Opening your local database…" shape={true} />}
       failed={(error, retry) => <StoreFailure error={error} retry={retry} />}
     >
       {children}

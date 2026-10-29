@@ -2,8 +2,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { RouteLoading } from '../../app/App';
-import { LoadingState } from '../../components/ui';
+import { RouteLoading, StoreGate } from '../../app/App';
+import { StoreProvider } from '../../app/store/StoreProvider';
+import type { Store } from '../../store';
 import { PRIMARY_NAV, SECONDARY_NAV } from '../../app/shell/nav';
 
 afterEach(cleanup);
@@ -40,10 +41,24 @@ describe('route loading fallback', () => {
 });
 
 describe('boot loading state', () => {
-  it('shows the title, a visible status line, then the shape', () => {
-    render(<LoadingState title="Budget" status="Opening your local database…" shape={true} />);
+  // A Store that never opens keeps the gate on its loading screen.
+  function bootingAt(path: string): void {
+    render(<StoreProvider boot={() => new Promise<Store>(() => {})}><MemoryRouter initialEntries={[path]}>
+      <StoreGate><p>page</p></StoreGate>
+    </MemoryRouter></StoreProvider>);
+  }
+
+  it('shows the page title, a visible status line, then the shape', () => {
+    bootingAt('/budget');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Budget');
     expect(screen.getByText('Opening your local database…').tagName).toBe('P');
     expect(document.querySelectorAll('.meridian-skeleton')).toHaveLength(4);
+    expect(screen.queryByText('page')).toBeNull();
+  });
+
+  it('names what is happening when the path has no known title', () => {
+    bootingAt('/settings/data');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Opening your local database…');
+    expect(document.querySelectorAll('.meridian-store-state__status')).toHaveLength(0);
   });
 });
