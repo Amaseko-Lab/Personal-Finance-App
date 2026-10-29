@@ -62,9 +62,10 @@
   Investments, Plan and Reports are finished (batch 17, #115–#117),
   categories show as colour chips (batch 18, #119; no icons, by the owner's
   choice), Settings shows sync and backup status (batch 19, #121), and
-  loading screens and the page ease-in are done (batch 20, #123). Every item
+  loading screens and the page ease-in are done (batch 20, #123), and the
+  phone follow-ups from batch 16 are fixed (batch 21, #125–#127). Every item
   in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal is
-  now done; held: new motion such as animated figures (needs a
+  now done; batches 16–21 still need a check on a real phone; held: new motion such as animated figures (needs a
   screen-recording review), and the look of the "another tab" and "could not
   be opened" states (audit P3).
 - **Running the unit tests needs Node 24 or later.** The tab-lock and takeover
@@ -121,6 +122,22 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Phone Transactions follow-ups (2026-10-29, batch 21: #125–#127)
+
+- Phone rows (under 768px) are tappable across the whole row: the payee
+  button's `::after` covers the row (CSS only, inside the phone media query).
+  In Select mode the checkbox's wrapping `<label class="txn-check-hit">`
+  covers it instead (z-index 1), so a tap toggles the row through the native
+  label; the checkbox itself sits above both (z-index 2). The payee button
+  keeps its "Edit …" name and always edits, so the keyboard and screen
+  readers are unchanged (two stops per row). Desktop and tablet rows are
+  unchanged.
+- A receipt scan opened from the phone add form returns focus to the bottom
+  bar's Add (`data-nav-add` in `AppShell`), since the form has closed and the
+  header Add is not drawn on phones.
+- New unit tests cover a notification tap opening Captured spending on a
+  phone, where its trigger is hidden, and focus returning to More.
 
 ## Loading screens and page ease-in (2026-10-29, batch 20: #123)
 
