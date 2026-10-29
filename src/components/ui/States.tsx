@@ -88,12 +88,16 @@ export function Skeleton({ width = '100%', height = 14 }: { readonly width?: num
 }
 
 export interface LoadingStateProps {
-  /** What is loading, in words ("Opening your local database…") or the page's own title. */
-  readonly title: ReactNode;
+  /** What is loading, in words ("Opening your local database…"). */
+  readonly title: string;
   /** Keep the title for assistive technology only, showing skeletons instead. */
   readonly hideTitle?: boolean;
-  /** A visible status line under the title ("Opening your local database…"). */
-  readonly status?: string;
+  /**
+   * The loading page's own title, drawn where its heading will be so nothing
+   * jumps. Visual only: the `h1` still says what is happening, so the page's
+   * real heading never appears before the page does.
+   */
+  readonly pageTitle?: string;
   /** Show the page-shaped placeholder: three figures and one panel. */
   readonly shape?: boolean;
   readonly children?: ReactNode;
@@ -104,11 +108,11 @@ export interface LoadingStateProps {
  * busy, polite live region so assistive technology announces it once. The
  * shape fades in after a short delay (CSS) so a fast load never flashes it.
  */
-export function LoadingState({ title, hideTitle = false, status, shape = false, children }: LoadingStateProps): ReactElement {
+export function LoadingState({ title, hideTitle = false, pageTitle, shape = false, children }: LoadingStateProps): ReactElement {
   return (
     <div className="meridian-store-state" aria-busy="true" aria-live="polite">
-      <h1 className={hideTitle ? 'meridian-visually-hidden' : shape ? 'meridian-store-state__title meridian-store-state__title--page' : 'meridian-store-state__title'}>{title}</h1>
-      {status !== undefined && <p className="meridian-store-state__status">{status}</p>}
+      {pageTitle !== undefined && <p className="meridian-store-state__page-title" aria-hidden="true">{pageTitle}</p>}
+      <h1 className={hideTitle ? 'meridian-visually-hidden' : 'meridian-store-state__title'}>{title}</h1>
       {shape && (
         <div className="meridian-loading-shape">
           <div className="meridian-loading-shape__figures">

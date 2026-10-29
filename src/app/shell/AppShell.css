@@ -388,8 +388,9 @@
   line-height: inherit;
 }
 
-/* The loading screen's title matches the page title it stands in for, so the heading does not jump. */
-.meridian-store-state__title--page {
+/* The loading screen draws the page title it stands in for, so the heading does not jump. */
+.meridian-store-state__page-title {
+  margin: 0;
   font-family: var(--font-display);
   font-size: var(--font-size-title);
   font-weight: 700;
@@ -398,13 +399,13 @@
   color: var(--c-text);
 }
 
-/* Same top offset as .meridian-page-header, so the title stays put when the page arrives. */
-.meridian-store-state:has(> .meridian-store-state__title--page) {
-  padding-top: var(--space-2);
+.meridian-store-state__page-title + .meridian-store-state__title {
+  margin-top: var(--space-2);
 }
 
-.meridian-store-state__status {
-  margin: var(--space-2) 0 0;
+/* Same top offset as .meridian-page-header, so the title stays put when the page arrives. */
+.meridian-store-state:has(> .meridian-store-state__page-title) {
+  padding-top: var(--space-2);
 }
 
 .meridian-store-state__actions {

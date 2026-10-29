@@ -61,12 +61,7 @@ function usePageTitle(): string | undefined {
 
 export function RouteLoading(): ReactElement {
   const title = usePageTitle();
-  return (
-    <LoadingState
-      title={title === undefined ? 'Loading…' : <>{title}<span className="meridian-visually-hidden">, loading…</span></>}
-      shape={true}
-    />
-  );
+  return <LoadingState title="Loading…" hideTitle={true} {...(title !== undefined ? { pageTitle: title } : {})} shape={true} />;
 }
 
 /** Gate: children render only once the Store is ready; failure is explicit. */
@@ -74,9 +69,7 @@ export function StoreGate({ children }: { readonly children: ReactElement }): Re
   const title = usePageTitle();
   return (
     <StoreReady
-      loading={title === undefined
-        ? <LoadingState title="Opening your local database…" shape={true} />
-        : <LoadingState title={title} status="Opening your local database…" shape={true} />}
+      loading={<LoadingState title="Opening your local database…" {...(title !== undefined ? { pageTitle: title } : {})} shape={true} />}
       failed={(error, retry) => <StoreFailure error={error} retry={retry} />}
     >
       {children}
