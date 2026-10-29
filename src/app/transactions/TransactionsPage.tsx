@@ -214,7 +214,9 @@ export function TransactionsPage({
   // Receipt scan opened from the add form returns to the form, otherwise to its trigger.
   const receiptFromForm = useRef(false);
   const receiptFocus = (): HTMLElement | null =>
-    receiptFromForm.current ? (formHostRef.current ?? addButtonRef.current) : moreButtonRef.current;
+    receiptFromForm.current
+      ? (formHostRef.current ?? document.querySelector<HTMLElement>('[data-nav-add]') ?? addButtonRef.current)
+      : moreButtonRef.current;
   // A tap on Captured spending (phone) or a notification tap (router key) both reach the panel as one request.
   const [captureTap, setCaptureTap] = useState<string | undefined>(undefined);
   const [captureCount, setCaptureCount] = useState(0);
