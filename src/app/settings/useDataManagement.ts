@@ -182,10 +182,11 @@ export function useDataManagement(
     setExportError(null);
     try {
       const result = await exportBackupForDownload(store, { download, now });
+      // Only a finished download counts, even if the person left this page meanwhile; restore and import never reach this line.
+      const downloadedAt = recordBackupDownloaded(now());
       if (!mounted.current) return;
       setLastExport(result);
-      // Only a finished download counts; restore and import never reach this line.
-      setLastDownloadedAt(recordBackupDownloaded(now()));
+      setLastDownloadedAt(downloadedAt);
       setExportPhase('exported');
     } catch (caught) {
       if (!mounted.current) return;

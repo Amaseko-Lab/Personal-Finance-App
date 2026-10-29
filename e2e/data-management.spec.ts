@@ -172,7 +172,7 @@ test('the Settings list and the Data row show the backup status, and a download 
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/settings?seed=1');
   const list = page.getByRole('navigation', { name: 'Settings sections' });
-  await expect(list.getByRole('link', { name: /^Data\s*No backup yet/ })).toBeVisible({ timeout: 45_000 });
+  await expect(list.getByRole('link', { name: /^Data\s*Needs attention:\s*No backup yet/ })).toBeVisible({ timeout: 45_000 });
   await expect(list.getByRole('link', { name: /^Sync\s*(Off|Not set up yet)/ })).toBeVisible();
 
   await list.getByRole('link', { name: /^Data/ }).click();

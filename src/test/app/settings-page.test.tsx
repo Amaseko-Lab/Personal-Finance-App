@@ -178,7 +178,8 @@ describe('SettingsPage Stage 7 journeys', () => {
     list(status({ phase: 'off' }));
     const nav = await screen.findByRole('navigation', { name: 'Settings sections' });
     expect(within(nav).getByRole('link', { name: /Sync\s*Off/ })).toBeTruthy();
-    expect(within(nav).getByRole('link', { name: /Data\s*No backup yet/ })).toBeTruthy();
+    // The reminder is announced as needing attention, not shown by colour and glyph alone.
+    expect(within(nav).getByRole('link', { name: /Data\s*Needs attention:\s*No backup yet/ })).toBeTruthy();
     cleanup();
     list(status({ phase: 'synced', lastSyncedAt: new Date().toISOString(), googleEmail: 'you@gmail.com' }));
     const synced = await screen.findByRole('navigation', { name: 'Settings sections' });

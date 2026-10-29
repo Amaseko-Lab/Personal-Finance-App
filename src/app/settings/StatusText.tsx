@@ -7,6 +7,7 @@ export function StatusText({ text, attention }: { readonly text: string; readonl
   return (
     <span className="meridian-status-text">
       <span aria-hidden="true" className="meridian-status-text__glyph">!</span>
+      <span className="meridian-visually-hidden">Needs attention: </span>
       {text}
     </span>
   );
