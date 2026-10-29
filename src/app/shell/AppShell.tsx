@@ -80,7 +80,7 @@ function PhoneTabs(): ReactElement {
       {MOBILE_NAV.map(({ id, label, path, Icon, action }) => (
         <li key={id}>
           {action === 'add' ? (
-            <button type="button" className="meridian-nav__link meridian-nav__add"
+            <button type="button" className="meridian-nav__link meridian-nav__add" data-nav-add=""
               onClick={() => void navigate(path, { state: ADD_TRANSACTION_STATE })}>
               <span className="meridian-nav__add-icon"><Icon size={24} aria-hidden={true} /></span>
               <span className="meridian-nav__label">{label}</span>
