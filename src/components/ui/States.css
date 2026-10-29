@@ -108,22 +108,27 @@
   margin-bottom: 0;
 }
 
+/* The shimmer is a highlight sliding by transform, so the compositor runs it
+   without repainting the block every frame (UX_RULES §6). */
 .meridian-skeleton {
   display: inline-block;
+  position: relative;
+  overflow: hidden;
   border-radius: var(--radius-sm);
-  background: linear-gradient(
-    90deg,
-    var(--c-surface-inset) 0%,
-    var(--c-surface-hover) 50%,
-    var(--c-surface-inset) 100%
-  );
-  background-size: 200% 100%;
+  background: var(--c-surface-inset);
+}
+
+.meridian-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--c-surface-hover) 50%, transparent 100%);
+  transform: translateX(-100%);
   animation: meridian-shimmer 1.4s var(--ease-in-out) infinite;
 }
 
 @keyframes meridian-shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
+  to { transform: translateX(100%); }
 }
 
 /* The page-shaped placeholder fades in after 300ms so fast loads never flash it. */
@@ -149,9 +154,10 @@
   to { opacity: 1; }
 }
 
-/* The global reduced-motion rule forces a 150ms duration, which would make the infinite shimmer flicker. */
+/* The global reduced-motion rule forces a 150ms duration, which would make the infinite shimmer flicker.
+   Stopped, the highlight rests off the block's left edge, so the block is still. */
 @media (prefers-reduced-motion: reduce) {
-  .meridian-skeleton {
+  .meridian-skeleton::after {
     animation-name: none;
   }
 }

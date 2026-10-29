@@ -111,14 +111,18 @@ test.describe('reduced motion', () => {
 
   test('skeletons do not shimmer and pages fade in', async ({ page }) => {
     await gotoShell(page);
-    const names = await page.evaluate(() => {
+    const names = () => page.evaluate(() => {
       const skeleton = document.body.appendChild(document.createElement('span'));
       skeleton.className = 'meridian-skeleton';
-      const name = getComputedStyle(skeleton).animationName;
+      // The shimmer is the highlight on ::after.
+      const name = getComputedStyle(skeleton, '::after').animationName;
       skeleton.remove();
       return { skeleton: name, main: getComputedStyle(document.querySelector('main')!).animationName };
     });
-    expect(names).toEqual({ skeleton: 'none', main: 'meridian-fade' });
+    expect(await names()).toEqual({ skeleton: 'none', main: 'meridian-fade' });
+    // Without the preference the same skeleton shimmers, so the check above is not vacuous.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await names()).toEqual({ skeleton: 'meridian-shimmer', main: 'meridian-page-in' });
   });
 });
 
