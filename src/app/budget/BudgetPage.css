@@ -74,13 +74,6 @@
   overflow-wrap: break-word;
 }
 
-.meridian-budget__swatch {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-sm);
-  margin-right: var(--space-2);
-}
 
 .meridian-budget [data-budget-cell='rollover'] .meridian-btn {
   white-space: normal;
@@ -229,7 +222,6 @@
     white-space: nowrap;
   }
 
-  .meridian-budget__swatch { flex-shrink: 0; margin-right: 0; }
 
   .meridian-budget [data-budget-cell='assignment'] {
     grid-area: editor;

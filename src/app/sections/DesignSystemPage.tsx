@@ -23,6 +23,7 @@ import {
   Tooltip,
   Button,
   Badge,
+  CategoryChip,
   StatusIndicator,
   TextField,
   TextArea,
@@ -205,6 +206,14 @@ export function DesignSystemPage(): ReactElement {
             <div>Percent: <PercentageText basisPoints={3333} /> <PercentageText basisPoints={10412} signed tone="positive" /></div>
             <div>Delta good: <DeltaText value={usd('128.90')} /></div>
             <div>Delta bad-when-up (spending): <DeltaText value={usd('54.20')} positiveIsGood={false} /></div>
+          </div>
+        </Section>
+
+        <Section title="Category chips" meta="dot + name, never color alone">
+          <div className="ds-row">
+            <CategoryChip categoryId="groceries" name="Groceries" />
+            <CategoryChip categoryId="dining" name="Dining out" />
+            <CategoryChip />
           </div>
         </Section>
 

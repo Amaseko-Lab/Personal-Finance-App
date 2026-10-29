@@ -402,7 +402,7 @@ describe('Budget screen — assignment editing', () => {
     render(<MemoryRouter><SpendingSection model={model} /></MemoryRouter>);
     for (const id of ['food', 'fun']) {
       const label = id === 'food' ? 'Food' : 'Fun';
-      const swatch = document.querySelector<HTMLElement>(`[data-category-swatch="${id}"]`)!;
+      const swatch = Array.from(document.querySelectorAll('[data-budget-cell="category"]')).find((cell) => cell.textContent?.includes(label))!.querySelector<HTMLElement>('.meridian-category-chip__dot')!;
       const composition = screen.getByTestId('dashboard-spending-composition');
       const legend = within(composition).getByText(label).closest('li')!.querySelector<HTMLElement>('[aria-hidden="true"]')!;
       const segment = composition.querySelector<HTMLElement>(`[title="${label}"]`)!;
@@ -483,7 +483,7 @@ describe('Budget screen — assignment editing', () => {
       const used = foodRow().querySelector('[data-budget-cell="used"]')!;
       expect(used.textContent).toContain(text);
       if (text.endsWith('over')) expect(used.querySelector('[data-budget-remainder]')?.getAttribute('style')).toContain('var(--c-attention)');
-      expect(foodRow().querySelector('[data-category-swatch="food"]')).not.toBeNull();
+      expect(foodRow().querySelector('.meridian-category-chip__dot')).not.toBeNull();
     },
   );
 

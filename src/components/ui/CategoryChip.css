@@ -1,0 +1,33 @@
+/* Category chip: a colour dot and the name; truncates in tight cells. */
+
+.meridian-category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.meridian-category-chip__dot {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.meridian-category-chip--none {
+  color: var(--c-text-muted);
+}
+
+.meridian-category-chip--none .meridian-category-chip__dot {
+  border: 1.5px solid var(--c-series-other);
+  background: transparent;
+}
+
+.meridian-category-chip__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

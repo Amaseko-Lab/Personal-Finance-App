@@ -25,6 +25,7 @@ export {
   type DeltaTextProps,
   type Tone,
 } from './MoneyText';
+export { CategoryChip, type CategoryChipProps } from './CategoryChip';
 export {
   Badge,
   StatusIndicator,
