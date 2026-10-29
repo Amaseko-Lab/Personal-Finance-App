@@ -12,6 +12,7 @@ import {
   EmptyState,
   ErrorNote,
   MoneyText,
+  Meter,
   MonthNav,
   PercentageText,
   Readout,
@@ -29,6 +30,8 @@ import { accountTypeLabel } from '../format/account-types';
 import { DateText } from '../format/DateText';
 import { formatDate } from '../format/dates';
 import { PageHeader } from '../shell/AppShell';
+import { basisPointsText } from '../../viz/format';
+import '../calculation-details.css';
 import './GoalsPage.css';
 
 interface GoalFormState {
@@ -320,6 +323,12 @@ function GoalCard({
         <Readout label="Progress" value={<PercentageText basisPoints={row.result.progress.completionBps} />} />
       </ReadoutRow>
 
+      <Meter
+        label={`${row.goal.name} progress`}
+        valueBp={row.result.progress.completionBps}
+        valueText={`${basisPointsText(BigInt(row.result.progress.completionBps))} saved`}
+      />
+
       {row.result.planning.requiredMonthlyContribution !== undefined && (
         <div className="goal-card__planning">
           <ReadoutRow minWidth="9rem">
@@ -397,27 +406,22 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
         <Readout
           label={<span id="available-heading">Available to budget</span>}
           value={<MoneyText value={model.availableToBudget} sign="signed" tone={signedTone} testId="available-to-budget" />}
-          note="Cleared money in checking, savings and cash that is not yet set aside for this month’s budget or your goals."
         />
         <Readout
           label="Available for goals"
           value={<MoneyText value={model.availableCapacity} />}
-          note="Available to budget, or zero when that is negative. Goal suggestions use this."
         />
         <Readout
           label="Cleared checking, savings and cash"
           value={<MoneyText value={model.liquidCleared} />}
-          note="Active accounts only."
         />
         <Readout
           label="Budget remaining"
           value={<MoneyText value={model.budgetRemaining} sign="signed" />}
-          note="Left in the selected month’s budget; overspending makes it negative."
         />
         <Readout
           label="Saved for goals"
           value={<MoneyText value={model.allocatedToGoals} sign="signed" />}
-          note="All recorded contributions, less withdrawals."
         />
       </ReadoutRow>
       {model.availableToBudget.isNegative() &&
@@ -430,8 +434,15 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
             Your budget and goals have set aside more than the cleared money in checking, savings and cash, so nothing is available for goals until that changes.
           </Callout>
         ))}
-      <details className="goals-summary__details">
+      <details className="goals-summary__details calculation-details">
         <summary>How availability is calculated</summary>
+        <ul>
+          <li><strong>Available to budget:</strong> Cleared money in checking, savings and cash that is not yet set aside for this month’s budget or your goals.</li>
+          <li><strong>Available for goals:</strong> Available to budget, or zero when that is negative. Goal suggestions use this.</li>
+          <li><strong>Cleared checking, savings and cash:</strong> Active accounts only.</li>
+          <li><strong>Budget remaining:</strong> Left in the selected month’s budget; overspending makes it negative.</li>
+          <li><strong>Saved for goals:</strong> All recorded contributions, less withdrawals.</li>
+        </ul>
         <p>Cleared checking, savings and cash − budget left − saved for goals = available to budget.</p>
         <p>Pending transactions, archived accounts, credit cards, loans and other debts, and investments are not counted. Goals never create transactions.</p>
       </details>

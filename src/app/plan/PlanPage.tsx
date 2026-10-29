@@ -2,9 +2,9 @@
  * The Plan page (roadmap Stage 15) — long-term projections and scenarios,
  * inspired by ProjectionLab's scenario workflow but in Meridian's calm style.
  *
- * Left: the assumptions of the selected scenario, edited as text and
+ * Results first, then the assumptions of the selected scenario, edited as text and
  * previewed live (the pure engine re-runs on every valid change; nothing is
- * saved until "Save plan"). Right: the starting position (from the ledger,
+ * saved until "Save plan"). Results show the starting position (from the ledger,
  * budget, goals and investments at market value), headline outcomes, the
  * projection chart with its low/high range and today's-money line, milestones,
  * and a comparison of every saved scenario.
@@ -240,14 +240,16 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
   })), [result]);
   return (
     <div className="plan-results">
-      <ReadoutRow minWidth="16rem" emphasis={true}>
-        <Kpi label="Net worth today" sub="cash + investments at market value + debt" testId="plan-start">
-          <MoneyText value={baseline.netWorth} sign="auto" />
-        </Kpi>
+      <ReadoutRow emphasis={true}>
         <Kpi label={`In ${scenario.horizonYears} years · ${shortMonth(final.month)}`} testId="plan-final" sub={<>
           <MoneyText value={final.realNetWorth} sign="auto" /> in today&apos;s money · range <MoneyText value={result.low.final.netWorth} sign="auto" /> to <MoneyText value={result.high.final.netWorth} sign="auto" />
         </>}>
           <MoneyText value={final.netWorth} sign="auto" testId="plan-final-net-worth" />
+        </Kpi>
+      </ReadoutRow>
+      <ReadoutRow minWidth="10rem">
+        <Kpi label="Net worth today" sub="cash + investments at market value + debt" testId="plan-start">
+          <MoneyText value={baseline.netWorth} sign="auto" />
         </Kpi>
         <Kpi label="Financial independence" testId="plan-fi" sub={<>target <MoneyText value={result.fiTarget} /> = yearly spending ÷ {basisPointsText(BigInt(scenario.withdrawalRateBp))}</>}>
           {fi !== undefined ? <>{shortMonth(fi.month)} <span className="plan-kpi__aside">{yearsFrom(baseline.asOfMonth, fi.month)}</span></> : `Not within ${scenario.horizonYears} years`}
@@ -262,7 +264,7 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
       <ProjectionChart points={points} currency={result.currency} title={`Projected net worth — ${scenario.name}`} tableId="plan-projection-table" />
 
       <section className="plan-section" aria-labelledby="plan-milestones-title">
-        <h3 id="plan-milestones-title">Milestones</h3>
+        <h2 id="plan-milestones-title">Milestones</h2>
         {result.base.milestones.length === 0 ? <p className="plan-note">No milestones within the horizon.</p> : (
           <ol className="plan-milestones" data-testid="plan-milestones">
             {result.base.milestones.map((m) => (
@@ -277,7 +279,7 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
       </section>
 
       <section className="plan-section" aria-labelledby="plan-start-title">
-        <h3 id="plan-start-title">Where this starts</h3>
+        <h2 id="plan-start-title">Where this starts</h2>
         <dl className="plan-start">
           <div><dt>Cash (checking, savings, cash)</dt><dd><MoneyText value={baseline.cash} sign="auto" /></dd></div>
           <div><dt>Investments (at market value)</dt><dd><MoneyText value={baseline.investments} sign="auto" /></dd></div>
@@ -304,7 +306,7 @@ function Compare({ model }: { readonly model: PlanModel }): ReactElement | null 
   if (model.comparisons.length < 2) return null;
   return (
     <section className="plan-section" aria-labelledby="plan-compare-title">
-      <h3 id="plan-compare-title">Compare scenarios</h3>
+      <h2 id="plan-compare-title">Compare scenarios</h2>
       <ScrollRegion className="plan-table-wrap" label="Plan table, scrolls sideways">
         <table className="meridian-chart__table" data-testid="plan-compare">
           <caption>Every saved scenario at the end of its own horizon</caption>
@@ -406,17 +408,22 @@ function Workspace({ model, data, status, run, statusRef }: {
       <ScenarioBar model={model} data={data} busy={busy} onRun={run} />
       {message !== null && <p ref={statusRef} tabIndex={-1} role="status" className="plan-status">{message}</p>}
       {failure !== null && <ErrorNote title="That change did not save" detail={failure} />}
-      {model.isDraft && (
-        <Callout tone="info" role="note">
-          You&apos;re previewing sensible default assumptions over your real numbers. Adjust anything, then <strong>save it as your plan</strong>.
-        </Callout>
-      )}
       <div className="plan-layout">
+        <div className="plan-layout__results">
+          {draft.scenario === null && <p className="plan-note" role="status">Showing the last valid assumptions — fix the highlighted field to update the projection.</p>}
+          <Results projection={preview} baseline={model.baseline} />
+          <Compare model={model} />
+        </div>
         <aside className="plan-layout__assumptions" aria-label="Assumptions">
           <div className="plan-layout__head">
-            <h2>Assumptions</h2>
+            <h2>Adjust assumptions</h2>
             {dirty && <Badge tone="attention">Unsaved</Badge>}
           </div>
+          {model.isDraft && (
+            <Callout tone="info" role="note">
+              You&apos;re previewing sensible default assumptions over your real numbers. Adjust anything, then <strong>save it as your plan</strong>.
+            </Callout>
+          )}
           <AssumptionsForm form={form} setForm={(next) => { setForm(next); setDirty(true); }} errors={draft.errors} baseline={model.baseline} />
           {draft.general !== null && <Callout tone="negative" role="alert">{draft.general}</Callout>}
           <EventsEditor
@@ -428,11 +435,6 @@ function Workspace({ model, data, status, run, statusRef }: {
             {dirty && !model.isDraft && <Button variant="ghost" disabled={busy} onClick={() => { setForm(formFromScenario(active)); setEvents(active.events); setDirty(false); }}>Discard changes</Button>}
           </div>
         </aside>
-        <div className="plan-layout__results">
-          {draft.scenario === null && <p className="plan-note" role="status">Showing the last valid assumptions — fix the highlighted field to update the projection.</p>}
-          <Results projection={preview} baseline={model.baseline} />
-          <Compare model={model} />
-        </div>
       </div>
     </>
   );

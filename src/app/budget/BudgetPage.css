@@ -10,7 +10,12 @@
 .meridian-budget .meridian-callout .meridian-btn {
   white-space: normal;
   text-align: left;
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
 }
+
+.meridian-budget__compact-remainder { display: none; }
+.meridian-budget__unused { color: var(--c-text-muted); }
 
 .meridian-budget__loading {
   display: flex;
@@ -188,18 +193,15 @@
 
   .meridian-budget tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'category category'
-      'editor   editor'
-      'carry    spent'
-      'remaining remaining'
-      'used     used'
-      'rollover rollover';
-    align-items: start;
-    column-gap: var(--space-3);
-    row-gap: var(--space-2);
-    padding: var(--space-3) 0;
+      'category category category'
+      'editor   editor   rollover'
+      'used     carry    spent';
+    align-items: center;
+    column-gap: var(--space-2);
+    row-gap: 0;
+    padding: var(--space-1) 0;
     border-bottom: 1px solid var(--c-border);
   }
 
@@ -215,7 +217,19 @@
 
   .meridian-budget [data-budget-cell='category'] {
     grid-area: category;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-width: 0;
   }
+
+  .meridian-budget__compact-remainder {
+    display: inline;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  .meridian-budget__swatch { flex-shrink: 0; margin-right: 0; }
 
   .meridian-budget [data-budget-cell='assignment'] {
     grid-area: editor;
@@ -233,6 +247,8 @@
     grid-area: remaining;
   }
 
+  .meridian-budget tbody [data-budget-cell='remaining'] { display: none; }
+
   .meridian-budget [data-budget-cell='used'] {
     grid-area: used;
   }
@@ -240,40 +256,95 @@
   .meridian-budget [data-budget-cell='rollover'] {
     grid-area: rollover;
     justify-self: end;
+    max-width: 11rem;
   }
 
   .meridian-budget__editor-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .meridian-budget tbody .meridian-budget__editor-row::before {
+    content: 'Assigned';
+    color: var(--c-text-muted);
+    font-size: var(--font-size-xs);
   }
 
   .meridian-budget__amount {
     width: 100%;
     min-width: 0;
+    max-width: 8rem;
+    min-height: 48px;
+  }
+
+  .meridian-budget__drill { min-height: 48px; min-width: 48px; }
+
+  .meridian-budget [data-budget-cell='carry'],
+  .meridian-budget [data-budget-cell='spent'] {
+    color: var(--c-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .meridian-budget__used { gap: var(--space-1); }
+  .meridian-budget__used .meridian-meter { flex-basis: 100%; min-width: 0; }
+  .meridian-budget tbody .meridian-budget__used-text,
+  .meridian-budget tbody [data-budget-remainder] { display: none; }
+  .meridian-budget__used .meridian-badge { white-space: nowrap; }
+
+  .meridian-budget tfoot tr {
+    grid-template-areas: 'category category category' 'editor carry spent' 'remaining remaining remaining';
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
   }
 
   .meridian-budget tfoot [data-budget-cell='assignment']::before,
   .meridian-budget [data-budget-cell='carry']::before,
   .meridian-budget [data-budget-cell='spent']::before,
   .meridian-budget [data-budget-cell='remaining']::before {
-    display: block;
+    display: inline;
     color: var(--c-text-muted);
     font-size: var(--font-size-xs);
   }
 
+  /* Stack the small labels so wide amounts leave room for the status badge. */
+  .meridian-budget [data-budget-cell='carry']::before,
+  .meridian-budget tfoot [data-budget-cell='assignment']::before,
+  .meridian-budget tfoot [data-budget-cell='spent']::before {
+    display: block;
+  }
+
+  .meridian-budget tbody [data-budget-cell='spent']::before { content: none; }
+  .meridian-budget__drill::before { content: 'Spent'; display: block; color: var(--c-text-muted); }
+  .meridian-budget [data-budget-cell='carry'],
+  .meridian-budget__drill { line-height: 1.25; }
+
   .meridian-budget tfoot [data-budget-cell='assignment']::before {
-    content: 'Assigned';
+    content: 'Assigned ';
   }
 
   .meridian-budget [data-budget-cell='carry']::before {
-    content: 'Carry in';
+    content: 'Carry in ';
   }
 
   .meridian-budget [data-budget-cell='spent']::before {
-    content: 'Spent';
+    content: 'Spent ';
   }
 
   .meridian-budget [data-budget-cell='remaining']::before {
-    content: 'Remaining';
+    content: 'Left ';
   }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .meridian-budget tbody tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'category editor rollover' 'used carry spent';
+    gap: var(--space-1) var(--space-3);
+  }
+  .meridian-budget tbody [data-budget-cell='category'] { flex-wrap: wrap; }
+  .meridian-budget__compact-remainder { margin-left: 0; }
+}
+
+@media (max-width: 767px) {
+  .meridian-budget .meridian-callout .meridian-btn { min-height: 48px; }
 }

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { waitForReadyState } from './helpers';
 
 /**
@@ -18,6 +19,46 @@ const AUGUST_ROWS = [
   ['Electronics', '−$49.99', 'Refund'],
   ['Net spending, all categories', '$731.11', 'Spending'],
 ];
+
+for (const width of [375, 768, 1024, 1440]) {
+  test(`Reports controls sit below the intro and numeric columns align at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/reports?seed=portfolio');
+    await waitForReadyState(page);
+    await expect(page.getByTestId('category-trends')).toBeVisible({ timeout: 45_000 });
+    const intro = (await page.locator('.reports-header .meridian-page-header__description').boundingBox())!;
+    const controls = (await page.getByRole('group', { name: 'Report period' }).boundingBox())!;
+    expect(controls.y).toBeGreaterThanOrEqual(intro.y + intro.height);
+    const month = (await page.getByRole('group', { name: 'Reports month controls' }).boundingBox())!;
+    expect(month.y).toBeGreaterThanOrEqual(intro.y + intro.height);
+    expect(month.x).toBe(intro.x);
+    const table = page.getByTestId('category-trends');
+    const textSize = await table.locator('tbody td').first().evaluate((el) => getComputedStyle(el).fontSize);
+    expect(await table.locator('caption').evaluate((el) => getComputedStyle(el).fontSize)).toBe(textSize);
+    for (const cell of await table.locator('td, thead th:not(:first-child)').all()) {
+      expect(await cell.evaluate((el) => getComputedStyle(el).textAlign)).toBe('right');
+    }
+    expect(await table.locator('tbody th').first().evaluate((el) => getComputedStyle(el).textAlign)).toBe('left');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (width === 375 || width === 1440) {
+      expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
+    }
+    await page.screenshot({ path: test.info().outputPath(`reports-${width}.png`), fullPage: true });
+  });
+}
+
+test('Reports fits at 375px with Extra large text and phone touch targets', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('meridian.textsize.v1', 'xl'));
+  await page.goto('/reports?seed=portfolio');
+  await waitForReadyState(page);
+  await expect(page.getByTestId('category-trends')).toBeVisible({ timeout: 45_000 });
+  for (const control of await page.locator('.reports-header button, .reports-page button').all()) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect((await control.boundingBox())!.width).toBeGreaterThanOrEqual(48);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
 
 async function mixRows(page: Page): Promise<string[][]> {
   return page.getByTestId('category-mix').locator('tbody tr, tfoot tr').evaluateAll((rows) =>

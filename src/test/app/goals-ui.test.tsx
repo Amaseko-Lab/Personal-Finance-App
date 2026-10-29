@@ -47,6 +47,43 @@ async function renderGoals(seed?: (store: Store) => Promise<void>): Promise<Stor
 }
 
 describe('Goals screen', () => {
+  it('keeps every summary explanation unchanged inside the closed disclosure', async () => {
+    await renderGoals(async (store) => {
+      await store.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+    });
+    const details = screen.getByText('How availability is calculated').closest('details')!;
+    expect(details.open).toBe(false);
+    const notes = [
+      ['Available to budget', 'Cleared money in checking, savings and cash that is not yet set aside for this month’s budget or your goals.'],
+      ['Available for goals', 'Available to budget, or zero when that is negative. Goal suggestions use this.'],
+      ['Cleared checking, savings and cash', 'Active accounts only.'],
+      ['Budget remaining', 'Left in the selected month’s budget; overspending makes it negative.'],
+      ['Saved for goals', 'All recorded contributions, less withdrawals.'],
+    ];
+    const items = within(details).getAllByRole('listitem', { hidden: true });
+    expect(items.map((item) => item.textContent)).toEqual(notes.map(([label, note]) => `${label}: ${note}`));
+    expect(document.querySelectorAll('.goals-summary .meridian-readout__note')).toHaveLength(0);
+    await userEvent.setup().click(within(details).getByText('How availability is calculated'));
+    expect(details.open).toBe(true);
+  });
+
+  it.each([
+    ['120.00', '24.00% saved', '24'],
+    ['166.65', '33.33% saved', '33'],
+    ['600.00', '120.00% saved', '100'],
+    ['-50.00', '−10.00% saved', '0'],
+  ])('shows the exact completion meter for %s saved and keeps Delete last', async (amount, valueText, valueNow) => {
+    await renderGoals(async (store) => {
+      await store.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+      await store.goalContributions.create(createGoalContribution({ id: 'c1', goalId: 'reserve', date: '2026-08-02', amount: usd(amount) }));
+    });
+    const card = screen.getByRole('article', { name: 'Reserve' });
+    const meter = within(card).getByRole('progressbar', { name: 'Reserve progress' });
+    expect(meter.getAttribute('aria-valuetext')).toBe(valueText);
+    expect(meter.getAttribute('aria-valuenow')).toBe(valueNow);
+    expect(card.querySelector('.goal-card__actions')?.lastElementChild).toBe(within(card).getByRole('button', { name: 'Delete Reserve' }));
+  });
+
   it('confirms goal and contribution deletes in a dialog; Cancel and Escape write nothing', async () => {
     const user = userEvent.setup();
     const confirm = vi.spyOn(window, 'confirm');

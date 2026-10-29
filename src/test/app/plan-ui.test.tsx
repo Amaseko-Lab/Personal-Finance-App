@@ -34,6 +34,25 @@ async function renderPlan(seed = true): Promise<Store> {
 }
 
 describe('Plan page (roadmap Stage 15)', () => {
+  it('keeps the disclosure, lead result, readouts and chart before Adjust assumptions', async () => {
+    await renderPlan();
+    const lead = await screen.findByTestId('plan-final');
+    const order = [
+      screen.getByText(/not a prediction, and not financial advice/),
+      lead,
+      screen.getByTestId('plan-start'),
+      screen.getByRole('figure', { name: /Projected net worth/ }),
+      screen.getByRole('heading', { level: 2, name: 'Adjust assumptions' }),
+      screen.getByLabelText('Scenario name'),
+    ];
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(screen.queryByTestId('projection-readout')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Milestones' })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 2, name: 'Where this starts' })).toBeDefined();
+  });
+
   it('previews default assumptions over the real starting point and saves them as a plan', async () => {
     const user = userEvent.setup();
     const store = await renderPlan();

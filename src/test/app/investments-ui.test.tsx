@@ -58,6 +58,21 @@ async function brokerage(store: Store): Promise<void> {
 const region = (name: RegExp | string) => screen.getByRole('region', { name });
 
 describe('Investments screen', () => {
+  it('moves explanations unchanged into a closed disclosure while keeping the net-worth exclusion outside', async () => {
+    await renderInvestments(brokerage);
+    const details = screen.getByText('How this is calculated').closest('details')!;
+    expect(details.open).toBe(false);
+    expect(within(details).getAllByText(/./, { selector: 'p' }).map((p) => p.textContent)).toEqual([
+      "Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. No market data feed: prices are yours.",
+      'The market-value view beside it swaps in holdings value for accounts whose holdings are all priced, and shows the difference.',
+    ]);
+    const exclusion = screen.getByTestId('investments-net-worth-note');
+    expect(exclusion.closest('details')).toBeNull();
+    expect(exclusion.textContent).toBe("Holdings value is entered by you and is not included in net worth (the ledger's book figure, which counts each account's ledger balance, shown with every account below).");
+    await userEvent.setup().click(within(details).getByText('How this is calculated'));
+    expect(details.open).toBe(true);
+  });
+
   it('shows an honest empty state with no investment accounts', async () => {
     await renderInvestments(async (s) => {
       await s.accounts.create(createAccount({ id: 'chk', name: 'Checking', type: 'checking' }));

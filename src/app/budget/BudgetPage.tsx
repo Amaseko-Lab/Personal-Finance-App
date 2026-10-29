@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   Meter,
   MoneyText,
   Readout,
@@ -62,21 +63,17 @@ function displayRow(row: BudgetRow): BudgetRow {
 function RowEditor({
   row,
   currency,
-  busy,
   error,
   onSave,
-  onClear,
 }: {
   readonly row: BudgetRow;
   readonly currency: string;
-  readonly busy: boolean;
   readonly error: string | undefined;
-  readonly onSave: (assigned: string, rollover: RolloverPolicy) => void;
-  readonly onClear: () => void;
+  readonly onSave: (assigned: string, rollover: RolloverPolicy) => Promise<boolean>;
 }): ReactElement {
   const [amount, setAmount] = useState(row.assignment?.assigned.toDecimalString() ?? '');
   const [validation, setValidation] = useState<string | null>(null);
-  const saveRef = useRef<HTMLButtonElement>(null);
+  const pendingAmount = useRef<string | null>(null);
   const errorId = useId();
   const fieldError = validation ?? error;
 
@@ -90,7 +87,7 @@ function RowEditor({
 
   const submit = (): void => {
     const trimmed = amount.trim();
-    if (trimmed === '') return;
+    if (trimmed === '' || trimmed === persistedAmount || trimmed === pendingAmount.current) return;
     try {
       const parsed = Money.fromDecimalString(trimmed, currency);
       if (parsed.minorUnits < 0n) {
@@ -98,7 +95,10 @@ function RowEditor({
         return;
       }
       setValidation(null);
-      onSave(trimmed, row.rollover);
+      pendingAmount.current = trimmed;
+      void onSave(trimmed, row.rollover).finally(() => {
+        if (pendingAmount.current === trimmed) pendingAmount.current = null;
+      });
     } catch {
       setValidation('Enter an exact amount like 120.00 (no symbols).');
     }
@@ -114,30 +114,13 @@ function RowEditor({
           autoComplete="off"
           value={amount}
           onChange={(event) => setAmount(event.currentTarget.value)}
+          onBlur={submit}
           onKeyDown={(event) => {
             if (event.key === 'Enter') submit();
           }}
           aria-invalid={fieldError !== undefined || undefined}
           aria-describedby={fieldError !== undefined ? errorId : undefined}
         />
-        <Button ref={saveRef} variant="secondary" size="sm" disabled={busy} onClick={submit}>
-          Save
-        </Button>
-        {row.assignment !== undefined && (
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              // This button unmounts once the assignment is gone; keep focus in the row.
-              saveRef.current?.focus();
-              onClear();
-            }}
-            aria-label={`Clear assignment for ${row.name}`}
-          >
-            Clear
-          </Button>
-        )}
       </div>
       {fieldError !== undefined && (
         <div id={errorId} className="meridian-field__error meridian-budget__write-error" role="alert">
@@ -145,6 +128,42 @@ function RowEditor({
         </div>
       )}
     </TD>
+  );
+}
+
+function RowMenu({ row, onPolicy, onClear }: {
+  readonly row: BudgetRow;
+  readonly onPolicy: (policy: RolloverPolicy) => void;
+  readonly onClear: () => void;
+}): ReactElement {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cleared = useRef(false);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button ref={trigger} variant="ghost" size="sm" aria-label={`Unspent money for ${row.name}: ${POLICY_LABELS[row.rollover]}`}>
+          {POLICY_LABELS[row.rollover]}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" aria-label={`Unspent money for ${row.name}`} onCloseAutoFocus={(event) => {
+        if (!cleared.current) return;
+        event.preventDefault();
+        cleared.current = false;
+        trigger.current?.closest('tr')?.querySelector('input')?.focus();
+      }}>
+        {ROLLOVER_POLICIES.map((policy) => (
+          <DropdownMenuItem key={policy} onSelect={() => onPolicy(policy)}>
+            {POLICY_LABELS[policy]}
+          </DropdownMenuItem>
+        ))}
+        {row.assignment !== undefined && <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => { cleared.current = true; onClear(); }}>
+            Clear assignment
+          </DropdownMenuItem>
+        </>}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -164,6 +183,8 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     closeDrill,
   } = data;
   const toast = useToast();
+  // Menu actions must follow a blur save, including its authoritative reload.
+  const pendingAssignments = useRef(new Map<string, { amount: Money; saved: Promise<boolean> }>());
 
   const rows = useMemo(() => model?.rows.map(displayRow) ?? [], [model]);
   const drillRow = useMemo(
@@ -254,14 +275,14 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     <section className="meridian-budget" aria-label={`Budget for ${formatMonthLabel(selected)}`}>
       <ReadoutRow minWidth="9rem" testId="budget-summary">
         <Readout label="Assigned" value={<MoneyText value={assigned} mutedZero />} />
-        <Readout label="Carry in" value={<MoneyText value={carryIn} sign="signed" mutedZero />} />
+        <Readout label="Carry in" value={<MoneyText value={carryIn} sign={carryIn.isZero() ? 'auto' : 'signed'} mutedZero />} />
         <Readout label="Spent" value={<>{spent.isNegative() && 'Refunded '}<MoneyText value={spent.abs()} mutedZero /></>} />
-        <Readout label="Left to spend" value={<MoneyText value={remaining} sign="signed" tone={remainingTone} />} />
+        <Readout label="Left to spend" value={<MoneyText value={remaining} sign={remaining.isZero() ? 'auto' : 'signed'} tone={remainingTone} />} />
         <Readout
           label="Ready to assign"
           value={
             <span className={ready.isNegative() ? undefined : 'meridian-budget__ready'}>
-              <MoneyText value={ready} sign="signed" tone={ready.isNegative() ? 'negative' : 'neutral'} testId="ready-to-assign" />
+              <MoneyText value={ready} sign={ready.isZero() ? 'auto' : 'signed'} tone={ready.isNegative() ? 'negative' : 'neutral'} testId="ready-to-assign" />
             </span>
           }
           note="Cleared cash not yet set aside for budgets or goals."
@@ -315,6 +336,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
         </THead>
         <TBody>
           {rows.map((row) => {
+            const assignmentKey = `${model.month}:${row.categoryId}`;
             const rowError =
               writeError?.categoryId === row.categoryId ? writeError.message : undefined;
             return (
@@ -323,21 +345,26 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                   <span className="meridian-budget__swatch" data-category-swatch={row.categoryId} aria-hidden="true" style={{ backgroundColor: categoryColor(row.categoryId) }} />
                   <span className="meridian-budget__category">{row.name}</span>
                   {row.archived && <Badge tone="neutral">archived</Badge>}
+                  <span className="meridian-budget__compact-remainder">
+                    <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} /> {row.isOverspent ? 'over' : 'left'}
+                  </span>
                 </TD>
                 <RowEditor
                   row={row}
                   currency={model.currency}
-                  busy={false}
                   error={rowError}
                   onSave={(amount, rollover) => {
-                    void setAssignment(row.categoryId, Money.fromDecimalString(amount, model.currency), rollover);
-                  }}
-                  onClear={() => {
-                    void clearAssignment(row.categoryId);
+                    const assigned = Money.fromDecimalString(amount, model.currency);
+                    const saved = setAssignment(row.categoryId, assigned, rollover);
+                    const pending = { amount: assigned, saved };
+                    pendingAssignments.current.set(assignmentKey, pending);
+                    return saved.finally(() => {
+                      if (pendingAssignments.current.get(assignmentKey) === pending) pendingAssignments.current.delete(assignmentKey);
+                    });
                   }}
                 />
                 <TD numeric data-budget-cell="carry">
-                  <MoneyText value={row.carryIn} align="right" sign="signed" mutedZero />
+                  <MoneyText value={row.carryIn} align="right" sign={row.carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
                 </TD>
                 <TD numeric data-budget-cell="spent">
                   <button
@@ -354,12 +381,14 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                   <MoneyText
                     value={row.remaining}
                     align="right"
-                    sign="signed"
+                    sign={row.remaining.isZero() ? 'auto' : 'signed'}
                     tone={row.isOverspent ? 'negative' : row.remaining.isPositive() ? 'positive' : 'muted'}
                   />
                 </TD>
                 <TD data-budget-cell="used">
-                  <div className="meridian-budget__used">
+                  {row.usedBp === null && row.spent.isZero() && row.assignment === undefined
+                    ? <span className="meridian-budget__unused">—</span>
+                    : <div className="meridian-budget__used">
                     {row.usedBp !== null && (
                       <>
                         <Meter
@@ -376,25 +405,22 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                       {row.isOverspent ? 'over' : 'left'}
                     </span>
                     <StatusBadge row={row} />
-                  </div>
+                  </div>}
                 </TD>
                 <TD data-budget-cell="rollover">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" aria-label={`Unspent money for ${row.name}: ${POLICY_LABELS[row.rollover]}`}>
-                        {POLICY_LABELS[row.rollover]}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" aria-label={`Unspent money for ${row.name}`}>
-                      {ROLLOVER_POLICIES.map((policy) => (
-                        <DropdownMenuItem key={policy} onSelect={() => {
-                          void setAssignment(row.categoryId, row.assigned, policy);
-                        }}>
-                          {POLICY_LABELS[policy]}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <RowMenu row={row} onPolicy={(policy) => {
+                    const pending = pendingAssignments.current.get(assignmentKey);
+                    void (async () => {
+                      if (pending !== undefined && !await pending.saved) return;
+                      await setAssignment(row.categoryId, pending?.amount ?? row.assigned, policy);
+                    })();
+                  }} onClear={() => {
+                    const pending = pendingAssignments.current.get(assignmentKey);
+                    void (async () => {
+                      if (pending !== undefined) await pending.saved;
+                      await clearAssignment(row.categoryId);
+                    })();
+                  }} />
                 </TD>
               </TR>
             );
@@ -407,14 +433,14 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
               <MoneyText value={assigned} align="right" mutedZero />
             </TD>
             <TD numeric data-budget-cell="carry">
-              <MoneyText value={carryIn} align="right" sign="signed" mutedZero />
+              <MoneyText value={carryIn} align="right" sign={carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
             </TD>
             <TD numeric data-budget-cell="spent">
               {spent.isNegative() && 'Refunded '}
               <MoneyText value={spent.abs()} align="right" mutedZero />
             </TD>
             <TD numeric data-budget-cell="remaining">
-              <MoneyText value={remaining} align="right" sign="signed" tone={remainingTone} />
+              <MoneyText value={remaining} align="right" sign={remaining.isZero() ? 'auto' : 'signed'} tone={remainingTone} />
             </TD>
             <TD data-budget-cell="used" />
             <TD data-budget-cell="rollover" />
@@ -467,5 +493,6 @@ function StatusBadge({ row }: { readonly row: BudgetRow }): ReactElement | null 
   if (row.remaining.isZero() && !row.spent.isZero()) return <Badge tone="info">exhausted</Badge>;
   if (row.carryIn.isNegative()) return <Badge tone="attention">carried deficit</Badge>;
   if (row.spent.isZero() && row.assignment !== undefined) return <Badge tone="info">no spending</Badge>;
+  if (row.usedBp !== null && row.usedBp >= 9000n && row.usedBp < 10000n) return <Badge tone="attention">nearly used</Badge>;
   return <Badge tone="positive">available</Badge>;
 }

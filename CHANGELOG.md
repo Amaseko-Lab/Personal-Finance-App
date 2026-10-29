@@ -3,6 +3,20 @@
 ## Unreleased
 
 ### Changed
+- Budget: the Assigned amount saves when you press Enter or leave the field,
+  so rows no longer have Save and Clear buttons; Clear assignment is in the
+  row's menu. A category that is 90% used says "nearly used" in amber, zero
+  amounts no longer show a plus sign, the Cover button is larger, and rows
+  are much shorter on phones and tablets (#115).
+- Goals and Investments: the long explanations are behind "How this is
+  calculated", word for word; each goal card has a progress bar, Delete sits
+  apart from the other goal actions, and the holdings table no longer cuts
+  off its buttons at tablet width (#116).
+- Plan shows its results before the assumptions, with the assumptions beside
+  them from 1024px wide, and the chart's readout appears only when you point
+  at, tap or focus the chart. Reports' month and period controls sit on their
+  own row, and "Biggest changes" lines its amounts up under the headings
+  (#117).
 - Transactions on phones: rows take two lines, and checkboxes and bulk
   actions appear only after you tap Select (Done or Esc leaves it). The
   header has one More button holding Import, Scan receipt, Captured spending
