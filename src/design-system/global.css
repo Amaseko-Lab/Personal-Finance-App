@@ -112,12 +112,12 @@ html[data-native] :is(input, textarea, [contenteditable]) {
   }
 }
 
-html[data-native] .meridian-content {
+.meridian-content {
   animation: meridian-page-in 200ms var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-native] .meridian-content {
+  .meridian-content {
     animation-name: meridian-fade;
   }
 }

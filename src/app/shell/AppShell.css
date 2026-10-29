@@ -388,6 +388,20 @@
   line-height: inherit;
 }
 
+/* The loading screen's title matches the page title it stands in for, so the heading does not jump. */
+.meridian-store-state__title--page {
+  font-family: var(--font-display);
+  font-size: var(--font-size-title);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--c-text);
+}
+
+.meridian-store-state__status {
+  margin: var(--space-2) 0 0;
+}
+
 .meridian-store-state__actions {
   margin-top: var(--space-3);
 }

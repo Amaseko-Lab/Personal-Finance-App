@@ -125,3 +125,33 @@
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
+
+/* The page-shaped placeholder fades in after 300ms so fast loads never flash it. */
+.meridian-loading-shape {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  animation: meridian-loading-in 200ms var(--ease-out) 300ms backwards;
+}
+
+.meridian-loading-shape__figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.meridian-loading-shape .meridian-skeleton {
+  display: block;
+}
+
+@keyframes meridian-loading-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* The global reduced-motion rule forces a 150ms duration, which would make the infinite shimmer flicker. */
+@media (prefers-reduced-motion: reduce) {
+  .meridian-skeleton {
+    animation-name: none;
+  }
+}
