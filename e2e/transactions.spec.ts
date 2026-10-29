@@ -55,6 +55,45 @@ test('desktop rows have two Tab stops each and the Account column stays on one l
   }
 });
 
+test('phone: a tap anywhere on a row edits it (or toggles it in Select mode); desktop is unchanged', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await gotoSeededTransactions(page);
+  const row = page.locator('tr[data-ledger-row]', { has: page.getByRole('button', { name: 'Edit Seed groceries' }) });
+  expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  // Tap the amount's pixel, not the payee: the stretched link sits on top, so a locator click would be "intercepted".
+  const tapAmount = async () => {
+    const box = (await row.locator('.txn-cell--amount').boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  const editForm = page.getByRole('form', { name: 'Edit transaction' });
+  await tapAmount();
+  await expect(editForm).toBeVisible();
+  await editForm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(editForm).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await tapAmount();
+  await expect(row.getByRole('checkbox')).toBeChecked();
+  await expect(editForm).toHaveCount(0);
+  await tapAmount();
+  await expect(row.getByRole('checkbox')).not.toBeChecked();
+  // The payee button keeps its name and its action: from the keyboard it still edits in Select mode.
+  await row.getByRole('button', { name: 'Edit Seed groceries' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(editForm).toBeVisible();
+  await expect(row.getByRole('checkbox')).not.toBeChecked();
+});
+
+test('desktop: clicking a row outside the payee does not open it; the checkbox still works', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoSeededTransactions(page);
+  const row = page.locator('tr[data-ledger-row]', { has: page.getByRole('button', { name: 'Edit Seed groceries' }) });
+  await row.locator('.txn-cell--amount').click();
+  await expect(page.getByRole('form', { name: 'Edit transaction' })).toHaveCount(0);
+  await row.getByRole('checkbox').check();
+  await expect(row.getByRole('checkbox')).toBeChecked();
+});
+
 test('phone rows are two lines, with checkboxes and the bulk bar only in Select mode', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await gotoSeededTransactions(page);

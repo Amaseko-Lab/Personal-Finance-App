@@ -10,6 +10,8 @@
   (#121).
 
 ### Changed
+- Transactions on a phone: tap anywhere on a row to open it, not just its
+  name; in Select mode a tap anywhere on the row selects it (#125).
 - Loading screens show the page's own title where its heading will be, above
   a placeholder shaped like a page, so nothing jumps when the page arrives.
   The "Opening your local database…" screen uses the same layout. The
@@ -59,6 +61,8 @@
   links still open the right section (#104).
 
 ### Fixed
+- On a phone, closing a receipt scan started from the add form returns focus
+  to the bottom bar's Add button instead of the top of the page (#126).
 - Android app: the top bar and tab bar no longer move when you scroll past
   the top or bottom, and the page scrollbar no longer runs over them (#105).
 - Android app: long-pressing a page no longer selects its text and tapping no

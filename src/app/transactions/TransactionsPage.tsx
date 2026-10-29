@@ -214,7 +214,9 @@ export function TransactionsPage({
   // Receipt scan opened from the add form returns to the form, otherwise to its trigger.
   const receiptFromForm = useRef(false);
   const receiptFocus = (): HTMLElement | null =>
-    receiptFromForm.current ? (formHostRef.current ?? addButtonRef.current) : moreButtonRef.current;
+    receiptFromForm.current
+      ? (formHostRef.current ?? document.querySelector<HTMLElement>('[data-nav-add]') ?? addButtonRef.current)
+      : moreButtonRef.current;
   // A tap on Captured spending (phone) or a notification tap (router key) both reach the panel as one request.
   const [captureTap, setCaptureTap] = useState<string | undefined>(undefined);
   const [captureCount, setCaptureCount] = useState(0);
@@ -726,13 +728,16 @@ export function TransactionsPage({
                 <TR key={t.id} data-ledger-row={t.id} className={selected ? 'txn-row--selected' : undefined}>
                   {selecting && (
                     <TD className="txn-cell--select">
-                      <input
-                        type="checkbox"
-                        className="txn-check"
-                        aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
-                        checked={selected}
-                        onChange={() => selection.toggle(t)}
-                      />
+                      {/* On a phone in Select mode the label covers the row, so a tap anywhere toggles it. */}
+                      <label className="txn-check-hit">
+                        <input
+                          type="checkbox"
+                          className="txn-check"
+                          aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
+                          checked={selected}
+                          onChange={() => selection.toggle(t)}
+                        />
+                      </label>
                     </TD>
                   )}
                   <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>

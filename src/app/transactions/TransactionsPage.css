@@ -492,6 +492,34 @@
     column-gap: var(--space-2);
     row-gap: 0;
     padding: var(--space-2) 0;
+    position: relative;
+    min-height: var(--tap-target);
+  }
+
+  /* Stretched link: the payee button's ::after covers the row, so a tap anywhere opens it.
+     In Select mode the checkbox's label covers it instead, so a tap toggles the row.
+     No new focus stops. */
+  .txn-ledger .txn-cell__link::after,
+  .txn-ledger .txn-check-hit::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .txn-ledger .txn-check-hit::after {
+    z-index: 1;
+  }
+
+  /* The checkbox itself stays the top target where it is drawn. */
+  .txn-ledger .txn-check {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Pressed feedback on the whole row. While pressed the row is also hovered, and the
+     hover rule above clears the cells' focus and selected tints, so this shows through. */
+  .txn-ledger tbody tr:active {
+    background: var(--c-surface-hover);
   }
 
   .txn-ledger .meridian-table tr::after {
