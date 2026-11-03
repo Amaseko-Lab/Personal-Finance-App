@@ -287,9 +287,9 @@ describe('parseBackupText / readValidatedBackup', () => {
     message: string;
   }[] = [
     {
-      name: 'future format version 6',
-      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 6 })),
-      message: 'unsupported backup format version 6; this build supports 5',
+      name: 'future format version 7',
+      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 7 })),
+      message: 'unsupported backup format version 7; this build supports 6',
     },
     {
       name: 'a transaction referencing a missing account',
@@ -441,7 +441,7 @@ describe('describeBackup', () => {
       'holding prices',
       // ...and roadmap Stage 15 planning scenarios (format 4).
       'planning scenarios',
-      // ...and repeating bills (format 5).
+      // ...and repeating bills (format 6).
       'repeating bills',
     ]);
   });

@@ -77,6 +77,18 @@
   cursor: pointer;
 }
 
+.recurring-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .upcoming-bills > .meridian-btn {
   justify-self: start;
+}
+
+/* The phone home's tap targets are 48px tall. */
+.mobile-home .upcoming-bills .meridian-btn {
+  height: auto;
+  min-height: 48px;
 }

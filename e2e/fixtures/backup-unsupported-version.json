@@ -1,6 +1,6 @@
 {
-  "formatVersion": 6,
-  "schemaVersion": 9,
+  "formatVersion": 7,
+  "schemaVersion": 10,
   "currency": "USD",
   "accounts": [],
   "transactions": [],

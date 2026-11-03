@@ -32,6 +32,7 @@ import {
 } from '../../domain/recurring';
 import { useStore } from '../store/StoreProvider';
 import { newTransactionId } from '../transactions/commands';
+import './UpcomingBills.css';
 
 export const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
   weekly: 'Weekly',
@@ -180,7 +181,7 @@ export function RecurringItemDialog({ seed, accounts, categories, onClose }: Rec
   return (
     <Dialog open labelledBy="recurring-dialog-title" onDismiss={onClose} dismissible={!busy}>
       <h2 id="recurring-dialog-title" className="meridian-dialog__title">{editing ? 'Edit repeating bill' : 'Add a repeating bill'}</h2>
-      <form ref={formRef} className="meridian-dialog__body" noValidate onSubmit={(event) => void save(event)}>
+      <form ref={formRef} className="meridian-dialog__body recurring-form" noValidate onSubmit={(event) => void save(event)}>
         <TextField label="Payee" autoComplete="off" value={values.payee} onChange={(e) => set({ payee: e.target.value })} {...fieldProps('payee')} />
         <TextField
           label="Amount"

@@ -193,7 +193,7 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   const summary = page.locator('dl').filter({ hasText: 'Investment holdings' });
   await expect(summary.getByText('Investment holdings').locator('xpath=following-sibling::dd[1]')).toHaveText('2');
   await expect(summary.getByText('Holding prices').locator('xpath=following-sibling::dd[1]')).toHaveText('3');
-  await expect(summary.getByText('Format version').locator('xpath=following-sibling::dd[1]')).toHaveText('5'); // current format (schema 9: plan category changes and CPF)
+  await expect(summary.getByText('Format version').locator('xpath=following-sibling::dd[1]')).toHaveText('6'); // current format (schema 10: repeating bills)
   await page.getByLabel('Type REPLACE to confirm').fill('REPLACE');
   await page.getByRole('button', { name: 'Replace my data' }).click();
   await expect(page.getByText(/Backup restored/)).toBeVisible({ timeout: 45_000 });

@@ -45,7 +45,8 @@ export function UpcomingBillsList({ bills, accounts, categories }: UpcomingBills
   const [editing, setEditing] = useState<RecurringSeed | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const firstAccount = accounts.find((a) => a.archived !== true);
+  const open = accounts.filter((a) => a.archived !== true);
+  const firstAccount = open.find((a) => a.type === 'checking') ?? open[0];
 
   async function act(bill: UpcomingBill, action: 'confirm' | 'skip'): Promise<void> {
     const { id, payee, nextDate } = bill.item;
