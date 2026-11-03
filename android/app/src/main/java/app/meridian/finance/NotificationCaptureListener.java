@@ -26,9 +26,11 @@ public class NotificationCaptureListener extends NotificationListenerService {
         "com.dbs.sg.dbsmbanking",
         "com.dbs.sg.posbmbanking"
     )));
+    // Keep in sync with MARI_PACKAGE in src/capture/alerts.ts (a test compares them).
+    static final String MARI_PACKAGE = "sg.com.maribankmobile.digitalbank";
 
     static boolean isAllowed(String packageName) {
-        return WALLET_PACKAGE.equals(packageName) || DBS_PACKAGES.contains(packageName);
+        return WALLET_PACKAGE.equals(packageName) || DBS_PACKAGES.contains(packageName) || MARI_PACKAGE.equals(packageName);
     }
 
     @Override

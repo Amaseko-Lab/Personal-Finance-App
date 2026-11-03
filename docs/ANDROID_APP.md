@@ -9,7 +9,8 @@ background: [NEXT_STAGES_PLAN.md](NEXT_STAGES_PLAN.md#android-app-capturing-bank
 ## What it captures, and what it does not
 
 - **Kept:** notifications from DBS digibank (`com.dbs.sg.dbsmbanking`), POSB
-  digibank (`com.dbs.sg.posbmbanking`) and Google Wallet
+  digibank (`com.dbs.sg.posbmbanking`), MariBank
+  (`sg.com.maribankmobile.digitalbank`) and Google Wallet
   (`com.google.android.apps.walletnfcrel`) only when the title or text
   contains an ISO currency code or `S$` / `$` followed by a number. The list
   is exact on purpose: another app that merely starts with `com.dbs.` is
@@ -37,6 +38,7 @@ Parsers (`src/capture/alerts.ts`) read exact amounts through `Money`:
 | --- | --- | --- |
 | DBS digibank | `A card txn of SGD9.57 from DBS/POSB card ending 1702 to NTUC FAIRPRICE on 11 Oct 18:24 (SGT)...` | amount, currency, card last 4, merchant |
 | Google Wallet | title `NTUC FairPrice App Payment`, text `SGD9.57 with DBS Visa Plat` | amount, currency, merchant, card name |
+| MariBank | no parser yet (no real alert seen) | nothing: shown as-is to fill in by hand |
 
 A DBS and a Wallet alert are shown as one purchase only when all of these hold:
 the same exact amount, the same currency named in both alerts, within 10

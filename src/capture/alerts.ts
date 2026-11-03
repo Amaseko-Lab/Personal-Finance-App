@@ -3,7 +3,7 @@
  * purchases.
  *
  * The Android app's notification listener keeps notifications only from an
- * allowlist of apps (the DBS / POSB digibank apps and Google Wallet) and
+ * allowlist of apps (the DBS / POSB digibank apps, MariBank and Google Wallet) and
  * queues only notifications whose title or text contains a currency amount.
  * This module reads those queued
  * alerts with one exact parser per known format: the amount is checked
@@ -23,7 +23,7 @@ import { Money } from '../domain/money';
 import type { ReceiptReading } from '../receipts';
 
 /** Which allowlisted app an alert came from. */
-export type AlertSource = 'dbs' | 'wallet';
+export type AlertSource = 'dbs' | 'mari' | 'wallet';
 
 /** One notification as queued by the native listener. */
 export interface CapturedAlert {
@@ -66,6 +66,8 @@ export const DBS_PACKAGES: ReadonlySet<string> = new Set([
   'com.dbs.sg.dbsmbanking',
   'com.dbs.sg.posbmbanking',
 ]);
+// The id on MariBank's own list of official app stores (maribank.sg help centre, article 10182).
+export const MARI_PACKAGE = 'sg.com.maribankmobile.digitalbank';
 
 // Keep this rule in sync with CurrencyAmountFilter.java. Matches an ISO-style
 // three-letter currency code or S$/$ immediately before a numeric amount.
@@ -94,6 +96,7 @@ export function filterQueuedAlerts(alerts: readonly CapturedAlert[]): {
 export function sourceForPackage(packageName: string): AlertSource | undefined {
   if (packageName === WALLET_PACKAGE) return 'wallet';
   if (DBS_PACKAGES.has(packageName)) return 'dbs';
+  if (packageName === MARI_PACKAGE) return 'mari';
   return undefined;
 }
 
@@ -156,6 +159,8 @@ export function parseAlert(alert: CapturedAlert): ParsedAlert | undefined {
   switch (alert.source) {
     case 'dbs': return parseDbsAlert(`${alert.title}\n${alert.text}`);
     case 'wallet': return parseWalletAlert(alert.title, alert.text);
+    // shortcut: no MariBank parser, so its alerts are shown as-is to fill in; add one from a real masked alert (#129).
+    case 'mari': return undefined;
   }
 }
 

@@ -64,7 +64,7 @@ function rememberCardAccount(last4: string | undefined, accountId: string): void
 }
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
-const SOURCE_LABEL = { dbs: 'DBS app', wallet: 'Google Wallet' } as const;
+const SOURCE_LABEL = { dbs: 'DBS app', mari: 'MariBank', wallet: 'Google Wallet' } as const;
 
 function timeText(epochMs: number): string {
   return new Date(epochMs).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -215,12 +215,12 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     if (status === null) return null;
     if (!status.accessGranted) {
       return <Callout tone="attention" title="Notification access is off" role="note">
-        <p>To capture DBS and Google Wallet alerts, allow Meridian to read notifications. Only those two apps are kept; everything else is ignored and never stored. If Android says the setting is restricted, open App info for Meridian, choose the menu, then "Allow restricted settings".</p>
+        <p>To capture DBS, MariBank and Google Wallet alerts, allow Meridian to read notifications. Only those apps are kept; everything else is ignored and never stored. If Android says the setting is restricted, open App info for Meridian, choose the menu, then "Allow restricted settings".</p>
         <Button onClick={() => void queue.openAccessSettings()}>Turn on notification access</Button>
       </Callout>;
     }
     return <p className="capture__status" role="status">
-      Listening for DBS and Google Wallet alerts. {status.lastCaptureAt !== undefined ? `Last alert kept ${timeText(status.lastCaptureAt)}.` : 'No alerts kept yet.'}
+      Listening for DBS, MariBank and Google Wallet alerts.{status.lastCaptureAt !== undefined ? `Last alert kept ${timeText(status.lastCaptureAt)}.` : 'No alerts kept yet.'}
     </p>;
   }
 

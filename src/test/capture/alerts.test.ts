@@ -6,6 +6,7 @@ import {
   filterQueuedAlerts,
   hasCurrencyAmount,
   localDate,
+  MARI_PACKAGE,
   parseAlert,
   parseDbsAlert,
   parseWalletAlert,
@@ -24,9 +25,11 @@ const wallet = (id: string, title: string, text: string, postedAt: number): Capt
   ({ id, source: 'wallet', packageName: 'com.google.android.apps.walletnfcrel', title, text, postedAt });
 
 describe('allowlist', () => {
-  it('keeps only DBS apps and Google Wallet', () => {
+  it('keeps only DBS apps, MariBank and Google Wallet', () => {
     expect(sourceForPackage('com.dbs.sg.dbsmbanking')).toBe('dbs');
     expect(sourceForPackage('com.dbs.sg.posbmbanking')).toBe('dbs');
+    expect(sourceForPackage('sg.com.maribankmobile.digitalbank')).toBe('mari');
+    expect(sourceForPackage('sg.com.maribankmobile')).toBeUndefined();
     expect(sourceForPackage('com.google.android.apps.walletnfcrel')).toBe('wallet');
     expect(sourceForPackage('com.google.android.apps.messaging')).toBeUndefined();
     expect(sourceForPackage('org.telegram.messenger')).toBeUndefined();
@@ -43,6 +46,16 @@ describe('allowlist', () => {
     const nativePackages = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
     expect(nativePackages.length).toBeGreaterThan(0);
     expect(new Set(nativePackages)).toEqual(new Set(DBS_PACKAGES));
+    expect(/MARI_PACKAGE\s*=\s*"([^"]+)"/.exec(java)?.[1]).toBe(MARI_PACKAGE);
+  });
+
+  it('shows a MariBank alert as-is, never merged with a Wallet alert', () => {
+    // Made-up wording: no real MariBank alert has been seen yet.
+    const mari: CapturedAlert = { id: 'm1', source: 'mari', packageName: MARI_PACKAGE, title: 'MariBank', text: 'You spent S$9.57 at NTUC FAIRPRICE', postedAt: at(18, 24) };
+    expect(parseAlert(mari)).toBeUndefined();
+    const purchases = groupAlerts([mari, wallet('w1', 'NTUC FairPrice', 'SGD9.57 with Mari Debit Card', at(18, 25))]);
+    expect(purchases).toHaveLength(2);
+    expect(purchases.find((p) => p.alerts[0]!.source === 'mari')?.parsed).toBeUndefined();
   });
 });
 

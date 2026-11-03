@@ -1,4 +1,4 @@
-# Current state (2026-10-29)
+# Current state (2026-11-03)
 
 ## Where things stand
 
@@ -74,7 +74,8 @@
   fail with "This browser has no Web Locks". The browser (E2E) suite is
   unaffected.
 - **Android app (preview, sideload only):** Capacitor wrapper with DBS /
-  Google Wallet notification capture, local "purchase to confirm"
+  Google Wallet notification capture (MariBank alerts too, shown as-is with
+  no parser yet, #129), local "purchase to confirm"
   notifications (with a Meridian on/off switch for them), Meridian icon, and
   native Google sign-in for Drive sync
   (issues #60–#62). Capture was tested on the owner's phone; the batch-3
@@ -122,6 +123,18 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## MariBank alert capture (2026-11-03, batch 22: #129)
+
+- Owner decision (2026-11-03): add MariBank to the exact allowlist; a
+  person-chosen list of apps is not built.
+- `sg.com.maribankmobile.digitalbank` (from MariBank's help centre list of
+  official app stores) is allowed in `NotificationCaptureListener` and
+  `sourceForPackage()` (source `mari`); the parity test now compares it too.
+- No parser yet: no real MariBank alert has been seen, so its alerts show
+  as-is under Captured spending for the person to fill in, and are never
+  merged with a Wallet alert. Needs a masked real alert to build one, and a
+  phone check that MariBank alerts arrive.
 
 ## Phone Transactions follow-ups (2026-10-29, batch 21: #125–#127)
 
