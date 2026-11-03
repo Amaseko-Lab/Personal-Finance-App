@@ -46,6 +46,7 @@ import {
   type ImportProvenance,
 } from './import-repository';
 import { SqlitePlanScenarioRepository, type PlanScenarioRepository } from './plan-repository';
+import { SqliteRecurringItemRepository, type RecurringItemRepository } from './recurring-repository';
 import {
   DuplicateRecordError,
   RecordNotFoundError,
@@ -1395,6 +1396,7 @@ export function createRepositorySet(
   holdings: HoldingRepository;
   holdingPrices: HoldingPriceRepository;
   planScenarios: PlanScenarioRepository;
+  recurringItems: RecurringItemRepository;
 } {
   const accounts = new SqliteAccountRepository(conn);
   const transactions = new SqliteTransactionRepository(conn);
@@ -1408,6 +1410,7 @@ export function createRepositorySet(
   const holdings = new SqliteHoldingRepository(conn);
   const holdingPrices = new SqliteHoldingPriceRepository(conn);
   const planScenarios = new SqlitePlanScenarioRepository(conn);
+  const recurringItems = new SqliteRecurringItemRepository(conn);
   return {
     accounts: guard(accounts, assertOpen) as AccountRepository,
     transactions: guard(transactions, assertOpen) as TransactionRepository,
@@ -1424,6 +1427,7 @@ export function createRepositorySet(
     holdings: guard(holdings, assertOpen) as HoldingRepository,
     holdingPrices: guard(holdingPrices, assertOpen) as HoldingPriceRepository,
     planScenarios: guard(planScenarios, assertOpen) as PlanScenarioRepository,
+    recurringItems: guard(recurringItems, assertOpen) as RecurringItemRepository,
   };
 }
 

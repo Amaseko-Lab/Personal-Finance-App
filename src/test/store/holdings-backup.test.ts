@@ -70,10 +70,10 @@ describe('backup format 3 — export', () => {
   it('exports holdings and prices as exact canonical strings in deterministic order', async () => {
     const s = await populated();
     const b = await s.backup.export();
-    // Roadmap Stage 15/16 bumped the format to 4; plan category changes made it 5 (additive).
-    expect(BACKUP_FORMAT_VERSION).toBe(5);
-    expect(b.formatVersion).toBe(5);
-    expect(b.schemaVersion).toBe(9);
+    // Roadmap Stage 15/16 bumped the format to 4; plan category changes made it 5 and repeating bills (issue #130) 6 (additive).
+    expect(BACKUP_FORMAT_VERSION).toBe(6);
+    expect(b.formatVersion).toBe(6);
+    expect(b.schemaVersion).toBe(10);
     expect(b.holdings).toEqual([
       { id: 'h-bnd', accountId: 'inv', name: 'Bonds', quantity: '0.00000000', currency: 'USD' },
       { id: 'h-old', accountId: 'ira', name: 'Legacy fund', symbol: 'VTI', quantity: '12.12345678', currency: 'USD' },
@@ -139,6 +139,7 @@ describe('backup format 3 — legacy formats', () => {
     delete v2.holdings;
     delete v2.holdingPrices;
     delete v2.planScenarios; // format 4 section; a Stage 14 export never had it
+    delete v2.recurringItems; // format 6 section
     v2.formatVersion = 2;
     v2.schemaVersion = 6;
     expect(() => validateBackup(v2)).not.toThrow();
@@ -161,7 +162,7 @@ describe('backup format 3 — legacy formats', () => {
     const base = await s.backup.export();
     expect(() => validateBackup({ ...base, holdings: undefined })).toThrow(/requires holdings and holdingPrices/);
     expect(() => validateBackup({ ...base, holdingPrices: 'x' })).toThrow(/requires holdings and holdingPrices/);
-    expect(() => validateBackup({ ...base, formatVersion: 6 })).toThrow(/unsupported backup format version 6; this build supports 5/);
+    expect(() => validateBackup({ ...base, formatVersion: 7 })).toThrow(/unsupported backup format version 7; this build supports 6/);
   });
 });
 

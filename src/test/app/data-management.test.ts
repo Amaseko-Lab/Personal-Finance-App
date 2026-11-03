@@ -84,6 +84,7 @@ function minimalV2(schemaVersion: number, overrides: Record<string, unknown> = {
     holdings: [],
     holdingPrices: [],
     planScenarios: [],
+    recurringItems: [],
     ...overrides,
   };
 }
@@ -195,7 +196,7 @@ describe('exportBackupForDownload', () => {
         'accounts', 'transactions', 'budgetAssignments',
         'goals', 'goalContributions', 'importBatches', 'importRows',
         'categories', 'categorizationRules', 'categorizationProvenance',
-        'holdings', 'holdingPrices', 'planScenarios',
+        'holdings', 'holdingPrices', 'planScenarios', 'recurringItems',
       ].sort(),
     );
   });
@@ -410,6 +411,7 @@ describe('describeBackup', () => {
       holdings: 0,
       holdingPrices: 0,
       planScenarios: 0,
+      recurringItems: 0,
     });
     expect(summary.absentCollections).toEqual([]);
   });
@@ -439,6 +441,8 @@ describe('describeBackup', () => {
       'holding prices',
       // ...and roadmap Stage 15 planning scenarios (format 4).
       'planning scenarios',
+      // ...and repeating bills (format 5).
+      'repeating bills',
     ]);
   });
 
@@ -471,6 +475,7 @@ describe('describeBackup', () => {
       'investment holdings',
       'holding prices',
       'planning scenarios',
+      'repeating bills',
     ]);
   });
 });

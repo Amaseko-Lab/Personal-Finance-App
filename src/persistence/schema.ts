@@ -343,3 +343,26 @@ CREATE TABLE plan_category_changes (
   PRIMARY KEY (scenario_id, category_id)
 );
 `;
+
+/**
+ * Version 10 — repeating bills (issue #130). Entirely additive.
+ *
+ * `recurring_items` holds schedules, never ledger facts: a row only says when
+ * a bill is next due. `amount_cents` is money going out (negative integer
+ * minor units); `day_of_month` is the day monthly and yearly items fall on
+ * (the month's last day when shorter). Deleting an account removes its
+ * repeating items; a category with repeating items cannot be deleted.
+ */
+export const SCHEMA_V10_ADDITIONS = `
+CREATE TABLE recurring_items (
+  id           TEXT PRIMARY KEY CHECK(length(id) > 0),
+  account_id   TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  payee        TEXT NOT NULL CHECK(length(payee) > 0),
+  amount_cents INTEGER NOT NULL CHECK(typeof(amount_cents) = 'integer' AND amount_cents < 0),
+  currency     TEXT NOT NULL CHECK(length(currency) = 3),
+  category_id  TEXT REFERENCES categories(id),
+  frequency    TEXT NOT NULL CHECK(frequency IN ('weekly','fortnightly','monthly','yearly')),
+  next_date    TEXT NOT NULL CHECK(length(next_date) = 10),
+  day_of_month INTEGER NOT NULL CHECK(day_of_month BETWEEN 1 AND 31)
+);
+`;
