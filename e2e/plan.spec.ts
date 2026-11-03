@@ -6,10 +6,13 @@ import { waitForReadyState } from './helpers';
  * Roadmap Stage 15 — the Plan workspace in the production build against the
  * real OPFS Store, using the deterministic `?seed=portfolio` corpus. The
  * starting point is the market-value net worth ($79,050.00) and the trailing
- * surplus is +$3,000.00 a month whatever today's month is.
+ * surplus is +$3,000.00 a month. The clock is pinned to October 2026, the
+ * month after the seed's last month: from November 2026 the 12-month window
+ * starts after the seed's first month and takes in an empty month.
  */
 
 test('a plan saves, re-projects on edit, persists across a reload, and compares with a copy', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-15T12:00:00'));
   await page.goto('/plan?seed=portfolio');
   const state = await waitForReadyState(page);
   expect(state.seeded).toBe(true);
