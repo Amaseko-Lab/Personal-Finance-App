@@ -52,7 +52,7 @@ export interface CreateRecurringItemInput {
   readonly frequency: RecurringFrequency;
   readonly nextDate: string | CalendarDate;
   /** Defaults to the day of `nextDate`. */
-  readonly dayOfMonth?: number;
+  readonly dayOfMonth?: number | undefined;
 }
 
 function parts(date: CalendarDate): [number, number, number] {
@@ -127,7 +127,7 @@ export function scheduleDay(nextDate: CalendarDate, previousDay?: number): numbe
 }
 
 /** The date after `item.nextDate` on the item's schedule. */
-export function followingDate(item: RecurringItem): CalendarDate {
+export function followingDate(item: Pick<RecurringItem, 'frequency' | 'nextDate' | 'dayOfMonth'>): CalendarDate {
   const [y, m] = parts(item.nextDate);
   switch (item.frequency) {
     case 'weekly': return addDays(item.nextDate, 7);

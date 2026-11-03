@@ -1,0 +1,82 @@
+.upcoming-bills {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.upcoming-bills__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--c-border);
+}
+
+.upcoming-bills__list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: var(--row-height);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.upcoming-bills__facts {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+
+.upcoming-bills__payee {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--c-border);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.upcoming-bills__payee:hover {
+  text-decoration-color: currentColor;
+}
+
+.upcoming-bills__when {
+  flex: 1 1 auto;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.upcoming-bills__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.upcoming-bills__empty {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.upcoming-bills__later summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--c-accent-text);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.upcoming-bills > .meridian-btn {
+  justify-self: start;
+}

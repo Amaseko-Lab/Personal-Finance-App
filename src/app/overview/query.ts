@@ -4,7 +4,7 @@ import type { Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
 import { Ledger } from '../../domain/ledger/ledger';
 import { HistoricalBalances } from '../../domain/ledger/historical';
-import type { CalendarDate } from '../../domain/ledger/calendar-date';
+import { calendarDate, type CalendarDate } from '../../domain/ledger/calendar-date';
 import { Money } from '../../domain/money/money';
 import type { Store } from '../../store';
 import {
@@ -18,6 +18,9 @@ import { ratioBasisPoints } from '../../domain/money/ratio';
 import type { AllocationSlice } from '../../domain/investments';
 import { marketNetWorth } from '../investments/market-value';
 import { buildBaseline, projectScenario } from '../plan/query';
+import type { Category } from '../../domain/categorization/category';
+import { upcomingBills, type UpcomingBills } from '../../domain/recurring';
+import { localDate } from '../../capture/alerts';
 import {
   toneOf,
   type MoneyTimeSeries,
@@ -218,6 +221,10 @@ export interface OverviewModel {
   readonly plan: OverviewPlanSnapshot | null;
   /** The last {@link DASHBOARD_FLOW_MONTHS} months of spending by category (roadmap Stage 18 assistant). */
   readonly categoryHistory: OverviewCategoryHistory;
+  /** Repeating bills still to pay this month (issue #130); null when another month is selected. */
+  readonly upcomingBills: UpcomingBills | null;
+  /** Every category, for the repeating bill form. */
+  readonly categories: readonly Category[];
 }
 
 export const DEFAULT_HISTORY_MONTHS = 24;
@@ -254,6 +261,8 @@ export interface OverviewOptions {
    * on. Defaults to the selected month.
    */
   readonly planMonth?: string | Month;
+  /** Today's date, for the bills due this month. Defaults to the device's local date. */
+  readonly today?: string;
 }
 
 /**
@@ -276,7 +285,7 @@ export async function loadOverview(
   const historyMonths = Math.max(1, Math.floor(options?.historyMonths ?? DEFAULT_HISTORY_MONTHS));
   const recentLimit = Math.max(1, Math.floor(options?.recentLimit ?? DEFAULT_RECENT_LIMIT));
 
-  const [accounts, transactions, assignments, goals, contributions, categories, holdings, prices, scenarios] = await Promise.all([
+  const [accounts, transactions, assignments, goals, contributions, categories, holdings, prices, scenarios, recurringItems] = await Promise.all([
     store.accounts.list(),
     store.transactions.list(),
     store.budgetAssignments.list(),
@@ -286,6 +295,7 @@ export async function loadOverview(
     store.holdings.list(),
     store.holdingPrices.list(),
     store.planScenarios.list(),
+    store.recurringItems.list(),
   ]);
 
   const ledger = Ledger.from(accounts, transactions);
@@ -294,6 +304,7 @@ export async function loadOverview(
   // fold reuses it instead of folding the transaction set a second time.
   const historical = HistoricalBalances.fromValidated(ledger, accounts, transactions);
   const currency = ledger.currency;
+  const today = options?.today === undefined ? localDate(Date.now()) : calendarDate(options.today);
 
   const sequence = monthSequence(asOfMonth, historyMonths);
   const netWorthPoints: MoneyTimeSeriesPoint[] = [];
@@ -525,5 +536,7 @@ export async function loadOverview(
     goalRows,
     plan,
     categoryHistory,
+    upcomingBills: today.startsWith(asOfMonth) ? upcomingBills(recurringItems, today, currency) : null,
+    categories,
   };
 }

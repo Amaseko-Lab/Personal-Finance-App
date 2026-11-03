@@ -168,6 +168,28 @@ never coupled (a budget category is never implicitly a goal).
   balance. Older prices are never applied to past dates (no historical
   portfolio valuation).
 
+## Repeating bills and bills still to pay (issue #130, implemented)
+
+`src/domain/recurring` (pure TS). A `RecurringItem` is a schedule — payee,
+account, optional category, an exact negative `Money` amount (bills are money
+going out), a frequency (weekly, every 2 weeks, monthly, yearly), `nextDate`
+and `dayOfMonth`. It is never a ledger fact.
+
+- **Schedule:** `followingDate` steps weekly/fortnightly by 7/14 days and
+  monthly/yearly to `dayOfMonth`, or the month's last day when shorter (31 →
+  30 Apr → 31 May; 29 Feb → 28 Feb in other years). `scheduleDay` keeps the
+  old day while an edited next date still falls on it.
+- **Still to pay (`upcomingBills`):** for today's month, every unconfirmed date
+  from `nextDate` through the month's end (missed earlier dates included) times
+  the bill's amount, summed exactly in the ledger currency. A bill whose
+  `nextDate` is today or earlier is due. The Overview model carries it only for
+  the current month; forecasting beyond it is out of scope.
+- **Ledger boundary:** a bill reaches the ledger only when the person confirms a
+  due date (an ordinary cleared expense, dated the due date, memo = payee), in
+  the same write that moves the bill on. Nothing is ever posted automatically,
+  and the existing import dedupe treats a confirmed bill like any other
+  transaction.
+
 ### Persistence boundary — BigInt vs SQLite signed 64-bit (resolved by the Stage 1G spike)
 
 `Money` is backed by JavaScript **`bigint`**, which is **unbounded**. SQLite `INTEGER` is **signed 64-bit** (`-9,223,372,036,854,775,808 … 9,223,372,036,854,775,807`). These are not automatically the same range, and a `bigint` outside the SQLite range must **never silently truncate or be mis-stored**. The Stage 1G spike resolved this at the repository boundary using Option A:

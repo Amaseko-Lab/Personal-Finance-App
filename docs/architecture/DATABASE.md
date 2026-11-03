@@ -279,7 +279,7 @@ revalidates through `createPlanScenario` on read. A category cannot be deleted
 while a plan changes it (categories are archived, never deleted). Existing
 databases migrate with the table empty.
 
-Backups now emit **format version 5**: each `planScenarios[]` entry carries a
+Backups from this stage emit **format version 5**: each `planScenarios[]` entry carries a
 required `categoryChanges: [{ categoryId, change: { minorUnits, currency } }]`.
 Formats 1–4 remain accepted; a format 4 backup restores with no category
 changes, and a format 4 payload that carries `categoryChanges` is rejected.
@@ -290,6 +290,49 @@ rejected). Restore validates that every `categoryId` exists in the backup's cate
 that the currency matches, that there are no duplicates and no zero change,
 before anything is written. Restore clears `plan_category_changes` before it
 replaces categories, and writes scenarios after categories.
+
+### Repeating bills — shipped (issue #130, V10, actual)
+
+Schema version 10 adds one table (additive; no existing table, column or row
+changed). Actual DDL lives in `src/persistence/schema.ts`
+(`SCHEMA_V10_ADDITIONS`):
+
+```sql
+CREATE TABLE recurring_items (
+  id           TEXT PRIMARY KEY,
+  account_id   TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  payee        TEXT NOT NULL,             -- becomes the confirmed transaction's memo
+  amount_cents INTEGER NOT NULL,          -- money going out: integer minor units, < 0
+  currency     TEXT NOT NULL,             -- = the account currency
+  category_id  TEXT REFERENCES categories(id),
+  frequency    TEXT NOT NULL,             -- weekly | fortnightly | monthly | yearly
+  next_date    TEXT NOT NULL,             -- 'YYYY-MM-DD', earliest not yet confirmed or skipped
+  day_of_month INTEGER NOT NULL           -- 1-31: monthly/yearly day (month end when shorter)
+);
+```
+
+plus CHECKs (non-empty text, `typeof(amount_cents) = 'integer'`, the frequency
+set, day 1–31). A row is a **schedule, never a ledger fact**: nothing in the
+ledger, budget or reports reads it. Confirming a due bill
+(`src/app/recurring/commands.ts`) is the only path to the ledger: one SQLite
+transaction adds an ordinary cleared expense (with a manual categorization
+record when the bill has a category) and moves `next_date` on one step;
+skipping moves it on without a ledger write. Both refuse when the stored next
+date is no longer the one the person saw, so a bill is never added twice.
+`day_of_month` is kept apart from `next_date` so a short month does not pull
+later dates back (31 → 30 Apr → 31 May; 29 Feb → 28 Feb → 29 Feb).
+
+Repository: `RecurringItemRepository` in `src/store/recurring-repository.ts`
+(`store.recurringItems`: `list` / `get` / `save` (insert or replace) /
+`delete`). `save` revalidates through `createRecurringItem` and rejects a bill
+whose currency differs from its account's.
+
+Backups emit **format version 6**, which requires `recurringItems` (amount as
+exact minor-unit strings). Formats 1–5 remain accepted and restore with no
+repeating items (restore is a complete REPLACE); a format 1–5 payload that
+carries them is rejected. Each item's account, currency, category, frequency,
+dates and day are validated before the restore writes anything. Drive sync
+carries them, because it syncs the backup snapshot.
 
 ## Values & constraints (write strictness)
 
@@ -354,6 +397,7 @@ interface Store {
   importBatches;        // get / list / listRows / findExistingDedupeKeys / commit / undo (atomic)
   holdings;             // Stage 15: list(accountId?) / get / create / update / delete (cascades prices)
   holdingPrices;        // Stage 15: list(holdingId?) / get / upsert (same-date replace) / delete
+  recurringItems;       // issue #130: list / get / save / delete (schedules, never ledger facts)
   transaction(fn);      // atomic batch for imports & multi-writes; fn(tx) must write
                         // through tx (repositories bound to the transaction).
                         // Independent calls wait for it and never join it

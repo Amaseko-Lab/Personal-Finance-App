@@ -66,6 +66,7 @@ import { useTransactions, type QueryControl } from './useTransactions';
 import { groupByDay, localIsoDate } from './day-groups';
 import { hasActiveFilters, PAGE_SIZES, type TransactionListItem, type TransactionQuery } from './query';
 import { TransactionForm, type FormCarryOver, type TransactionFormValues } from './TransactionForm';
+import { RecurringItemDialog, seedFromTransaction } from '../recurring/RecurringItemDialog';
 import { ImportCsvPanel } from './ImportCsvPanel';
 import { ImportStatementPanel } from './ImportStatementPanel';
 import { ReceiptScanPanel } from './ReceiptScanPanel';
@@ -252,6 +253,7 @@ export function TransactionsPage({
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [repeatFrom, setRepeatFrom] = useState<Transaction | null>(null);
   // "Save and add another": the next entry's starting values, and a key that
   // re-mounts the form for it.
   const [carryOver, setCarryOver] = useState<FormCarryOver | undefined>(undefined);
@@ -1024,9 +1026,13 @@ export function TransactionsPage({
                   },
                 }
               : {})}
+            {...(editing !== null ? { onMakeRepeating: () => setRepeatFrom(editing) } : {})}
             onSubmit={handleSubmit}
           />
         </div>
+      )}
+      {repeatFrom !== null && (
+        <RecurringItemDialog seed={seedFromTransaction(repeatFrom)} accounts={data.accounts} categories={data.categories} onClose={() => setRepeatFrom(null)} />
       )}
 
       {actionError !== null && (

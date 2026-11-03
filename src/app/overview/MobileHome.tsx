@@ -17,6 +17,7 @@ import { transactionsDrillLink } from './links';
 import { dailyAllowance } from './daily-allowance';
 import './MobileHome.css';
 import { FirstRunWelcome, NoTransactionsState } from '../transactions/FirstRunWelcome';
+import { UpcomingBillsList } from '../recurring/UpcomingBills';
 
 /** A titled section: a section-size heading, an optional quiet link on the right, then rows. No panel. */
 function Section({ title, link, children }: { title: string; link?: { to: string; label: string }; children?: ReactNode }): ReactElement {
@@ -136,6 +137,9 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
         valueText={model.budgetPulse.usedBp === null ? 'Nothing available to spend' : `${basisPointsText(model.budgetPulse.usedBp)} used`} />
       <p className="mobile-home__caption"><span><MoneyText value={spent} /> spent</span><span>of <MoneyText value={budgeted} /></span></p>
     </section></div>
+    {model.upcomingBills !== null && <Section title="Upcoming bills">
+      <UpcomingBillsList bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
+    </Section>}
     {(latest !== undefined || watch.length > 0) && <section className="mobile-home__attention-list" aria-label="Needs attention">
       <AttentionSummary count={(latest === undefined ? 0 : 1) + watch.length}
         label={attentionLabel(watch.length, purchases.length)}>
