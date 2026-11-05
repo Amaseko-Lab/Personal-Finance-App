@@ -233,9 +233,8 @@
     padding: var(--space-4) var(--space-4) calc(var(--space-12) + 64px);
   }
 
-  /* The Add screen is full screen: no header, rail or bottom bar (the bar is not rendered). */
-  .meridian-shell[data-capture] .meridian-mobile-header,
-  .meridian-shell[data-capture] .meridian-telemetry {
+  /* The Add screen is full screen: no header or bottom bar (the bar is not rendered). */
+  .meridian-shell[data-capture] .meridian-mobile-header {
     display: none;
   }
 
