@@ -4,6 +4,10 @@
  * rules it needs for a bottom sheet without snap points are here, with the
  * drawer curve and Meridian's timing: in under 300ms, out faster, a fade only
  * with reduced motion. vaul still moves the sheet while it is dragged.
+ *
+ * Timing is set with the animation longhands: the production CSS minifier
+ * turns a nameless `animation:` shorthand into `animation: none`, which made
+ * the sheet and backdrop appear at once in the built app (issue 137).
  */
 
 .meridian-drawer-overlay {
@@ -11,7 +15,9 @@
   inset: 0;
   z-index: 70;
   background: var(--c-backdrop);
-  animation: 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
 }
 
 .meridian-drawer-overlay[data-state='open'] {
@@ -44,7 +50,9 @@
   touch-action: none;
   will-change: transform;
   transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
-  animation: 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
 }
 
 /* From vaul: covers the gap below the sheet while it overshoots on a drag. */
