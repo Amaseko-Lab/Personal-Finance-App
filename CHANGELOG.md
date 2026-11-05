@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Android: MariBank alerts are captured as purchases to confirm, alongside
+  DBS and Google Wallet. Their details are not read yet, so you fill in the
+  amount and merchant from the alert text (#129).
 - Settings shows sync and backup status: the Settings list gives live Sync
   and Data status, and Settings → Sync and → Data each start with a status
   row. Data says when a backup was last downloaded on this device and, while
