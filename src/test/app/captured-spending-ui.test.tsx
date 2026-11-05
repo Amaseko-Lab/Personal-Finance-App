@@ -221,6 +221,11 @@ describe('captured spending', () => {
     await user.click(screen.getByRole('button', { name: 'Turn on notification access' }));
     expect(queue.openAccessSettings).toHaveBeenCalled();
   });
+
+  it('says which apps it listens to, with a space before the last-alert note', async () => {
+    await mount(fakeQueue([], { lastCaptureAt: at(18, 25) }));
+    expect(screen.getByText(/^Listening for DBS, MariBank and Google Wallet alerts\. Last alert kept /)).toBeDefined();
+  });
 });
 
 describe('alerts from the native queue', () => {

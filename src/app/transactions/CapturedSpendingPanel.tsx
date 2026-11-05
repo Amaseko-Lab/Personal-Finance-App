@@ -220,7 +220,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
       </Callout>;
     }
     return <p className="capture__status" role="status">
-      Listening for DBS, MariBank and Google Wallet alerts.{status.lastCaptureAt !== undefined ? `Last alert kept ${timeText(status.lastCaptureAt)}.` : 'No alerts kept yet.'}
+      Listening for DBS, MariBank and Google Wallet alerts. {status.lastCaptureAt !== undefined ? `Last alert kept ${timeText(status.lastCaptureAt)}.` : 'No alerts kept yet.'}
     </p>;
   }
 
