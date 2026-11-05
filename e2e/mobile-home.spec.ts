@@ -23,6 +23,8 @@ for (const extraLarge of [false, true]) {
     const sheet = page.getByRole('dialog', { name: 'Choose a month' });
     await expect(sheet).toHaveClass(/meridian-drawer/);
     await expect(sheet.getByRole('button', { name: 'September 2026' })).toBeFocused();
+    // Measure the sheet once it has finished sliding in: mid-slide sizes are off by a fraction of a pixel.
+    await sheet.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
     expect(await overflow()).toBeLessThanOrEqual(0);
     await page.screenshot({ path: test.info().outputPath('month-sheet.png') });
     for (const button of await sheet.getByRole('button').all()) {

@@ -7,7 +7,7 @@
  *
  * Timing is set with the animation longhands: the production CSS minifier
  * turns a nameless `animation:` shorthand into `animation: none`, which made
- * the sheet and backdrop appear at once in the built app (#137).
+ * the sheet and backdrop appear at once in the built app (issue 137).
  */
 
 .meridian-drawer-overlay {
