@@ -5,8 +5,9 @@
  */
 
 import type { ReactElement } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { Link } from 'react-router';
-import { Button } from '../../components/ui';
+import { Button, Tooltip } from '../../components/ui';
 import { beginGoogleSignIn } from '../../sync/google-auth';
 import { useSync } from './SyncProvider';
 import { reopenSyncConflictDialog } from './SyncConflictDialog';
@@ -34,7 +35,7 @@ export function SyncStatusBanner(): ReactElement | null {
         'needs-sign-in',
         'attention',
         <>
-          <span>Sync is paused — sign in to Google again to keep your devices in step.</span>
+          <span>Sync paused. Sign in to Google again.</span>
           <Button size="sm" onClick={() => beginGoogleSignIn({ loginHint: status.googleEmail })}>
             Sign in again
           </Button>
@@ -45,7 +46,7 @@ export function SyncStatusBanner(): ReactElement | null {
         'conflict',
         'attention',
         <>
-          <span>Sync is paused — choose which copy of your data to keep.</span>
+          <span>Sync paused. Choose which copy to keep.</span>
           <Button size="sm" onClick={reopenSyncConflictDialog}>
             Choose
           </Button>
@@ -56,9 +57,9 @@ export function SyncStatusBanner(): ReactElement | null {
         'key-changed',
         'attention',
         <>
-          <span>Sync is paused — the recovery code was changed on another device.</span>
+          <span>Recovery code changed on another device.</span>
           <Link className="meridian-btn meridian-btn--secondary meridian-btn--sm" to="/settings/sync">
-            Enter new code
+            Enter code
           </Link>
         </>,
       );
@@ -68,9 +69,11 @@ export function SyncStatusBanner(): ReactElement | null {
         'attention',
         <>
           <span>Sync problem: {status.message}</span>
-          <Button size="sm" onClick={() => void engine.sync()}>
-            Try again
-          </Button>
+          <Tooltip content="Try sync again">
+            <Button size="sm" className="meridian-pwa-status__icon" aria-label="Try sync again" onClick={() => void engine.sync()}>
+              <RefreshCw size={18} aria-hidden={true} />
+            </Button>
+          </Tooltip>
         </>,
       );
     case 'offline':

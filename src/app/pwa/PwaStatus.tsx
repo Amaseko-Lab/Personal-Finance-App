@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { Button } from '../../components/ui';
+import { RefreshCw } from 'lucide-react';
+import { Button, Tooltip } from '../../components/ui';
 import {
   createBrowserPwaEnvironment,
   createPwaController,
@@ -32,12 +33,14 @@ export function PwaStatusBanner({ state, onRetry, onUpdate }: PwaStatusBannerPro
           {state.updateActivating
             ? 'Updating Meridian…'
             : state.updateAvailable
-              ? 'A new Meridian version is ready.'
-              : 'Meridian has updated. Reload to use the new version.'}
+              ? 'Update ready.'
+              : 'Updated. Reload to use it.'}
         </span>
-        <Button size="sm" onClick={onUpdate} disabled={state.updateActivating}>
-          Reload to update
-        </Button>
+        <Tooltip content="Reload to update">
+          <Button size="sm" className="meridian-pwa-status__icon" aria-label="Reload to update" onClick={onUpdate} disabled={state.updateActivating}>
+            <RefreshCw size={18} aria-hidden={true} />
+          </Button>
+        </Tooltip>
       </div>
     );
   }
@@ -53,9 +56,9 @@ export function PwaStatusBanner({ state, onRetry, onUpdate }: PwaStatusBannerPro
         aria-live="polite"
       >
         {controlled ? (
-          'Offline — using Meridian’s cached app shell and this device’s local data. Changes are saved here and sync when you’re back online, if sync is on.'
+          'Offline. Changes are saved on this device.'
         ) : (
-          'Offline — this app shell is not confirmed cached. Stay on this page; reconnect before reloading.'
+          'Offline. Don’t reload until you’re back online.'
         )}
       </div>
     );
@@ -71,12 +74,14 @@ export function PwaStatusBanner({ state, onRetry, onUpdate }: PwaStatusBannerPro
         aria-live="polite"
       >
         <span>
-          Offline application support could not be registered. Local data remains available in this session.
+          Offline mode isn’t available.
           {state.error === null ? '' : ` ${state.error}`}
         </span>
-        <Button size="sm" onClick={onRetry}>
-          Retry offline support
-        </Button>
+        <Tooltip content="Retry offline support">
+          <Button size="sm" className="meridian-pwa-status__icon" aria-label="Retry offline support" onClick={onRetry}>
+            <RefreshCw size={18} aria-hidden={true} />
+          </Button>
+        </Tooltip>
       </div>
     );
   }

@@ -64,6 +64,20 @@ describe('phone navigation (MOBILE_NAV)', () => {
     expect(document.querySelector('.meridian-shell')?.hasAttribute('data-capture')).toBe(true);
   });
 
+  it('shows no figures rail and no wordmark on a phone (#139)', () => {
+    render(<MemoryRouter initialEntries={['/']}><AppShell><Where /></AppShell></MemoryRouter>);
+    expect(screen.queryByRole('group', { name: 'Key figures' })).toBeNull();
+    expect(document.querySelector('.meridian-mobile-header')?.textContent).toBe('');
+  });
+
+  it('the More sheet keeps its title for screen readers only', async () => {
+    const user = userEvent.setup();
+    renderShell('/');
+    await user.click(within(tabbar()).getByRole('button', { name: 'More' }));
+    const sheet = await screen.findByRole('dialog', { name: 'More' });
+    expect(within(sheet).getByText('More').className).toBe('meridian-visually-hidden');
+  });
+
   it('More opens a sheet of the other destinations, marked when one is current', async () => {
     const user = userEvent.setup();
     renderShell('/budget');

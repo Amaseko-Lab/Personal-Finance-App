@@ -161,6 +161,19 @@ describe('MonthNav', () => {
     expect(picked).toEqual(['2026-10']);
   });
 
+  it('on a phone, This month lives only in the picker; without a picker it stays beside the stepper', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      render(<MonthNavHarness />);
+      expect(screen.queryByRole('button', { name: 'This month' })).toBeNull();
+      cleanup();
+      render(<MonthNav id="m" label="Months" value="2026-08" display="August 2026" onPrevious={() => {}} onNext={() => {}} onCurrent={() => {}} />);
+      expect(screen.getByRole('button', { name: 'This month' })).toBeDefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows the month as plain text, with no picker, when the page cannot jump', () => {
     render(<MonthNav id="m" label="Months" value="2026-08" display="August 2026" onPrevious={() => {}} onNext={() => {}} />);
     expect(screen.getByText('August 2026').closest('button')).toBeNull();
