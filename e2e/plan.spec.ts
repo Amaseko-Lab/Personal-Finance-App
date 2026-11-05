@@ -6,8 +6,17 @@ import { waitForReadyState } from './helpers';
  * Roadmap Stage 15 — the Plan workspace in the production build against the
  * real OPFS Store, using the deterministic `?seed=portfolio` corpus. The
  * starting point is the market-value net worth ($79,050.00) and the trailing
- * surplus is +$3,000.00 a month whatever today's month is.
+ * surplus is +$3,000.00 a month.
+ *
+ * The Plan averages the 12 complete months before today's month, and the seed
+ * has fixed months (2025-10 … 2026-09). Each test pins today to 2026-10 (the
+ * month the unit tests use), so the window is exactly the seeded year; on the
+ * real clock, every month after 2026-10 adds an empty month to the average.
  */
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-15T12:00:00'));
+});
 
 test('a plan saves, re-projects on edit, persists across a reload, and compares with a copy', async ({ page }) => {
   await page.goto('/plan?seed=portfolio');
