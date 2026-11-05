@@ -31,6 +31,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useNavigate } from 'react-router';
 import { PageHeader } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
 import {
@@ -183,6 +184,7 @@ export function TransactionsPage({
   const selection = useSelection();
   // Phone (under 768px): rows carry no checkbox until Select mode is on.
   const isPhone = useIsPhone();
+  const navigate = useNavigate();
   const [selectMode, setSelectMode] = useState(false);
   const selecting = !isPhone || selectMode;
   const selectToggleRef = useRef<HTMLButtonElement>(null);
@@ -665,7 +667,8 @@ export function TransactionsPage({
           title="No transactions yet"
           guidance="Record your first transaction. Your balances and reports are built from these records."
           action={
-            <Button variant="primary" onClick={openAdd}>
+            // Phone: adding has its own screen; this page is the list.
+            <Button variant="primary" onClick={isPhone ? () => void navigate('/add') : openAdd}>
               Add your first transaction
             </Button>
           }

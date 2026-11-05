@@ -198,7 +198,7 @@ describe('Overview screen — states', () => {
     await store.accounts.create(createAccount({ id: 'empty', name: 'Checking', type: 'checking' }));
     render(<MemoryRouter><OverviewPage data={asData(await loadOverview(store, '2026-08'))} /></MemoryRouter>);
     expect(screen.getByText('Your account is ready')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Add your first transaction' }).getAttribute('href')).toBe('/transactions');
+    expect(screen.getByRole('link', { name: 'Add your first transaction' }).getAttribute('href')).toBe('/add');
     expect(screen.queryByTestId('net-worth')).toBeNull();
   });
 

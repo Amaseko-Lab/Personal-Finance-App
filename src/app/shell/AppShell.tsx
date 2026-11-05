@@ -64,7 +64,7 @@ function NavList(): ReactElement {
   );
 }
 
-/** Router state the Add button sends: Transactions opens add-by-typing on it. */
+/** Router state that opens add-by-typing on Transactions (the full form, with transfers and splits). */
 export const ADD_TRANSACTION_STATE = { addTransaction: true } as const;
 
 /** The phone bottom bar (`MOBILE_NAV`): links, the raised Add and the More sheet. */
@@ -81,7 +81,7 @@ function PhoneTabs(): ReactElement {
         <li key={id}>
           {action === 'add' ? (
             <button type="button" className="meridian-nav__link meridian-nav__add" data-nav-add=""
-              onClick={() => void navigate(path, { state: ADD_TRANSACTION_STATE })}>
+              onClick={() => void navigate(path)}>
               <span className="meridian-nav__add-icon"><Icon size={24} aria-hidden={true} /></span>
               <span className="meridian-nav__label">{label}</span>
             </button>
@@ -179,6 +179,8 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   const headerRef = useRef<HTMLElement>(null);
   const tabbarRef = useRef<HTMLElement>(null);
   const phone = useIsPhone();
+  // The phone Add screen is full screen with its own Close.
+  const capture = phone && location.pathname === '/add';
 
   // Route change → focus the error heading when present, otherwise the main region.
   useEffect(() => {
@@ -215,7 +217,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   }, []);
 
   return (
-    <div className="meridian-shell" data-collapsed={collapsed || undefined}>
+    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined}>
       <a href="#main-content" className="meridian-skip-link">
         Skip to content
       </a>
@@ -284,7 +286,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         </main>
 
         {/* Mobile bottom tab bar (≤5 items, icon + label) */}
-        {phone && <nav ref={tabbarRef} className="meridian-tabbar" aria-label="Primary navigation">
+        {phone && !capture && <nav ref={tabbarRef} className="meridian-tabbar" aria-label="Primary navigation">
           <PhoneTabs />
         </nav>}
       </div>

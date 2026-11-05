@@ -23,30 +23,42 @@ for (const textSize of ['m', 'xl'] as const) {
       await waitForReadyState(page);
     });
 
-    test('Add opens typing, then Scan and Type return to the focused form', async ({ page }) => {
+    test('Add is its own screen: the pad saves an expense, Scan and Close work', async ({ page }) => {
       const bar = page.locator('.meridian-tabbar');
       await bar.getByRole('button', { name: 'Add', exact: true }).click();
-      const form = page.locator('.txn-form-host');
-      await expect(form.getByRole('heading', { name: 'Add transaction', exact: true })).toBeVisible();
-      await expect(form.locator('input, select, textarea').first()).toBeFocused();
+      await expect(page).toHaveURL(/\/add$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Add transaction' })).toBeVisible();
+      await expect(bar).toHaveCount(0);
+      const amount = page.getByLabel(/^Amount in [A-Z]{3}$/);
+      await expect(amount).toBeFocused();
       await fitsPhone(page);
-      const scan = form.getByRole('button', { name: 'Scan a receipt instead' });
-      expect((await scan.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-      await scan.click();
-      await expect(form).toHaveCount(0);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+      for (const control of await page.locator('#main-content button, #main-content a').all()) {
+        expect((await control.boundingBox())!.height, await control.innerText()).toBeGreaterThanOrEqual(48);
+      }
+
+      const pad = page.getByRole('group', { name: 'Number pad' });
+      for (const key of ['4', '2', 'Decimal point', '1', '8', '7']) await pad.getByRole('button', { name: key, exact: true }).click();
+      await expect(amount).toHaveValue('42.18');
+      await page.getByLabel('Note', { exact: true }).fill('Pad lunch');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(page.getByTestId('toast-message')).toContainText('42.18');
+      await expect(amount).toHaveValue('');
+      await expect(amount).toBeFocused();
+
+      await page.getByRole('button', { name: 'Scan a receipt', exact: true }).click();
       const scanner = page.getByRole('dialog', { name: 'Scan a receipt' });
-      await expect(scanner).toBeVisible();
       await expect(scanner.getByLabel('Take a photo', { exact: true })).toBeFocused();
       expect(await scanner.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-      await fitsPhone(page);
       await scanner.getByRole('button', { name: 'Type', exact: true }).click();
       await expect(scanner).not.toBeVisible();
-      await expect(form.getByRole('heading', { name: 'Add transaction', exact: true })).toBeVisible();
-      expect(await form.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-      // A second bottom-bar request opens a fresh add form after cancellation.
-      await form.getByRole('button', { name: 'Cancel', exact: true }).click();
-      await bar.getByRole('button', { name: 'Add', exact: true }).click();
-      await expect(form).toBeVisible();
+
+      // Close goes back to Home with the bar; the entry is on Activity.
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(bar).toBeVisible();
+      await bar.getByRole('link', { name: 'Activity', exact: true }).click();
+      await expect(page.getByText('Pad lunch').first()).toBeVisible();
       await fitsPhone(page);
     });
 

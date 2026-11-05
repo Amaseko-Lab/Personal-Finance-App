@@ -13,6 +13,13 @@
   (#121).
 
 ### Changed
+- On a phone, Add opens its own screen instead of a form above
+  Transactions: Expense or Income, a large amount typed on a number pad,
+  category chips with your most used first, a note, the date and the account
+  (the last one you used). After Save the screen clears for the next entry,
+  and Close goes back. Transfers and splits use the full form ("Transfer or
+  split"), and Scan a receipt is on the screen. On a computer, adding is
+  unchanged (#138).
 - Transactions on a phone: tap anywhere on a row to open it, not just its
   name; in Select mode a tap anywhere on the row selects it (#125).
 - Loading screens show the page's own title where its heading will be, above

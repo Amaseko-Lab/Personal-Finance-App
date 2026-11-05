@@ -60,8 +60,9 @@
   Investments, Plan and Reports are finished (batch 17, #115–#117),
   categories show as colour chips (batch 18, #119; no icons, by the owner's
   choice), Settings shows sync and backup status (batch 19, #121), and
-  loading screens and the page ease-in are done (batch 20, #123), and the
-  phone follow-ups from batch 16 are fixed (batch 21, #125–#127). Every item
+  loading screens and the page ease-in are done (batch 20, #123), the
+  phone follow-ups from batch 16 are fixed (batch 21, #125–#127), and Add on
+  a phone is its own screen (batch 23, #138). Every item
   in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal is
   now done; batches 16–21 still need a check on a real phone; held: new motion such as animated figures (needs a
   screen-recording review), and the look of the "another tab" and "could not
@@ -121,6 +122,27 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Phone Add screen (2026-11-05, batch 23: #138)
+
+- Design agreed with the owner on 2026-11-05: an own number pad; after Save
+  the screen stays with an empty form; one Note field saved as the memo (a
+  separate payee would need a schema change); full screen with no bottom bar.
+- `/add` (`src/app/transactions/AddScreen.tsx`) opens from the phone bar's
+  Add, the phone's empty Transactions state and the first-run "Add your
+  first transaction" link. On desktop `/add` forwards to Transactions with
+  the add form open. Transactions on a phone shows the list; the full form is
+  still reached through "Transfer or split" and by editing a row.
+- The amount is a magnitude typed on the pad (or a keyboard): at most nine
+  whole digits and the currency's decimals (none for a zero-decimal
+  currency, never more than two), parsed with `Money.fromDecimalString`.
+  Expenses are stored negative, income positive, status Cleared. Category
+  chips: the six most used for the type, then More. The last account used is
+  remembered on the device (`meridian.add.lastAccount.v1`).
+- On this screen the shell hides its header, figures rail and bottom bar, and
+  toasts show at the top so they don't cover Save.
+- Not yet checked on a phone; that needs a new APK. #139 (fewer words, icon
+  buttons) is the last open part of #136.
 
 ## Bottom sheets animate again (2026-11-05: #137)
 
