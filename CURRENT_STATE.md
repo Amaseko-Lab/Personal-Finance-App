@@ -1,4 +1,4 @@
-# Current state (2026-10-29)
+# Current state (2026-11-05)
 
 ## Where things stand
 
@@ -22,11 +22,9 @@
   finding applies only to those).
 - **Open follow-ups:** the owner's one-off Drive list-timing check for the
   sync recovery-code lock (#29, built 2026-10-25; checklist in
-  [SYNC_SETUP.md](docs/SYNC_SETUP.md)); intermittent Chromium crashes in CI's E2E job (#49:
-  since PR #57, E2E runs full Chromium in new headless mode instead of the
-  headless shell, and the PWA installability check ignores only Chromium's
-  `in-incognito` harness error; keep #49 open until CI has been stable for a
-  while).
+  [SYNC_SETUP.md](docs/SYNC_SETUP.md)). The intermittent Chromium crashes in
+  CI's E2E job (#49) were closed on 2026-11-05 after CI stayed stable since
+  PR #57 (full Chromium in new headless mode).
 - **Agent workflow:** agents work one GitHub issue each in Orca; the lead
   session reviews, opens one PR per batch, and merges once CI is green and
   Codex has no open comments (owner's standing approval, 2026-10-11). See
@@ -122,6 +120,18 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Bottom sheets animate again (2026-11-05: #137)
+
+- Bottom sheets animate in the built app again. The production CSS minifier
+  rewrote the drawer's nameless `animation` shorthand as `none`, so the More
+  sheet and its backdrop appeared at once (the dev server was unaffected).
+  `Drawer.css` now sets timing with the `animation-*` longhands. E2E coverage
+  is in `e2e/shell.spec.ts`, with and without reduced motion. Not yet checked
+  on a phone; that needs a new APK.
+- Two E2E tests that failed on `main` are fixed: `e2e/plan.spec.ts` pins the
+  clock to the seed's months (#141), and `e2e/sync.spec.ts` opens Settings →
+  Sync in-app instead of reloading before the renewed token is saved (#142).
 
 ## Phone Transactions follow-ups (2026-10-29, batch 21: #125–#127)
 

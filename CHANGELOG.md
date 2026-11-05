@@ -61,6 +61,9 @@
   links still open the right section (#104).
 
 ### Fixed
+- Phone: the More sheet and other bottom sheets slide up and fade in again in
+  the installed app; the production build had dropped their animation timing
+  (#137).
 - On a phone, closing a receipt scan started from the add form returns focus
   to the bottom bar's Add button instead of the top of the page (#126).
 - Android app: the top bar and tab bar no longer move when you scroll past
