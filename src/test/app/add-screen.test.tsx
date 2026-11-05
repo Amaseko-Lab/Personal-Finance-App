@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Issue 138: the phone Add screen (`/add`).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { AddRoute, LAST_ADD_ACCOUNT_KEY, acceptAmount, currencyDecimals } from '../../app/transactions/AddScreen';
@@ -187,6 +187,19 @@ describe('on a phone', () => {
     await user.click(within(scanner).getByRole('button', { name: 'Type' }));
     expect(screen.queryByRole('dialog', { name: 'Scan a receipt' })).toBeNull();
     expect(document.activeElement).toBe(scan);
+  });
+
+  it('a submit inside the scanner never saves the half-typed entry', async () => {
+    const user = userEvent.setup();
+    await mount();
+    await screen.findByLabelText('Amount in SGD');
+    await press(user, '5');
+    await user.click(screen.getByRole('button', { name: 'Scan a receipt' }));
+    const scanner = screen.getByRole('dialog', { name: 'Scan a receipt' });
+    expect(screen.getByRole('form', { name: 'Add transaction' }).contains(scanner)).toBe(false);
+    // The receipt review form's submit bubbles; it must not reach the capture form.
+    fireEvent.submit(within(scanner).getByRole('button', { name: 'Type' }));
+    expect(await store.transactions.list()).toEqual([]);
   });
 
   it('Transfer or split opens the full form on Transactions', async () => {

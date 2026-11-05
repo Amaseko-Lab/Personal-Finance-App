@@ -155,6 +155,7 @@ function AddScreen(): ReactElement {
   }
 
   return (
+    <>
     <form className="add-screen" aria-label="Add transaction" onSubmit={(e) => void save(e)} noValidate={true}>
       <PageHeader
         title="Add transaction"
@@ -168,10 +169,6 @@ function AddScreen(): ReactElement {
           </Button>
         </>}
       />
-      {/* Type just closes the scanner: this screen is the typing form. */}
-      <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
-        openRequest={scanRequest} hideTrigger={true} onType={() => undefined} returnFocus={() => scanRef.current} />
-
       <div className="add-screen__kind">
         <div className="add-screen__switch" role="group" aria-label="Type">
           {(['expense', 'income'] as const).map((k) => (
@@ -238,5 +235,10 @@ function AddScreen(): ReactElement {
       {saveError !== null && <ErrorNote title="That didn't save" detail={saveError} />}
       <Button type="submit" variant="primary" fullWidth={true} className="add-screen__save" disabled={saving}>Save</Button>
     </form>
+    {/* Outside the form: the scanner's own form would otherwise submit this one too. Type just
+        closes the scanner, since this screen is the typing form. */}
+    <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
+      openRequest={scanRequest} hideTrigger={true} onType={() => undefined} returnFocus={() => scanRef.current} />
+    </>
   );
 }
