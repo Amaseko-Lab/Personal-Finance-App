@@ -16,7 +16,7 @@ export interface NavSection {
   readonly Icon: ComponentType<{ size?: number | string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   /** Reserved concepts render but are marked not-yet-built (still navigable to a placeholder). */
   readonly reserved?: boolean;
-  /** Mobile bar only: a button that opens add-by-typing or the More sheet instead of a plain link. */
+  /** Mobile bar only: the raised Add button, or a button that opens the More sheet instead of a plain link. */
   readonly action?: 'add' | 'more';
 }
 
@@ -45,14 +45,14 @@ export const SECONDARY_NAV: readonly NavSection[] = [
 
 /**
  * The phone bottom bar (design round 3, under 768px): Home, Activity, Add as
- * a raised centre button, Ask and More. Add opens add-by-typing on
- * Transactions; More opens a sheet with `MOBILE_MORE_NAV`. The routes are the
+ * a raised centre button, Ask and More. Add opens the Add screen (`/add`);
+ * More opens a sheet with `MOBILE_MORE_NAV`. The routes are the
  * same as on the web, so every deep link still works.
  */
 export const MOBILE_NAV: readonly NavSection[] = [
   { id: 'overview', label: 'Home', path: '/', Icon: House },
   { id: 'transactions', label: 'Activity', path: '/transactions', Icon: ArrowLeftRight },
-  { id: 'add', label: 'Add', path: '/transactions', Icon: Plus, action: 'add' },
+  { id: 'add', label: 'Add', path: '/add', Icon: Plus, action: 'add' },
   { id: 'assistant', label: 'Ask', path: '/assistant', Icon: MessageCircle },
   { id: 'more', label: 'More', path: '', Icon: Menu, action: 'more' },
 ];

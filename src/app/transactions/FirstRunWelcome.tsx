@@ -17,5 +17,5 @@ export function FirstRunWelcome() {
 export function NoTransactionsState() {
   return <EmptyState title="Your account is ready"
     guidance="Record your first transaction to start building your overview."
-    action={<Link className="first-run-action first-run-action--primary" to="/transactions" state={{ addTransaction: true }}>Add your first transaction</Link>} />;
+    action={<Link className="first-run-action first-run-action--primary" to="/add">Add your first transaction</Link>} />;
 }

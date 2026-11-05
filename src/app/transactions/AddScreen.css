@@ -1,0 +1,129 @@
+/* The phone Add screen (issue 138): a column that fits a 375px phone with the pad and Save in reach. */
+
+.add-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.add-screen .meridian-page-header { margin-bottom: 0; }
+.add-screen .meridian-page-header__title { font-size: var(--font-size-section); }
+
+.add-screen .meridian-btn,
+.add-screen__chip {
+  min-height: var(--tap-target);
+}
+
+.add-screen__icon {
+  min-width: var(--tap-target);
+  padding: 0;
+}
+
+.add-screen__kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.add-screen__switch {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.add-screen__full {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  color: var(--c-accent-text);
+  font-size: var(--font-size-sm);
+}
+
+.add-screen__amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.add-screen__currency {
+  color: var(--c-text-muted);
+  font-size: var(--font-size-lg);
+}
+
+.add-screen__amount-input {
+  width: 9.5ch;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid var(--c-border-strong);
+  background: transparent;
+  color: var(--c-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.add-screen__amount-input:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.add-screen__error {
+  margin: 0;
+  color: var(--c-negative);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.add-screen__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.add-screen__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.add-screen__chip[aria-pressed='true'] {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+.add-screen__chip:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.add-screen__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.add-screen__pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+}
+
+.add-screen__key {
+  color: var(--c-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-figure);
+}
+
+.add-screen__save { margin-top: var(--space-1); }
+

@@ -240,6 +240,22 @@
     padding: var(--space-4) var(--space-4) calc(var(--space-12) + 64px);
   }
 
+  /* The Add screen is full screen: no header, rail or bottom bar (the bar is not rendered). */
+  .meridian-shell[data-capture] .meridian-mobile-header,
+  .meridian-shell[data-capture] .meridian-telemetry {
+    display: none;
+  }
+
+  .meridian-shell[data-capture] .meridian-content {
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* At the bottom the toast would cover Save while the next entry is typed. */
+  .meridian-shell[data-capture] .meridian-toast-host {
+    top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+
   .meridian-page-header {
     align-items: flex-start;
     flex-wrap: wrap;

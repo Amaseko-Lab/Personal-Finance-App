@@ -55,11 +55,13 @@ describe('phone navigation (MOBILE_NAV)', () => {
     expect(screen.getAllByRole('button', { name: 'More' })).toHaveLength(1);
   });
 
-  it('Add opens Transactions with the add request', async () => {
+  it('Add opens the Add screen, which is full screen with no bottom bar', async () => {
     const user = userEvent.setup();
     renderShell('/');
     await user.click(within(tabbar()).getByRole('button', { name: 'Add' }));
-    expect(screen.getByTestId('where').textContent).toBe('/transactions:{"addTransaction":true}');
+    expect(screen.getByTestId('where').textContent).toBe('/add:null');
+    expect(screen.getAllByRole('navigation', { name: 'Primary navigation' })).toHaveLength(1);
+    expect(document.querySelector('.meridian-shell')?.hasAttribute('data-capture')).toBe(true);
   });
 
   it('More opens a sheet of the other destinations, marked when one is current', async () => {
