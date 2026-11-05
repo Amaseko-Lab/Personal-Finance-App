@@ -219,3 +219,63 @@ test('a fresh ledger has accessible no-data dashes', async ({ page }) => {
   }
   await expect(rail).not.toContainText('$0.00');
 });
+
+test.describe('the phone More sheet eases in (#137)', () => {
+  // Opens More and reads the sheet and backdrop at fixed points in their animations.
+  async function openMoreAndSample(page: Page, times: number[]) {
+    await page.setViewportSize({ width: 375, height: 812 });
+    // Freeze each animation as it starts, so a slow runner cannot let it finish before it is read.
+    await page.addInitScript(() => document.addEventListener('animationstart', (event) => {
+      if (event.target instanceof Element && event.target.matches('.meridian-drawer, .meridian-drawer-overlay')) {
+        event.target.getAnimations().forEach((animation) => animation.pause());
+      }
+    }, { capture: true }));
+    await gotoShell(page);
+    await page.getByRole('navigation', { name: 'Primary navigation' }).last().getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('dialog', { name: 'More' })).toBeAttached();
+    return page.evaluate((points) => {
+      const sheet = document.querySelector<HTMLElement>('.meridian-drawer')!;
+      const backdrop = document.querySelector<HTMLElement>('.meridian-drawer-overlay')!;
+      const animations = [...sheet.getAnimations(), ...backdrop.getAnimations()].filter((animation) => animation instanceof CSSAnimation);
+      animations.forEach((animation) => animation.pause());
+      return {
+        names: [getComputedStyle(sheet).animationName, getComputedStyle(backdrop).animationName],
+        durations: [getComputedStyle(sheet).animationDuration, getComputedStyle(backdrop).animationDuration],
+        samples: points.map((time) => {
+          animations.forEach((animation) => { animation.currentTime = time; });
+          return {
+            shown: 1 - new DOMMatrix(getComputedStyle(sheet).transform).m42 / sheet.offsetHeight,
+            sheet: Number(getComputedStyle(sheet).opacity),
+            backdrop: Number(getComputedStyle(backdrop).opacity),
+          };
+        }),
+      };
+    }, times);
+  }
+
+  // The production minifier once rewrote the nameless `animation:` shorthand to `animation: none`,
+  // so in the built app both had no duration and appeared at once. These run on that build.
+  test('slides up while the backdrop fades in', async ({ page }) => {
+    const { names, durations, samples } = await openMoreAndSample(page, [40, 279]);
+    expect(names).toEqual(['meridian-drawer-in', 'meridian-fade-in']);
+    expect(durations).toEqual(['0.28s', '0.28s']);
+    expect(samples[0]!.shown).toBeGreaterThan(0.1);
+    expect(samples[0]!.shown).toBeLessThan(0.9);
+    expect(samples[0]!.backdrop).toBeGreaterThan(0.1);
+    expect(samples[0]!.backdrop).toBeLessThan(0.9);
+    expect(samples[1]!.shown).toBeGreaterThan(0.99);
+    expect(samples[1]!.backdrop).toBeGreaterThan(0.99);
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+    test('fades in place without sliding', async ({ page }) => {
+      const { names, samples } = await openMoreAndSample(page, [40]);
+      expect(names).toEqual(['meridian-fade-in', 'meridian-fade-in']);
+      expect(samples[0]!.shown).toBe(1);
+      expect(samples[0]!.sheet).toBeGreaterThan(0.1);
+      expect(samples[0]!.sheet).toBeLessThan(0.9);
+    });
+  });
+});
