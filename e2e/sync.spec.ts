@@ -133,8 +133,11 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
   await a2.waitForURL((url) => url.pathname === '/budget' && url.hash === '');
   await waitForReadyState(a2);
   expect(google.signIns.filter((p) => p === 'none').length).toBe(silentBefore + 1);
-  await a2.goto('/settings/sync');
-  await waitForReadyState(a2);
+  // Move in-app, not with a reload: the renewed token is saved after the app
+  // renders (it waits on the Google email lookup), and a reload before then
+  // would start over from the expired token with the silent attempt used up.
+  await a2.getByRole('link', { name: 'Settings', exact: true }).click();
+  await a2.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: /^Sync/ }).click();
   await expect(a2.getByTestId('sync-status-line')).toContainText('Up to date');
   await openSection(a2, 'Accounts');
   await expect(accountItems(a2)).toContainText(['Checking', 'Holiday fund', 'Savings']);
