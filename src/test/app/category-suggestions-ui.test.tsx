@@ -99,17 +99,22 @@ describe('category suggestions', () => {
     expect((await store.transactions.get('t1'))?.categoryId).toBe('groceries');
     expect(await store.categorizationProvenance.get('t1')).toMatchObject({ categoryId: 'groceries' });
     expect(onSaved).toHaveBeenCalledWith('t1');
+    // Focus moves on to the next undecided row, not lost with the removed button.
+    expect(document.activeElement).toBe(screen.getByLabelText('Category for BUS MRT, Nov 2, 2026'));
 
     // Changed before accepting: the person's choice is saved.
     await user.selectOptions(screen.getByLabelText('Category for BUS MRT, Nov 2, 2026'), 'groceries');
     await user.click(screen.getByRole('button', { name: 'Accept for BUS MRT, Nov 2, 2026' }));
     await screen.findAllByText('Saved as Groceries.');
     expect((await store.transactions.get('t2'))?.categoryId).toBe('groceries');
+    expect(document.activeElement).toBe(screen.getByLabelText('Category for MYSTERY, Nov 3, 2026'));
 
     // No suggestion and no choice: Accept does nothing. Skip leaves it as it was.
     await user.click(screen.getByRole('button', { name: 'Accept for MYSTERY, Nov 3, 2026' }));
     await user.click(screen.getByRole('button', { name: 'Skip MYSTERY, Nov 3, 2026' }));
     expect(screen.getByText('Skipped.')).toBeTruthy();
+    // Every row decided: focus goes to Done.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Done' }));
     expect((await store.transactions.get('t3'))?.categoryId).toBeUndefined();
     expect(onSaved).toHaveBeenCalledTimes(2);
   });

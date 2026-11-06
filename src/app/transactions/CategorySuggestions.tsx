@@ -52,11 +52,21 @@ export function CategorySuggestions({ open, rows, categories, store, onClose, on
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<Map<string, RowState> | null>(null);
   const reviewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const doneRef = useRef<HTMLButtonElement>(null);
+  // After Accept or Skip removes the row's controls: the next undecided row's picker, or Done.
+  const [focusTarget, setFocusTarget] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) { setConsent(false); setBusy(false); setError(null); setReview(null); }
+    if (!open) { setConsent(false); setBusy(false); setError(null); setReview(null); setFocusTarget(null); }
   }, [open]);
   useEffect(() => { if (review !== null) reviewHeadingRef.current?.focus(); }, [review !== null]);
+  useEffect(() => {
+    if (focusTarget === null) return;
+    const row = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-row-id]') ?? [])].find((el) => el.dataset.rowId === focusTarget);
+    (row?.querySelector('select') ?? doneRef.current)?.focus();
+    setFocusTarget(null);
+  }, [focusTarget]);
 
   const active = categories.filter((c) => !c.archived);
   const options = [{ value: '', label: 'Choose…' }, ...active.map((c) => ({ value: c.id, label: c.name }))];
@@ -86,12 +96,26 @@ export function CategorySuggestions({ open, rows, categories, store, onClose, on
     setReview((current) => (current === null ? current : new Map(current).set(id, next)));
   }
 
+  /** The first undecided row after `id` (wrapping round), or Done when every row is decided. */
+  function focusAfter(id: string): void {
+    const rows = request?.rows ?? [];
+    const at = rows.findIndex((t) => t.id === id);
+    const next = [...rows.slice(at + 1), ...rows.slice(0, at)].find((t) => review?.get(t.id)?.done === undefined);
+    setFocusTarget(next?.id ?? 'done');
+  }
+
+  function skip(t: Transaction, state: RowState): void {
+    update(t.id, { ...state, done: 'skipped' });
+    focusAfter(t.id);
+  }
+
   async function accept(t: Transaction, state: RowState): Promise<void> {
     if (busy || state.categoryId === '') return;
     setBusy(true); setError(null);
     try {
       await categorizeTransactions(store, [t.id], state.categoryId);
       update(t.id, { ...state, done: 'saved' });
+      focusAfter(t.id);
       await onSaved(t.id);
     } catch (caught) {
       setError(errorText(caught));
@@ -148,14 +172,14 @@ export function CategorySuggestions({ open, rows, categories, store, onClose, on
           ? 'Check each suggestion. Accept saves it; nothing is saved otherwise.'
           : `${suggestedCount} of ${rowsInView.length} got a suggestion. Check each one. Accept saves it; nothing is saved otherwise.`}
       </p>
-      <ul className="cat-suggest__list">
+      <ul ref={listRef} className="cat-suggest__list">
         {rowsInView.map((t) => {
           const state = current.get(t.id)!;
           const date = formatDate(String(t.date));
           // The date tells apart rows with the same description, for every control's name too.
           const text = `${t.memo ?? ''}, ${date}`;
           return (
-            <li key={t.id} className="cat-suggest__row" data-testid="cat-suggest-row">
+            <li key={t.id} className="cat-suggest__row" data-testid="cat-suggest-row" data-row-id={t.id}>
               <div className="cat-suggest__what">
                 <span className="cat-suggest__text">{t.memo} <span className="cat-suggest__date">{date}</span></span>
                 <MoneyText value={t.amount} />
@@ -176,7 +200,7 @@ export function CategorySuggestions({ open, rows, categories, store, onClose, on
                   <Button size="sm" variant="primary" aria-label={`Accept for ${text}`}
                     aria-disabled={busy || state.categoryId === '' ? true : undefined}
                     onClick={() => void accept(t, state)}>Accept</Button>
-                  <Button size="sm" variant="ghost" aria-label={`Skip ${text}`} onClick={() => update(t.id, { ...state, done: 'skipped' })}>Skip</Button>
+                  <Button size="sm" variant="ghost" aria-label={`Skip ${text}`} onClick={() => skip(t, state)}>Skip</Button>
                 </div>
               )}
             </li>
@@ -202,7 +226,7 @@ export function CategorySuggestions({ open, rows, categories, store, onClose, on
         {review === null && ai.state !== 'no-provider' && ai.state !== 'no-key' && ai.state !== 'no-model' && request !== null && request.rows.length > 0 && (
           <Button variant="primary" disabled={busy || !canAsk} onClick={() => void ask()}>{busy ? 'Asking…' : 'Get suggestions'}</Button>
         )}
-        <Button variant="ghost" disabled={busy} onClick={onClose}>{review === null ? 'Cancel' : 'Done'}</Button>
+        <Button ref={doneRef} variant="ghost" disabled={busy} onClick={onClose}>{review === null ? 'Cancel' : 'Done'}</Button>
       </div>
     </Dialog>
   );
