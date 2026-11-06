@@ -17,6 +17,9 @@ export interface BudgetRow extends CategoryMonthResult {
   readonly policySourceMonth: Month | undefined;
   /** spent ÷ available in basis points; null when nothing is available. */
   readonly usedBp: bigint | null;
+  /** Last month's assignment and signed spending, for the phone sheet's quick fills. */
+  readonly previousAssigned?: Money | undefined;
+  readonly previousSpent?: Money | undefined;
 }
 
 export interface BudgetMonthModel {
@@ -65,6 +68,8 @@ export async function loadBudgetMonth(store: Store, selectedMonth: string): Prom
       assignment: history.find((assignment) => assignment.month === selected),
       policySourceMonth: history.at(-1)?.month,
       usedBp: usedShare(result.spent, result.available),
+      previousAssigned: history.find((assignment) => assignment.month === previous)?.assigned,
+      previousSpent: budget.categoryForMonth(categoryId, previous).spent,
     };
   });
   return { month: selected, currency: ledger.currency, rows, transactions, readyToAssign: availableToBudget, copyable };

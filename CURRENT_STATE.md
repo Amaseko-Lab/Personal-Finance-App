@@ -124,6 +124,25 @@ and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
 
+## Budget editing on a phone (2026-11-06, batch 25: #146)
+
+- The owner found changing a budget on a phone confusing (#146). The design
+  follows the references the owner agreed to on 2026-11-06: YNAB, Copilot
+  and Goodbudget open an editor when you tap a category, and Monarch's
+  phone list shows only the budget and what is left.
+- Under 768px Budget is a list, not the reflowed table: each category is
+  one button with its name, a bar and "$X left of $Y" (or "No budget yet").
+  Tapping it opens a bottom sheet (`Drawer`) with one amount field, quick
+  fills "Same as <last month>" and "Spent in <last month>" (they only fill
+  the field), "Spent in <month>" opening the transactions behind it, the
+  month-end choice as three radios with one-line hints, Clear budget and
+  Save. Amount and policy save together through the existing
+  `setAssignment`; no schema, backup or money change. `BudgetRow` gains
+  optional `previousAssigned` and `previousSpent`.
+- The `none` policy is now labelled "Start fresh" (was "Release it")
+  everywhere. Tablet and desktop keep the table.
+- Not yet checked on a phone; that needs a new APK.
+
 ## Phone declutter (2026-11-06, batch 24: #139)
 
 - Owner-approved cut list (2026-11-05):

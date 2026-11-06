@@ -339,18 +339,57 @@
 
 @media (max-width: 767px) {
   .meridian-budget .meridian-callout .meridian-btn { min-height: 48px; }
-  .meridian-budget tbody .meridian-budget__editor-row::before { content: none; }
 }
 
-/* Phone summary bar and policy menu check (issue 139). */
+/* Phone summary bar (issue 139). */
 .meridian-budget__phone-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
 .meridian-budget__more { flex: 1 1 auto; min-width: 0; }
-.meridian-budget__policy-check { margin-right: var(--space-2); }
-.meridian-budget__policy-check:not([data-current]) { visibility: hidden; }
 
-/* Phone: a zero carry-in leaves its cell empty; hide it, the cell stays for the column model. */
-@media (max-width: 767px) {
-  .meridian-budget tbody [data-budget-cell='carry']:empty {
-    display: none;
-  }
+/* Phone: one tappable row per category; the amount is edited in a sheet (issue 146). */
+.meridian-budget__list { margin: 0; padding: 0; list-style: none; }
+.meridian-budget__row {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: var(--space-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--c-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
+.meridian-budget__row-head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.meridian-budget__row-chevron { flex: none; margin-left: auto; color: var(--c-text-muted); }
+.meridian-budget__row-figures { color: var(--c-text-muted); font-size: var(--font-size-sm); }
+
+.meridian-budget__sheet { display: grid; gap: var(--space-4); }
+.meridian-budget__sheet .meridian-input { font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; }
+.meridian-budget__fills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.meridian-budget__fills .meridian-btn { min-height: var(--tap-target); }
+.meridian-budget__sheet-facts { display: grid; gap: var(--space-2); font-size: var(--font-size-sm); }
+.meridian-budget__sheet-facts summary {
+  /* Stays a list item so the open/closed marker shows. */
+  min-height: var(--tap-target);
+  padding: var(--space-3) 0;
+  color: var(--c-spending);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.meridian-budget__policy { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; }
+.meridian-budget__policy legend { margin-bottom: var(--space-2); padding: 0; font-weight: 600; }
+.meridian-budget__policy label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  min-height: var(--tap-target);
+  cursor: pointer;
+}
+.meridian-budget__policy input { margin-top: 0.2em; }
+.meridian-budget__policy small { display: block; color: var(--c-text-muted); font-size: var(--font-size-xs); }
+.meridian-budget__sheet-actions { display: flex; gap: var(--space-2); }
+.meridian-budget__sheet-actions [type='submit'] { margin-left: auto; min-width: 8rem; }
