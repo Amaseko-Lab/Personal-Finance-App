@@ -135,9 +135,11 @@ test('at phone width, choosing AI with no provider set up points to Settings and
   await waitForReadyState(page);
   await page.getByRole('button', { name: 'Use the built-in assistant' }).click();
   await expect(page.getByRole('group', { name: 'Suggested questions' })).toBeVisible({ timeout: 45_000 });
+  // Phone: the choice lives in the "Who answers" sheet.
+  await page.getByRole('button', { name: 'Who answers' }).click();
   await page.getByRole('radio', { name: /AI provider/ }).check();
   const status = page.getByTestId('assistant-provider-status');
-  await expect(status).toContainText('No AI provider is set up yet');
+  await expect(status).toContainText('No AI provider yet');
   await expect(page.getByLabel(/Anthropic API key|OpenRouter API key/)).toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

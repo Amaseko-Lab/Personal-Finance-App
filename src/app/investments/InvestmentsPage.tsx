@@ -724,8 +724,8 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
           {model.accounts.length > 0 && <Portfolio model={model} />}
           {model.accounts.length === 0 ? (
             <EmptyState
-              title={phone ? 'Add an investment account in Settings.' : 'No investment accounts yet'}
-              {...(phone ? {} : { guidance: 'Create an account with the Investment type, then record its holdings and prices here.' })}
+              title="No investment accounts yet"
+              guidance={phone ? 'Add an investment account in Settings.' : 'Create an account with the Investment type, then record its holdings and prices here.'}
               action={<Link className="investments-link" to="/settings/accounts">{phone ? 'Open Settings' : 'Open Settings →'}</Link>}
             />
           ) : (

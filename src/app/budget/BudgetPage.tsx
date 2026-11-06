@@ -414,11 +414,10 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     });
                   }}
                 />
-                {!(phone && row.carryIn.isZero()) && (
-                  <TD numeric data-budget-cell="carry">
-                    <MoneyText value={row.carryIn} align="right" sign={row.carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
-                  </TD>
-                )}
+                {/* The cell stays so the row keeps its columns; a phone leaves a zero carry-in empty (hidden by CSS). */}
+                <TD numeric data-budget-cell="carry">
+                  {!(phone && row.carryIn.isZero()) && <MoneyText value={row.carryIn} align="right" sign={row.carryIn.isZero() ? 'auto' : 'signed'} mutedZero />}
+                </TD>
                 <TD numeric data-budget-cell="spent">
                   <button
                     type="button"

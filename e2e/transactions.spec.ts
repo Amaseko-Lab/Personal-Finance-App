@@ -129,12 +129,13 @@ test('phone rows are two lines, with checkboxes and the bulk bar only in Select 
     await expect(page.getByRole('main').getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
     await expect(page.getByRole('main').getByRole('button', { name: 'Add transaction', exact: true })).toHaveCount(0);
     expect((await header.boundingBox())!.height).toBeLessThan(90);
-    expect(await moreButton.evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe('0px');
-    // Search and Filters share one row, and Search keeps its visible label.
+    // More is an icon: no visible words, its name kept for assistive technology.
+    expect((await moreButton.innerText()).trim()).toBe('');
+    // Search, Filters and Select share one row, centred; Search is labelled, with "Search" as its placeholder.
     const search = await page.getByLabel('Search').boundingBox();
     const filters = await page.getByRole('button', { name: /^Filters/ }).boundingBox();
-    expect(Math.abs((search!.y + search!.height) - (filters!.y + filters!.height))).toBeLessThanOrEqual(2);
-    await expect(page.locator('label', { hasText: 'Search' })).toBeVisible();
+    expect(Math.abs((search!.y + search!.height / 2) - (filters!.y + filters!.height / 2))).toBeLessThanOrEqual(2);
+    await expect(page.getByLabel('Search')).toHaveAttribute('placeholder', 'Search');
     // Phone tap targets (48px): More, Filters, and Select.
     for (const button of [moreButton, page.getByRole('button', { name: /^Filters/ }), page.getByRole('button', { name: 'Select', exact: true })]) {
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
@@ -164,7 +165,7 @@ test('phone rows are two lines, with checkboxes and the bulk bar only in Select 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     await openTransactionsAction(page, 'Import');
     const chooser = page.getByRole('dialog', { name: 'Import transactions', exact: true });
-    await expect(chooser).toContainText('A spreadsheet export from your bank or another app.');
+    await expect(chooser).not.toContainText('A spreadsheet export from your bank or another app.');
     await expect(chooser).toContainText('read on this device and is not uploaded');
     await page.getByRole('button', { name: 'CSV', exact: true }).click();
     await page.getByLabel('CSV file').setInputFiles('src/test/fixtures/import/supported.csv');
@@ -197,7 +198,7 @@ test('touch-only devices hide Shortcuts and show no row Delete or checkbox outsi
     await expect(page.getByRole('button', { name: /^Delete Seed groceries/ })).toHaveCount(0);
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).tap();
-    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Shortcuts' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Close', exact: true }).tap();
     await page.getByRole('button', { name: 'Select', exact: true }).tap();

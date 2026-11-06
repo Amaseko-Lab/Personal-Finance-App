@@ -28,6 +28,11 @@ for (const width of [375, 1440]) {
     await page.goto('/');
     await waitForReadyState(page);
     await expect(page.getByRole('heading', { name: 'Welcome to Meridian' })).toBeVisible();
+    if (width < 768) {
+      // Phone: a short line, with the full privacy sentence one tap away.
+      await expect(page.getByText('Your data stays on this device.')).toBeVisible();
+      await page.getByRole('button', { name: 'About your data' }).click();
+    }
     await expect(page.getByText(/Everything you enter stays on this device/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Set up an account' })).toHaveAttribute('href', '/transactions?setup=account');
     await expect(page.getByRole('link', { name: 'Import a statement' })).toHaveAttribute('href', '/transactions?setup=import');

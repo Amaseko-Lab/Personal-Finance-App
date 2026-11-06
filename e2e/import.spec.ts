@@ -14,7 +14,7 @@ async function mapAndReview(page: Page, file: string): Promise<void> {
   await page.getByLabel('Amount column').selectOption('Amount');
   await page.getByLabel('Status column').selectOption('Status');
   await page.getByLabel('External ID column').selectOption('External ID');
-  await page.getByLabel('Positive values are money out; negative values are money in').check();
+  await page.getByLabel(/^Positive (values are|=) money out/).check();
   await page.getByRole('button', { name: 'Validate rows' }).click();
 }
 
@@ -63,7 +63,7 @@ test('Stage 6 import is compact and completes by keyboard in the production OPFS
   await chooseSelectWithKeyboard(page, 'Amount column', 'Amount');
   await chooseSelectWithKeyboard(page, 'Status column', 'Status');
   await chooseSelectWithKeyboard(page, 'External ID column', 'External ID');
-  const orientation = page.getByLabel('Positive values are money out; negative values are money in');
+  const orientation = page.getByLabel(/^Positive (values are|=) money out/);
   await orientation.focus();
   await expect(orientation).toBeFocused();
   await page.keyboard.press('Space');
@@ -85,8 +85,8 @@ test('Stage 6 import is compact and completes by keyboard in the production OPFS
   expect(overflow.page).toBeLessThanOrEqual(1);
   expect(overflow.panel).toBeLessThanOrEqual(1);
 
-  await expect(page.getByRole('button', { name: 'Import 3 transactions' })).toHaveCount(1);
-  await activateWithKeyboard(page, page.getByRole('button', { name: 'Import 3 transactions' }));
+  await expect(page.getByRole('button', { name: /^Import 3( transactions)?$/ })).toHaveCount(1);
+  await activateWithKeyboard(page, page.getByRole('button', { name: /^Import 3( transactions)?$/ }));
   await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
   await expect(page.getByText('3 transactions imported')).toBeVisible();
   await page.reload();
@@ -114,7 +114,7 @@ test('Stage 6 CSV import persists, dedupes, recovers result, and undoes only its
   await expect(page.getByText('Accepted 3')).toBeVisible(); await expect(page.getByText('Invalid 0')).toBeVisible();
   await page.getByRole('button', { name: 'Preview import' }).click();
   await expect(page.getByText('3 transactions', { exact: true })).toBeVisible(); await expect(page.getByTestId('import-total')).toContainText('+$982.66');
-  await page.getByRole('button', { name: 'Import 3 transactions' }).click();
+  await page.getByRole('button', { name: /^Import 3( transactions)?$/ }).click();
   await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
   await expect(page.getByTestId('result-total')).toContainText('+$982.66');
 
@@ -164,7 +164,7 @@ test('the import review step is two lines per transaction at 375px, with the com
   expect(Math.abs(date!.y - source!.y)).toBeLessThan(4);
   expect((await row.boundingBox())!.height).toBeLessThan(110);
   // The commit button is in view without scrolling to the end of the list.
-  const commit = dialog.getByRole('button', { name: 'Import 3 transactions' });
+  const commit = dialog.getByRole('button', { name: /^Import 3( transactions)?$/ });
   await expect(commit).toBeInViewport();
   expect((await commit.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   const overflow = await dialog.evaluate((el) => el.scrollWidth - el.clientWidth);

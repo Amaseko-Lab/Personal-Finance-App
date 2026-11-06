@@ -347,3 +347,10 @@
 .meridian-budget__more { flex: 1 1 auto; min-width: 0; }
 .meridian-budget__policy-check { margin-right: var(--space-2); }
 .meridian-budget__policy-check:not([data-current]) { visibility: hidden; }
+
+/* Phone: a zero carry-in leaves its cell empty; hide it, the cell stays for the column model. */
+@media (max-width: 767px) {
+  .meridian-budget tbody [data-budget-cell='carry']:empty {
+    display: none;
+  }
+}

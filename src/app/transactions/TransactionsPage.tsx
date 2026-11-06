@@ -873,7 +873,7 @@ export function TransactionsPage({
             </Button>
             {!isPhone && <p id="txn-import-statement-hint" className="txn-choice__hint">A statement file from online banking.</p>}
           </div>
-          {!isPhone && <p className="txn-choice__hint">The file is read on this device and is not uploaded.</p>}
+          <p className="txn-choice__hint">The file is read on this device and is not uploaded.</p>
         </div>
         <div className="meridian-dialog__actions">
           {isPhone

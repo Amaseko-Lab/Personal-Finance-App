@@ -146,6 +146,10 @@ test('storage durability and integrity surfaces render honestly, including compa
   await page.goto('/settings/data?seed=1');
   await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible({ timeout: 45_000 });
 
+  // Compact: storage sits in "Storage and checks", the rarer rows behind Details, the browser note behind Info.
+  await page.locator('summary', { hasText: 'Storage and checks' }).click();
+  await page.locator('summary', { hasText: /^Details$/ }).click();
+  await page.getByRole('button', { name: 'About storage details' }).click();
   // Durability rows render the classifier's values, never a fabricated guarantee.
   await expect(page.getByRole('cell', { name: 'Storage backend' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Durability' })).toBeVisible();
@@ -159,7 +163,7 @@ test('storage durability and integrity surfaces render honestly, including compa
   // An explicit durable-storage request resolves to one of its real outcomes (best-effort in headless).
   await page.getByRole('button', { name: 'Request durable storage' }).click();
   await expect(
-    page.getByText(/Persistent storage granted|Persistent storage was not granted|Could not respond|durable-storage request failed/),
+    page.getByText(/Persistent storage granted|Persistent storage was not granted|Could not respond|durable-storage request failed|^Granted\.$|^Not granted\.$/),
   ).toBeVisible({ timeout: 15_000 });
 
   // Single-DOM compact layout: no horizontal overflow at 390px on the Data settings page.
@@ -178,7 +182,8 @@ test('the Settings list and the Data row show the backup status, and a download 
   await list.getByRole('link', { name: /^Data/ }).click();
   const row = page.getByTestId('backup-status');
   await expect(row).toContainText('No backup yet');
-  await expect(row).toContainText('cannot tell whether the file was kept');
+  await page.getByRole('button', { name: 'About backup status' }).click();
+  await expect(page.getByRole('note').filter({ hasText: 'cannot tell whether the file was kept' })).toBeVisible();
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();

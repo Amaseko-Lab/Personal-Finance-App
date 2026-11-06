@@ -110,7 +110,8 @@ describe('phone header', () => {
     const chooser = screen.getByRole('dialog', { name: 'Import transactions' });
     expect(within(chooser).getByRole('button', { name: 'CSV' }).getAttribute('aria-describedby')).toBeNull();
     expect(chooser.textContent).not.toContain('A spreadsheet export');
-    expect(chooser.textContent).not.toContain('not uploaded');
+    // The chooser is where the CSV path says the file stays on the device.
+    expect(chooser.textContent).toContain('The file is read on this device and is not uploaded.');
     const statement = within(chooser).getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' });
     expect(statement.textContent).toBe('Bank statement');
     expect(within(chooser).getByRole('button', { name: 'Cancel' }).textContent).toBe('');

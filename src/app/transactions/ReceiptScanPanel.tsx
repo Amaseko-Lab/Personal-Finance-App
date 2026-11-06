@@ -271,9 +271,12 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
         {previewUrl !== null && (step === 'send' || step === 'review') && <img className="receipt-scan__image" src={previewUrl} alt="The receipt you chose" />}
         <div>
           {step === 'file' && <>
-            {!phone && (ready.state === 'no-provider' || ready.state === 'no-key' || ready.state === 'no-model') && (
+            {/* Said before a photo is taken, so nobody finds out after the effort. */}
+            {(ready.state === 'no-provider' || ready.state === 'no-key' || ready.state === 'no-model') && (
               <Callout tone="attention" role="note">
-                An AI provider is needed to read a receipt for you. <Link to="/settings/ai-providers">Set one up in Settings, under AI providers</Link>, or choose a receipt and enter the details yourself.
+                {phone
+                  ? <>An AI provider is needed to read it. <Link to="/settings/ai-providers">Set one up</Link>, or type the details.</>
+                  : <>An AI provider is needed to read a receipt for you. <Link to="/settings/ai-providers">Set one up in Settings, under AI providers</Link>, or choose a receipt and enter the details yourself.</>}
               </Callout>
             )}
             {/* The real inputs stay (label, camera, screen readers); the label is drawn as a button. */}

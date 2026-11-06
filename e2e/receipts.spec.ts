@@ -96,8 +96,8 @@ test('the scanner says up front that an AI provider is needed, and links to Sett
   const dialog = page.getByRole('dialog', { name: 'Scan a receipt' });
   await expect(dialog.getByText(/An AI provider is needed/)).toBeVisible();
   // The pickers are 48px buttons around the real, labelled inputs.
-  const pick = dialog.getByLabel('Or choose a photo or PDF').locator('xpath=..');
+  const pick = dialog.getByLabel('Choose file').locator('xpath=..');
   expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-  await dialog.getByRole('link', { name: /AI providers/ }).click();
+  await dialog.getByRole('link', { name: 'Set one up' }).click();
   await expect(page).toHaveURL(/\/settings\/ai-providers$/);
 });

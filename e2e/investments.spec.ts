@@ -11,6 +11,8 @@ for (const width of [375, 768, 1024, 1440]) {
     const disclosure = page.locator('details').filter({ has: page.locator('summary', { hasText: 'How this is calculated' }) });
     await expect(disclosure).not.toHaveAttribute('open');
     await expect(disclosure.getByText(/The market-value view beside it/)).not.toBeVisible();
+    // Phone: the net-worth caveat is one tap away.
+    if (width < 768) await page.getByRole('button', { name: 'About net worth' }).click();
     await expect(page.getByTestId('investments-net-worth-note')).toBeVisible();
     for (const extraLarge of width === 375 ? [false, true] : [false]) {
       if (extraLarge) await page.evaluate(() => document.documentElement.setAttribute('data-text-size', 'xl'));
@@ -83,6 +85,7 @@ function holdingRow(page: Page, name: string) {
 
 async function addHolding(page: Page, name: string, symbol: string, quantity: string): Promise<void> {
   const form = page.getByRole('form', { name: 'Add a holding to Brokerage' });
+  if (!(await form.isVisible())) await page.getByRole('button', { name: 'Add holding', exact: true }).click();
   await form.getByLabel('Holding name').fill(name);
   await form.getByLabel('Symbol (optional)').fill(symbol);
   await form.getByLabel('Quantity').fill(quantity);
@@ -211,9 +214,11 @@ test('the investments page stacks without horizontal overflow at 390px', async (
   await page.goto('/?seed=1');
   await expect(page.getByTestId('net-worth')).toHaveText(SEED_1_NET_WORTH, { timeout: 45_000 });
   await page.goto('/settings/accounts');
+  // Phone: the form opens from +.
+  await page.getByRole('button', { name: 'Add account' }).click();
   await page.getByLabel('Account name').fill('Brokerage');
   await page.getByLabel('Type').selectOption('investment');
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Account created.', { exact: true })).toBeVisible();
 
   // Phone destinations live in the More sheet.

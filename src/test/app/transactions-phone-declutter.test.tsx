@@ -117,7 +117,9 @@ describe('phone ledger', () => {
     expect(within(scanner).getByText('Take photo')).toBeDefined();
     expect(within(scanner).getByText('Choose file')).toBeDefined();
     expect(scanner.textContent).not.toContain('shrunk on this device');
-    expect(scanner.textContent).not.toContain('An AI provider is needed');
+    // Said once, up front, before a photo is taken.
+    expect(scanner.textContent).toContain('An AI provider is needed to read it.');
+    expect(scanner.textContent?.match(/An AI provider is needed/g)).toHaveLength(1);
     expect(within(scanner).getByRole('heading', { name: 'Choose a receipt' }).className).toContain('meridian-visually-hidden');
   });
 

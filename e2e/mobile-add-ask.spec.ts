@@ -49,9 +49,9 @@ for (const textSize of ['m', 'xl'] as const) {
 
       await page.getByRole('button', { name: 'Scan a receipt', exact: true }).click();
       const scanner = page.getByRole('dialog', { name: 'Scan a receipt' });
-      await expect(scanner.getByLabel('Take a photo', { exact: true })).toBeFocused();
+      await expect(scanner.getByLabel('Take photo', { exact: true })).toBeFocused();
       expect(await scanner.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-      await scanner.getByRole('button', { name: 'Type', exact: true }).click();
+      await scanner.getByRole('button', { name: 'Type instead', exact: true }).click();
       await expect(scanner).not.toBeVisible();
 
       // Close goes back to Home with the bar; the entry is on Activity.

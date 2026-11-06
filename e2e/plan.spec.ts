@@ -67,6 +67,8 @@ for (const width of [375, 768, 1024, 1440]) {
     const lead = page.getByTestId('plan-final');
     const input = page.getByLabel('Scenario name');
     await expect(lead).toBeVisible({ timeout: 45_000 });
+    // Phone: the assumptions open from one button under the results.
+    if (width < 768) await page.getByRole('button', { name: 'Adjust assumptions' }).click();
     await expect(page.getByTestId('projection-readout')).toHaveCount(0);
     const chart = page.getByRole('group', { name: /Use the arrow keys/ });
     const leadBox = (await lead.boundingBox())!;
@@ -100,8 +102,12 @@ for (const width of [375, 768, 1024, 1440]) {
     await expect(page.getByTestId('projection-readout')).toBeVisible();
     await page.keyboard.press('Home');
     await expect(page.getByTestId('projection-readout')).toContainText('Now');
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('region', { name: /by year \(exact values\)/ })).toBeFocused();
+    if (width >= 768) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('region', { name: /by year \(exact values\)/ })).toBeFocused();
+    } else {
+      await expect(page.getByRole('table', { name: /by year/ })).toHaveCount(1);
+    }
   });
 }
 
@@ -110,7 +116,9 @@ test('Plan fits at 375px with Extra large text and phone touch targets', async (
   await page.addInitScript(() => localStorage.setItem('meridian.textsize.v1', 'xl'));
   await page.goto('/plan?seed=portfolio');
   await waitForReadyState(page);
-  await expect(page.getByLabel('Scenario name')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('plan-final')).toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: 'Adjust assumptions' }).click();
+  await expect(page.getByLabel('Scenario name')).toBeVisible();
   for (const control of await page.locator('.plan-page button, .plan-page .meridian-input, .plan-form__check, .plan-form__radios label').all()) {
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     expect((await control.boundingBox())!.width).toBeGreaterThanOrEqual(48);

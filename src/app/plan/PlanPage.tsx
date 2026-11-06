@@ -528,8 +528,8 @@ export function PlanPage({ data }: { readonly data: PlanData }): ReactElement {
     <div className="plan-page">
       {!model.baseline.hasAnyFacts && model.scenarios.length === 0 ? (
         <EmptyState
-          title={phone ? 'Add transactions to build a plan.' : 'Nothing to project from yet'}
-          {...(phone ? {} : { guidance: 'A plan starts from your balances and recent income and spending. Record or import transactions to build your starting point.' })}
+          title="Nothing to project from yet"
+          guidance={phone ? 'Add transactions to build a plan.' : 'A plan starts from your balances and recent income and spending. Record or import transactions to build your starting point.'}
           action={<Link className="plan-link" to="/transactions">Go to transactions</Link>}
         />
       ) : (

@@ -182,7 +182,9 @@ for (const width of [1280, 375]) {
     const rail = page.getByRole('group', { name: 'Key figures' });
     const assertMonth = async (label: string, shortLabel: string) => {
       await expect(page.getByRole('button', { name: `Choose month, ${label}` })).toBeVisible();
-      await expect(rail).toContainText(`Budget and cash flow for ${shortLabel}`);
+      // A phone has no figures rail; the month button carries the shared month there.
+      if (width >= 768) await expect(rail).toContainText(`Budget and cash flow for ${shortLabel}`);
+      else await expect(rail).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     };
     const navigate = async (name: string) => {
@@ -194,8 +196,10 @@ for (const width of [1280, 375]) {
       }
     };
     await assertMonth('August 2026', 'Aug 2026');
-    await expect(rail).toContainText('−$200.00');
-    await expect(rail).toContainText('$2,350.00');
+    if (width >= 768) {
+      await expect(rail).toContainText('−$200.00');
+      await expect(rail).toContainText('$2,350.00');
+    }
     await page.getByRole('button', { name: 'Next month', exact: true }).click();
     await assertMonth('September 2026', 'Sep 2026');
     await pickMonth(page, 'budget-month', '2026-07');

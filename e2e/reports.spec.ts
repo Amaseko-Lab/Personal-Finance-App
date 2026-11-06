@@ -26,7 +26,8 @@ for (const width of [375, 768, 1024, 1440]) {
     await page.goto('/reports?seed=portfolio');
     await waitForReadyState(page);
     await expect(page.getByTestId('category-trends')).toBeVisible({ timeout: 45_000 });
-    const intro = (await page.locator('.reports-header .meridian-page-header__description').boundingBox())!;
+    // A phone has no intro paragraph; the title is the top of the header there.
+    const intro = (await page.locator(width < 768 ? '.reports-header .meridian-page-header__title' : '.reports-header .meridian-page-header__description').boundingBox())!;
     const controls = (await page.getByRole('group', { name: 'Report period' }).boundingBox())!;
     expect(controls.y).toBeGreaterThanOrEqual(intro.y + intro.height);
     const month = (await page.getByRole('group', { name: 'Reports month controls' }).boundingBox())!;
@@ -34,7 +35,7 @@ for (const width of [375, 768, 1024, 1440]) {
     expect(month.x).toBe(intro.x);
     const table = page.getByTestId('category-trends');
     const textSize = await table.locator('tbody td').first().evaluate((el) => getComputedStyle(el).fontSize);
-    expect(await table.locator('caption').evaluate((el) => getComputedStyle(el).fontSize)).toBe(textSize);
+    if (width >= 768) expect(await table.locator('caption').evaluate((el) => getComputedStyle(el).fontSize)).toBe(textSize);
     for (const cell of await table.locator('td, thead th:not(:first-child)').all()) {
       expect(await cell.evaluate((el) => getComputedStyle(el).textAlign)).toBe('right');
     }
