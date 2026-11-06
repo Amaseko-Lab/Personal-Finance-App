@@ -20,13 +20,15 @@ import './Drawer.css';
 export interface DrawerProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  /** Visible heading that names the sheet. */
+  /** Heading that names the sheet. */
   readonly title: string;
+  /** Keep the title for screen readers only, when the sheet's opener already says it. */
+  readonly hideTitle?: boolean;
   readonly description?: string | undefined;
   readonly children: ReactNode;
 }
 
-export function Drawer({ open, onOpenChange, title, description, children }: DrawerProps): ReactElement {
+export function Drawer({ open, onOpenChange, title, hideTitle = false, description, children }: DrawerProps): ReactElement {
   // There is no vaul Trigger (the caller opens it), so remember the opener for focus on close.
   const opener = useRef<HTMLElement | null>(null);
   return (
@@ -56,7 +58,7 @@ export function Drawer({ open, onOpenChange, title, description, children }: Dra
           }}
         >
           <div className="meridian-drawer__handle" aria-hidden="true" />
-          <Vaul.Title className="meridian-drawer__title">{title}</Vaul.Title>
+          <Vaul.Title className={hideTitle ? 'meridian-visually-hidden' : 'meridian-drawer__title'}>{title}</Vaul.Title>
           {description !== undefined && <Vaul.Description className="meridian-drawer__description">{description}</Vaul.Description>}
           <div className="meridian-drawer__body">{children}</div>
         </Vaul.Content>

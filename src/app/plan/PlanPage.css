@@ -34,6 +34,8 @@
 
 .plan-events { display: grid; gap: var(--space-2); }
 .plan-events h3 { margin: 0; font-size: var(--font-size-md); }
+.plan-events__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.plan-disclaimer { margin-top: calc(-1 * var(--space-3)); }
 .plan-events__list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .plan-events__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-1) 0; border-bottom: 1px solid var(--c-border); font-size: var(--font-size-sm); }
 .plan-events__label { font-weight: 600; }

@@ -146,14 +146,15 @@ for (const width of [375, 768, 1024, 1440]) {
       await waitForReadyState(page);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const rail = page.getByRole('group', { name: 'Key figures', exact: true });
-      await expect(rail).toContainText('Sep 2026');
       const sidebar = page.locator('.meridian-sidebar');
       if (width < 768) {
         await expect(sidebar).toBeHidden();
         await expect(page.locator('.meridian-tabbar')).toBeVisible();
         await expect(page.locator('.meridian-tabbar').getByRole('button', { name: 'More', exact: true })).toBeVisible();
-        expect((await rail.boundingBox())!.height).toBeLessThan(110);
+        // Phone screens show their own figures; the rail only repeated them (#139).
+        await expect(rail).toHaveCount(0);
       } else {
+        await expect(rail).toContainText('Sep 2026');
         await expect(sidebar).toBeVisible();
         await expect(page.locator('.meridian-tabbar')).toHaveCount(0);
         await expect(page.locator('.meridian-mobile-header')).toBeHidden();
@@ -168,10 +169,10 @@ for (const width of [375, 768, 1024, 1440]) {
           await expect(label).toBeVisible();
         }
       }
-      const railBox = (await rail.boundingBox())!;
+      const edgeBox = (await (width < 768 ? page.locator('.meridian-page-header').first() : rail).boundingBox())!;
       const mainBox = (await page.locator('.meridian-main').boundingBox())!;
-      expect(railBox.x - mainBox.x, `${path}: left gutter`).toBeGreaterThanOrEqual(16);
-      expect(mainBox.x + mainBox.width - railBox.x - railBox.width, `${path}: right gutter`).toBeGreaterThanOrEqual(16);
+      expect(edgeBox.x - mainBox.x, `${path}: left gutter`).toBeGreaterThanOrEqual(16);
+      expect(mainBox.x + mainBox.width - edgeBox.x - edgeBox.width, `${path}: right gutter`).toBeGreaterThanOrEqual(16);
       for (const cell of await rail.locator('.meridian-telemetry__cell').all()) {
         await expect(cell).toBeInViewport();
       }

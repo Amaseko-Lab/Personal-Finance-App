@@ -64,3 +64,5 @@ dialog.csv-import__panel { margin: 0; max-width: none; }
   .csv-import__actions--sticky { position: sticky; bottom: calc(-1 * var(--space-3)); z-index: 1; margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3)); padding: var(--space-3); background: var(--c-surface); border-top: 1px solid var(--c-border); }
   .csv-import__actions--sticky .meridian-btn { min-height: var(--tap-target); }
 }
+
+.csv-import__step-count { margin: 0; font-size: var(--font-size-sm); font-weight: 600; }

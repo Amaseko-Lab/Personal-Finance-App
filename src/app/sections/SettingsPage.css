@@ -41,3 +41,23 @@
 .settings-theme legend { margin-bottom: var(--space-2); padding: 0; color: var(--c-text-muted); font-size: var(--font-size-sm); }
 .settings-theme__option { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-target); cursor: pointer; }
 .settings-help { margin: var(--space-2) 0 0; color: var(--c-text-muted); font-size: var(--font-size-xs); }
+
+/* Phone (issue 139): icon back link in the title row, compact lists, muted sub-lines. */
+.settings-row-sub { display: block; color: var(--c-text-muted); font-size: var(--font-size-xs); }
+.settings-review { margin-block: var(--space-3); }
+.settings-review summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; }
+.settings-review ul { margin: 0; padding-left: var(--space-5); }
+.settings-head { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-4); }
+.settings-head .meridian-page-header { flex: 1; min-width: 0; margin-bottom: 0; align-items: center; }
+.settings-back--icon { justify-content: center; min-width: var(--tap-target); margin-left: calc(-1 * var(--space-2)); }
+.settings-compact .meridian-table__caption,
+.settings-compact thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.settings-compact td:last-child { width: 1%; text-align: right; white-space: nowrap; }
+.settings-compact .settings-actions { flex-wrap: nowrap; }
+.settings-import-list { margin: 0; padding: 0; list-style: none; }
+.settings-import-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-2); border-bottom: 1px solid var(--c-border); }
+.settings-import-list__text { min-width: 0; overflow-wrap: anywhere; }
+.settings-icon-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap-target); min-height: var(--tap-target); vertical-align: middle; }
+.settings-details { margin-block: var(--space-2); }
+.settings-details > summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; color: var(--c-text-muted); }
+.data-management-panel.settings-first { margin-top: 0; }

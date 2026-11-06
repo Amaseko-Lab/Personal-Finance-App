@@ -20,18 +20,22 @@
  */
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { Trash2, X } from 'lucide-react';
 import { Money } from '../../domain/money/money';
 import type { Account } from '../../domain/ledger/account';
 import type { Transaction, TransactionKind, TransactionStatus, TransactionSplit } from '../../domain/ledger/transaction';
 import {
   Button,
   Callout,
+  IconButton,
+  InfoTip,
   SelectField,
   TextArea,
   TextField,
   useFocusFirstFieldOnMount,
   useFocusInvalidOnFailure,
 } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import './TransactionForm.css';
 
 export interface TransactionFormProps {
@@ -194,6 +198,8 @@ export function TransactionForm({
   onDelete,
   onSubmit,
 }: TransactionFormProps): ReactElement {
+  // Phone (under 768px): no helper lines, short button words, icons for Cancel, Delete and Remove (issue 139).
+  const phone = useIsPhone();
   // A transfer can only be edited as a transfer when both legs are present.
   // A lone leg is corrupt data; the page refuses to open the form for it, and
   // silently falling back to a single transaction here would "repair" it by
@@ -440,10 +446,11 @@ export function TransactionForm({
         onChange={(e) => setAmount(e.target.value)}
         helper={
           mode === 'transfer'
-            ? 'Moved from the first account to the second.'
+            ? (phone ? undefined : 'Moved from the first account to the second.')
             : isSignedEntry(amountEntry)
+              // Kept on a phone too: for an opening balance it is the only word on the sign.
               ? 'The balance as it stands — negative if the account is overdrawn.'
-              : 'Enter the amount without a sign. The type sets whether money comes in or goes out.'
+              : (phone ? undefined : 'Enter the amount without a sign. The type sets whether money comes in or goes out.')
         }
         validation={errors.amount !== undefined ? 'invalid' : 'default'}
         {...(errors.amount !== undefined ? { error: errors.amount } : {})}
@@ -462,16 +469,20 @@ export function TransactionForm({
           field is not offered for one rather than accepting a value the domain
           would have to reject. */}
       {categoryAllowed && (
-        categories.length === 0 ? <Callout role="note" title="No categories yet">This will be saved uncategorized. You can create categories in Settings.</Callout> : <SelectField
-          label="Category"
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          options={[
-            { value: '', label: 'Uncategorized' },
-            ...categoryOptions(categoryId),
-          ]}
-          helper="Optional. Leave blank if you have not categorized this yet."
-        />
+        categories.length === 0
+          ? (phone
+            ? <Callout role="note">No categories yet. Add some in Settings.</Callout>
+            : <Callout role="note" title="No categories yet">This will be saved uncategorized. You can create categories in Settings.</Callout>)
+          : <SelectField
+            label="Category"
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
+            options={[
+              { value: '', label: 'Uncategorized' },
+              ...categoryOptions(categoryId),
+            ]}
+            helper={phone ? undefined : 'Optional. Leave blank if you have not categorized this yet.'}
+          />
       )}
       {categoryAllowed && (categories.length > 0 || splitMode) && (
         <div className="txn-form__splits">
@@ -489,31 +500,41 @@ export function TransactionForm({
           {splitMode && splitLines.map((line, index) => (
             <div className="txn-form__split-line" key={index}>
               <SelectField label={`Split ${index + 1} category`} value={line.categoryId} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, categoryId: e.target.value } : current))} options={[{ value: '', label: 'Choose category' }, ...categoryOptions(line.categoryId)]} />
-              <TextField label={`Split ${index + 1} amount`} inputMode="decimal" helper={index === 0 ? 'Enter amounts without a sign. Put a minus in front of a refund or reversal line.' : undefined} value={line.amount} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, amount: e.target.value } : current))} />
-              {splitLines.length > 1 && <Button type="button" size="sm" aria-label={`Remove split ${index + 1}`} onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))}>Remove</Button>}
+              <TextField label={`Split ${index + 1} amount`} inputMode="decimal" helper={index === 0 ? (phone ? 'Put a minus in front of a refund line.' : 'Enter amounts without a sign. Put a minus in front of a refund or reversal line.') : undefined} value={line.amount} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, amount: e.target.value } : current))} />
+              {splitLines.length > 1 && (phone
+                ? <IconButton label={`Remove split ${index + 1}`} icon={X} onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))} />
+                : <Button type="button" size="sm" aria-label={`Remove split ${index + 1}`} onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))}>Remove</Button>)}
             </div>
           ))}
           {splitMode && <Button type="button" size="sm" onClick={() => setSplitLines((lines) => [...lines, { categoryId: '', amount: '' }])}>Add split line</Button>}
         </div>
       )}
 
-      <SelectField
-        label="Status"
-        value={status}
-        onChange={(e) => setStatus(e.target.value as TransactionStatus)}
-        options={[
-          { value: 'cleared', label: 'Cleared' },
-          { value: 'pending', label: 'Pending' },
-        ]}
-        helper="Pending transactions are left out of reports until they clear."
-      />
+      {(() => {
+        const statusField = (
+          <SelectField
+            label="Status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as TransactionStatus)}
+            options={[
+              { value: 'cleared', label: 'Cleared' },
+              { value: 'pending', label: 'Pending' },
+            ]}
+            helper={phone ? undefined : 'Pending transactions are left out of reports until they clear.'}
+          />
+        );
+        // Phone: the helper moves behind an Info button beside the field.
+        return phone
+          ? <div className="meridian-with-info">{statusField}<InfoTip label="status">Pending transactions are left out of reports until they clear.</InfoTip></div>
+          : statusField;
+      })()}
 
       <TextArea
         label="Memo"
         rows={2}
         value={memo}
         onChange={(e) => setMemo(e.target.value)}
-        helper="Optional; searchable."
+        helper={phone ? undefined : 'Optional; searchable.'}
       />
 
       {submitError !== null && (
@@ -531,7 +552,7 @@ export function TransactionForm({
             addAnotherRef.current = false;
           }}
         >
-          {submitting ? 'Saving…' : editing === undefined ? 'Add transaction' : 'Save changes'}
+          {submitting ? 'Saving…' : editing === undefined ? (phone ? 'Add' : 'Add transaction') : (phone ? 'Save' : 'Save changes')}
         </Button>
         {editing === undefined && (
           <Button
@@ -541,17 +562,15 @@ export function TransactionForm({
               addAnotherRef.current = true;
             }}
           >
-            Save and add another
+            {phone ? 'Add another' : 'Save and add another'}
           </Button>
         )}
-        <Button type="button" onClick={onCancel} disabled={submitting}>
-          Cancel
-        </Button>
-        {editing !== undefined && onDelete !== undefined && (
-          <Button type="button" variant="destructive" onClick={onDelete} disabled={submitting}>
-            Delete
-          </Button>
-        )}
+        {phone
+          ? <IconButton label="Cancel" icon={X} onClick={onCancel} disabled={submitting} />
+          : <Button type="button" onClick={onCancel} disabled={submitting}>Cancel</Button>}
+        {editing !== undefined && onDelete !== undefined && (phone
+          ? <IconButton label="Delete" icon={Trash2} variant="destructive" onClick={onDelete} disabled={submitting} />
+          : <Button type="button" variant="destructive" onClick={onDelete} disabled={submitting}>Delete</Button>)}
       </div>
     </form>
   );

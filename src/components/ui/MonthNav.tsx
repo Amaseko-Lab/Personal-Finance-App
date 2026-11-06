@@ -5,16 +5,18 @@
  * Previous and next arrows around the selected month. With `onSelect`, the
  * month is a button that opens a popover (a Drawer under 768px): a year stepper, a 3 by 4 month grid
  * (the selected month filled, the current month outlined), "This month" and
- * "Close". Picking a month closes it; Escape closes it too, and focus returns
+ * Close (×). On a phone the picker's "This month" replaces the separate one. Picking a month closes it; Escape closes it too, and focus returns
  * to the month button. The month name is the only live region, so stepping
  * announces the new month and nothing else.
  */
 
 import { useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { month, type Month } from '../../domain/budget/month';
 import { Button } from './Button';
 import { Popover, PopoverContent, PopoverTrigger } from './Popover';
 import { Drawer } from './Drawer';
+import { Tooltip } from './Tooltip';
 import './MonthNav.css';
 import './MonthPickerSheet.css';
 
@@ -50,6 +52,7 @@ function thisMonth(): Month {
 }
 
 export function MonthNav({ id, label, value, display, onPrevious, onNext, onSelect, onCurrent }: MonthNavProps): ReactElement {
+  const phone = useSyncExternalStore(subscribePhone, () => phoneMedia()?.matches ?? false, () => false);
   const current = (
     <strong className="meridian-month-nav__current" aria-live="polite" aria-atomic="true">
       {display}
@@ -59,7 +62,7 @@ export function MonthNav({ id, label, value, display, onPrevious, onNext, onSele
     <div className="meridian-month-nav" role="group" aria-label={label}>
       <div className="meridian-month-nav__stepper">
         <Button size="sm" aria-label="Previous month" onClick={onPrevious}>
-          ‹
+          <ChevronLeft size={18} aria-hidden={true} />
         </Button>
         {onSelect === undefined ? current : (
           <MonthPicker id={id} value={value} display={display} onSelect={onSelect} onCurrent={onCurrent}>
@@ -67,10 +70,11 @@ export function MonthNav({ id, label, value, display, onPrevious, onNext, onSele
           </MonthPicker>
         )}
         <Button size="sm" aria-label="Next month" onClick={onNext}>
-          ›
+          <ChevronRight size={18} aria-hidden={true} />
         </Button>
       </div>
-      {onCurrent !== undefined && (
+      {/* On a phone the picker sheet already offers "This month". */}
+      {onCurrent !== undefined && !(phone && onSelect !== undefined) && (
         <Button variant="ghost" size="sm" onClick={onCurrent}>
           This month
         </Button>
@@ -134,11 +138,11 @@ export function MonthPicker({ id, value, display, onSelect, onCurrent, children 
     }}>
         <div className="meridian-month-picker__year">
           <Button size="sm" aria-label="Previous year" onClick={() => setYear(year - 1)}>
-            ‹
+            <ChevronLeft size={18} aria-hidden={true} />
           </Button>
           <span aria-live="polite">{year}</span>
           <Button size="sm" aria-label="Next year" onClick={() => setYear(year + 1)}>
-            ›
+            <ChevronRight size={18} aria-hidden={true} />
           </Button>
         </div>
         <div className="meridian-month-picker__grid" role="group" aria-label={`Months in ${year}`}>
@@ -178,7 +182,9 @@ export function MonthPicker({ id, value, display, onSelect, onCurrent, children 
           >
             This month
           </Button>
-          <Button size="sm" onClick={() => changeOpen(false)}>Close</Button>
+          <Tooltip content="Close">
+            <Button size="sm" aria-label="Close" onClick={() => changeOpen(false)}><X size={18} aria-hidden={true} /></Button>
+          </Tooltip>
         </div>
     </div>
   );

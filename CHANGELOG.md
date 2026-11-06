@@ -13,6 +13,16 @@
   (#121).
 
 ### Changed
+- On a phone, every screen says less and shows less at once. Intro and
+  helper text is cut or shortened, and longer notes (privacy, sync, restore
+  and AI text included) open from an info button. Common actions are icons
+  (close, edit, delete, more, filters, select, sync, scan), each keeping its
+  name for screen readers and a hover label on a computer. Secondary figures
+  sit behind "More figures", and the always-open forms in Settings, Plan and
+  Investments open from a + button. The figures strip and the "Meridian"
+  name are gone from the top of phone screens. Settings → Rules is one line
+  per rule. Nothing is removed, and the computer layout is unchanged apart
+  from shorter sync, backup and update notices (#139).
 - On a phone, Add opens its own screen instead of a form above
   Transactions: Expense or Income, a large amount typed on a number pad,
   category chips with your most used first, a note, the date and the account

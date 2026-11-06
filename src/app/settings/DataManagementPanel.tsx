@@ -19,6 +19,7 @@
 import {
   useEffect,
   useRef,
+  Fragment,
   type ChangeEvent,
   type ReactElement,
   type ReactNode,
@@ -39,7 +40,10 @@ import {
   THead,
   TR,
   TextField,
+  InfoTip,
+  useToast,
 } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import { formatByteSize } from './backup-summary';
 import {
   RESTORE_CONFIRMATION_WORD,
@@ -130,6 +134,17 @@ export function DataManagementPanel({
   options,
 }: DataManagementPanelProps): ReactElement {
   const data = useDataManagement(store, options);
+  const phone = useIsPhone();
+  const toast = useToast();
+
+  // A phone reports these outcomes as toasts (issue 139); each effect fires once per outcome.
+  useEffect(() => { if (phone && data.lastExport !== null) toast.show({ message: 'Backup downloaded.' }); }, [data.lastExport]);
+  useEffect(() => { if (phone && data.restorePhase === 'success') toast.show({ message: 'Backup restored.' }); }, [data.restorePhase]);
+  useEffect(() => {
+    if (!phone) return;
+    if (data.persistPhase === 'granted') toast.show({ message: 'Granted.' });
+    if (data.persistPhase === 'denied') toast.show({ message: 'Not granted.' });
+  }, [data.persistPhase]);
 
   const restoreFlowActive =
     data.restorePhase === 'reading' ||
@@ -152,26 +167,36 @@ export function DataManagementPanel({
 
   return (
     <section
-      className="settings-section data-management-panel"
+      className={phone ? 'settings-section data-management-panel settings-first' : 'settings-section data-management-panel'}
       aria-labelledby="data-management-title"
     >
-      <h2 id="data-management-title">Your data</h2>
-      <ReadoutRow minWidth="16rem">
-        <Readout
-          label="Backup on this device"
-          testId="backup-status"
-          value={<StatusText {...backup} />}
-          note="The app cannot tell whether the file was kept. Backups downloaded before this was tracked show as none until the next download."
-        />
-      </ReadoutRow>
+      <h2 id="data-management-title" {...(phone ? { className: 'meridian-visually-hidden' } : {})}>Your data</h2>
+      {phone ? (
+        <div className="meridian-with-info data-management__backup-row">
+          <h3>Backup</h3>
+          <p data-testid="backup-status"><StatusText {...backup} /></p>
+          <InfoTip label="backup status">
+            The app cannot tell whether the file was kept. Backups downloaded before this was tracked show as none until the next download.
+          </InfoTip>
+        </div>
+      ) : (
+        <ReadoutRow minWidth="16rem">
+          <Readout
+            label="Backup on this device"
+            testId="backup-status"
+            value={<StatusText {...backup} />}
+            note="The app cannot tell whether the file was kept. Backups downloaded before this was tracked show as none until the next download."
+          />
+        </ReadoutRow>
+      )}
 
       {/* ---- Backup: export -------------------------------------------- */}
-      <h3>Backup</h3>
+      {!phone && <h3>Backup</h3>}
       <div className="data-management__export">
-        <p className="data-management__intro">
+        {!phone && <p className="data-management__intro">
           Download a complete copy of every record you store here, then restore
           it later or on another device.
-        </p>
+        </p>}
         <Button
           variant="secondary"
           disabled={data.exportPhase === 'exporting'}
@@ -179,7 +204,7 @@ export function DataManagementPanel({
         >
           {data.exportPhase === 'exporting' ? 'Preparing backup…' : 'Download backup'}
         </Button>
-        {data.exportPhase === 'exported' && data.lastExport !== null && (
+        {!phone && data.exportPhase === 'exported' && data.lastExport !== null && (
           <p className="data-management__status" role="status">
             Backup downloaded as <strong>{data.lastExport.filename}</strong>
             ({restoredSize}).
@@ -198,8 +223,9 @@ export function DataManagementPanel({
       {/* ---- Backup: restore ------------------------------------------- */}
       <div className="data-management__restore">
         <p className="data-management__intro">
-          Restoring replaces what you have now with the contents of a backup
-          file. Every record in the file is checked before anything changes.
+          {phone
+            ? 'Replaces your current data with a backup file.'
+            : 'Restoring replaces what you have now with the contents of a backup file. Every record in the file is checked before anything changes.'}
         </p>
 
         <div
@@ -228,55 +254,73 @@ export function DataManagementPanel({
         {data.restorePhase === 'validated' && data.summary !== null && (
           <>
             <Callout tone="negative" role="note">
-              <p>
-                <strong>Restoring replaces everything.</strong> This restores your{' '}
-                <strong>entire dataset</strong>: everything currently stored — not
-                just the records that overlap with this file — will be replaced by
-                this backup's contents. Any collection this file does not carry
-                becomes empty.
-              </p>
+              {phone ? (
+                <p><strong>Replaces everything you have now with this backup.</strong></p>
+              ) : (
+                <p>
+                  <strong>Restoring replaces everything.</strong> This restores your{' '}
+                  <strong>entire dataset</strong>: everything currently stored — not
+                  just the records that overlap with this file — will be replaced by
+                  this backup's contents. Any collection this file does not carry
+                  becomes empty.
+                </p>
+              )}
               {data.summary.absentCollections.length > 0 && (
                 <p className="data-management__warning-absent">
-                  This backup does not include{' '}
-                  {joinHuman(data.summary.absentCollections)} — those will be empty
-                  after the restore.
+                  {phone
+                    ? `This backup has no ${joinHuman(data.summary.absentCollections)}; they will be empty.`
+                    : `This backup does not include ${joinHuman(data.summary.absentCollections)} — those will be empty after the restore.`}
                 </p>
               )}
               {data.summary.legacy && (
                 <p className="data-management__warning-legacy">
-                  This is a legacy format 1 backup: it contains no categories, no
-                  categorization rules, no savings goals and no import history.
+                  {phone
+                    ? 'Legacy format 1 backup: no categories, rules, goals or import history.'
+                    : 'This is a legacy format 1 backup: it contains no categories, no categorization rules, no savings goals and no import history.'}
                 </p>
               )}
             </Callout>
 
             <div className="data-management__summary">
               <h4>What is in this backup</h4>
-              <dl className="data-management__summary-list">
-                <dt>Accounts</dt><dd>{data.summary.counts.accounts}</dd>
-                <dt>Transactions</dt><dd>{data.summary.counts.transactions}</dd>
-                <dt>Budget assignments</dt><dd>{data.summary.counts.budgetAssignments}</dd>
-                <dt>Savings goals</dt><dd>{data.summary.counts.goals}</dd>
-                <dt>Goal contributions</dt><dd>{data.summary.counts.goalContributions}</dd>
-                <dt>Categories</dt><dd>{data.summary.counts.categories}</dd>
-                <dt>Categorization rules</dt><dd>{data.summary.counts.categorizationRules}</dd>
-                <dt>Category assignment history</dt><dd>{data.summary.counts.categorizationProvenance}</dd>
-                <dt>Import batches</dt><dd>{data.summary.counts.importBatches}</dd>
-                <dt>Import rows</dt><dd>{data.summary.counts.importRows}</dd>
-                <dt>Investment holdings</dt><dd>{data.summary.counts.holdings}</dd>
-                <dt>Holding prices</dt><dd>{data.summary.counts.holdingPrices}</dd>
-                <dt>Planning scenarios</dt><dd>{data.summary.counts.planScenarios}</dd>
-                <dt>Format version</dt><dd>{data.summary.formatVersion}</dd>
-                <dt>Source schema version</dt><dd>{data.summary.schemaVersion}</dd>
-                <dt>Currency</dt><dd>{data.summary.currency}</dd>
-                <dt>Created</dt><dd>{createdLabel(data.summary.created)}</dd>
-              </dl>
+              {(() => {
+                const c = data.summary.counts;
+                // [label, value, shown on a phone without opening Details]
+                const rows: ReadonlyArray<readonly [string, ReactNode, boolean]> = [
+                  ['Accounts', c.accounts, true],
+                  ['Transactions', c.transactions, true],
+                  ['Budget assignments', c.budgetAssignments, false],
+                  ['Savings goals', c.goals, false],
+                  ['Goal contributions', c.goalContributions, false],
+                  ['Categories', c.categories, false],
+                  ['Categorization rules', c.categorizationRules, false],
+                  ['Category assignment history', c.categorizationProvenance, false],
+                  ['Import batches', c.importBatches, false],
+                  ['Import rows', c.importRows, false],
+                  ['Investment holdings', c.holdings, false],
+                  ['Holding prices', c.holdingPrices, false],
+                  ['Planning scenarios', c.planScenarios, false],
+                  ['Format version', data.summary.formatVersion, false],
+                  ['Source schema version', data.summary.schemaVersion, false],
+                  ['Currency', data.summary.currency, false],
+                  ['Created', createdLabel(data.summary.created), true],
+                ];
+                const list = (shown: ReadonlyArray<readonly [string, ReactNode, boolean]>): ReactElement => (
+                  <dl className="data-management__summary-list">
+                    {shown.map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{value}</dd></Fragment>)}
+                  </dl>
+                );
+                return phone ? <>
+                  {list(rows.filter((row) => row[2]))}
+                  <details className="settings-details"><summary>Details</summary>{list(rows.filter((row) => !row[2]))}</details>
+                </> : list(rows);
+              })()}
             </div>
 
             <div className="data-management__confirm">
-              <p className="data-management__confirm-hint">
+              {!phone && <p className="data-management__confirm-hint">
                 Before you continue, you can download a copy of your current data.
-              </p>
+              </p>}
               <Button
                 variant="secondary"
                 onClick={() => void data.exportBackup()}
@@ -287,7 +331,7 @@ export function DataManagementPanel({
                 label="Type REPLACE to confirm"
                 value={data.confirmation}
                 onChange={(event) => data.setConfirmation(event.target.value)}
-                helper={`Type ${RESTORE_CONFIRMATION_WORD} exactly, then choose Replace my data.`}
+                {...(phone ? {} : { helper: `Type ${RESTORE_CONFIRMATION_WORD} exactly, then choose Replace my data.` })}
               />
               <Button
                 variant="destructive"
@@ -322,18 +366,18 @@ export function DataManagementPanel({
 
         {data.restorePhase === 'restoring' && (
           <p className="data-management__status" role="status" aria-busy="true">
-            Restoring your backup… Either the whole backup is restored or nothing
-            changes.
+            {phone ? 'Restoring…' : 'Restoring your backup… Either the whole backup is restored or nothing changes.'}
           </p>
         )}
 
-        {data.restorePhase === 'success' && (
+        {!phone && data.restorePhase === 'success' && (
           <p className="data-management__status" role="status">
             Backup restored. Every screen now shows the restored data.
           </p>
         )}
       </div>
 
+      <StorageGroup phone={phone}>
       {/* ---- Storage durability ---------------------------------------- */}
       <h3>Storage durability</h3>
       <div className="data-management__durability" aria-busy={data.statusLoading}>
@@ -352,57 +396,54 @@ export function DataManagementPanel({
           </div>
         ) : (
           <>
-            <Table>
-              <THead>
-                <TR>
-                  <TH>Property</TH>
-                  <TH>Value</TH>
-                </TR>
-              </THead>
-              <TBody>
-                <TR>
-                  <TD className="dm-durability-label">Storage backend</TD>
-                  <TD className="dm-durability-value">{BACKEND_LABEL[data.status.backend] ?? data.status.backend}</TD>
-                </TR>
-                <TR>
-                  <TD className="dm-durability-label">Durability</TD>
-                  <TD className="dm-durability-value">
-                    <Badge tone={DURABILITY_TONE[data.status.durability]}>
-                      {DURABILITY_LABEL[data.status.durability]}
-                    </Badge>
-                  </TD>
-                </TR>
-                <TR>
-                  <TD className="dm-durability-label">Persistent storage</TD>
-                  <TD className="dm-durability-value">
-                    {persistentGrantedLabel(data.status.capability.persistentGranted)}
-                  </TD>
-                </TR>
-                <TR>
-                  <TD className="dm-durability-label">Usage</TD>
-                  <TD className="dm-durability-value">
-                    {reportedSize(data.status.capability.usageBytes)}
-                  </TD>
-                </TR>
-                <TR>
-                  <TD className="dm-durability-label">Quota</TD>
-                  <TD className="dm-durability-value">
-                    {reportedSize(data.status.capability.quotaBytes)}
-                  </TD>
-                </TR>
-                <TR>
-                  <TD className="dm-durability-label">Private-mode signal</TD>
-                  <TD className="dm-durability-value">
-                    {PRIVATE_MODE_LABEL[data.status.privateModeRisk]}
-                  </TD>
-                </TR>
-              </TBody>
-            </Table>
+            {(() => {
+              const s = data.status;
+              // [label, value, shown on a phone without opening Details]
+              const rows: ReadonlyArray<readonly [string, ReactNode, boolean]> = [
+                ['Storage backend', BACKEND_LABEL[s.backend] ?? s.backend, false],
+                ['Durability', <Badge tone={DURABILITY_TONE[s.durability]}>{DURABILITY_LABEL[s.durability]}</Badge>, true],
+                ['Persistent storage', persistentGrantedLabel(s.capability.persistentGranted), false],
+                ['Usage', reportedSize(s.capability.usageBytes), true],
+                ['Quota', reportedSize(s.capability.quotaBytes), false],
+                ['Private-mode signal', PRIVATE_MODE_LABEL[s.privateModeRisk], false],
+              ];
+              const table = (shown: typeof rows): ReactElement => (
+                <Table>
+                  <THead>
+                    <TR>
+                      <TH>Property</TH>
+                      <TH>Value</TH>
+                    </TR>
+                  </THead>
+                  <TBody>
+                    {shown.map(([label, value]) => (
+                      <TR key={label}>
+                        <TD className="dm-durability-label">{label}</TD>
+                        <TD className="dm-durability-value">{value}</TD>
+                      </TR>
+                    ))}
+                  </TBody>
+                </Table>
+              );
+              return phone ? <>
+                {table(rows.filter((row) => row[2]))}
+                <details className="settings-details"><summary>Details</summary>{table(rows.filter((row) => !row[2]))}</details>
+              </> : table(rows);
+            })()}
 
-            <p className="data-management__durability-note">
-              These details come from your browser. “Not reported” or “Unknown”
-              means the browser did not say; it does not mean something is wrong.
-            </p>
+            {phone ? (
+              <div className="meridian-with-info">
+                <InfoTip label="storage details">
+                  These details come from your browser. “Not reported” or “Unknown”
+                  means the browser did not say; it does not mean something is wrong.
+                </InfoTip>
+              </div>
+            ) : (
+              <p className="data-management__durability-note">
+                These details come from your browser. “Not reported” or “Unknown”
+                means the browser did not say; it does not mean something is wrong.
+              </p>
+            )}
 
             <div className="data-management__durability-actions">
               <Button
@@ -419,13 +460,14 @@ export function DataManagementPanel({
               </Button>
               {!data.status.capability.persistRequestAvailable && (
                 <p className="data-management__durability-hint">
-                  This browser has no way to ask for persistent storage. Your data
-                  is still saved normally.
+                  {phone
+                    ? 'Not supported in this browser.'
+                    : 'This browser has no way to ask for persistent storage. Your data is still saved normally.'}
                 </p>
               )}
             </div>
 
-            {renderPersistResult(data.persistPhase)}
+            {renderPersistResult(data.persistPhase, phone)}
           </>
         )}
       </div>
@@ -436,10 +478,10 @@ export function DataManagementPanel({
         className="data-management__integrity"
         aria-busy={data.integrityPhase === 'checking'}
       >
-        <p className="data-management__intro">
+        {!phone && <p className="data-management__intro">
           Check your stored data for problems. Nothing is changed while it
           runs.
-        </p>
+        </p>}
         <Button
           variant="secondary"
           disabled={data.integrityPhase === 'checking'}
@@ -461,9 +503,9 @@ export function DataManagementPanel({
             </p>
             <p className="data-management__problems-report">{data.integrityReport}</p>
             <p>
-              If you want to protect against this, export a backup now and restore
-              it after a fresh start. Restoring may help reorganise your data, but
-              it is not guaranteed to repair every storage problem.
+              {phone
+                ? 'Export a backup now, then restore it after a fresh start.'
+                : 'If you want to protect against this, export a backup now and restore it after a fresh start. Restoring may help reorganise your data, but it is not guaranteed to repair every storage problem.'}
             </p>
           </Callout>
         )}
@@ -475,14 +517,24 @@ export function DataManagementPanel({
           />
         )}
       </div>
+      </StorageGroup>
     </section>
   );
 }
 
-/** Render the outcome of an explicit durable-storage request. */
+/** A phone folds Storage and Integrity into one collapsed group. */
+function StorageGroup({ phone, children }: { readonly phone: boolean; readonly children: ReactNode }): ReactElement {
+  return phone
+    ? <details className="settings-details"><summary>Storage and checks</summary>{children}</details>
+    : <>{children}</>;
+}
+
+/** Render the outcome of an explicit durable-storage request (a phone shows granted/denied as toasts). */
 function renderPersistResult(
   phase: 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable' | 'failed',
+  phone: boolean,
 ): ReactElement | null {
+  if (phone && (phase === 'granted' || phase === 'denied')) return null;
   switch (phase) {
     case 'granted':
       return (

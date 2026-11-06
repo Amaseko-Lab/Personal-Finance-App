@@ -14,7 +14,9 @@ import {
 } from '../../import';
 import type { ImportBatch } from '../../store/import-repository';
 import type { Store } from '../../store';
-import { Button, Callout, Checkbox, Dialog, MoneyText, SelectField, TextField } from '../../components/ui';
+import { X } from 'lucide-react';
+import { Button, Callout, Checkbox, Dialog, IconButton, InfoTip, MoneyText, SelectField, TextField } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import { commitCsvImport, createCsvImportPreview, undoCsvImport, type CsvImportApplicationPreview } from './import-commands';
 import { DownloadExcludedButton, PreviewTable, ReviewCounts, ReviewTable } from './ImportReview';
 import { loadSavedMapping, saveMapping, type SavedCsvMapping } from './import-preferences';
@@ -23,6 +25,8 @@ import { assertFileSize, MAX_IMPORT_FILE_BYTES } from '../../import/limits';
 
 export const LATEST_IMPORT_BATCH_KEY = 'meridian.stage6.latestImportBatchId';
 type Step = 'file' | 'map' | 'review' | 'preview';
+const STEPS: readonly Step[] = ['file', 'map', 'review', 'preview'];
+const POSSIBLE_DUPLICATE_RULE = 'Possible duplicates match a transaction already in this account with the same amount, on the same date or, for one you typed or scanned from a receipt, up to 3 days earlier or later; they are excluded unless you choose to import them.';
 const EMPTY_MAPPING: ColumnMapping = { date: '', memo: '', amount: '' };
 
 type MutableMapping = { date: string; memo: string; amount: string; status?: string; externalId?: string; debit?: string; credit?: string };
@@ -61,6 +65,8 @@ function storeBatchId(id: string | null): string | null {
  * advanced the step no longer exists; a completed import focuses its result.
  */
 export function ImportCsvPanel({ store, accounts, reload, openRequest, returnFocus }: { readonly store: Store; readonly accounts: readonly Account[]; readonly reload: () => Promise<void>; readonly openRequest?: number; readonly returnFocus?: () => HTMLElement | null }): ReactElement {
+  // Phone (under 768px): "Step 2 of 5", an X, shorter labels, explainers behind Info (issue 139).
+  const phone = useIsPhone();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('file');
   const [fileName, setFileName] = useState('');
@@ -245,7 +251,14 @@ export function ImportCsvPanel({ store, accounts, reload, openRequest, returnFoc
       }}
     >
       <h2>Import transactions</h2>
-      <div className="csv-import__bar"><ol className="csv-import__steps" aria-label="Import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select CSV</li><li aria-current={step === 'map' ? 'step' : undefined}>2. Map columns</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel import</Button></div>
+      <div className="csv-import__bar">
+        {phone
+          ? <p className="csv-import__step-count">Step {STEPS.indexOf(step) + 1} of 5</p>
+          : <ol className="csv-import__steps" aria-label="Import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select CSV</li><li aria-current={step === 'map' ? 'step' : undefined}>2. Map columns</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol>}
+        {phone
+          ? <IconButton label="Cancel import" icon={X} disabled={busy} onClick={() => setOpen(false)} />
+          : <Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel import</Button>}
+      </div>
       {error !== null && <Callout tone="negative" role="alert">{error}</Callout>}
       {step === 'file' && <div><h3 ref={stepHeadingRef} tabIndex={-1}>1. Select CSV</h3>
         <SelectField label="Column separator" value={delimiter} onChange={(e) => changeDelimiter(e.target.value as CsvDelimiter)} options={DELIMITERS.map(([value, label]) => ({ value, label }))} />
@@ -268,13 +281,17 @@ export function ImportCsvPanel({ store, accounts, reload, openRequest, returnFoc
           <SelectField label="Amount format" value={amountFormat} onChange={(e) => setAmountFormat(e.target.value as CsvAmountFormat)} options={AMOUNT_FORMAT_LABELS.map(([value, label]) => ({ value, label }))} />
         </div>
         <Checkbox label="Amounts are in separate debit and credit columns" checked={splitColumns} onChange={(e) => setSplitColumns(e.target.checked)} />
-        {!splitColumns && <fieldset><legend>Amount orientation</legend><label><input type="radio" checked={orientation === 'positive-is-income'} onChange={() => setOrientation('positive-is-income')} />Positive values are money in; negative values are money out</label><label><input type="radio" checked={orientation === 'positive-is-expense'} onChange={() => setOrientation('positive-is-expense')} />Positive values are money out; negative values are money in</label></fieldset>}
+        {!splitColumns && <fieldset><legend>Amount orientation</legend><label><input type="radio" checked={orientation === 'positive-is-income'} onChange={() => setOrientation('positive-is-income')} />{phone ? 'Positive = money in' : 'Positive values are money in; negative values are money out'}</label><label><input type="radio" checked={orientation === 'positive-is-expense'} onChange={() => setOrientation('positive-is-expense')} />{phone ? 'Positive = money out' : 'Positive values are money out; negative values are money in'}</label></fieldset>}
         {splitColumns && <Callout role="note">Debit values are money out and credit values are money in. Each row must have exactly one of them; negative values are rejected.</Callout>}
-        <Checkbox label="Remember this mapping for files with these columns (column names only)" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+        <Checkbox label={phone ? 'Remember this mapping' : 'Remember this mapping for files with these columns (column names only)'} checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         {mappingValidation !== null && !mappingValidation.ok && <Callout role="note">{splitColumns ? 'Choose distinct columns for date, memo/payee, debit and credit.' : 'Choose distinct columns for date, memo/payee, and amount.'}</Callout>}
         <Button disabled={busy || mappingValidation === null || !mappingValidation.ok || selectedAccount === undefined} onClick={() => void validateRows()}>Validate rows</Button></div>}
-      {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Validate and review duplicates</h3><ReviewCounts preview={preview} /><p>Invalid and duplicate rows are automatically excluded and cannot be included.{preview.possibleDuplicateCount > 0 && ' Possible duplicates match a transaction already in this account with the same amount, on the same date or, for one you typed or scanned from a receipt, up to 3 days earlier or later; they are excluded unless you choose to import them.'}</p><ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} /><div className="csv-import__actions csv-import__actions--sticky"><Button onClick={() => setStep('preview')}>Preview import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
-      {step === 'preview' && preview !== null && selectedAccount !== undefined && <div><h3 ref={stepHeadingRef} tabIndex={-1}>4. Preview</h3><p><strong>{preview.acceptedCount} transactions</strong> to {selectedAccount.name}</p><p>Net total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="import-total" /></p><p>Statuses are imported as cleared or pending. All rows are uncategorized, with no splits or transfers.</p><p><strong>Excluded rows will not be written.</strong> Accepted rows will be saved in one step.</p><PreviewTable preview={preview} /><div className="csv-import__actions csv-import__actions--sticky"><Button disabled={busy || preview.acceptedCount === 0 || mappingValidation === null || !mappingValidation.ok} onClick={() => void commit()}>Import {preview.acceptedCount} transactions</Button></div></div>}
+      {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Validate and review duplicates</h3><ReviewCounts preview={preview} />{phone
+          ? <div className="meridian-with-info"><p>Invalid and duplicate rows are excluded.</p><InfoTip label="excluded rows">Invalid and duplicate rows are automatically excluded and cannot be included.{preview.possibleDuplicateCount > 0 && ` ${POSSIBLE_DUPLICATE_RULE}`}</InfoTip></div>
+          : <p>Invalid and duplicate rows are automatically excluded and cannot be included.{preview.possibleDuplicateCount > 0 && ` ${POSSIBLE_DUPLICATE_RULE}`}</p>}<ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} /><div className="csv-import__actions csv-import__actions--sticky"><Button onClick={() => setStep('preview')}>Preview import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
+      {step === 'preview' && preview !== null && selectedAccount !== undefined && <div><h3 ref={stepHeadingRef} tabIndex={-1}>4. Preview</h3><p><strong>{preview.acceptedCount} transactions</strong> to {selectedAccount.name}</p><p>Net total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="import-total" /></p>{phone
+          ? <p>All rows are uncategorized. <strong>Excluded rows will not be written.</strong></p>
+          : <><p>Statuses are imported as cleared or pending. All rows are uncategorized, with no splits or transfers.</p><p><strong>Excluded rows will not be written.</strong> Accepted rows will be saved in one step.</p></>}<PreviewTable preview={preview} /><div className="csv-import__actions csv-import__actions--sticky"><Button disabled={busy || preview.acceptedCount === 0 || mappingValidation === null || !mappingValidation.ok} onClick={() => void commit()}>{phone ? `Import ${preview.acceptedCount}` : `Import ${preview.acceptedCount} transactions`}</Button></div></div>}
     </Dialog>
   </div>;
 }

@@ -34,12 +34,14 @@ export interface ProjectionChartProps {
   readonly tableId: string;
   readonly showReal?: boolean;
   readonly showBand?: boolean;
+  /** Hide the exact table visually (it stays in the accessibility tree). */
+  readonly tableHidden?: boolean;
 }
 
 const WIDTH = 720;
 const HEIGHT = 280;
 
-export function ProjectionChart({ points, currency, title, tableId, showReal = true, showBand = true }: ProjectionChartProps): ReactElement {
+export function ProjectionChart({ points, currency, title, tableId, showReal = true, showBand = true, tableHidden = false }: ProjectionChartProps): ReactElement {
   const geometry = useMemo(
     () => multiLineGeometry(
       [points.map((p) => p.base), points.map((p) => p.real), points.map((p) => p.low), points.map((p) => p.high)],
@@ -116,7 +118,10 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
           {showBand && <span>Range <b>{exactSignedCellText(point.low)}</b> to <b>{exactSignedCellText(point.high)}</b></span>}
         </div>}
       </div>
-      <div className="meridian-flowchart__table" role="region" aria-label={`${title}, by year (exact values)`} tabIndex={0}>
+      <div
+        className={tableHidden ? 'meridian-chart__sr-only' : 'meridian-flowchart__table'}
+        {...(tableHidden ? {} : { role: 'region', 'aria-label': `${title}, by year (exact values)`, tabIndex: 0 })}
+      >
         <table id={tableId} className="meridian-chart__table">
           <caption>{title}, by year (exact values)</caption>
           <thead>

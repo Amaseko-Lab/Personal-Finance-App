@@ -10,11 +10,13 @@ import { useState, type ReactElement } from 'react';
 import { ArrowUp, Check } from 'lucide-react';
 import { ACCENT_OPTIONS, readAccentPreference, saveAccentPreference, type AccentPreference } from './accent';
 import { readTextSizePreference, saveTextSizePreference, TEXT_SIZE_OPTIONS, type TextSizePreference } from './text-size';
+import { useIsPhone } from '../shell/useIsPhone';
 import './AppearancePanel.css';
 
 export function AppearancePanel(): ReactElement {
   const [accent, setAccent] = useState<AccentPreference>(readAccentPreference);
   const [textSize, setTextSize] = useState<TextSizePreference>(readTextSizePreference);
+  const phone = useIsPhone();
   const sizeLabel = TEXT_SIZE_OPTIONS.find((option) => option.value === textSize)?.label ?? 'Medium';
 
   return (
@@ -23,9 +25,9 @@ export function AppearancePanel(): ReactElement {
 
       <fieldset className="appearance__group">
         <legend>Accent colour</legend>
-        <p className="settings-help" id="accent-help">
+        {!phone && <p className="settings-help" id="accent-help">
           Colours buttons, links, the selected page and goal progress. Money colours stay the same so numbers keep their meaning.
-        </p>
+        </p>}
         <div className="appearance__options appearance__options--accent">
           {ACCENT_OPTIONS.map((option) => (
             <label key={option.value} className="appearance__option">
@@ -34,7 +36,7 @@ export function AppearancePanel(): ReactElement {
                 name="accent"
                 value={option.value}
                 checked={accent === option.value}
-                aria-describedby="accent-help"
+                {...(phone ? {} : { 'aria-describedby': 'accent-help' })}
                 onChange={() => { setAccent(option.value); saveAccentPreference(option.value); }}
               />
               <span className={`appearance__swatch appearance__swatch--${option.value}`} aria-hidden="true" />
@@ -43,14 +45,14 @@ export function AppearancePanel(): ReactElement {
             </label>
           ))}
         </div>
-        <div className="appearance__preview" data-testid="accent-preview" aria-hidden="true">
+        {!phone && <div className="appearance__preview" data-testid="accent-preview" aria-hidden="true">
           <span className="appearance__preview-nav" data-preview="nav">Overview</span>
           <span className="appearance__preview-button" data-preview="button">Save</span>
           <span className="appearance__preview-meter" data-preview="meter"><span /></span>
           <span className="appearance__preview-amount" data-preview="amount">
             <ArrowUp size={16} strokeWidth={2.6} />+10.00
           </span>
-        </div>
+        </div>}
       </fieldset>
 
       <fieldset className="appearance__group">
@@ -75,7 +77,7 @@ export function AppearancePanel(): ReactElement {
         </p>
       </fieldset>
 
-      <p className="settings-help">Saved on this device.</p>
+      {!phone && <p className="settings-help">Saved on this device.</p>}
     </section>
   );
 }

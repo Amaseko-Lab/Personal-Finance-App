@@ -146,7 +146,8 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   await amount.fill('200.00');
   await amount.press('Tab');
   await expect(row.getByRole('button', { name: /View .* spent on Groceries/ })).toBeFocused();
-  await expect(summary).toContainText('$200.00');
+  // Phone: Assigned is one of the figures behind More figures.
+  await expect(page.getByTestId('budget-summary-more')).toContainText('$200.00');
   await expect(summary).toContainText('+$50.00');
   await expect(row.locator('.meridian-budget__compact-remainder')).toHaveText('$50.00 left');
   const rollover = row.getByRole('button', { name: /Unspent money for Groceries/ });
@@ -162,17 +163,17 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   await expect(menu.getByRole('menuitem', { name: 'Keep what’s left or over', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(rollover).toBeFocused();
-  await expect(rollover).toHaveText('Keep what’s left or over');
+  await expect(rollover).toHaveAccessibleName('Unspent money for Groceries: Keep what’s left or over');
   // Immediate policy save survives reload without another Save click.
   await page.goto('/budget');
   await waitForReadyState(page);
   await pickMonth(page, 'budget-month', '2026-08');
-  await expect(rollover).toHaveText('Keep what’s left or over');
+  await expect(rollover).toHaveAccessibleName('Unspent money for Groceries: Keep what’s left or over');
   await expect(row).toContainText('+$50.00');
   await rollover.click();
   await page.getByRole('menuitem', { name: 'Clear assignment' }).click();
   await expect(amount).toHaveValue('');
-  await expect(rollover).toHaveText('Release it');
+  await expect(rollover).toHaveAccessibleName('Unspent money for Groceries: Release it');
   await expect(amount).toBeFocused();
   await expect(summary).toContainText('−$150.00');
   await expect(row.locator('.meridian-budget__compact-remainder')).toHaveText('$150.00 over');
@@ -182,7 +183,9 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
   await page.keyboard.press('Escape');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
-  await controls.getByRole('button', { name: 'This month' }).click();
+  // On a phone "This month" lives in the month picker sheet.
+  await page.locator('#budget-month').click();
+  await page.getByRole('dialog', { name: 'Choose a month' }).getByRole('button', { name: 'This month' }).click();
   const now = new Date();
   await expect(controls.getByText(now.toLocaleString('en-US', { month: 'long', year: 'numeric' }), { exact: true })).toBeVisible();
 });
@@ -217,7 +220,9 @@ async function portfolioBudget(page: Page, width: number): Promise<void> {
   await page.goto('/budget?seed=portfolio');
   await waitForReadyState(page);
   await pickMonth(page, 'budget-month', '2026-09');
-  await expect(page.locator('.meridian-badge').filter({ hasText: 'nearly used' })).toBeVisible();
+  // A phone shows no status badges (the meter and "$X left" carry them), so it waits on the overspend callout.
+  if (width < 768) await expect(page.getByText('Dining is $50.00 over')).toBeVisible();
+  else await expect(page.locator('.meridian-badge').filter({ hasText: 'nearly used' })).toBeVisible();
 }
 
 test('each desktop category row has three keyboard stops, and menu Clear returns to Assigned', async ({ page }) => {
@@ -263,7 +268,8 @@ for (const width of [375, 768, 1024, 1440]) {
     const salary = budget.locator('tbody tr').filter({ hasText: 'Salary' });
     await expect(salary.locator('[data-budget-cell="used"]')).toHaveText('—');
     await expect(budget).not.toContainText('+$0.00');
-    await expect(groceriesRow(page).locator('.meridian-badge').filter({ hasText: 'nearly used' })).toHaveClass(/meridian-badge--attention/);
+    if (width < 768) await expect(groceriesRow(page).locator('.meridian-badge')).toHaveCount(0);
+    else await expect(groceriesRow(page).locator('.meridian-badge').filter({ hasText: 'nearly used' })).toHaveClass(/meridian-badge--attention/);
     for (const size of ['default', 'xl']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-text-size', value), size);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
@@ -287,7 +293,7 @@ for (const width of [375, 768, 1024, 1440]) {
             expect(box.width).toBeGreaterThanOrEqual(48);
           }
         }
-        const cover = budget.getByRole('button', { name: /Cover .* from Ready to assign/ }).first();
+        const cover = budget.getByRole('button', { name: /^Cover / }).first();
         expect((await cover.boundingBox())!.height).toBeGreaterThanOrEqual(48);
       }
       if (width === 375 || width === 1440) {

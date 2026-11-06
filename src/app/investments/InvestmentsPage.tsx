@@ -14,7 +14,8 @@
 
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, IconButton, InfoTip, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { ASSET_CLASSES, type AccountPerformance, type HoldingPerformance } from '../../domain/investments';
 import { basisPointsText } from '../../viz/format';
@@ -27,6 +28,8 @@ import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
 import { PageHeader } from '../shell/AppShell';
+import { useIsPhone } from '../shell/useIsPhone';
+import { ActionButton, MoreFigures } from '../phone-ui/PhoneUi';
 import '../calculation-details.css';
 import './InvestmentsPage.css';
 
@@ -82,10 +85,13 @@ function HoldingForm({
   holding,
   onSave,
   onDone,
+  cancellable = false,
 }: {
   readonly accountId: string;
   readonly accountName: string;
   readonly holding?: InvestmentHoldingRow;
+  /** The add form can be closed (it opens from a + button on a phone). */
+  readonly cancellable?: boolean;
   readonly onSave: (input: HoldingInput) => Promise<WriteResult>;
   readonly onDone: (message: string) => void;
 }): ReactElement {
@@ -97,6 +103,7 @@ function HoldingForm({
   const [assetClass, setAssetClass] = useState<string>(holding?.holding.assetClass ?? '');
   const [busy, setBusy] = useState(false);
   const feedback = useFormFeedback();
+  const phone = useIsPhone();
   const formLabel = editing ? `Edit ${holding.holding.name}` : `Add a holding to ${accountName}`;
 
   const submit = async (event: FormEvent): Promise<void> => {
@@ -128,13 +135,13 @@ function HoldingForm({
     <form className="investments-form" aria-label={formLabel} onSubmit={(e) => void submit(e)} aria-busy={busy || undefined}>
       <div className="investments-form__grid">
         <TextField label="Holding name" value={name} onChange={(e) => setName(e.target.value)} {...fieldProps(feedback.fieldErrors, 'name')} />
-        <TextField label="Symbol (optional)" value={symbol} onChange={(e) => setSymbol(e.target.value)} helper="Free text; not required to be unique." />
+        <TextField label="Symbol (optional)" value={symbol} onChange={(e) => setSymbol(e.target.value)} {...(phone ? {} : { helper: 'Free text; not required to be unique.' })} />
         <TextField
           label="Quantity"
           value={quantity}
           inputMode="decimal"
           onChange={(e) => setQuantity(e.target.value)}
-          helper="Units held, 0 or more, up to 8 decimals."
+          {...(phone ? {} : { helper: 'Units held, 0 or more, up to 8 decimals.' })}
           {...fieldProps(feedback.fieldErrors, 'quantity')}
         />
         <TextField
@@ -142,7 +149,7 @@ function HoldingForm({
           value={costBasis}
           inputMode="decimal"
           onChange={(e) => setCostBasis(e.target.value)}
-          helper="Total paid for the current position, e.g. 1250.00. Used for unrealized gain."
+          helper={phone ? 'Total paid. Used for unrealized gain.' : 'Total paid for the current position, e.g. 1250.00. Used for unrealized gain.'}
           {...fieldProps(feedback.fieldErrors, 'costBasis')}
         />
         <SelectField
@@ -156,7 +163,7 @@ function HoldingForm({
       {feedback.formError !== null && <div className="investments-form__error" role="alert">{feedback.formError}</div>}
       <div className="investments-form__actions">
         <Button type="submit" variant="primary" disabled={busy}>{editing ? 'Save holding' : 'Add holding'}</Button>
-        {editing && <Button type="button" onClick={() => onDone('')}>Cancel</Button>}
+        {(editing || cancellable) && <ActionButton icon={X} label="Cancel" type="button" onClick={() => onDone('')} />}
       </div>
     </form>
   );
@@ -182,6 +189,7 @@ function PricePanel({
   const [busy, setBusy] = useState(false);
   const feedback = useFormFeedback();
   const headingId = useId();
+  const phone = useIsPhone();
   const name = row.holding.name;
 
   const submit = async (event: FormEvent): Promise<void> => {
@@ -199,14 +207,16 @@ function PricePanel({
     <section className="investments-prices" aria-labelledby={headingId}>
       <div className="investments-prices__header">
         <h3 id={headingId}>Prices for {name}</h3>
-        <Button size="sm" onClick={onClose}>Close prices</Button>
+        <ActionButton icon={X} label="Close prices" size="sm" onClick={onClose} />
       </div>
-      <p className="investments-note">
-        The latest-dated price is the current price. Older prices are kept for reference and are not used to value
-        past dates.
-      </p>
+      {!phone && (
+        <p className="investments-note">
+          The latest-dated price is the current price. Older prices are kept for reference and are not used to value
+          past dates.
+        </p>
+      )}
       {row.prices.length === 0 ? (
-        <p className="investments-note">No prices recorded yet — this holding is not valued.</p>
+        <p className="investments-note">{phone ? 'No prices yet.' : 'No prices recorded yet — this holding is not valued.'}</p>
       ) : (
         <ul className="investments-prices__list" aria-label={`Price history for ${name}`}>
           {row.prices.map((p) => (
@@ -215,9 +225,10 @@ function PricePanel({
               <span className="num">{p.priceText}</span>
               {row.currentPrice?.date === p.date && <Badge tone="info">Current</Badge>}
               {!readOnly && (
-                <Button
+                <ActionButton
+                  icon={Trash2}
                   size="sm"
-                  aria-label={`Delete price for ${name} on ${formatDate(String(p.date))}`}
+                  label={`Delete price for ${name} on ${formatDate(String(p.date))}`}
                   onClick={() =>
                     void onDeletePrice(row.holding.id, String(p.date)).then((r) => {
                       if (feedback.apply(r)) onMessage(`Price for ${name} on ${formatDate(String(p.date))} deleted.`);
@@ -225,7 +236,7 @@ function PricePanel({
                   }
                 >
                   Delete
-                </Button>
+                </ActionButton>
               )}
             </li>
           ))}
@@ -240,7 +251,7 @@ function PricePanel({
               value={price}
               inputMode="decimal"
               onChange={(e) => setPrice(e.target.value)}
-              helper="0 or more, up to 6 decimals. Saving the same date replaces that day's price."
+              helper={phone ? "Same date replaces that day's price." : "0 or more, up to 6 decimals. Saving the same date replaces that day's price."}
               {...fieldProps(feedback.fieldErrors, 'price')}
             />
           </div>
@@ -272,12 +283,16 @@ function HoldingRow({
   readonly onDelete: () => void;
 }): ReactElement {
   const name = row.holding.name;
+  const phone = useIsPhone();
+  // On a phone cost basis, gain, price date and class sit behind a tap.
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const compact = phone && !detailsOpen;
   return (
     <tr>
       <th scope="row" className="investments-table__name" data-label="Holding">
         {name}
         {row.holding.symbol !== undefined && <span className="investments-symbol">{row.holding.symbol}</span>}
-        {row.holding.assetClass !== undefined && <span className="investments-class">{ASSET_CLASS_LABELS[row.holding.assetClass]}</span>}
+        {!compact && row.holding.assetClass !== undefined && <span className="investments-class">{ASSET_CLASS_LABELS[row.holding.assetClass]}</span>}
       </th>
       <td className="num investments-table__numeric" data-label="Quantity">{row.quantityText}</td>
       <td className="investments-table__numeric" data-label="Current price">
@@ -286,7 +301,7 @@ function HoldingRow({
         ) : (
           <>
             <span className="num">{row.currentPrice.priceText}</span>
-            <small className="investments-asof">as of <DateText value={String(row.currentPrice.date)} /></small>
+            {!compact && <small className="investments-asof">as of <DateText value={String(row.currentPrice.date)} /></small>}
           </>
         )}
       </td>
@@ -297,10 +312,10 @@ function HoldingRow({
           <MoneyText value={row.value} testId={`holding-value-${row.holding.id}`} />
         )}
       </td>
-      <td className="investments-table__numeric" data-label="Cost basis">
+      <td className="investments-table__numeric" data-label="Cost basis" hidden={compact}>
         {row.holding.costBasis === undefined ? <span className="investments-missing">—</span> : <MoneyText value={row.holding.costBasis} />}
       </td>
-      <td className="investments-table__numeric" data-label="Unrealized gain" data-testid={`holding-gain-${row.holding.id}`}>
+      <td className="investments-table__numeric" data-label="Unrealized gain" data-testid={`holding-gain-${row.holding.id}`} hidden={compact}>
         {perf?.unrealizedGain === undefined ? (
           <span className="investments-missing">—</span>
         ) : (
@@ -314,9 +329,13 @@ function HoldingRow({
         <Button size="sm" aria-label={`Prices for ${name}`} onClick={onPrices}>Prices</Button>
         {!readOnly && (
           <>
-            <Button size="sm" aria-label={`Edit ${name}`} onClick={onEdit}>Edit</Button>
-            <Button size="sm" aria-label={`Delete ${name}`} onClick={onDelete}>Delete</Button>
+            <ActionButton icon={Pencil} size="sm" label={`Edit ${name}`} onClick={onEdit}>Edit</ActionButton>
+            <ActionButton icon={Trash2} size="sm" label={`Delete ${name}`} onClick={onDelete}>Delete</ActionButton>
           </>
+        )}
+        {phone && (
+          <IconButton icon={detailsOpen ? ChevronUp : ChevronDown} label={`Details for ${name}`} aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((v) => !v)} />
         )}
       </td>
     </tr>
@@ -325,6 +344,7 @@ function HoldingRow({
 
 function AccountFlows({ performance }: { readonly performance: AccountPerformance }): ReactElement {
   const { flows } = performance;
+  const phone = useIsPhone();
   const modeText = performance.mode === 'market'
     ? 'Valued at market: every holding has a price.'
     : performance.mode === 'partial'
@@ -333,7 +353,7 @@ function AccountFlows({ performance }: { readonly performance: AccountPerformanc
   return (
     <details className="investments-flows">
       <summary>Contributions, withdrawals and gain</summary>
-      <p className="investments-note" data-testid={`account-mode-${performance.account.id}`}>{modeText}</p>
+      {!phone && <p className="investments-note" data-testid={`account-mode-${performance.account.id}`}>{modeText}</p>}
       <dl className="investments-flows__grid">
         <div><dt>Contributions (transfers in and opening balance)</dt><dd><MoneyText value={flows.contributions} /></dd></div>
         <div><dt>Withdrawals (transfers out)</dt><dd><MoneyText value={flows.withdrawals} /></dd></div>
@@ -365,6 +385,10 @@ function AccountSection({
   const [pendingDelete, setPendingDelete] = useState<InvestmentHoldingRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const phone = useIsPhone();
+  // On a phone the add-holding form opens from a + button.
+  const [adding, setAdding] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Set by a confirmed deletion: the row (and its Delete button) is gone.
@@ -399,18 +423,21 @@ function AccountSection({
         <h2 id={headingId} ref={headingRef} tabIndex={-1}>
           {account.name} {section.archived && <Badge>Archived</Badge>}
         </h2>
+        {phone && !readOnly && (
+          <IconButton ref={addRef} icon={Plus} label="Add holding" aria-expanded={adding} onClick={() => setAdding((v) => !v)} />
+        )}
         <dl className="investments-account__figures">
           <div>
-            <dt>Ledger balance (counted in net worth)</dt>
+            <dt>{phone ? 'Ledger balance' : 'Ledger balance (counted in net worth)'}</dt>
             <dd><MoneyText value={section.ledgerClearedBalance} sign="auto" tone={section.ledgerClearedBalance.isNegative() ? 'negative' : 'neutral'} testId={`ledger-balance-${account.id}`} /></dd>
           </div>
           <div>
-            <dt>Holdings value (not in net worth)</dt>
+            <dt>{phone ? 'Holdings value' : 'Holdings value (not in net worth)'}</dt>
             <dd><MoneyText value={section.holdingsValue} testId={`holdings-value-${account.id}`} /></dd>
           </div>
           {performance !== undefined && (
             <div>
-              <dt>Market value{performance.mode === 'market' ? '' : ' (ledger balance)'}</dt>
+              <dt>Market value{performance.mode === 'market' || phone ? '' : ' (ledger balance)'}</dt>
               <dd><MoneyText value={performance.marketValue} sign="auto" testId={`market-value-${account.id}`} /></dd>
             </div>
           )}
@@ -419,7 +446,7 @@ function AccountSection({
       {performance !== undefined && <AccountFlows performance={performance} />}
       {readOnly && (
         <p className="investments-note" role="note">
-          This account is archived, so its holdings are read-only. Restore the account in Settings to change them.
+          {phone ? 'Read-only.' : 'This account is archived, so its holdings are read-only. Restore the account in Settings to change them.'}
         </p>
       )}
 
@@ -456,7 +483,7 @@ function AccountSection({
                 />
               ))}
             </tbody>
-            <tfoot>
+            {!phone && <tfoot>
               <tr>
                 <th scope="row" colSpan={3} data-label="Account holdings value">
                   Holdings value
@@ -477,7 +504,7 @@ function AccountSection({
                 </td>
                 <td />
               </tr>
-            </tfoot>
+            </tfoot>}
           </table>
         </ScrollRegion>
       )}
@@ -494,7 +521,7 @@ function AccountSection({
         />
       )}
 
-      {!readOnly && (
+      {!readOnly && (phone && !adding && editing === undefined ? null : (
         editing !== undefined ? (
           <HoldingForm
             key={editing.holding.id}
@@ -505,14 +532,20 @@ function AccountSection({
             onDone={(message) => { setEditingId(null); if (message !== '') onMessage(message); }}
           />
         ) : (
-          <HoldingForm accountId={account.id} accountName={account.name} onSave={data.saveHolding} onDone={onMessage} />
+          <HoldingForm
+            accountId={account.id}
+            accountName={account.name}
+            onSave={data.saveHolding}
+            cancellable={phone}
+            onDone={(message) => { onMessage(message); setAdding(false); if (phone) addRef.current?.focus(); }}
+          />
         )
-      )}
+      ))}
 
       <ConfirmDialog
         open={pendingDelete !== null}
         title={`Delete ${pendingDelete?.holding.name ?? ''}?`}
-        confirmLabel={`Confirm delete ${pendingDelete?.holding.name ?? ''} and its prices`}
+        confirmLabel={phone ? 'Delete' : `Confirm delete ${pendingDelete?.holding.name ?? ''} and its prices`}
         cancelLabel="Keep"
         busy={deleteBusy}
         error={deleteError === null ? null : `That holding was not deleted: ${deleteError}`}
@@ -525,7 +558,10 @@ function AccountSection({
           return target;
         }}
       >
-        {pendingDelete !== null && (
+        {pendingDelete !== null && phone && (
+          <p>{pendingDelete.prices.length === 0 ? 'No recorded prices.' : `Its ${plural(pendingDelete.prices.length, 'price', 'prices')} ${pendingDelete.prices.length === 1 ? 'goes' : 'go'} too.`}</p>
+        )}
+        {pendingDelete !== null && !phone && (
           <p>
             <strong>“{pendingDelete.holding.name}”</strong> in {account.name} and its{' '}
             {plural(pendingDelete.prices.length, 'recorded price', 'recorded prices')} are deleted. Ledger transactions
@@ -538,21 +574,40 @@ function AccountSection({
 }
 
 function Summary({ model }: { readonly model: InvestmentsModel }): ReactElement {
+  const phone = useIsPhone();
   return (
     <section className="investments-summary" aria-labelledby="investments-total-heading">
-      <h2 id="investments-total-heading" className="investments-summary__label">Total holdings value</h2>
-      <MoneyText value={model.total} testId="investments-total" />
-      <p className="investments-note">
-        {plural(model.pricedCount, 'holding', 'holdings')} valued at the latest manual price
-        {model.unpricedCount > 0 && (
-          <> · <strong>{plural(model.unpricedCount, 'holding', 'holdings')} without a price {model.unpricedCount === 1 ? 'is' : 'are'} not included</strong></>
+      <div className={phone ? 'meridian-with-info' : undefined}>
+        <h2 id="investments-total-heading" className="investments-summary__label">Total holdings value</h2>
+        {phone && (
+          <InfoTip label="net worth">
+            <span data-testid="investments-net-worth-note">
+              Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
+              figure, which counts each account&apos;s ledger balance, shown with every account below).
+            </span>
+          </InfoTip>
         )}
-        .
-      </p>
-      <p className="investments-note" data-testid="investments-net-worth-note">
-        Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
-        figure, which counts each account&apos;s ledger balance, shown with every account below).
-      </p>
+      </div>
+      <MoneyText value={model.total} testId="investments-total" />
+      {phone ? (
+        model.unpricedCount > 0 && (
+          <p className="investments-note">{plural(model.unpricedCount, 'holding', 'holdings')} {model.unpricedCount === 1 ? 'has' : 'have'} no price</p>
+        )
+      ) : (
+        <>
+          <p className="investments-note">
+            {plural(model.pricedCount, 'holding', 'holdings')} valued at the latest manual price
+            {model.unpricedCount > 0 && (
+              <> · <strong>{plural(model.unpricedCount, 'holding', 'holdings')} without a price {model.unpricedCount === 1 ? 'is' : 'are'} not included</strong></>
+            )}
+            .
+          </p>
+          <p className="investments-note" data-testid="investments-net-worth-note">
+            Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
+            figure, which counts each account&apos;s ledger balance, shown with every account below).
+          </p>
+        </>
+      )}
     </section>
   );
 }
@@ -563,25 +618,43 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
   const shares = shareTexts(allocationItems, model.currency);
   const accountItems = p.accounts.filter((a) => a.marketValue.isPositive()).map((a) => ({ id: a.account.id, value: a.marketValue }));
   const accountShares = shareTexts(accountItems, model.currency);
+  const phone = useIsPhone();
+  const note = (text: string): string | undefined => (phone ? undefined : text);
+  const marketValue = <Readout label="Market value" value={<MoneyText value={p.marketValue} sign="auto" testId="portfolio-market-value" />} note={note('holdings value where every holding is priced, else ledger balance')} />;
+  const netContributions = <Readout label="Net contributions" value={<MoneyText value={p.netContributions} sign="auto" testId="portfolio-net-contributions" />} note={note('money in − money out, from the ledger')} />;
+  const totalGain = (
+    <Readout
+      label="Total gain"
+      value={<MoneyText value={p.gain} sign="signed" tone={p.gain.isNegative() ? 'negative' : p.gain.isPositive() ? 'positive' : 'neutral'} testId="portfolio-gain" />}
+      note={<span data-testid="portfolio-gain-pct">{pct(p.gainBp)} on net contributions</span>}
+    />
+  );
+  const unrealized = <Readout label="Unrealized gain on cost basis" value={<MoneyText value={p.unrealizedGain} sign="signed" testId="portfolio-unrealized" />} note={note('holdings with a recorded cost basis')} />;
+  const income = <Readout label="Income received" value={<MoneyText value={p.income} sign="auto" />} note={note('dividends and interest recorded as income')} />;
+  const netWorthRow = (
+    <ReadoutRow minWidth="11rem" testId="investments-market-net-worth">
+      <Readout label="Net worth (ledger)" value={<MoneyText value={model.ledgerNetWorth} sign="auto" />} />
+      <Readout label="Market adjustment" value={<MoneyText value={p.marketAdjustment} sign="signed" testId="market-adjustment" />} />
+      <Readout label="Net worth at market value" value={<MoneyText value={model.marketNetWorth} sign="auto" testId="market-net-worth" />} />
+    </ReadoutRow>
+  );
   return (
     <section className="investments-portfolio" aria-labelledby="investments-portfolio-heading">
       <h2 id="investments-portfolio-heading">Portfolio</h2>
-      <ReadoutRow minWidth="11rem">
-        <Readout label="Market value" value={<MoneyText value={p.marketValue} sign="auto" testId="portfolio-market-value" />} note="holdings value where every holding is priced, else ledger balance" />
-        <Readout label="Net contributions" value={<MoneyText value={p.netContributions} sign="auto" testId="portfolio-net-contributions" />} note="money in − money out, from the ledger" />
-        <Readout
-          label="Total gain"
-          value={<MoneyText value={p.gain} sign="signed" tone={p.gain.isNegative() ? 'negative' : p.gain.isPositive() ? 'positive' : 'neutral'} testId="portfolio-gain" />}
-          note={<span data-testid="portfolio-gain-pct">{pct(p.gainBp)} on net contributions</span>}
-        />
-        <Readout label="Unrealized gain on cost basis" value={<MoneyText value={p.unrealizedGain} sign="signed" testId="portfolio-unrealized" />} note="holdings with a recorded cost basis" />
-        <Readout label="Income received" value={<MoneyText value={p.income} sign="auto" />} note="dividends and interest recorded as income" />
-      </ReadoutRow>
-      <ReadoutRow minWidth="11rem" testId="investments-market-net-worth">
-        <Readout label="Net worth (ledger)" value={<MoneyText value={model.ledgerNetWorth} sign="auto" />} />
-        <Readout label="Market adjustment" value={<MoneyText value={p.marketAdjustment} sign="signed" testId="market-adjustment" />} />
-        <Readout label="Net worth at market value" value={<MoneyText value={model.marketNetWorth} sign="auto" testId="market-net-worth" />} />
-      </ReadoutRow>
+      {phone ? (
+        <>
+          <ReadoutRow minWidth="11rem">{marketValue}{totalGain}</ReadoutRow>
+          <MoreFigures>
+            <ReadoutRow minWidth="11rem">{netContributions}{unrealized}{income}</ReadoutRow>
+            {netWorthRow}
+          </MoreFigures>
+        </>
+      ) : (
+        <>
+          <ReadoutRow minWidth="11rem">{marketValue}{netContributions}{totalGain}{unrealized}{income}</ReadoutRow>
+          {netWorthRow}
+        </>
+      )}
       {p.partialAccountCount > 0 && (
         <Callout tone="attention" role="note">
           {plural(p.partialAccountCount, 'account has', 'accounts have')} holdings without a price and {p.partialAccountCount === 1 ? 'stays' : 'stay'} at the ledger balance in these figures.
@@ -614,6 +687,7 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
 export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): ReactElement {
   const [message, setMessage] = useState<string | null>(null);
   const { model } = data;
+  const phone = useIsPhone();
 
   return (
     <>
@@ -651,8 +725,8 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
           {model.accounts.length === 0 ? (
             <EmptyState
               title="No investment accounts yet"
-              guidance="Create an account with the Investment type, then record its holdings and prices here."
-              action={<Link className="investments-link" to="/settings/accounts">Open Settings →</Link>}
+              guidance={phone ? 'Add an investment account in Settings.' : 'Create an account with the Investment type, then record its holdings and prices here.'}
+              action={<Link className="investments-link" to="/settings/accounts">{phone ? 'Open Settings' : 'Open Settings →'}</Link>}
             />
           ) : (
             model.accounts.map((section) => (

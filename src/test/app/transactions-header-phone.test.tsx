@@ -58,14 +58,17 @@ async function renderPhone(nativeApp: boolean): Promise<ReturnType<typeof userEv
 describe('phone header', () => {
   it('shows only More; every other action is inside it (no Captured spending on the web)', async () => {
     const user = await renderPhone(false);
-    for (const name of ['Import', 'Scan receipt', 'Export CSV', 'Add transaction']) {
+    for (const name of ['Import', 'Scan receipt', 'Export', 'Export CSV', 'Add transaction']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
     await user.click(screen.getByRole('button', { name: 'More' }));
     const more = screen.getByRole('dialog', { name: 'More actions' });
-    expect(within(more).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Import', 'Scan receipt', 'Export CSV', 'Shortcuts', 'Close',
+    expect(within(more).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
+      'Import', 'Scan receipt', 'Export', 'Shortcuts', 'Close',
     ]);
+    // Close is an icon (no words); the dialog's own heading is visually hidden.
+    expect(within(more).getByRole('button', { name: 'Close' }).textContent).toBe('');
+    expect(within(more).getByRole('heading', { name: 'More actions' }).className).toContain('meridian-visually-hidden');
   });
 
   it('lists Captured spending in More in the native app', async () => {
@@ -100,13 +103,17 @@ describe('phone header', () => {
     await waitFor(() => expect(document.activeElement).toBe(more));
   });
 
-  it('the Import chooser says what each choice accepts and that nothing is uploaded', async () => {
+  it('the Import chooser has no hints; the statement button keeps its full name and Cancel is an icon', async () => {
     const user = await renderPhone(false);
     await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(screen.getByRole('button', { name: 'Import' }));
     const chooser = screen.getByRole('dialog', { name: 'Import transactions' });
-    expect(within(chooser).getByRole('button', { name: 'CSV' }).getAttribute('aria-describedby')).not.toBeNull();
-    expect(chooser.textContent).toContain('A spreadsheet export from your bank or another app.');
-    expect(chooser.textContent).toContain('read on this device and is not uploaded');
+    expect(within(chooser).getByRole('button', { name: 'CSV' }).getAttribute('aria-describedby')).toBeNull();
+    expect(chooser.textContent).not.toContain('A spreadsheet export');
+    // The chooser is where the CSV path says the file stays on the device.
+    expect(chooser.textContent).toContain('The file is read on this device and is not uploaded.');
+    const statement = within(chooser).getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' });
+    expect(statement.textContent).toBe('Bank statement');
+    expect(within(chooser).getByRole('button', { name: 'Cancel' }).textContent).toBe('');
   });
 });

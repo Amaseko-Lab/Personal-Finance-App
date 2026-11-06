@@ -339,4 +339,18 @@
 
 @media (max-width: 767px) {
   .meridian-budget .meridian-callout .meridian-btn { min-height: 48px; }
+  .meridian-budget tbody .meridian-budget__editor-row::before { content: none; }
+}
+
+/* Phone summary bar and policy menu check (issue 139). */
+.meridian-budget__phone-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.meridian-budget__more { flex: 1 1 auto; min-width: 0; }
+.meridian-budget__policy-check { margin-right: var(--space-2); }
+.meridian-budget__policy-check:not([data-current]) { visibility: hidden; }
+
+/* Phone: a zero carry-in leaves its cell empty; hide it, the cell stays for the column model. */
+@media (max-width: 767px) {
+  .meridian-budget tbody [data-budget-cell='carry']:empty {
+    display: none;
+  }
 }

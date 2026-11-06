@@ -32,6 +32,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
+import { Check, ChevronLeft, ChevronRight, Ellipsis, ListChecks, ScanLine, X } from 'lucide-react';
 import { PageHeader } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
 import {
@@ -41,6 +42,7 @@ import {
   ConfirmDialog,
   Dialog,
   EmptyState,
+  IconButton,
   ErrorNote,
   MoneyText,
   SelectField,
@@ -89,12 +91,13 @@ import { loadSingleKeyShortcuts, saveSingleKeyShortcuts } from './ledger-prefere
 import './TransactionsPage.css';
 import './AddTyping.css';
 
-function KindBadge({ transaction }: { readonly transaction: Transaction }): ReactElement {
+/** On a phone an Expense row carries no badge: the minus sign already says it. */
+function KindBadge({ transaction, phone }: { readonly transaction: Transaction; readonly phone: boolean }): ReactElement | null {
   switch (transaction.kind) {
     case 'income':
       return <Badge tone="positive">Income</Badge>;
     case 'expense':
-      return <Badge>Expense</Badge>;
+      return phone ? null : <Badge>Expense</Badge>;
     case 'transfer':
       return <Badge tone="info">Transfer</Badge>;
     case 'openingBalance':
@@ -329,6 +332,13 @@ export function TransactionsPage({
     setCarryOver(undefined);
     setActionError(null);
     setFormOpen(true);
+  }
+
+  /** Close the add form and open the receipt scanner in its place. */
+  function scanInstead(): void {
+    setFormOpen(false);
+    receiptFromForm.current = true;
+    setReceiptOpenRequest((request) => request + 1);
   }
 
   useEffect(() => {
@@ -626,9 +636,13 @@ export function TransactionsPage({
       });
       const filename = ledgerCsvFilename(now());
       download(filename, text, 'text/csv;charset=utf-8');
-      setExportStatus(
-        `${result.total} matching ${result.total === 1 ? 'record' : 'records'} exported to ${filename}. CSV is spreadsheet data, not a backup.`,
-      );
+      // Phone: a toast, so the list does not move; the caution stays in it.
+      if (isPhone) notify(`Exported ${records(result.total)}. CSV is not a backup.`);
+      else {
+        setExportStatus(
+          `${result.total} matching ${result.total === 1 ? 'record' : 'records'} exported to ${filename}. CSV is spreadsheet data, not a backup.`,
+        );
+      }
     } catch (err) {
       setExportError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -665,7 +679,7 @@ export function TransactionsPage({
       return (
         <EmptyState
           title="No transactions yet"
-          guidance="Record your first transaction. Your balances and reports are built from these records."
+          {...(isPhone ? {} : { guidance: 'Record your first transaction. Your balances and reports are built from these records.' })}
           action={
             // Phone: adding has its own screen; this page is the list.
             <Button variant="primary" onClick={isPhone ? () => void navigate('/add') : openAdd}>
@@ -680,8 +694,8 @@ export function TransactionsPage({
       return (
         <EmptyState
           title="No transactions match these filters"
-          guidance="Your ledger has transactions, but none match the current search and filters."
-          action={<Button onClick={() => patchQuery(CLEARED_FILTERS)}>Clear all filters</Button>}
+          {...(isPhone ? {} : { guidance: 'Your ledger has transactions, but none match the current search and filters.' })}
+          action={<Button onClick={() => patchQuery(CLEARED_FILTERS)}>{isPhone ? 'Clear filters' : 'Clear all filters'}</Button>}
         />
       );
     }
@@ -764,7 +778,7 @@ export function TransactionsPage({
                     <CategoryCell transaction={t} categories={data.categories} />
                   </TD>
                   <TD className="txn-cell--type">
-                    <KindBadge transaction={t} />
+                    <KindBadge transaction={t} phone={isPhone} />
                     {t.status === 'pending' && (
                       <>
                         {' '}
@@ -806,6 +820,13 @@ export function TransactionsPage({
 
   const bulkNet = selectionNet(resolved.rows);
 
+  // Phone: Select / Done is an icon in the filters row, once there are rows to select.
+  const canSelect = isPhone && !data.loading && data.error === null && !result.isEmptySource && !result.isEmptyByFilter;
+  const selectToggle = canSelect
+    ? <IconButton ref={selectToggleRef} label={selectMode ? 'Done' : 'Select'} icon={selectMode ? Check : ListChecks}
+        onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))} />
+    : null;
+
   return (
     <>
       <PageHeader
@@ -819,7 +840,9 @@ export function TransactionsPage({
               returnFocus={receiptFocus} />
             {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
               openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} onCountChange={setCaptureCount} />}
-            <Button ref={moreButtonRef} className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>
+            {isPhone
+              ? <IconButton ref={moreButtonRef} label="More" icon={Ellipsis} className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
+              : <Button ref={moreButtonRef} className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>}
             {/* The phone bar's raised Add opens the same add-by-typing form, so the header drops its copy there. */}
             {!isPhone && (
               <Button
@@ -837,24 +860,32 @@ export function TransactionsPage({
 
       <Dialog open={importChooserOpen} label="Import transactions" onDismiss={() => setImportChooserOpen(false)} finalFocus={triggerFocus}>
         <h2 className="meridian-dialog__title">Import transactions</h2>
+        {/* Phone: no hints. Each import panel still says the file is read on this device, and the statement
+            button keeps its full name for assistive technology. */}
         <div className="meridian-dialog__body txn-action-choices">
           <div className="txn-choice">
-            <Button aria-describedby="txn-import-csv-hint" onClick={() => { setImportChooserOpen(false); setCsvOpenRequest((request) => request + 1); }}>CSV</Button>
-            <p id="txn-import-csv-hint" className="txn-choice__hint">A spreadsheet export from your bank or another app.</p>
+            <Button {...(isPhone ? {} : { 'aria-describedby': 'txn-import-csv-hint' })} onClick={() => { setImportChooserOpen(false); setCsvOpenRequest((request) => request + 1); }}>CSV</Button>
+            {!isPhone && <p id="txn-import-csv-hint" className="txn-choice__hint">A spreadsheet export from your bank or another app.</p>}
           </div>
           <div className="txn-choice">
-            <Button aria-describedby="txn-import-statement-hint" onClick={() => { setImportChooserOpen(false); setStatementOpenRequest((request) => request + 1); }}>Bank statement (OFX, QFX or QIF)</Button>
-            <p id="txn-import-statement-hint" className="txn-choice__hint">A statement file from online banking.</p>
+            <Button {...(isPhone ? { 'aria-label': 'Bank statement (OFX, QFX or QIF)' } : { 'aria-describedby': 'txn-import-statement-hint' })} onClick={() => { setImportChooserOpen(false); setStatementOpenRequest((request) => request + 1); }}>
+              {isPhone ? 'Bank statement' : 'Bank statement (OFX, QFX or QIF)'}
+            </Button>
+            {!isPhone && <p id="txn-import-statement-hint" className="txn-choice__hint">A statement file from online banking.</p>}
           </div>
           <p className="txn-choice__hint">The file is read on this device and is not uploaded.</p>
         </div>
-        <div className="meridian-dialog__actions"><Button variant="ghost" onClick={() => setImportChooserOpen(false)}>Cancel</Button></div>
+        <div className="meridian-dialog__actions">
+          {isPhone
+            ? <IconButton label="Cancel" icon={X} onClick={() => setImportChooserOpen(false)} />
+            : <Button variant="ghost" onClick={() => setImportChooserOpen(false)}>Cancel</Button>}
+        </div>
       </Dialog>
       <ImportCsvPanel store={store} accounts={data.accounts} reload={data.reload} openRequest={csvOpenRequest} returnFocus={triggerFocus} />
       <ImportStatementPanel store={store} accounts={data.accounts} reload={data.reload} openRequest={statementOpenRequest} returnFocus={triggerFocus} />
 
       <Dialog open={moreOpen} label="More actions" onDismiss={() => setMoreOpen(false)} finalFocus={() => moreButtonRef.current}>
-        <h2 className="meridian-dialog__title">More actions</h2>
+        <h2 className={isPhone ? 'meridian-dialog__title meridian-visually-hidden' : 'meridian-dialog__title'}>More actions</h2>
         <div className="meridian-dialog__body txn-action-choices">
           {isPhone && (
             <>
@@ -866,11 +897,15 @@ export function TransactionsPage({
             </>
           )}
           <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); exportCsv(); }}>
-            {exporting ? 'Preparing CSV…' : 'Export CSV'}
+            {exporting ? (isPhone ? 'Preparing…' : 'Preparing CSV…') : (isPhone ? 'Export' : 'Export CSV')}
           </Button>
           <Button className="txn-shortcuts-trigger" variant="ghost" aria-keyshortcuts={singleKey ? '?' : undefined} onClick={() => { setMoreOpen(false); setHelpOpen(true); }}>Shortcuts</Button>
         </div>
-        <div className="meridian-dialog__actions"><Button variant="ghost" onClick={() => setMoreOpen(false)}>Close</Button></div>
+        <div className="meridian-dialog__actions">
+          {isPhone
+            ? <IconButton label="Close" icon={X} onClick={() => setMoreOpen(false)} />
+            : <Button variant="ghost" onClick={() => setMoreOpen(false)}>Close</Button>}
+        </div>
       </Dialog>
 
       {exportStatus !== null && <p role="status">{exportStatus}</p>}
@@ -886,11 +921,9 @@ export function TransactionsPage({
                   ? 'Edit transfer'
                   : 'Edit transaction'}
             </h2>
-            {editing === null && <Button className="txn-scan-instead" aria-haspopup="dialog" onClick={() => {
-              setFormOpen(false);
-              receiptFromForm.current = true;
-              setReceiptOpenRequest((request) => request + 1);
-            }}>Scan a receipt instead</Button>}
+            {editing === null && (isPhone
+              ? <IconButton label="Scan a receipt instead" icon={ScanLine} aria-haspopup="dialog" onClick={scanInstead} />
+              : <Button className="txn-scan-instead" aria-haspopup="dialog" onClick={scanInstead}>Scan a receipt instead</Button>)}
           </div>
           <TransactionForm
             key={`${editing?.id ?? `new-${entryCount}`}:${reloadCount}`}
@@ -923,6 +956,7 @@ export function TransactionsPage({
         patchQuery={patchQuery}
         accounts={data.accounts}
         categories={data.categories}
+        {...(selectToggle !== null ? { trailing: selectToggle } : {})}
       />
 
       {selection.keys.size > 0 && (
@@ -940,23 +974,18 @@ export function TransactionsPage({
         />
       )}
 
-      {isPhone && !data.loading && data.error === null && !result.isEmptySource && !result.isEmptyByFilter && (
+      {selectToggle !== null && selectMode && (
         <div className="txn-selectbar">
-          <Button ref={selectToggleRef} size="sm" onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}>
-            {selectMode ? 'Done' : 'Select'}
-          </Button>
-          {selectMode && (
-            <label className="txn-selectbar__all">
-              <input
-                ref={selectAllRef}
-                type="checkbox"
-                className="txn-check"
-                checked={allOnPageSelected}
-                onChange={() => selection.setMany(pageRows, !allOnPageSelected)}
-              />
-              Select all on this page
-            </label>
-          )}
+          <label className="txn-selectbar__all">
+            <input
+              ref={selectAllRef}
+              type="checkbox"
+              className="txn-check"
+              checked={allOnPageSelected}
+              onChange={() => selection.setMany(pageRows, !allOnPageSelected)}
+            />
+            Select all on this page
+          </label>
         </div>
       )}
 
@@ -965,7 +994,7 @@ export function TransactionsPage({
       <ConfirmDialog
         open={confirmingBulk}
         title={`Delete ${records(resolved.rows.length)}?`}
-        confirmLabel={`Delete ${records(resolved.rows.length)}`}
+        confirmLabel={isPhone ? 'Delete' : `Delete ${records(resolved.rows.length)}`}
         busy={bulkBusy}
         error={bulkError}
         onCancel={() => setConfirmingBulk(false)}
@@ -987,7 +1016,7 @@ export function TransactionsPage({
             </>
           )}
         </p>
-        <p>You can undo this straight after.</p>
+        {!isPhone && <p>You can undo this straight after.</p>}
       </ConfirmDialog>
 
       <ShortcutSheet
@@ -997,7 +1026,15 @@ export function TransactionsPage({
         onClose={() => setHelpOpen(false)}
       />
 
-      {!data.loading && data.error === null && result.total > 0 && (
+      {!data.loading && data.error === null && result.total > 0 && isPhone && (
+        <div className="txn-pagination txn-pagination--phone">
+          <IconButton label="Previous" icon={ChevronLeft} disabled={!result.hasPrev} onClick={() => patchQuery({ page: result.page - 1 })} />
+          <span className="txn-pagination__summary num">Page {result.page} of {result.pageCount}</span>
+          <IconButton label="Next" icon={ChevronRight} disabled={!result.hasNext} onClick={() => patchQuery({ page: result.page + 1 })} />
+        </div>
+      )}
+
+      {!data.loading && data.error === null && result.total > 0 && !isPhone && (
         <div className="txn-pagination">
           <span className="txn-pagination__summary num">
             {result.total} {result.total === 1 ? 'record' : 'records'} · page {result.page} of{' '}

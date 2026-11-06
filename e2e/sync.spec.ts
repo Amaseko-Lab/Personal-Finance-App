@@ -76,13 +76,14 @@ test('two devices stay in step through Google Drive', async ({ browser }) => {
   });
   await b.setViewportSize({ width: 375, height: 812 });
   await b.getByRole('button', { name: 'Sync now' }).click();
-  await expect(b.getByTestId('sync-status-line')).toContainText(
+  // A phone has one status line, the Sync status row.
+  await expect(b.getByTestId('sync-status-row')).toContainText(
     'Another device is replacing the recovery code. Sync will continue when it finishes.',
   );
   expect(await b.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   google.files.delete('replacement-lock');
   await b.getByRole('button', { name: 'Sync now' }).click();
-  await expect(b.getByTestId('sync-status-line')).toContainText('Up to date');
+  await expect(b.getByTestId('sync-status-row')).toContainText('Synced just now');
   await b.setViewportSize({ width: 1280, height: 720 });
 
   // A change on A reaches B.

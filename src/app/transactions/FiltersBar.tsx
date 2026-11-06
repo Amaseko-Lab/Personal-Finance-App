@@ -12,12 +12,14 @@
  * URL would drop characters typed in between.
  */
 
-import { forwardRef, useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
-import { Button, SelectField, TextField } from '../../components/ui';
+import { forwardRef, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { Button, IconButton, SelectField, TextField } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import type { Account } from '../../domain/ledger/account';
 import type { Category } from '../../domain/categorization/category';
 import type { TransactionKind } from '../../domain/ledger/transaction';
-import { DEFAULT_QUERY, UNCATEGORIZED_FILTER, hasActiveFilters, type TransactionQuery } from './query';
+import { DEFAULT_QUERY, PAGE_SIZES, UNCATEGORIZED_FILTER, hasActiveFilters, type TransactionQuery } from './query';
 
 const KIND_FILTERS: readonly { readonly kind: TransactionKind; readonly label: string }[] = [
   { kind: 'expense', label: 'Expense' },
@@ -44,7 +46,10 @@ export const CLEARED_FILTERS: Partial<TransactionQuery> = {
 
 interface Chip {
   readonly key: string;
+  /** The full words; the button's name keeps them ("Remove filter Type: Income"). */
   readonly label: string;
+  /** What a phone shows: the value alone where it explains itself, else the full label. */
+  readonly short: string;
   readonly remove: Partial<TransactionQuery>;
 }
 
@@ -56,21 +61,22 @@ function activeChips(
   const chips: Chip[] = [];
   if (query.accountId !== '') {
     const name = accounts.find((a) => a.id === query.accountId)?.name ?? query.accountId;
-    chips.push({ key: 'account', label: `Account: ${name}`, remove: { accountId: '' } });
+    chips.push({ key: 'account', label: `Account: ${name}`, short: name, remove: { accountId: '' } });
   }
   for (const { kind, label } of KIND_FILTERS) {
     if (query.kinds.includes(kind)) {
-      chips.push({ key: `kind-${kind}`, label: `Type: ${label}`, remove: { kinds: query.kinds.filter((k) => k !== kind) } });
+      chips.push({ key: `kind-${kind}`, label: `Type: ${label}`, short: label, remove: { kinds: query.kinds.filter((k) => k !== kind) } });
     }
   }
   if (query.transfer !== 'all') {
-    chips.push({ key: 'transfer', label: `Movement: ${MOVEMENT_LABEL[query.transfer]}`, remove: { transfer: 'all' } });
+    chips.push({ key: 'transfer', label: `Movement: ${MOVEMENT_LABEL[query.transfer]}`, short: MOVEMENT_LABEL[query.transfer], remove: { transfer: 'all' } });
   }
   if (query.direction !== 'all') {
-    chips.push({ key: 'direction', label: `Direction: ${DIRECTION_LABEL[query.direction]}`, remove: { direction: 'all' } });
+    chips.push({ key: 'direction', label: `Direction: ${DIRECTION_LABEL[query.direction]}`, short: DIRECTION_LABEL[query.direction], remove: { direction: 'all' } });
   }
   if (query.status !== '') {
-    chips.push({ key: 'status', label: `Status: ${query.status === 'pending' ? 'Pending' : 'Cleared'}`, remove: { status: '' } });
+    const status = query.status === 'pending' ? 'Pending' : 'Cleared';
+    chips.push({ key: 'status', label: `Status: ${status}`, short: status, remove: { status: '' } });
   }
   const categoryId = query.categoryId ?? '';
   if (categoryId !== '') {
@@ -78,10 +84,11 @@ function activeChips(
       categoryId === UNCATEGORIZED_FILTER
         ? 'No category'
         : (categories.find((c) => c.id === categoryId)?.name ?? categoryId);
-    chips.push({ key: 'category', label: `Category: ${name}`, remove: { categoryId: '' } });
+    chips.push({ key: 'category', label: `Category: ${name}`, short: name, remove: { categoryId: '' } });
   }
-  if (query.fromDate !== '') chips.push({ key: 'from', label: `From: ${query.fromDate}`, remove: { fromDate: '' } });
-  if (query.toDate !== '') chips.push({ key: 'to', label: `To: ${query.toDate}`, remove: { toDate: '' } });
+  // From and To keep their prefix: a bare date would not say which end it is.
+  if (query.fromDate !== '') chips.push({ key: 'from', label: `From: ${query.fromDate}`, short: `From: ${query.fromDate}`, remove: { fromDate: '' } });
+  if (query.toDate !== '') chips.push({ key: 'to', label: `To: ${query.toDate}`, short: `To: ${query.toDate}`, remove: { toDate: '' } });
   return chips;
 }
 
@@ -90,14 +97,20 @@ export interface FiltersBarProps {
   readonly patchQuery: (patch: Partial<TransactionQuery>) => void;
   readonly accounts: readonly Account[];
   readonly categories: readonly Category[];
+  /** Phone: controls that share the search row (Select / Done). */
+  readonly trailing?: ReactNode;
 }
 
 export const FiltersBar = forwardRef<HTMLInputElement, FiltersBarProps>(function FiltersBar(
-  { query, patchQuery, accounts, categories },
+  { query, patchQuery, accounts, categories, trailing },
   searchRef,
 ): ReactElement {
   const panelId = useId();
+  const morePanelId = useId();
+  const phone = useIsPhone();
   const [open, setOpen] = useState(false);
+  // Phone: Movement and Direction sit behind "More filters", open from the start when one is set.
+  const [moreOpen, setMoreOpen] = useState(() => query.transfer !== 'all' || query.direction !== 'all');
   const filtersButton = useRef<HTMLButtonElement>(null);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // The chip slot that takes focus once a removal has reached the query (the
@@ -148,6 +161,23 @@ export const FiltersBar = forwardRef<HTMLInputElement, FiltersBarProps>(function
     ];
   }, [categories, query.categoryId]);
 
+  const movementField = (
+    <SelectField
+      label="Movement"
+      value={query.transfer}
+      onChange={(e) => patchQuery({ transfer: e.target.value as TransactionQuery['transfer'] })}
+      options={(['all', 'exclude', 'only'] as const).map((value) => ({ value, label: MOVEMENT_LABEL[value] }))}
+    />
+  );
+  const directionField = (
+    <SelectField
+      label="Direction"
+      value={query.direction}
+      onChange={(e) => patchQuery({ direction: e.target.value as TransactionQuery['direction'] })}
+      options={(['all', 'in', 'out'] as const).map((value) => ({ value, label: DIRECTION_LABEL[value] }))}
+    />
+  );
+
   return (
     <div className="txn-filters">
       <div className="txn-filters__bar">
@@ -161,18 +191,31 @@ export const FiltersBar = forwardRef<HTMLInputElement, FiltersBarProps>(function
             sent.current.push(e.target.value);
             patchQuery({ search: e.target.value });
           }}
-          placeholder="Payee, memo, account, amount…"
+          placeholder={phone ? 'Search' : 'Payee, memo, account, amount…'}
           autoComplete="off"
         />
-        <Button
-          ref={filtersButton}
-          className="txn-filters__toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {chips.length > 0 ? `Filters (${chips.length})` : 'Filters'}
-        </Button>
+        {phone ? (
+          <IconButton
+            ref={filtersButton}
+            label={chips.length > 0 ? `Filters (${chips.length})` : 'Filters'}
+            icon={SlidersHorizontal}
+            text={chips.length > 0 ? <span aria-hidden="true">{chips.length}</span> : undefined}
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen((value) => !value)}
+          />
+        ) : (
+          <Button
+            ref={filtersButton}
+            className="txn-filters__toggle"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {chips.length > 0 ? `Filters (${chips.length})` : 'Filters'}
+          </Button>
+        )}
+        {trailing}
       </div>
 
       <div id={panelId} className="txn-filters__panel" hidden={!open}>
@@ -183,18 +226,8 @@ export const FiltersBar = forwardRef<HTMLInputElement, FiltersBarProps>(function
             onChange={(e) => patchQuery({ accountId: e.target.value })}
             options={accountOptions}
           />
-          <SelectField
-            label="Movement"
-            value={query.transfer}
-            onChange={(e) => patchQuery({ transfer: e.target.value as TransactionQuery['transfer'] })}
-            options={(['all', 'exclude', 'only'] as const).map((value) => ({ value, label: MOVEMENT_LABEL[value] }))}
-          />
-          <SelectField
-            label="Direction"
-            value={query.direction}
-            onChange={(e) => patchQuery({ direction: e.target.value as TransactionQuery['direction'] })}
-            options={(['all', 'in', 'out'] as const).map((value) => ({ value, label: DIRECTION_LABEL[value] }))}
-          />
+          {!phone && movementField}
+          {!phone && directionField}
           <SelectField
             label="Status"
             value={query.status}
@@ -242,6 +275,24 @@ export const FiltersBar = forwardRef<HTMLInputElement, FiltersBarProps>(function
             );
           })}
         </div>
+        {phone && (
+          <>
+            <Button size="sm" variant="ghost" className="txn-filters__more" aria-expanded={moreOpen} aria-controls={morePanelId}
+              onClick={() => setMoreOpen((value) => !value)}>
+              More filters
+            </Button>
+            <div id={morePanelId} className="txn-controls" hidden={!moreOpen}>
+              {movementField}
+              {directionField}
+            </div>
+            <SelectField
+              label="Rows per page"
+              value={String(query.pageSize)}
+              onChange={(e) => patchQuery({ pageSize: Number(e.target.value) })}
+              options={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
+            />
+          </>
+        )}
       </div>
 
       {(chips.length > 0 || hasActiveFilters(query)) && (
@@ -260,7 +311,7 @@ export const FiltersBar = forwardRef<HTMLInputElement, FiltersBarProps>(function
                 patchQuery(chip.remove);
               }}
             >
-              {chip.label}
+              {phone ? chip.short : chip.label}
               <span aria-hidden="true" className="txn-chip__x">
                 ×
               </span>

@@ -61,8 +61,9 @@
   categories show as colour chips (batch 18, #119; no icons, by the owner's
   choice), Settings shows sync and backup status (batch 19, #121), and
   loading screens and the page ease-in are done (batch 20, #123), the
-  phone follow-ups from batch 16 are fixed (batch 21, #125–#127), and Add on
-  a phone is its own screen (batch 23, #138). Every item
+  phone follow-ups from batch 16 are fixed (batch 21, #125–#127), Add on
+  a phone is its own screen (batch 23, #138), and every phone screen is
+  decluttered (batch 24, #139). Every item
   in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal is
   now done; batches 16–21 still need a check on a real phone; held: new motion such as animated figures (needs a
   screen-recording review), and the look of the "another tab" and "could not
@@ -122,6 +123,30 @@ Three tasks, each by a Claude Sonnet 5.5 session in its own worktree, reviewed
 and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
+
+## Phone declutter (2026-11-06, batch 24: #139)
+
+- Owner-approved cut list (2026-11-05):
+  [PHONE_DECLUTTER_2026-11-05.md](docs/design/PHONE_DECLUTTER_2026-11-05.md),
+  group A plus the recommended answer to all eleven layout decisions.
+- Phone only (`useIsPhone()` or the 767px query), except shared status texts:
+  sync ("Synced 5 min ago"), backup ("Last backup: …"), and the PWA and sync
+  banners, which are one short line with an icon action everywhere.
+- Shared pieces: `IconButton` (icon, accessible name, desktop Tooltip,
+  48px target) and `InfoTip` (an Info button whose note opens in place,
+  because a Popover is inert inside the native modal dialogs) in
+  `src/components/ui`; `Drawer` gains `hideTitle`; `MonthNav` uses chevron
+  icons and a Close ×, and on a phone its "This month" lives in the picker.
+- Shell: no figures rail and no wordmark on a phone.
+- Kept on purpose, against the list: the split-line refund hint (shortened),
+  the import review "Excluded" count and the CSV step-2 separator (neither is
+  a duplicate), the opening-balance sign hint, the API key status still
+  says whether a key is remembered on the device or kept for the session,
+  the import chooser's "read on this device and is not uploaded" line, and
+  the receipt scanner's up-front "An AI provider is needed" note (short).
+  Plan and Investments keep their empty-state headings.
+- Not yet checked on a phone; that needs a new APK. #136 is done once this
+  merges.
 
 ## Phone Add screen (2026-11-05, batch 23: #138)
 

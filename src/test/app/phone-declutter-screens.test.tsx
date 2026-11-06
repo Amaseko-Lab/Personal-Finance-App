@@ -1,0 +1,244 @@
+// @vitest-environment jsdom
+/**
+ * Phone declutter (issue 139) for Budget, Goals, Plan, Reports, Investments
+ * and Net worth: under 768px the secondary words and figures move behind a
+ * tap or an icon, and nothing is lost (the old words stay as accessible names).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import type { ReactElement } from 'react';
+import { BudgetRoute } from '../../app/budget/BudgetRoute';
+import { GoalsRoute } from '../../app/goals/GoalsRoute';
+import { InvestmentsRoute } from '../../app/investments/InvestmentsRoute';
+import { NetWorthRoute } from '../../app/net-worth/NetWorthRoute';
+import { PlanPage } from '../../app/plan/PlanPage';
+import { usePlan } from '../../app/plan/usePlan';
+import { ReportsRoute } from '../../app/reports/ReportsRoute';
+import { StoreProvider, StoreReady, useStore } from '../../app/store/StoreProvider';
+import { seedPortfolio } from '../../app/store/seed-portfolio';
+import { seedReports } from '../../app/store/state-reporter';
+import { ToastProvider } from '../../components/ui';
+import { createMemoryStore, type Store } from '../../store';
+import { createAccount } from '../../domain/ledger/account';
+import { createCategory } from '../../domain/categorization/category';
+import { createTransaction } from '../../domain/ledger/transaction';
+import { createBudgetAssignment } from '../../domain/budget/assignment';
+import { createGoal } from '../../domain/goals';
+import { Quantity, UnitPrice, createHolding, createHoldingPrice } from '../../domain/investments';
+import { month } from '../../domain/budget/month';
+import { Money } from '../../domain/money/money';
+
+const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
+
+let stores: Store[] = [];
+
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {},
+  }));
+});
+
+afterEach(async () => {
+  cleanup();
+  vi.unstubAllGlobals();
+  await Promise.all(stores.map((s) => s.close().catch(() => undefined)));
+  stores = [];
+});
+
+async function newStore(): Promise<Store> {
+  const store = await createMemoryStore();
+  stores.push(store);
+  return store;
+}
+
+function mount(store: Store, path: string, children: ReactElement): void {
+  render(
+    <StoreProvider boot={() => Promise.resolve(store)}>
+      <MemoryRouter initialEntries={[path]}>
+        <ToastProvider>
+          <StoreReady loading={<div>opening</div>} failed={(e) => <div>{e.message}</div>}>
+            {children}
+          </StoreReady>
+        </ToastProvider>
+      </MemoryRouter>
+    </StoreProvider>,
+  );
+}
+
+describe('Budget on a phone', () => {
+  it('keeps two figures, puts the rest behind More figures, and drops the total row and description', async () => {
+    const store = await newStore();
+    await store.accounts.create(createAccount({ id: 'chk', name: 'Checking', type: 'checking' }));
+    await store.categories.create(createCategory({ id: 'food', name: 'Food' }));
+    await store.transactions.saveMany([
+      createTransaction({ id: 'in', accountId: 'chk', date: '2026-03-01', amount: usd('1000.00'), kind: 'income', status: 'cleared' }),
+      createTransaction({ id: 'ex', accountId: 'chk', date: '2026-03-05', amount: usd('-30.00'), kind: 'expense', status: 'cleared', categoryId: 'food' }),
+    ]);
+    await store.budgetAssignments.upsert(createBudgetAssignment({ month: '2026-03', categoryId: 'food', assigned: usd('100.00'), rollover: 'none' }));
+    mount(store, '/budget', <BudgetRoute initialMonth={month('2026-03')} />);
+    await screen.findByRole('table');
+
+    const primary = screen.getByTestId('budget-summary');
+    expect(within(primary).getByText('Left to spend')).toBeTruthy();
+    expect(within(primary).getByText('Ready to assign')).toBeTruthy();
+    expect(within(primary).queryByText('Assigned')).toBeNull();
+    const more = screen.getByText('More figures').closest('details')!;
+    expect(more.open).toBe(false);
+    for (const label of ['Assigned', 'Carry in', 'Spent']) expect(within(more).getByText(label)).toBeTruthy();
+
+    expect(screen.queryByText('Total')).toBeNull();
+    expect(document.querySelector('.meridian-page-header__description')).toBeNull();
+    // The note moved behind an Info button.
+    expect(screen.queryByText('Cleared cash not yet set aside for budgets or goals.')).toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'About Ready to assign' }));
+    expect(screen.getByText('Cleared cash not yet set aside for budgets or goals.')).toBeTruthy();
+    // The policy control is an icon with the old words as its name; the status badge is cut.
+    expect(screen.getByRole('button', { name: 'Unspent money for Food: Release it' }).textContent).toBe('');
+    expect(screen.queryByText('available')).toBeNull();
+  });
+});
+
+describe('Goals on a phone', () => {
+  it('shows icon actions with their old names, two figures and no Progress readout', async () => {
+    const store = await newStore();
+    await store.accounts.create(createAccount({ id: 'chk', name: 'Checking', type: 'checking' }));
+    await store.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+    mount(store, '/goals', <GoalsRoute initialMonth={month('2026-08')} />);
+    await screen.findByRole('region', { name: /Savings goals for/ });
+
+    expect(screen.getByRole('button', { name: 'Edit Reserve' }).textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'Add contribution to Reserve' }).textContent).toBe('Add');
+    expect(screen.getByRole('button', { name: 'Delete Reserve' }).textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'New goal' }).textContent).toBe('');
+    expect(screen.queryByText('Progress')).toBeNull();
+    expect(screen.queryByText('Money you set aside for this goal. Recording a contribution does not add a transaction.')).toBeNull();
+    expect(screen.queryByText('No deadline')).toBeNull();
+    const more = screen.getByText('More figures').closest('details')!;
+    expect(within(more).getByText('Saved for goals')).toBeTruthy();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'New goal' }));
+    expect(screen.getByLabelText('Target month (optional)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel' }).textContent).toBe('');
+  });
+});
+
+describe('Plan on a phone', () => {
+  function Harness(): ReactElement {
+    return <PlanPage data={usePlan(useStore(), month('2026-10'))} />;
+  }
+
+  it('keeps the disclaimer as a short line plus Info, and opens assumptions and events from buttons', async () => {
+    const store = await newStore();
+    await seedPortfolio(store);
+    mount(store, '/plan', <Harness />);
+    await screen.findByTestId('plan-final');
+    const user = userEvent.setup();
+
+    expect(screen.getByText('Not financial advice.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'About this plan' }));
+    expect(screen.getByText(/not a prediction, and not financial advice/)).toBeTruthy();
+
+    expect(screen.queryByLabelText('Scenario name')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Adjust assumptions' }));
+    expect(screen.getByLabelText('Scenario name')).toBeTruthy();
+    expect(screen.getByLabelText("Income after retiring (today's money)")).toBeTruthy();
+
+    expect(screen.queryByRole('form', { name: 'Add a planned event' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
+    expect(screen.getByRole('form', { name: 'Add a planned event' })).toBeTruthy();
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+    // "Where this starts" is collapsed.
+    expect(screen.getByText('Where this starts').closest('details')!.open).toBe(false);
+    // The exact projection table is screen-reader-only.
+    expect(document.querySelector('.meridian-chart__sr-only #plan-projection-table')).not.toBeNull();
+  });
+});
+
+describe('Reports on a phone', () => {
+  it('uses short period and tab names, chevron row buttons and a collapsed account-type table', async () => {
+    const store = await newStore();
+    await seedReports(store);
+    mount(store, '/reports?month=2026-08', <ReportsRoute />);
+    await screen.findByTestId('category-mix');
+    const user = userEvent.setup();
+
+    for (const name of ['3M', 'YTD', '12M']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Cash flow' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Spending by category' })).toBeTruthy();
+
+    const first = within(screen.getByTestId('category-mix')).getAllByRole('button')[0]!;
+    expect(first.textContent).toBe('');
+    expect(first.getAttribute('aria-label')).toMatch(/^View transactions for /);
+    await user.click(first);
+    const drill = await screen.findByTestId('reports-drill');
+    expect(within(drill).getByRole('link', { name: 'Open in ledger' })).toBeTruthy();
+    expect(within(drill).getAllByRole('link')).toHaveLength(1);
+    expect(within(drill).getByRole('button', { name: 'Close' }).textContent).toBe('');
+
+    await user.click(screen.getByRole('tab', { name: 'Net worth' }));
+    const types = (await screen.findByText('By account type')).closest('details')!;
+    expect(types.open).toBe(false);
+    expect(within(types).queryByText('Class')).toBeNull();
+  });
+});
+
+describe('Investments on a phone', () => {
+  it('opens Add holding from a + button and keeps the net-worth caveat behind Info', async () => {
+    const store = await newStore();
+    await store.accounts.create(createAccount({ id: 'inv', name: 'Brokerage', type: 'investment' }));
+    await store.holdings.create(createHolding({ id: 'h1', accountId: 'inv', name: 'Index fund', quantity: Quantity.fromDecimalString('2'), currency: 'USD' }));
+    await store.holdingPrices.upsert(createHoldingPrice({ holdingId: 'h1', date: '2026-09-01', price: UnitPrice.fromDecimalString('10', 'USD') }));
+    mount(store, '/investments', <InvestmentsRoute />);
+    await screen.findByTestId('investments-total');
+    const user = userEvent.setup();
+
+    expect(screen.queryByTestId('investments-net-worth-note')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'About net worth' }));
+    expect(screen.getByTestId('investments-net-worth-note').textContent).toContain('not included in net worth');
+
+    expect(screen.queryByRole('form', { name: /Add a holding/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Add holding' }));
+    expect(screen.getByRole('form', { name: /Add a holding/ })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('form', { name: /Add a holding/ })).toBeNull();
+
+    expect(screen.getByRole('button', { name: 'Edit Index fund' }).textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'Prices for Index fund' }).textContent).toBe('Prices');
+    expect(screen.getByText('Ledger balance')).toBeTruthy();
+    expect(screen.getByText('More figures')).toBeTruthy();
+    // Cost basis sits behind the row's details tap.
+    const details = screen.getByRole('button', { name: 'Details for Index fund' });
+    expect(details.getAttribute('aria-expanded')).toBe('false');
+    await user.click(details);
+    expect(details.getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('Net worth on a phone', () => {
+  it('opens the newest month, shows Account and Change, and keeps Opening and Closing behind a tap', async () => {
+    const store = await newStore();
+    await store.accounts.create(createAccount({ id: 'chk', name: 'Checking', type: 'checking' }));
+    await store.transactions.saveMany([
+      createTransaction({ id: 'ob', accountId: 'chk', date: '2026-07-01', amount: usd('1000.00'), kind: 'openingBalance' }),
+      createTransaction({ id: 'inc', accountId: 'chk', date: '2026-08-01', amount: usd('500.00'), kind: 'income' }),
+    ]);
+    mount(store, '/net-worth?month=2026-08', <NetWorthRoute />);
+    await waitFor(() => expect(screen.queryByTestId('deltas-panel')).not.toBeNull());
+    expect(screen.queryByTestId('deltas-hint')).toBeNull();
+
+    const panel = screen.getByTestId('deltas-panel');
+    expect(within(panel).queryByRole('columnheader', { name: 'Opening' })).toBeNull();
+    expect(within(panel).getByRole('columnheader', { name: 'Change' })).toBeTruthy();
+    expect(within(panel).getByRole('link', { name: 'All transactions' })).toBeTruthy();
+    expect(within(panel).getByRole('link', { name: 'View Checking' }).textContent).toBe('');
+    await userEvent.setup().click(within(panel).getByRole('button', { name: /More figures/ }));
+    expect(within(panel).getByRole('columnheader', { name: 'Opening' })).toBeTruthy();
+    expect(within(panel).getByRole('columnheader', { name: 'Closing' })).toBeTruthy();
+
+    expect(document.querySelector('.meridian-page-header__description')).toBeNull();
+    expect(screen.getByTestId('net-worth-headline').textContent).toMatch(/^As of|^\$/);
+  });
+});

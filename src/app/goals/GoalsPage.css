@@ -236,3 +236,10 @@
     margin-left: 0;
   }
 }
+
+/* Phone: icon actions keep a 48px target, the history row stays on one line (issue 139). */
+@media (max-width: 767px) {
+  .goal-card__history li { flex-direction: row; align-items: center; }
+  .goal-card__history li > :nth-child(2) { margin-left: auto; }
+  .goal-card__actions > :last-child { margin-inline-start: auto; }
+}

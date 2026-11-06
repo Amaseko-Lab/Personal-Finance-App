@@ -24,8 +24,7 @@ describe('PwaStatusBanner', () => {
     expect(screen.getByTestId('pwa-status').getAttribute('data-pwa-kind')).toBe('offline-ready');
     const status = screen.getByRole('status').textContent ?? '';
     expect(status).toContain('Offline');
-    expect(status).toContain('cached app shell');
-    expect(status).toContain('Changes are saved here');
+    expect(status).toContain('Changes are saved on this device');
   });
 
   it('does not overclaim a cached shell when offline before service-worker control', () => {
@@ -33,8 +32,8 @@ describe('PwaStatusBanner', () => {
 
     expect(screen.getByTestId('pwa-status').getAttribute('data-pwa-kind')).toBe('offline-unconfirmed');
     const status = screen.getByRole('status').textContent ?? '';
-    expect(status).toContain('not confirmed cached');
-    expect(status).toContain('reconnect before reloading');
+    expect(status).not.toContain('saved');
+    expect(status).toContain('Don’t reload until you’re back online');
   });
 
   it('lets the user activate a waiting update and does not reload automatically', async () => {
@@ -54,7 +53,7 @@ describe('PwaStatusBanner', () => {
 
     expect(screen.getByTestId('pwa-status').getAttribute('data-pwa-kind')).toBe('registration-failed');
     const status = screen.getByRole('status').textContent ?? '';
-    expect(status.toLowerCase()).toContain('offline application support could not be registered');
+    expect(status).toContain('Offline mode isn’t available');
     expect(status).toContain('worker script unavailable');
     await user.click(screen.getByRole('button', { name: 'Retry offline support' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
@@ -69,8 +68,8 @@ describe('PwaStatusBanner', () => {
       <PwaStatusBanner state={{ ...online, reloadRequired: true }} onRetry={vi.fn()} onUpdate={onUpdate} />,
     );
 
-    expect(screen.getByRole('status').textContent).toContain('Meridian has updated. Reload to use the new version.');
-    expect(screen.getByRole('status').textContent).not.toContain('A new Meridian version is ready.');
+    expect(screen.getByRole('status').textContent).toContain('Updated. Reload to use it.');
+    expect(screen.getByRole('status').textContent).not.toContain('Update ready.');
     const button = screen.getByRole('button', { name: 'Reload to update' });
     expect(button.hasAttribute('disabled')).toBe(false);
     await userEvent.setup().click(button);

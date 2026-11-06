@@ -102,7 +102,7 @@ function PhoneTabs(): ReactElement {
         </li>
       ))}
     </ul>
-      <Drawer open={moreOpen} onOpenChange={setMoreOpen} title="More">
+      <Drawer open={moreOpen} onOpenChange={setMoreOpen} title="More" hideTitle={true}>
         <nav aria-label="More destinations">
           <ul className="meridian-nav__list">
             {MOBILE_MORE_NAV.map(({ id, label, path, Icon }) => (
@@ -271,12 +271,12 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
         {/* Mobile compact header */}
         <header ref={headerRef} className="meridian-mobile-header">
           <BrandMark />
-          <span className="meridian-mobile-header__name">Meridian</span>
         </header>
 
         <PwaStatus />
 
-        {!hideTelemetry && <ShellTelemetry />}
+        {/* Phone screens show their own figures; the rail only repeated them (issue 139). */}
+        {!hideTelemetry && !phone && <ShellTelemetry />}
 
         <SyncStatusBanner />
 

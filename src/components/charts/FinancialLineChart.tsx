@@ -40,6 +40,8 @@ export interface FinancialLineChartProps {
    * table stays rendered and visible; only its box is bounded.
    */
   readonly tableMaxHeight?: number;
+  /** Hide the exact table visually (it stays in the accessibility tree). */
+  readonly tableHidden?: boolean;
 }
 
 const POINT_RADIUS = 3.5;
@@ -52,6 +54,7 @@ export function FinancialLineChart({
   selectedPointId,
   height,
   tableMaxHeight,
+  tableHidden = false,
 }: FinancialLineChartProps): ReactElement {
   const geometry = useMemo(() => lineChartGeometry(series, { ...(height !== undefined ? { height } : {}) }), [series, height]);
   const table = useMemo(() => netWorthTable(series), [series]);
@@ -195,7 +198,11 @@ export function FinancialLineChart({
         <p className="meridian-chart__sr-only">{summary}</p>
       )}
 
-      {tableMaxHeight === undefined ? (
+      {tableHidden ? (
+        <div className="meridian-chart__sr-only">
+          <ChartDataTable table={table} id={tableId} captionHidden />
+        </div>
+      ) : tableMaxHeight === undefined ? (
         <ChartDataTable table={table} id={tableId} captionHidden />
       ) : (
         <div
