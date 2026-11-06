@@ -28,6 +28,8 @@ holdings).
 ## After 1.0.0
 
 Candidate next work is listed in [../NEXT_STAGES_PLAN.md](../NEXT_STAGES_PLAN.md).
+
+- [CROSS_BROWSER_E2E.md](CROSS_BROWSER_E2E.md): the E2E suite in Firefox and WebKit (issue 131).
 The earlier multi-phase Secure Sync plan (POST_1.0_REMAINING_WORK.md) was
 superseded by the simple Google Drive sync and is archived in
 [../archive/secure-sync/](../archive/secure-sync/).

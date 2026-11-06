@@ -78,7 +78,7 @@ test('mobile viewport renders bottom tab bar without horizontal overflow', async
   expect(overflow).toBeLessThanOrEqual(2);
 });
 
-test('every page eases in; the Android app also blocks page text selection', async ({ page }) => {
+test('every page eases in; the Android app also blocks page text selection', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const styles = () => page.evaluate(() => ({
     body: getComputedStyle(document.body).userSelect,
@@ -92,7 +92,9 @@ test('every page eases in; the Android app also blocks page text selection', asy
   await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset.native = ''; }));
   await gotoShell(page, '/transactions');
   await waitForReadyState(page);
-  expect(await styles()).toEqual({ body: 'none', tap: 'rgba(0, 0, 0, 0)', main: 'meridian-page-in' });
+  // Firefox has no -webkit-tap-highlight-color (the Android app runs in a Chromium WebView).
+  const tap = browserName === 'firefox' ? '' : 'rgba(0, 0, 0, 0)';
+  expect(await styles()).toEqual({ body: 'none', tap, main: 'meridian-page-in' });
   // Fields stay selectable so text can still be edited, copied and pasted.
   expect(await page.evaluate(() => ['input', 'textarea'].map((tag) => {
     const field = document.querySelector('main')!.appendChild(document.createElement(tag));

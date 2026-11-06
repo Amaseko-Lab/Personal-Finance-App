@@ -46,7 +46,7 @@ async function goToSeedMonth(page: Page): Promise<void> {
 
 const groceriesRow = (page: Page) => page.locator('tr').filter({ hasText: 'groceries' }).first();
 
-test('production build ships a valid, installable manifest and a complete versioned precache', async ({ page, request }) => {
+test('production build ships a valid, installable manifest and a complete versioned precache', async ({ page, request, browserName }) => {
   const sw = await (await request.get('/sw.js')).text();
   const precache = precacheOf(sw);
   const cacheName = /const CACHE_NAME = '(meridian-shell-[0-9a-f]{16})';/.exec(sw)?.[1];
@@ -105,6 +105,11 @@ test('production build ships a valid, installable manifest and a complete versio
   expect(readiness.cacheNames).toEqual([cacheName]);
   expect(readiness.cachedPaths).toEqual([...precache].sort());
 
+  // The installability report comes from Chromium's DevTools protocol; other engines have no equivalent.
+  if (browserName !== 'chromium') {
+    test.info().annotations.push({ type: 'engine limit', description: `${browserName}: no DevTools installability report` });
+    return;
+  }
   const cdp = await page.context().newCDPSession(page);
   const manifestReport = await cdp.send('Page.getAppManifest');
   expect(manifestReport.errors).toEqual([]);
@@ -115,7 +120,8 @@ test('production build ships a valid, installable manifest and a complete versio
   expect(installabilityErrors.filter((error) => error.errorId !== 'in-incognito')).toEqual([]);
 });
 
-test('after one online visit, the installed app relaunches offline, reopens OPFS and recovers the same facts', async ({ page }) => {
+test('after one online visit, the installed app relaunches offline, reopens OPFS and recovers the same facts', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', "Playwright's offline mode does not reach service-worker fetches in Firefox, so offline cannot be proven there");
   // 1–2. Online first visit; the real service worker registers, activates and controls.
   await page.goto('/budget?seed=1');
   const seeded = await waitForReadyState(page);
@@ -251,7 +257,8 @@ test('after one online visit, the installed app relaunches offline, reopens OPFS
   await expect(page.getByTestId('pwa-status')).toHaveCount(0);
 });
 
-test('when the cached shell is unavailable offline, the fallback is honest and OPFS data is intact on reconnect', async ({ page, context }) => {
+test('when the cached shell is unavailable offline, the fallback is honest and OPFS data is intact on reconnect', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'firefox', "Playwright's offline mode does not reach service-worker fetches in Firefox, so offline cannot be proven there");
   await page.goto('/transactions?seed=1');
   await waitForReadyState(page);
   await waitForServiceWorkerControl(page);

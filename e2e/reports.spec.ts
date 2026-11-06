@@ -55,8 +55,10 @@ test('Reports fits at 375px with Extra large text and phone touch targets', asyn
   await waitForReadyState(page);
   await expect(page.getByTestId('category-trends')).toBeVisible({ timeout: 45_000 });
   for (const control of await page.locator('.reports-header button, .reports-page button').all()) {
-    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-    expect((await control.boundingBox())!.width).toBeGreaterThanOrEqual(48);
+    // Rounded to 0.01px: Firefox reports a 48px box at a fractional y as 47.99998px.
+    const box = (await control.boundingBox())!;
+    expect(Math.round(box.height * 100) / 100).toBeGreaterThanOrEqual(48);
+    expect(Math.round(box.width * 100) / 100).toBeGreaterThanOrEqual(48);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

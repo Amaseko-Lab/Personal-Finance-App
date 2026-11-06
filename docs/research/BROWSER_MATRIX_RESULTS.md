@@ -1,5 +1,10 @@
 # Browser matrix: measured results
 
+**Update (2026-11-06, issue 131):** the matrix now runs the whole E2E suite in Firefox, and
+WebKit stays on the engine spec because it has no OPFS. Current results:
+[../roadmap/CROSS_BROWSER_E2E.md](../roadmap/CROSS_BROWSER_E2E.md). The sections below are the
+original 2026-10-08 measurement.
+
 **Status:** these are measurements only. Meridian does **not** claim to support Firefox or
 Safari. Supported targets are still the ones named in `CURRENT_STATE.md`.
 

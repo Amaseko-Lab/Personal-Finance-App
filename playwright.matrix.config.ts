@@ -2,27 +2,27 @@ import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config';
 
 /**
- * Opt-in engine matrix: `npm run test:e2e:matrix`.
+ * Opt-in engine matrix: `npm run test:e2e:matrix` (issue 131).
  *
- * Runs only `e2e/browser-matrix.spec.ts`, against the same production build
- * and preview server as the default run, in Chromium, Firefox and WebKit.
- * It MEASURES how each engine boots Meridian; it is not a support claim. In
- * every engine the passing outcome is honest: a durable OPFS store where the
- * engine's worker provides the origin-private file system, and the explicit
- * "private on-device storage" refusal where it does not — never a silent
- * non-durable fallback. Measured results: docs/research/BROWSER_MATRIX_RESULTS.md.
+ * Firefox runs the WHOLE E2E suite, against the same production build and
+ * preview server as the default run. Chromium runs only
+ * `e2e/browser-matrix.spec.ts` here, because the default `npm run test:e2e`
+ * already runs every other spec in Chromium; WebKit runs only that spec too
+ * (no OPFS, see its project). Where an engine cannot do something, the test
+ * skips with the engine and the reason; see
+ * docs/roadmap/CROSS_BROWSER_E2E.md for the measured results.
  *
- * The default `npm run test:e2e` stays Chromium-only and excludes this spec.
- * Firefox and WebKit need `npx playwright install firefox webkit` once.
+ * The default `npm run test:e2e` stays Chromium-only and excludes the matrix
+ * spec. Firefox and WebKit need `npx playwright install firefox webkit` once.
  */
 export default defineConfig({
   ...base,
   testIgnore: [],
-  testMatch: /browser-matrix\.spec\.ts$/,
   reporter: [['list']],
   projects: [
     {
       name: 'chromium',
+      testMatch: /browser-matrix\.spec\.ts$/,
       use: {
         ...devices['Desktop Chrome'],
         launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
@@ -30,7 +30,23 @@ export default defineConfig({
           : {},
       },
     },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        // navigator.storage.persist() waits on a permission prompt that headless Firefox never
+        // shows; answer it "not granted", like headless Chromium's best-effort result.
+        launchOptions: { firefoxUserPrefs: { 'dom.storageManager.prompt.testing': true, 'dom.storageManager.prompt.testing.allow': false } },
+      },
+    },
+    {
+      name: 'webkit',
+      // Playwright's WebKit (26.5, Windows and Linux) has no origin-private file system, so the
+      // app refuses to open a store there and every store-backed spec would fail. WebKit runs the
+      // engine spec only, which proves that refusal is honest. Issue 131: stop and report, never
+      // change the persistence backend for it. Measured: docs/roadmap/CROSS_BROWSER_E2E.md.
+      testMatch: /browser-matrix\.spec\.ts$/,
+      use: { ...devices['Desktop Safari'] },
+    },
   ],
 });
