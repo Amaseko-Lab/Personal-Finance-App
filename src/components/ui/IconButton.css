@@ -1,0 +1,32 @@
+/* Icon-only buttons and in-place notes (issue 139). */
+
+/* The tap target; specific enough to beat callers' own button rules. */
+.meridian-btn.meridian-icon-btn {
+  flex: none;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
+  height: auto;
+  padding: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A row holding a short line or field and its InfoTip; the opened note drops under both. */
+.meridian-with-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.meridian-with-info > :not(.meridian-icon-btn):not(.meridian-info-note) {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.meridian-info-note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--c-text-muted);
+}

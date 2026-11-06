@@ -62,6 +62,7 @@ export {
 } from './DropdownMenu';
 export { Select, type SelectProps, type SelectOption } from './Select';
 export { Tooltip, type TooltipProps } from './Tooltip';
+export { IconButton, InfoTip, type IconButtonProps } from './IconButton';
 export { Drawer, type DrawerProps } from './Drawer';
 export { Dialog, type DialogProps } from './Dialog';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
