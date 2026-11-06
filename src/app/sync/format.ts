@@ -8,8 +8,11 @@ export interface SyncStatusText {
   readonly attention: boolean;
 }
 
-/** One plain-words line per sync phase, for Settings. Attention wording matches the banner. */
-export function syncStatusText(status: SyncStatus, now: Date = new Date()): SyncStatusText {
+/**
+ * One plain-words line per sync phase, for Settings. The email is added only on the
+ * Sync page (`withEmail`); the Settings list stays short.
+ */
+export function syncStatusText(status: SyncStatus, now: Date = new Date(), withEmail = false): SyncStatusText {
   switch (status.phase) {
     case 'off':
       return { text: 'Off', attention: false };
@@ -19,15 +22,15 @@ export function syncStatusText(status: SyncStatus, now: Date = new Date()): Sync
       return { text: 'Syncing…', attention: false };
     case 'synced': {
       const when = status.lastSyncedAt !== null ? ` ${formatSyncTime(status.lastSyncedAt, now)}` : '';
-      const who = status.googleEmail !== null ? ` · ${status.googleEmail}` : '';
+      const who = withEmail && status.googleEmail !== null ? ` · ${status.googleEmail}` : '';
       return { text: `Synced${when}${who}${status.pendingChanges ? ' · changes waiting' : ''}`, attention: false };
     }
     case 'offline':
-      return { text: 'Offline; it will sync when you are back online', attention: false };
+      return { text: 'Offline', attention: false };
     case 'waiting':
       return { text: 'Another device is replacing the recovery code. Sync will continue when it finishes.', attention: true };
     case 'needs-sign-in':
-      return { text: 'Sync is paused — sign in to Google again to keep your devices in step.', attention: true };
+      return { text: 'Paused — sign in again', attention: true };
     case 'conflict':
       return { text: 'Sync is paused — choose which copy of your data to keep.', attention: true };
     case 'key-changed':
@@ -37,13 +40,13 @@ export function syncStatusText(status: SyncStatus, now: Date = new Date()): Sync
   }
 }
 
-/** "just now", "5 minutes ago", or a local date and time. */
+/** "just now", "5 min ago", or a local date and time. */
 export function formatSyncTime(iso: string, now: Date = new Date()): string {
   const then = new Date(iso);
   if (Number.isNaN(then.getTime())) return 'at an unknown time';
   const seconds = Math.round((now.getTime() - then.getTime()) / 1000);
   if (seconds < 45) return 'just now';
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+  if (minutes < 60) return `${minutes} min ago`;
   return then.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }

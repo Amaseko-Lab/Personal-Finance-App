@@ -183,7 +183,7 @@ test('the Settings list and the Data row show the backup status, and a download 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   await downloadPromise;
-  await expect(row).toContainText('Last backup downloaded on this device:');
+  await expect(row).toContainText('Last backup:');
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(2);

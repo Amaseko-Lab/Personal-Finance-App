@@ -183,7 +183,7 @@ describe('SettingsPage Stage 7 journeys', () => {
     cleanup();
     list(status({ phase: 'synced', lastSyncedAt: new Date().toISOString(), googleEmail: 'you@gmail.com' }));
     const synced = await screen.findByRole('navigation', { name: 'Settings sections' });
-    expect(within(synced).getByRole('link', { name: /Sync\s*Synced just now · you@gmail.com/ })).toBeTruthy();
-    expect(within(synced).getByRole('link', { name: /Data\s*No backup downloaded on this device yet/ })).toBeTruthy();
+    expect(within(synced).getByRole('link', { name: /Sync\s*Synced just now/ })).toBeTruthy();
+    expect(within(synced).getByRole('link', { name: /Data\s*No backup yet/ })).toBeTruthy();
   });
 });
