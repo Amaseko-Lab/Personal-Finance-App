@@ -1,0 +1,63 @@
+.cat-suggest__preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 16rem;
+  overflow: auto;
+}
+
+.cat-suggest__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cat-suggest__row {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--c-border-subtle);
+}
+
+.cat-suggest__what {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cat-suggest__text {
+  overflow-wrap: anywhere;
+}
+
+.cat-suggest__decide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.cat-suggest__decide > :first-child {
+  flex: 1 1 8rem;
+}
+
+.cat-suggest__date {
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.cat-suggest__done {
+  margin: 0;
+  color: var(--c-text-muted);
+}
+
+/* The row's description is shown just above; the picker's label stays for screen readers. */
+.cat-suggest__decide .meridian-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

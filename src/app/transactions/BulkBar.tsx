@@ -9,7 +9,7 @@
  */
 
 import { useId, useState, type ReactElement } from 'react';
-import { Check, Trash2, X } from 'lucide-react';
+import { Check, Sparkles, Trash2, X } from 'lucide-react';
 import { Button, IconButton, MoneyText, SelectField } from '../../components/ui';
 import { useIsPhone } from '../shell/useIsPhone';
 import type { Category } from '../../domain/categorization/category';
@@ -34,11 +34,13 @@ export interface BulkBarProps {
   readonly categories: readonly Category[];
   readonly busy: boolean;
   readonly onCategorize: (categoryId: string) => void;
+  /** Ask the AI provider for a category per selected row (reviewed one by one). */
+  readonly onSuggest?: () => void;
   readonly onDelete: () => void;
   readonly onClear: () => void;
 }
 
-export function BulkBar({ count, rows, categories, busy, onCategorize, onDelete, onClear }: BulkBarProps): ReactElement {
+export function BulkBar({ count, rows, categories, busy, onCategorize, onSuggest, onDelete, onClear }: BulkBarProps): ReactElement {
   const summaryId = useId();
   const [categoryId, setCategoryId] = useState('');
   const phone = useIsPhone();
@@ -80,6 +82,9 @@ export function BulkBar({ count, rows, categories, busy, onCategorize, onDelete,
               : <Button type="submit" size="sm" aria-disabled={busy || categoryId === '' ? true : undefined}>Apply</Button>}
           </form>
         )}
+        {active.length > 0 && onSuggest !== undefined && (phone
+          ? <IconButton label="Suggest categories" icon={Sparkles} aria-haspopup="dialog" aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) onSuggest(); }} />
+          : <Button size="sm" variant="secondary" aria-haspopup="dialog" aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) onSuggest(); }}>Suggest categories</Button>)}
         {phone ? (
           <IconButton label={`Delete ${count}`} icon={Trash2} text={count} variant="destructive"
             aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) onDelete(); }} />

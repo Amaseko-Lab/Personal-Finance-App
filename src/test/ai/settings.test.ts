@@ -86,6 +86,20 @@ describe('AI provider settings', () => {
     expect(readiness(store.getSnapshot())).toMatchObject({ state: 'needs-consent', model: { id: 'claude-opus-5-5' } });
   });
 
+  it('asks for consent separately for category suggestions, and forgetting the key withdraws it', () => {
+    const store = createAiSettingsStore(storage());
+    store.setProvider('anthropic');
+    store.setKey('anthropic', 'sk-ant-1', false);
+    store.grantConsent('anthropic', 'claude-opus-5-5');
+    store.grantConsent('anthropic', 'claude-opus-5-5', 'assistant');
+    expect(readiness(store.getSnapshot(), 'categories').state).toBe('needs-consent');
+    store.grantConsent('anthropic', 'claude-opus-5-5', 'categories');
+    expect(readiness(store.getSnapshot(), 'categories').state).toBe('ready');
+    expect(consentKey('anthropic', 'claude-opus-5-5', 'categories')).toBe('categories:anthropic:claude-opus-5-5');
+    store.forgetKey('anthropic');
+    expect(store.getSnapshot().consents).toEqual([]);
+  });
+
   it('asks for consent separately for the assistant and for receipts', () => {
     const s = storage();
     const store = createAiSettingsStore(s);

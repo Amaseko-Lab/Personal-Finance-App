@@ -134,3 +134,30 @@ The first feature where AI output can reach the ledger. Shape:
   receipts; categorization provenance still records whether a rule or the
   person chose the category. `ai_log` remains required for any feature where
   AI output lands on data without a per-item review.
+
+## Category suggestions (issue 133)
+
+The first AI output that writes a category. Shape:
+
+- **Where:** Transactions → More → "Suggest categories for uncategorized
+  rows" (the uncategorized rows on the current page), and "Suggest
+  categories" in the bulk bar (the selected rows). Code:
+  `src/app/transactions/category-suggestions.ts` and
+  `CategorySuggestions.tsx`.
+- **Minimal input.** Each row's description (memo) and whether it is money
+  in or out, numbered 1..n, plus the names of the active categories. No
+  amounts, dates, balances, account names, notes or ids. Transfers, split
+  rows, opening balances and rows with no description are not sent; at most
+  100 rows per request.
+- **Consent per session, per provider and model** (`AiPurpose`
+  "categories", stored as `categories:provider:model`), separate from
+  receipts and the assistant. The dialog previews exactly what is sent.
+- **Untrusted output.** Sent through `chat()`; the reply must be JSON
+  naming a sent row and an existing active category (case-insensitive). An
+  unknown or archived category, an unknown row, a second answer for a row,
+  or a name two categories share is dropped; a reply that is not that JSON
+  is an error. A category is never created.
+- **Review is the gate.** Each suggestion only pre-fills a picker; the
+  person accepts, changes or skips each row, and only Accept saves it, as a
+  manual edit (manual-decision provenance). Because a person confirms every
+  value, no `ai_log` is kept, as for receipts.
