@@ -1,0 +1,31 @@
+/* Phone-layout helpers (issue 139): the "More figures" tap and screen-reader-only text. */
+
+.phone-more > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-target);
+  color: var(--c-accent-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.phone-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.phone-more[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.phone-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

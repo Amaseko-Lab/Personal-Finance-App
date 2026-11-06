@@ -187,7 +187,7 @@
   padding: var(--space-5) 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   /* Twelve months wrap to three rows of four instead of overflowing. */
   .reports-trend {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -231,6 +231,7 @@
   .reports-mix__label { grid-area: label; min-width: 0; overflow-wrap: anywhere; }
   .reports-mix__value { grid-area: value; }
   .reports-mix__type { grid-area: type; color: var(--c-text-muted); font-size: var(--font-size-xs); }
+  .reports-mix__type:empty { display: none; }
   .reports-mix__action { grid-area: action; justify-self: end; }
 
   .reports-mix__bar-col {
@@ -275,6 +276,16 @@
   .reports-page__controls { justify-items: stretch; width: 100%; }
   .reports-period { width: 100%; }
   .reports-period__option { flex: 1 1 auto; }
+}
+/* Phone (issue 139): a collapsed section opens from its heading; the account link is an icon. */
+.reports-collapse > summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap-target); cursor: pointer; list-style: none; }
+.reports-collapse > summary::-webkit-details-marker { display: none; }
+.reports-collapse > summary h2 { margin: 0; }
+.reports-collapse[open] > summary svg { transform: rotate(180deg); }
+.reports-collapse[open] > summary { margin-bottom: var(--space-3); }
+.reports-section__head.meridian-with-info h2 { flex: 1 1 0; }
+@media (max-width: 767px) {
+  .reports-link:has(> svg) { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap-target); min-height: var(--tap-target); }
 }
 /* Grid children default to min-width:auto; let wide tables scroll inside their own wrapper. */
 .reports-section > *, .reports-panel > *, .reports-page > * { min-width: 0; }

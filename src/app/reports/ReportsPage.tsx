@@ -19,10 +19,13 @@
 
 import { useMemo, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { ChevronDown, ChevronRight, ChevronUp, X } from 'lucide-react';
 import type { Month } from '../../domain/budget/month';
 import type { Money } from '../../domain/money/money';
-import { Button, EmptyState, ErrorNote, MoneyText, MonthNav, Readout, ReadoutRow, ScrollRegion, Skeleton, TH, TD } from '../../components/ui';
+import { Button, EmptyState, ErrorNote, IconButton, InfoTip, MoneyText, MonthNav, Readout, ReadoutRow, ScrollRegion, Skeleton, TH, TD } from '../../components/ui';
 import { PageHeader } from '../shell/AppShell';
+import { useIsPhone } from '../shell/useIsPhone';
+import { ActionButton } from '../phone-ui/PhoneUi';
 import { CashFlowChart, ChartDataTable, CompositionBar, MoneyBar } from '../../components/charts';
 import {
   spendingDirectionOf,
@@ -62,6 +65,13 @@ const PERIOD_LABELS: Readonly<Record<ReportPeriod, string>> = {
   '12m': '12 months',
 };
 
+const PHONE_PERIOD_LABELS: Readonly<Record<ReportPeriod, string>> = {
+  month: 'Month',
+  '3m': '3M',
+  ytd: 'YTD',
+  '12m': '12M',
+};
+
 const VIEWS: readonly { readonly id: ReportView; readonly label: string }[] = [
   { id: 'spending', label: 'Spending' },
   { id: 'cashflow', label: 'Income & cash flow' },
@@ -81,6 +91,11 @@ function periodName(model: ReportsModel): string {
   return model.period === 'month' ? formatMonthLabel(model.month) : model.range.label;
 }
 
+/** Section title with its period; on a phone a single month is already in the month control. */
+function withPeriod(title: string, model: ReportsModel, phone: boolean, joiner = ' · '): string {
+  return phone && model.period === 'month' ? title : `${title}${joiner}${periodName(model)}`;
+}
+
 function MonthControl({ data }: { readonly data: ReportsData }): ReactElement {
   return (
     <MonthNav
@@ -98,6 +113,7 @@ function MonthControl({ data }: { readonly data: ReportsData }): ReactElement {
 function PeriodControl({ data }: { readonly data: ReportsData }): ReactElement | null {
   if (data.setPeriod === undefined) return null;
   const current = data.period ?? 'month';
+  const labels = useIsPhone() ? PHONE_PERIOD_LABELS : PERIOD_LABELS;
   return (
     <div className="reports-period" role="group" aria-label="Report period">
       {REPORT_PERIODS.map((value) => (
@@ -108,7 +124,7 @@ function PeriodControl({ data }: { readonly data: ReportsData }): ReactElement |
           aria-pressed={current === value}
           onClick={() => data.setPeriod?.(value)}
         >
-          {PERIOD_LABELS[value]}
+          {labels[value]}
         </button>
       ))}
     </div>
@@ -116,11 +132,12 @@ function PeriodControl({ data }: { readonly data: ReportsData }): ReactElement |
 }
 
 function Header({ data, intro }: { readonly data: ReportsData; readonly intro?: string }): ReactElement {
+  const phone = useIsPhone();
   return (
     <div className="reports-header">
       <PageHeader
         title="Reports"
-        {...(intro !== undefined ? { description: intro } : {})}
+        {...(intro !== undefined && !phone ? { description: intro } : {})}
       />
       <div className="reports-page__controls">
         <MonthControl data={data} />
@@ -130,22 +147,40 @@ function Header({ data, intro }: { readonly data: ReportsData; readonly intro?: 
   );
 }
 
+/**
+ * On a phone the intro is cut, or (`info`) moves behind an Info button, and a
+ * `collapsible` section opens from its heading.
+ */
 function Section({
   id,
   title,
   intro,
+  info = false,
+  collapsible = false,
   children,
 }: {
   readonly id: string;
   readonly title: string;
   readonly intro?: ReactNode;
+  readonly info?: boolean;
+  readonly collapsible?: boolean;
   readonly children: ReactNode;
 }): ReactElement {
+  const phone = useIsPhone();
+  if (phone && collapsible) {
+    return (
+      <details className="reports-section reports-collapse">
+        <summary><h2 id={id}>{title}</h2><ChevronDown size={18} aria-hidden={true} /></summary>
+        {children}
+      </details>
+    );
+  }
   return (
     <section className="reports-section" aria-labelledby={id}>
-      <div className="reports-section__head">
+      <div className={phone && info && intro !== undefined ? 'reports-section__head meridian-with-info' : 'reports-section__head'}>
         <h2 id={id}>{title}</h2>
-        {intro !== undefined && <p className="reports-section__intro">{intro}</p>}
+        {!phone && intro !== undefined && <p className="reports-section__intro">{intro}</p>}
+        {phone && info && intro !== undefined && <InfoTip label={title}>{intro}</InfoTip>}
       </div>
       {children}
     </section>
@@ -154,6 +189,7 @@ function Section({
 
 /** Accessible tabs: arrow keys move between tabs; the panel follows the URL `?view=`. */
 function ViewTabs({ data }: { readonly data: ReportsData }): ReactElement | null {
+  const phone = useIsPhone();
   if (data.setView === undefined) return null;
   const current = data.view ?? 'spending';
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
@@ -179,7 +215,7 @@ function ViewTabs({ data }: { readonly data: ReportsData }): ReactElement | null
           onClick={() => data.setView?.(view.id)}
           onKeyDown={(event) => onKeyDown(event, index)}
         >
-          {view.label}
+          {phone && view.id === 'cashflow' ? 'Cash flow' : view.label}
         </button>
       ))}
     </div>
@@ -221,6 +257,7 @@ function CategoryBreakdown({
   const table = useMemo(() => categorySeriesTable(series), [series]);
   const geometry = useMemo(() => barGeometry(series.items), [series]);
   const names = useMemo(() => accessibleNames(series.items), [series]);
+  const phone = useIsPhone();
   return (
     <table className="meridian-chart__table reports-mix" data-testid="category-mix">
       <caption>{table.caption}</caption>
@@ -251,21 +288,31 @@ function CategoryBreakdown({
               <td className="meridian-chart__cell--numeric reports-mix__value" data-testid={`mix-value-${item.id}`}>
                 {row.cells[1]!.text}
               </td>
-              <td className="reports-mix__type">{row.cells[2]!.text}</td>
+              <td className="reports-mix__type">{phone && item.direction === 'charge' ? null : row.cells[2]!.text}</td>
               <td className="reports-mix__bar-col">
                 <MoneyBar bar={bar} zero={geometry.zero} direction={item.direction} />
               </td>
               <td className="reports-mix__action">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-expanded={open}
-                  aria-controls={open ? 'reports-drill' : undefined}
-                  aria-label={`View transactions for ${names.get(item.id) ?? item.label}`}
-                  onClick={() => onToggle(item.id)}
-                >
-                  {open ? 'Hide' : 'View'}
-                </Button>
+                {phone ? (
+                  <IconButton
+                    icon={open ? ChevronUp : ChevronDown}
+                    aria-expanded={open}
+                    aria-controls={open ? 'reports-drill' : undefined}
+                    label={`View transactions for ${names.get(item.id) ?? item.label}`}
+                    onClick={() => onToggle(item.id)}
+                  />
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-expanded={open}
+                    aria-controls={open ? 'reports-drill' : undefined}
+                    aria-label={`View transactions for ${names.get(item.id) ?? item.label}`}
+                    onClick={() => onToggle(item.id)}
+                  >
+                    {open ? 'Hide' : 'View'}
+                  </Button>
+                )}
               </td>
             </tr>
           );
@@ -329,6 +376,7 @@ function DrillPanel({
   const contributions = useMemo(() => reportDrill(model, item), [model, item]);
   const accountsById = useMemo(() => new Map(model.accounts.map((a) => [a.id, a] as const)), [model]);
   const monthName = periodName(model);
+  const phone = useIsPhone();
   return (
     <section
       id="reports-drill"
@@ -338,19 +386,19 @@ function DrillPanel({
     >
       <div className="reports-drill__head">
         <div>
-          <strong>{name}</strong> · net spending in {monthName}:{' '}
+          <strong>{name}</strong>{phone ? ':' : <> · net spending in {monthName}:</>}{' '}
           <span data-testid="drill-total">{exactSignedCellText(item.value)}</span>
           {item.direction === 'net-refund' && <span> (net refund)</span>}
         </div>
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          Close
-        </Button>
+        <ActionButton icon={X} label="Close" variant="ghost" size="sm" onClick={onClose} />
       </div>
-      <p className="reports-drill__note">
-        Each amount is that transaction's contribution to net spending — a charge is +, a refund
-        is − (the reverse of how the ledger records them), and a split shows only its allocation
-        to this category. Together they add up exactly to the net spending above.
-      </p>
+      {!phone && (
+        <p className="reports-drill__note">
+          Each amount is that transaction's contribution to net spending — a charge is +, a refund
+          is − (the reverse of how the ledger records them), and a split shows only its allocation
+          to this category. Together they add up exactly to the net spending above.
+        </p>
+      )}
       <ul className="reports-drill__list">
         {contributions.map((contribution) => (
           <li key={contribution.transaction.id} className="reports-drill__item" data-testid="drill-item">
@@ -368,11 +416,13 @@ function DrillPanel({
       </ul>
       <div className="reports-drill__links">
         <Link className="reports-link" to={categoryLedgerLink(model, item.categoryId, 'expense')} data-testid="drill-ledger-link">
-          Open {name} in the ledger
+          {phone ? 'Open in ledger' : `Open ${name} in the ledger`}
         </Link>
-        <Link className="reports-link" to={monthExpensesLink(model.categoryMix.period)}>
-          All cleared expenses in {monthName} (every category)
-        </Link>
+        {!phone && (
+          <Link className="reports-link" to={monthExpensesLink(model.categoryMix.period)}>
+            All cleared expenses in {monthName} (every category)
+          </Link>
+        )}
       </div>
     </section>
   );
@@ -392,6 +442,7 @@ function SpendingOverTime({
     [series],
   );
   const table = useMemo(() => monthlySpendingTable(series), [series]);
+  const phone = useIsPhone();
   return (
     <>
       <ol className="reports-trend" aria-label="Net spending by month — select a month">
@@ -416,7 +467,9 @@ function SpendingOverTime({
           );
         })}
       </ol>
-      <ChartDataTable table={table} id="reports-trend-table" />
+      {phone
+        ? <div className="reports-visually-hidden"><ChartDataTable table={table} id="reports-trend-table" /></div>
+        : <ChartDataTable table={table} id="reports-trend-table" />}
     </>
   );
 }
@@ -424,17 +477,20 @@ function SpendingOverTime({
 function TrendsTable({ model }: { readonly model: ReportsModel }): ReactElement {
   const items = model.categoryTrends.items.slice(0, 8);
   const names = accessibleNames(model.categoryTrends.items);
+  const phone = useIsPhone();
   return (
     <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
-      <table className="meridian-table reports-trends" data-testid="category-trends">
-        <caption className="meridian-table__caption">
-          Net spending in {periodName(model)} against {model.categoryTrends.previousRange.label}, largest changes first
-        </caption>
+      <table className="meridian-table reports-trends" data-testid="category-trends" {...(phone ? { 'aria-labelledby': 'reports-changes' } : {})}>
+        {!phone && (
+          <caption className="meridian-table__caption">
+            Net spending in {periodName(model)} against {model.categoryTrends.previousRange.label}, largest changes first
+          </caption>
+        )}
         <thead>
           <tr>
             <TH scope="col">Category</TH>
-            <TH scope="col" numeric>{periodName(model)}</TH>
-            <TH scope="col" numeric>{model.categoryTrends.previousRange.label}</TH>
+            {!phone && <TH scope="col" numeric>{periodName(model)}</TH>}
+            {!phone && <TH scope="col" numeric>{model.categoryTrends.previousRange.label}</TH>}
             <TH scope="col" numeric>Change</TH>
             <TH scope="col" numeric>Change %</TH>
           </tr>
@@ -443,8 +499,8 @@ function TrendsTable({ model }: { readonly model: ReportsModel }): ReactElement 
           {items.map((item) => (
             <tr key={item.id} data-testid={`trend-row-${item.id}`}>
               <th scope="row" className="meridian-table__td">{names.get(item.id) ?? item.label}</th>
-              <TD numeric>{exactSignedCellText(item.current)}</TD>
-              <TD numeric>{exactSignedCellText(item.previous)}</TD>
+              {!phone && <TD numeric>{exactSignedCellText(item.current)}</TD>}
+              {!phone && <TD numeric>{exactSignedCellText(item.previous)}</TD>}
               <TD numeric>
                 {exactSignedCellText(item.change, { showPlus: true })}
                 <span className="reports-visually-hidden">{item.change.isPositive() ? ' (spending more)' : item.change.isNegative() ? ' (spending less)' : ' (no change)'}</span>
@@ -453,14 +509,16 @@ function TrendsTable({ model }: { readonly model: ReportsModel }): ReactElement 
             </tr>
           ))}
         </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" className="meridian-table__td">All categories</th>
-            <TD numeric>{exactSignedCellText(model.categoryTrends.currentTotal)}</TD>
-            <TD numeric>{exactSignedCellText(model.categoryTrends.previousTotal)}</TD>
-            <TD numeric colSpan={2} />
-          </tr>
-        </tfoot>
+        {!phone && (
+          <tfoot>
+            <tr>
+              <th scope="row" className="meridian-table__td">All categories</th>
+              <TD numeric>{exactSignedCellText(model.categoryTrends.currentTotal)}</TD>
+              <TD numeric>{exactSignedCellText(model.categoryTrends.previousTotal)}</TD>
+              <TD numeric colSpan={2} />
+            </tr>
+          </tfoot>
+        )}
       </table>
     </ScrollRegion>
   );
@@ -476,16 +534,17 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
   const shares = useMemo(() => shareTexts(mix.items, model.currency), [mix, model.currency]);
   const names = useMemo(() => accessibleNames(mix.items), [mix]);
   const name = periodName(model);
+  const phone = useIsPhone();
   return (
     <>
       <Section
         id="reports-category"
-        title={`Spending by category · ${name}`}
+        title={withPeriod('Spending by category', model, phone)}
         intro="Net spending is cleared expenses less refunds recorded against them; a negative value is a net refund. Splits count toward each allocated category."
       >
         {mix.items.length === 0 ? (
-          <EmptyState title={`No cleared expenses in ${name}`} guidance="Record or import expenses to see spending for this period."
-            action={<Link className="reports-link" to="/transactions">Go to transactions</Link>} />
+          <EmptyState title={`No cleared expenses in ${name}`} {...(phone ? {} : { guidance: 'Record or import expenses to see spending for this period.' })}
+            action={<Link className="reports-link" to="/transactions">{phone ? 'Add transactions' : 'Go to transactions'}</Link>} />
         ) : (
           <>
             <CompositionBar
@@ -494,7 +553,7 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
               items={mix.items.map((item) => ({ id: item.id, label: names.get(item.id) ?? item.label, value: item.value, color: mixColor(item.categoryId), shareText: shares.get(item.id) ?? null }))}
             />
             <CategoryBreakdown series={mix} openId={openItem?.id ?? null} onToggle={toggle} />
-            {mix.items.some((item) => item.direction === 'net-refund') && (
+            {!phone && mix.items.some((item) => item.direction === 'net-refund') && (
               <p className="reports-note">
                 Net refunds use the same signed spending on the Budget page, where they are
                 labelled “Refunded” and increase the category’s remaining amount for that month.
@@ -522,7 +581,7 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
       >
         <SpendingOverTime series={model.spendingOverTime} selected={model.month} onSelect={data.gotoMonth} />
         <Link className="reports-link" to={monthExpensesLink(mix.period)} data-testid="month-transactions-link">
-          Transactions for {name} (cleared expenses)
+          {phone ? 'Transactions' : `Transactions for ${name} (cleared expenses)`}
         </Link>
       </Section>
     </>
@@ -532,11 +591,12 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
 function IncomeDrill({ model, item, onClose }: { readonly model: ReportsModel; readonly item: IncomeSeriesItem; readonly onClose: () => void }): ReactElement {
   const rows = useMemo(() => incomeDrill(model, item), [model, item]);
   const accountsById = useMemo(() => new Map(model.accounts.map((a) => [a.id, a] as const)), [model]);
+  const phone = useIsPhone();
   return (
     <section className="reports-drill" aria-label={`Income behind ${item.label} for ${periodName(model)}`} data-testid="income-drill">
       <div className="reports-drill__head">
-        <div><strong>{item.label}</strong> · income in {periodName(model)}: <span data-testid="income-drill-total">{exactSignedCellText(item.value)}</span></div>
-        <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
+        <div><strong>{item.label}</strong>{phone ? ':' : <> · income in {periodName(model)}:</>} <span data-testid="income-drill-total">{exactSignedCellText(item.value)}</span></div>
+        <ActionButton icon={X} label="Close" variant="ghost" size="sm" onClick={onClose} />
       </div>
       <ul className="reports-drill__list">
         {rows.map((row) => (
@@ -551,7 +611,7 @@ function IncomeDrill({ model, item, onClose }: { readonly model: ReportsModel; r
           </li>
         ))}
       </ul>
-      <Link className="reports-link" to={categoryLedgerLink(model, item.categoryId, 'income')}>Open {item.label} in the ledger</Link>
+      <Link className="reports-link" to={categoryLedgerLink(model, item.categoryId, 'income')}>{phone ? 'Open in ledger' : `Open ${item.label} in the ledger`}</Link>
     </section>
   );
 }
@@ -562,25 +622,26 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
   const [openIncome, setOpenIncome] = useState<string | null>(null);
   const incomeShares = useMemo(() => shareTexts(model.incomeMix.items, model.currency), [model]);
   const openItem = model.incomeMix.items.find((item) => item.id === openIncome) ?? null;
-  const perMonth = summary.monthCount > 1 ? `average per month over ${summary.monthCount} months, rounded to the cent` : undefined;
+  const phone = useIsPhone();
+  const perMonth = summary.monthCount > 1 && !phone ? `average per month over ${summary.monthCount} months, rounded to the cent` : undefined;
   return (
     <>
-      <Section id="reports-cashflow-summary" title={`Cash flow · ${name}`} intro="Cleared income and spending. Transfers between your accounts, opening balances and pending transactions are not counted.">
+      <Section id="reports-cashflow-summary" title={withPeriod('Cash flow', model, phone)} info={true} intro="Cleared income and spending. Transfers between your accounts, opening balances and pending transactions are not counted.">
         <ReadoutRow minWidth="10rem" emphasis={true}>
           <Kpi label="Income" value={summary.income} testId="cashflow-income" />
           <Kpi label="Spending" value={summary.spending} testId="cashflow-spending" />
-          <Kpi label="Net" value={summary.net} signed={true} tone={toneOfMoney(summary.net)} testId="cashflow-net" hint="income − spending" />
+          <Kpi label="Net" value={summary.net} signed={true} tone={toneOfMoney(summary.net)} testId="cashflow-net" {...(phone ? {} : { hint: 'income − spending' })} />
           <Kpi
             label="Savings rate"
             value={summary.savingsRateBp === null ? 'n/a' : basisPointsText(summary.savingsRateBp)}
             testId="cashflow-savings-rate"
-            hint={summary.savingsRateBp === null ? 'no income in this period' : 'net ÷ income'}
+            {...(summary.savingsRateBp === null ? { hint: 'no income in this period' } : phone ? {} : { hint: 'net ÷ income' })}
           />
           {summary.monthCount > 1 && <Kpi label="Avg. monthly spending" value={summary.averageSpending} testId="cashflow-avg-spending" {...(perMonth !== undefined ? { hint: perMonth } : {})} />}
         </ReadoutRow>
         <div className="reports-links">
-          <Link className="reports-link" to={transactionsDrillLink({ kinds: ['income'], status: 'cleared', from: model.range.from, to: model.range.to })}>Income transactions in {name}</Link>
-          <Link className="reports-link" to={monthExpensesLink(model.categoryMix.period)}>Spending transactions in {name}</Link>
+          <Link className="reports-link" to={transactionsDrillLink({ kinds: ['income'], status: 'cleared', from: model.range.from, to: model.range.to })}>{phone ? 'Income transactions' : `Income transactions in ${name}`}</Link>
+          <Link className="reports-link" to={monthExpensesLink(model.categoryMix.period)}>{phone ? 'Spending transactions' : `Spending transactions in ${name}`}</Link>
         </div>
       </Section>
 
@@ -591,13 +652,14 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
           tableId="reports-cashflow-table"
           selected={model.month}
           onSelect={data.gotoMonth}
+          tableHidden={phone}
         />
       </Section>
 
-      <Section id="reports-income" title={`Income by category · ${name}`} intro="Split income counts toward each allocated category; rows with no category form the Uncategorized bucket.">
+      <Section id="reports-income" title={withPeriod('Income by category', model, phone)} intro="Split income counts toward each allocated category; rows with no category form the Uncategorized bucket.">
         {model.incomeMix.items.length === 0 ? (
-          <EmptyState title={`No cleared income in ${name}`} guidance="Record or import income to see its sources for this period."
-            action={<Link className="reports-link" to="/transactions">Go to transactions</Link>} />
+          <EmptyState title={`No cleared income in ${name}`} {...(phone ? {} : { guidance: 'Record or import income to see its sources for this period.' })}
+            action={<Link className="reports-link" to="/transactions">{phone ? 'Add transactions' : 'Go to transactions'}</Link>} />
         ) : (
           <>
             <CompositionBar
@@ -615,9 +677,13 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
                       <th scope="row">{item.label}{item.archived && <span className="reports-tag"> (archived)</span>}</th>
                       <td className="meridian-chart__cell--numeric">{exactSignedCellText(item.value)}</td>
                       <td className="reports-mix__action">
-                        <Button size="sm" variant="ghost" aria-expanded={openIncome === item.id} aria-label={`View income for ${item.label}`} onClick={() => setOpenIncome((c) => (c === item.id ? null : item.id))}>
-                          {openIncome === item.id ? 'Hide' : 'View'}
-                        </Button>
+                        {phone ? (
+                          <IconButton icon={openIncome === item.id ? ChevronUp : ChevronDown} aria-expanded={openIncome === item.id} label={`View income for ${item.label}`} onClick={() => setOpenIncome((c) => (c === item.id ? null : item.id))} />
+                        ) : (
+                          <Button size="sm" variant="ghost" aria-expanded={openIncome === item.id} aria-label={`View income for ${item.label}`} onClick={() => setOpenIncome((c) => (c === item.id ? null : item.id))}>
+                            {openIncome === item.id ? 'Hide' : 'View'}
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -635,33 +701,34 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
 
 function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement {
   const nw = model.netWorth;
+  const phone = useIsPhone();
   return (
     <>
-      <Section id="reports-networth" title={`Net worth · end of ${periodName(model)}`} intro="Cleared balances of every account, including archived ones. Credit cards and liabilities are liabilities; every other type is an asset.">
+      <Section id="reports-networth" title={withPeriod('Net worth', model, phone, ' · end of ')} info={true} intro="Cleared balances of every account, including archived ones. Credit cards and liabilities are liabilities; every other type is an asset.">
         <ReadoutRow minWidth="10rem" emphasis={true}>
           <Kpi label="Assets" value={nw.assets} testId="networth-assets" />
           <Kpi label="Liabilities" value={nw.liabilities} tone={nw.liabilities.isNegative() ? 'negative' : 'neutral'} testId="networth-liabilities" />
           <Kpi label="Net worth" value={nw.netWorth} tone={toneOfMoney(nw.netWorth)} testId="networth-total" />
           <Kpi label={`Change in ${periodName(model)}`} value={nw.change} signed={true} tone={toneOfMoney(nw.change)} testId="networth-change" />
         </ReadoutRow>
-        <Link className="reports-link" to={`/net-worth?month=${model.month}`}>Open the net-worth history</Link>
+        <Link className="reports-link" to={`/net-worth?month=${model.month}`}>{phone ? 'Net-worth history' : 'Open the net-worth history'}</Link>
       </Section>
-      <Section id="reports-networth-types" title="By account type">
+      <Section id="reports-networth-types" title="By account type" collapsible={true}>
         <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
           <table className="meridian-chart__table" data-testid="networth-types">
             <caption>Cleared balance by account type as of <DateText value={String(nw.asOf)} /></caption>
-            <thead><tr><th scope="col">Type</th><th scope="col">Class</th><th scope="col" className="meridian-chart__cell--numeric">Accounts</th><th scope="col" className="meridian-chart__cell--numeric">Balance</th></tr></thead>
+            <thead><tr><th scope="col">Type</th>{!phone && <th scope="col">Class</th>}{!phone && <th scope="col" className="meridian-chart__cell--numeric">Accounts</th>}<th scope="col" className="meridian-chart__cell--numeric">Balance</th></tr></thead>
             <tbody>
               {nw.byType.map((row) => (
                 <tr key={row.type}>
                   <th scope="row">{TYPE_LABELS[row.type] ?? row.type}</th>
-                  <td>{row.classification === 'asset' ? 'Asset' : 'Liability'}</td>
-                  <td className="meridian-chart__cell--numeric">{row.accountCount}</td>
+                  {!phone && <td>{row.classification === 'asset' ? 'Asset' : 'Liability'}</td>}
+                  {!phone && <td className="meridian-chart__cell--numeric">{row.accountCount}</td>}
                   <td className="meridian-chart__cell--numeric">{exactSignedCellText(row.total)}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr><th scope="row" colSpan={3}>Net worth</th><td className="meridian-chart__cell--numeric">{exactSignedCellText(nw.netWorth)}</td></tr></tfoot>
+            <tfoot><tr><th scope="row" colSpan={phone ? 1 : 3}>Net worth</th><td className="meridian-chart__cell--numeric">{exactSignedCellText(nw.netWorth)}</td></tr></tfoot>
           </table>
         </ScrollRegion>
       </Section>
@@ -677,7 +744,7 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
                   <td>{ACCOUNT_TYPE_LABELS[row.account.type] ?? row.account.type}</td>
                   <td className="meridian-chart__cell--numeric">{exactSignedCellText(row.balance)}</td>
                   <td className="meridian-chart__cell--numeric">{exactSignedCellText(row.change, { showPlus: true })}</td>
-                  <td><Link className="reports-link" aria-label={`View ${row.account.name} transactions`} to={transactionsDrillLink({ accountId: row.account.id, status: 'cleared', from: model.range.from, to: model.range.to })}>View</Link></td>
+                  <td><Link className="reports-link" aria-label={`View ${row.account.name} transactions`} to={transactionsDrillLink({ accountId: row.account.id, status: 'cleared', from: model.range.from, to: model.range.to })}>{phone ? <ChevronRight size={22} aria-hidden={true} /> : 'View'}</Link></td>
                 </tr>
               ))}
             </tbody>
@@ -689,6 +756,7 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
 }
 
 export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElement {
+  const phone = useIsPhone();
   if (data.error !== null) {
     return (
       <>
@@ -734,8 +802,8 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
       {!model.hasAnyTransaction ? (
         <EmptyState
           title="No spending to report yet"
-          guidance="Reports are built from your cleared transactions. Record or import transactions to see where your money goes."
-          action={<Link className="reports-link" to="/transactions">Go to transactions</Link>}
+          {...(phone ? {} : { guidance: 'Reports are built from your cleared transactions. Record or import transactions to see where your money goes.' })}
+          action={<Link className="reports-link" to="/transactions">{phone ? 'Add transactions' : 'Go to transactions'}</Link>}
         />
       ) : (
         <>

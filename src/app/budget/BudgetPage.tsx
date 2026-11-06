@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useId, type ReactElement } from 'react';
 import { Link } from 'react-router';
+import { Check, Ellipsis, X } from 'lucide-react';
 import { Money } from '../../domain/money/money';
 import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
 import { previousMonth } from '../../domain/budget/month';
@@ -9,6 +10,8 @@ import { DateText } from '../format/DateText';
 import { formatMonth } from '../format/dates';
 import { basisPointsText } from '../../viz/format';
 import { budgetTone } from '../overview/DashboardSections';
+import { useIsPhone } from '../shell/useIsPhone';
+import { ActionButton, MoreFigures } from '../phone-ui/PhoneUi';
 import { categorySpendingTransactions } from './spending-query';
 import { coverAmount } from './commands';
 import type { BudgetData } from './useBudget';
@@ -17,6 +20,8 @@ import {
   CategoryChip,
   Button,
   Callout,
+  IconButton,
+  InfoTip,
   EmptyState,
   ErrorNote,
   DropdownMenu,
@@ -136,14 +141,20 @@ function RowMenu({ row, onPolicy, onClear }: {
   readonly onPolicy: (policy: RolloverPolicy) => void;
   readonly onClear: () => void;
 }): ReactElement {
+  const phone = useIsPhone();
   const trigger = useRef<HTMLButtonElement>(null);
   const cleared = useRef(false);
+  const triggerLabel = `Unspent money for ${row.name}: ${POLICY_LABELS[row.rollover]}`;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button ref={trigger} variant="ghost" size="sm" aria-label={`Unspent money for ${row.name}: ${POLICY_LABELS[row.rollover]}`}>
-          {POLICY_LABELS[row.rollover]}
-        </Button>
+        {phone
+          ? <IconButton ref={trigger} icon={Ellipsis} label={triggerLabel} />
+          : (
+            <Button ref={trigger} variant="ghost" size="sm" aria-label={triggerLabel}>
+              {POLICY_LABELS[row.rollover]}
+            </Button>
+          )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" aria-label={`Unspent money for ${row.name}`} onCloseAutoFocus={(event) => {
         if (!cleared.current) return;
@@ -153,7 +164,9 @@ function RowMenu({ row, onPolicy, onClear }: {
       }}>
         {ROLLOVER_POLICIES.map((policy) => (
           <DropdownMenuItem key={policy} onSelect={() => onPolicy(policy)}>
+            {phone && <Check size={16} aria-hidden={true} className="meridian-budget__policy-check" data-current={policy === row.rollover || undefined} />}
             {POLICY_LABELS[policy]}
+            {phone && policy === row.rollover && <span className="phone-sr-only"> (current)</span>}
           </DropdownMenuItem>
         ))}
         {row.assignment !== undefined && <>
@@ -183,6 +196,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     closeDrill,
   } = data;
   const toast = useToast();
+  const phone = useIsPhone();
   // Menu actions must follow a blur save, including its authoritative reload.
   const pendingAssignments = useRef(new Map<string, { amount: Money; saved: Promise<boolean> }>());
 
@@ -232,9 +246,9 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
   if (model.rows.length === 0) {
     return (
       <EmptyState
-        title="No budget categories yet"
-        guidance="Budgets are set per category. Add your categories in Settings, then come back here to give each one a monthly amount."
-        action={<Link to="/settings/categories">Add categories in Settings</Link>}
+        title={phone ? 'Add categories to start.' : 'No budget categories yet'}
+        {...(phone ? {} : { guidance: 'Budgets are set per category. Add your categories in Settings, then come back here to give each one a monthly amount.' })}
+        action={<Link to="/settings/categories">{phone ? 'Add categories' : 'Add categories in Settings'}</Link>}
       />
     );
   }
@@ -271,23 +285,61 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     });
   };
 
+  const assignedReadout = <Readout label="Assigned" value={<MoneyText value={assigned} mutedZero />} />;
+  const carryReadout = <Readout label="Carry in" value={<MoneyText value={carryIn} sign={carryIn.isZero() ? 'auto' : 'signed'} mutedZero />} />;
+  const spentReadout = <Readout label="Spent" value={<>{spent.isNegative() && 'Refunded '}<MoneyText value={spent.abs()} mutedZero /></>} />;
+  const leftReadout = <Readout label="Left to spend" value={<MoneyText value={remaining} sign={remaining.isZero() ? 'auto' : 'signed'} tone={remainingTone} />} />;
+  const readyNote = 'Cleared cash not yet set aside for budgets or goals.';
+  const readyReadout = (
+    <Readout
+      label="Ready to assign"
+      value={
+        <span className={ready.isNegative() ? undefined : 'meridian-budget__ready'}>
+          <MoneyText value={ready} sign={ready.isZero() ? 'auto' : 'signed'} tone={ready.isNegative() ? 'negative' : 'neutral'} testId="ready-to-assign" />
+        </span>
+      }
+      note={phone ? <InfoTip label="Ready to assign">{readyNote}</InfoTip> : readyNote}
+    />
+  );
+  const copyLabel = `Copy ${previousLabel}`;
+
   return (
     <section className="meridian-budget" aria-label={`Budget for ${formatMonthLabel(selected)}`}>
-      <ReadoutRow minWidth="9rem" testId="budget-summary">
-        <Readout label="Assigned" value={<MoneyText value={assigned} mutedZero />} />
-        <Readout label="Carry in" value={<MoneyText value={carryIn} sign={carryIn.isZero() ? 'auto' : 'signed'} mutedZero />} />
-        <Readout label="Spent" value={<>{spent.isNegative() && 'Refunded '}<MoneyText value={spent.abs()} mutedZero /></>} />
-        <Readout label="Left to spend" value={<MoneyText value={remaining} sign={remaining.isZero() ? 'auto' : 'signed'} tone={remainingTone} />} />
-        <Readout
-          label="Ready to assign"
-          value={
-            <span className={ready.isNegative() ? undefined : 'meridian-budget__ready'}>
-              <MoneyText value={ready} sign={ready.isZero() ? 'auto' : 'signed'} tone={ready.isNegative() ? 'negative' : 'neutral'} testId="ready-to-assign" />
-            </span>
-          }
-          note="Cleared cash not yet set aside for budgets or goals."
-        />
-      </ReadoutRow>
+      {phone ? (
+        <>
+          <ReadoutRow minWidth="9rem" testId="budget-summary">
+            {leftReadout}
+            {readyReadout}
+          </ReadoutRow>
+          <div className="meridian-budget__phone-bar">
+            <MoreFigures className="meridian-budget__more">
+              <ReadoutRow minWidth="9rem" testId="budget-summary-more">
+                {assignedReadout}
+                {carryReadout}
+                {spentReadout}
+              </ReadoutRow>
+            </MoreFigures>
+            {model.copyable.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <IconButton icon={Ellipsis} label="More budget actions" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" aria-label="More budget actions">
+                  <DropdownMenuItem onSelect={() => void copy()}>{copyLabel}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </>
+      ) : (
+        <ReadoutRow minWidth="9rem" testId="budget-summary">
+          {assignedReadout}
+          {carryReadout}
+          {spentReadout}
+          {leftReadout}
+          {readyReadout}
+        </ReadoutRow>
+      )}
 
       {overspent.slice(0, MAX_COVER_CALLOUTS).map((row) => {
         const amount = coverAmount(row.overspent, ready);
@@ -303,7 +355,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
             <Button variant="secondary" size="sm" onClick={() => void cover(row)}>
               {amount.isLessThan(over)
                 ? `Cover ${formatMoney(amount)} of ${formatMoney(over)}`
-                : `Cover ${formatMoney(over)} from Ready to assign`}
+                : phone ? `Cover ${formatMoney(over)}` : `Cover ${formatMoney(over)} from Ready to assign`}
             </Button>
           </Callout>
         );
@@ -314,10 +366,10 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
         </p>
       )}
 
-      {model.copyable.length > 0 && (
+      {!phone && model.copyable.length > 0 && (
         <div className="meridian-budget__toolbar">
           <Button variant="secondary" size="sm" onClick={() => void copy()}>
-            Copy {previousLabel}
+            {copyLabel}
           </Button>
         </div>
       )}
@@ -362,9 +414,11 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     });
                   }}
                 />
-                <TD numeric data-budget-cell="carry">
-                  <MoneyText value={row.carryIn} align="right" sign={row.carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
-                </TD>
+                {!(phone && row.carryIn.isZero()) && (
+                  <TD numeric data-budget-cell="carry">
+                    <MoneyText value={row.carryIn} align="right" sign={row.carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
+                  </TD>
+                )}
                 <TD numeric data-budget-cell="spent">
                   <button
                     type="button"
@@ -403,7 +457,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                       <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} />{' '}
                       {row.isOverspent ? 'over' : 'left'}
                     </span>
-                    <StatusBadge row={row} />
+                    <StatusBadge row={row} phone={phone} />
                   </div>}
                 </TD>
                 <TD data-budget-cell="rollover">
@@ -425,43 +479,43 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
             );
           })}
         </TBody>
-        <TFoot>
-          <TR>
-            <TD data-budget-cell="category">Total</TD>
-            <TD numeric data-budget-cell="assignment">
-              <MoneyText value={assigned} align="right" mutedZero />
-            </TD>
-            <TD numeric data-budget-cell="carry">
-              <MoneyText value={carryIn} align="right" sign={carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
-            </TD>
-            <TD numeric data-budget-cell="spent">
-              {spent.isNegative() && 'Refunded '}
-              <MoneyText value={spent.abs()} align="right" mutedZero />
-            </TD>
-            <TD numeric data-budget-cell="remaining">
-              <MoneyText value={remaining} align="right" sign={remaining.isZero() ? 'auto' : 'signed'} tone={remainingTone} />
-            </TD>
-            <TD data-budget-cell="used" />
-            <TD data-budget-cell="rollover" />
-          </TR>
-        </TFoot>
+        {!phone && (
+          <TFoot>
+            <TR>
+              <TD data-budget-cell="category">Total</TD>
+              <TD numeric data-budget-cell="assignment">
+                <MoneyText value={assigned} align="right" mutedZero />
+              </TD>
+              <TD numeric data-budget-cell="carry">
+                <MoneyText value={carryIn} align="right" sign={carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
+              </TD>
+              <TD numeric data-budget-cell="spent">
+                {spent.isNegative() && 'Refunded '}
+                <MoneyText value={spent.abs()} align="right" mutedZero />
+              </TD>
+              <TD numeric data-budget-cell="remaining">
+                <MoneyText value={remaining} align="right" sign={remaining.isZero() ? 'auto' : 'signed'} tone={remainingTone} />
+              </TD>
+              <TD data-budget-cell="used" />
+              <TD data-budget-cell="rollover" />
+            </TR>
+          </TFoot>
+        )}
       </Table>
 
       {drillRow !== null && model !== null && (
         <div className="meridian-budget__drill-panel" aria-label={`Transactions behind ${drillRow.name} for ${formatMonthLabel(selected)}`}>
           <div className="meridian-budget__drill-head">
             <div>
-              <strong>{drillRow.name}</strong> · spending and refunds in {formatMonthLabel(selected)}
+              <strong>{drillRow.name}</strong>{!phone && <> · spending and refunds in {formatMonthLabel(selected)}</>}
             </div>
-            <Button variant="ghost" size="sm" onClick={closeDrill}>
-              Close
-            </Button>
+            <ActionButton icon={X} label="Close" variant="ghost" size="sm" onClick={closeDrill} />
           </div>
           {drillContributions === null || drillContributions.length === 0 ? (
-            <p className="meridian-budget__drill-empty">No cleared expenses produced this amount.</p>
+            <p className="meridian-budget__drill-empty">{phone ? 'No cleared expenses.' : 'No cleared expenses produced this amount.'}</p>
           ) : (
             <>
-              <p>Charges add to spending; refunds subtract. These amounts add up to the Spent value.</p>
+              {!phone && <p>Charges add to spending; refunds subtract. These amounts add up to the Spent value.</p>}
               <ul className="meridian-budget__drill-list">
                 {drillContributions.map((contribution) => (
                   <li key={contribution.transaction.id} className="meridian-budget__drill-item">
@@ -486,11 +540,13 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
   );
 }
 
-function StatusBadge({ row }: { readonly row: BudgetRow }): ReactElement | null {
+/** On a phone only "carried deficit" says something the row's own figures do not. */
+function StatusBadge({ row, phone }: { readonly row: BudgetRow; readonly phone: boolean }): ReactElement | null {
   if (row.assignment === undefined && row.spent.isZero()) return null;
-  if (row.isOverspent) return <Badge tone="negative">overspent</Badge>;
-  if (row.remaining.isZero() && !row.spent.isZero()) return <Badge tone="info">exhausted</Badge>;
+  if (row.isOverspent) return phone ? null : <Badge tone="negative">overspent</Badge>;
+  if (row.remaining.isZero() && !row.spent.isZero()) return phone ? null : <Badge tone="info">exhausted</Badge>;
   if (row.carryIn.isNegative()) return <Badge tone="attention">carried deficit</Badge>;
+  if (phone) return null;
   if (row.spent.isZero() && row.assignment !== undefined) return <Badge tone="info">no spending</Badge>;
   if (row.usedBp !== null && row.usedBp >= 9000n && row.usedBp < 10000n) return <Badge tone="attention">nearly used</Badge>;
   return <Badge tone="positive">available</Badge>;
