@@ -86,3 +86,13 @@
   .assistant-layout { grid-template-columns: minmax(0, 1fr); }
   .assistant-log { max-height: none; }
 }
+
+/* Phone: icon buttons, a linked fact card and a send button beside the question. */
+.assistant-fact { position: relative; }
+.assistant-fact__open { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: var(--space-3); border-radius: var(--radius-sm); color: var(--c-text-muted); }
+.assistant-settings__provider a.assistant-icon { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap-target); min-height: var(--tap-target); vertical-align: middle; margin-block: calc(-1 * var(--space-3)); color: var(--c-text-muted); }
+.assistant-settings--sheet { padding: 0; border: 0; background: transparent; }
+
+@media (max-width: 767px) {
+  .assistant-composer { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+}

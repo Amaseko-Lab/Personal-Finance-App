@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, within, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { MobileHome } from '../../app/overview/MobileHome';
 import { dailyAllowance } from '../../app/overview/daily-allowance';
@@ -42,14 +43,22 @@ it('shows model money, the daily hint, recent four drills, goals and destination
     show({ ...data, model: { ...data.model!, budgetPulse: { ...data.model!.budgetPulse, remaining: usd('460.00') } } });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('September 2026');
     expect(screen.getByTestId('mobile-left-to-spend').textContent).toBe('$460.00');
-    expect(screen.getByText(/About/).textContent).toBe('About $153.33 a day for the 3 days left');
+    expect(screen.getByText(/a day/).textContent).toBe('$153.33 a day · 3 days left');
+    // The month trigger is an icon: no words, but it keeps its name.
+    const month = screen.getByRole('button', { name: 'Choose month, September 2026' });
+    expect(month.textContent).toBe('');
+    expect(month.querySelector('svg')).not.toBeNull();
     const recent = screen.getByRole('region', { name: 'Recent' });
     expect(within(recent).getAllByRole('link')).toHaveLength(4);
     expect(within(recent).getAllByRole('link')[0]?.getAttribute('href')).toContain('/transactions?');
     expect(screen.getByRole('link', { name: 'All goals' }).getAttribute('href')).toBe('/goals?month=2026-09');
     expect(within(screen.getByRole('region', { name: 'Goals' })).getAllByRole('progressbar').length).toBeLessThanOrEqual(3);
     expect(screen.getByRole('link', { name: /Net worth/ }).getAttribute('href')).toBe('/net-worth');
-    expect(screen.getByRole('link', { name: 'Full budget' }).getAttribute('href')).toBe('/budget?month=2026-09');
+    // The Left to spend card is the link to the budget; there is no separate Full budget card.
+    const budget = screen.getAllByRole('link', { name: 'Full budget' });
+    expect(budget).toHaveLength(1);
+    expect(budget[0]!.getAttribute('href')).toBe('/budget?month=2026-09');
+    expect(within(screen.getByRole('region', { name: 'Left to spend' })).getByRole('link', { name: 'Full budget' })).toBe(budget[0]);
   } finally { vi.useRealTimers(); }
 });
 
@@ -62,7 +71,10 @@ it('filters budgets at 90%, includes overspent without a ratio, and caps the lis
   expect(within(watch).getAllByRole('progressbar')).toHaveLength(3);
   expect(within(watch).queryByText('Category 3')).toBeNull();
   expect(within(watch).queryByText('Category 4')).toBeNull();
-  expect(within(watch).getByRole('link', { name: 'All 5' }).getAttribute('href')).toBe('/budget?month=2026-09');
+  const all = within(watch).getByRole('link', { name: 'All 5' });
+  expect(all.getAttribute('href')).toBe('/budget?month=2026-09');
+  expect(all.textContent).toBe('');
+  expect(within(screen.getByRole('region', { name: 'Goals' })).getByRole('link', { name: 'All goals' }).textContent).toBe('');
 });
 
 it('hides budgets to watch below threshold and prompts for uncategorised recent rows', async () => {
@@ -73,7 +85,8 @@ it('hides budgets to watch below threshold and prompts for uncategorised recent 
   show({ ...data, model: { ...data.model!, budgetRows: [], recentTransactions: { ...data.model!.recentTransactions,
     items: [{ ...item, transaction: { ...tx, kind: 'expense' as const, splits: [] } }] } } });
   expect(screen.queryByRole('region', { name: 'Budgets to watch' })).toBeNull();
-  expect(screen.getByText('Tap to add a category')).toBeDefined();
+  expect(screen.getByText('No category')).toBeDefined();
+  expect(screen.queryByText('Tap to add a category')).toBeNull();
   expect(screen.getByText('No description')).toBeDefined();
 });
 
@@ -83,7 +96,7 @@ it('does not ask for a category on a transfer leg', async () => {
   const { categoryId: _category, ...tx } = item.transaction;
   show({ ...data, model: { ...data.model!, recentTransactions: { ...data.model!.recentTransactions,
     items: [{ ...item, transaction: { ...tx, kind: 'transfer' as const, transferId: 'tr-1' } }] } } });
-  expect(screen.queryByText('Tap to add a category')).toBeNull();
+  expect(screen.queryByText('No category')).toBeNull();
 });
 
 it('never reads the native queue on the web', async () => {
@@ -103,20 +116,23 @@ it('hides an empty native queue, then refreshes when visible and links to captur
   await waitFor(() => expect(queue.list).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole('region', { name: 'Captured spending' })).toBeNull();
   fireEvent(document, new Event('visibilitychange'));
-  expect(await screen.findByText('1 card purchase to confirm')).toBeDefined();
+  expect(await screen.findByText('1 to confirm')).toBeDefined();
   const capture = screen.getByRole('region', { name: 'Captured spending' });
-  expect(within(capture).getByText('Coffee shop')).toBeDefined();
+  expect(within(capture).getByText(/Coffee shop/).textContent).toBe('Coffee shop · SGD 9.57');
   expect(within(capture).getByText(/9.57/)).toBeDefined();
+  expect(capture.querySelector('time')).toBeNull();
   expect(within(capture).getByRole('link', { name: 'Check and save' }).getAttribute('href')).toBe('/transactions');
 });
 
 it('keeps loading, error and first-account states', async () => {
   const data = await dataFor();
   const view = show({ ...data, loading: true });
-  expect(screen.getByText('Loading your overview…')).toBeDefined();
+  // Kept for assistive technology, not drawn.
+  expect(screen.getByText('Loading your overview…').className).toBe('meridian-visually-hidden');
   view.unmount();
   const error = show({ ...data, error: new Error('Unavailable') });
   expect(screen.getByText("We couldn't load your overview")).toBeDefined();
+  expect(screen.getByText('Unavailable Reload to try again.')).toBeDefined();
   error.unmount();
   show({ ...data, model: { ...data.model!, accounts: [], history: { ...data.model!.history, hasAnyTransaction: false } } });
   expect(screen.getByText('Welcome to Meridian')).toBeDefined();
@@ -142,7 +158,7 @@ it('caps goals at three and keeps negative net worth neutral and spending negati
   expect(screen.getByTestId('net-worth').textContent).toBe('−$123.45');
   expect(screen.getByTestId('net-worth').style.color).toBe('');
   expect(screen.getByTestId('mobile-left-to-spend').style.color).toBe('var(--c-negative)');
-  expect(screen.queryByText(/About/)).toBeNull();
+  expect(screen.queryByText(/a day/)).toBeNull();
   expect(within(screen.getByRole('region', { name: 'Goals' })).getAllByRole('progressbar')).toHaveLength(3);
   expect(screen.queryByText('Goal 3')).toBeNull();
 });
@@ -187,12 +203,51 @@ it('filters and groups captured alerts, shows the latest purchase and passes the
   ]) };
   function Where() { const location = useLocation(); return <output data-testid="location">{location.pathname}:{JSON.stringify(location.state)}</output>; }
   render(<MemoryRouter><MobileHome data={await dataFor()} queue={queue} /><Where /></MemoryRouter>);
-  expect(await screen.findByText('2 card purchases to confirm')).toBeDefined();
-  expect(screen.getByText('Coffee shop')).toBeDefined();
+  expect(await screen.findByText('2 to confirm')).toBeDefined();
+  expect(screen.getByText(/Coffee shop/)).toBeDefined();
   expect(screen.queryByText('Earlier shop')).toBeNull();
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
   fireEvent(document, new Event('visibilitychange'));
   expect(queue.list).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('link', { name: 'Check and save' }));
   expect(screen.getByTestId('location').textContent).toBe('/transactions:{"openCapturedSpending":true}');
+});
+
+const phone = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+
+it('says it could not refresh when a later read of the capture queue fails', async () => {
+  vi.spyOn(native, 'isNativeApp').mockReturnValue(true);
+  const alert = { id: '1', source: 'wallet' as const, packageName: 'com.google.android.apps.walletnfcrel', title: 'Coffee shop', text: 'SGD9.57 with DBS Visa', postedAt: new Date(2026, 8, 28, 12).getTime() };
+  const queue = { list: vi.fn< native.CaptureQueue['list'] >().mockResolvedValueOnce([alert]).mockRejectedValue(new Error('unreadable')) };
+  show(await dataFor(), queue);
+  await screen.findByText('1 to confirm');
+  fireEvent(document, new Event('visibilitychange'));
+  expect((await screen.findByRole('status')).textContent).toBe("Couldn't refresh.");
+});
+
+it('shows one line for an empty Goals card and keeps a way to Goals', async () => {
+  const data = await dataFor();
+  show({ ...data, model: { ...data.model!, goalRows: [] } });
+  const goals = screen.getByRole('region', { name: 'Goals' });
+  expect(within(goals).getByText('No goals yet.')).toBeDefined();
+  expect(within(goals).queryByRole('progressbar')).toBeNull();
+  expect(within(goals).getByRole('link', { name: 'All goals' }).getAttribute('href')).toBe('/goals?month=2026-09');
+});
+
+it('on a phone, the first-run privacy line is short and the full sentence is behind Info', async () => {
+  phone();
+  const data = await dataFor();
+  show({ ...data, model: { ...data.model!, accounts: [], history: { ...data.model!.history, hasAnyTransaction: false } } });
+  expect(screen.getByText('Your data stays on this device.')).toBeDefined();
+  expect(screen.queryByText(/Everything you enter stays/)).toBeNull();
+  await userEvent.setup().click(screen.getByRole('button', { name: 'About your data' }));
+  expect(screen.getByText(/Everything you enter stays on this device unless you choose to sync or use an AI provider/)).toBeDefined();
+});
+
+it('on a phone, an account with no transactions has no guidance line above its button', async () => {
+  phone();
+  const data = await dataFor();
+  show({ ...data, model: { ...data.model!, history: { ...data.model!.history, hasAnyTransaction: false } } });
+  expect(screen.queryByText(/Record your first transaction/)).toBeNull();
+  expect(screen.getByRole('link', { name: 'Add your first transaction' })).toBeDefined();
 });
