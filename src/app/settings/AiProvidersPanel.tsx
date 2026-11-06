@@ -45,7 +45,9 @@ function KeyEntry({ provider, store }: { readonly provider: AiProviderId; readon
   const info = AI_PROVIDERS[provider];
   if (settings.keys[provider] !== undefined) {
     return <div className="settings-form">
-      <p role="status">{phone ? 'Key saved' : `${info.label} key ${settings.remembered[provider] ? 'remembered on this device' : 'saved for this browser session'}.`}</p>
+      <p role="status">{phone
+        ? (settings.remembered[provider] ? 'Key remembered on this device' : 'Key saved for this session')
+        : `${info.label} key ${settings.remembered[provider] ? 'remembered on this device' : 'saved for this browser session'}.`}</p>
       <Button onClick={() => store.forgetKey(provider)}>{phone ? 'Forget key' : `Forget ${info.label} key`}</Button>
     </div>;
   }

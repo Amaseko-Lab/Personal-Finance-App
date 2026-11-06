@@ -203,7 +203,7 @@ describe('Settings on a phone: AI providers and Appearance', () => {
     expect(screen.queryByText('No model chosen yet.')).toBeNull();
     await user.type(screen.getByLabelText('OpenRouter API key'), 'sk-or-x');
     await user.click(screen.getByRole('button', { name: 'Save key' }));
-    expect(screen.getByText('Key saved')).toBeTruthy();
+    expect(screen.getByText('Key saved for this session')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Forget key' })).toBeTruthy();
   });
 
