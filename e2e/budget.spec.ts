@@ -30,9 +30,14 @@ async function goToSeedMonth(page: Page): Promise<void> {
 }
 
 const groceriesRow = (page: Page) => page.locator('tr').filter({ hasText: 'Groceries' }).first();
+/** Under 768px a category is one button in a list, not a table row (issue 146). */
+const phoneRow = (page: Page, name: string) =>
+  page.getByRole('list', { name: 'Categories' }).getByRole('listitem').filter({ hasText: name });
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 test('budget table column model is consistent: header and body cells match 1:1', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+  // The narrowest width that still has the reflowed table; phones get a list.
+  await page.setViewportSize({ width: 800, height: 800 });
   await goBudget(page);
   await goToSeedMonth(page);
   await expect(page.locator('tbody tr')).toHaveCount(1); // seed month ⇒ exactly one category row
@@ -106,11 +111,11 @@ test('drill-through shows the exact transactions behind spent, and only that mon
   await expect(panel.getByText('Seed salary')).toHaveCount(0);
 });
 
-test('budget table stays within the viewport at a compact width (no horizontal overflow)', async ({ page }) => {
+test('budget list stays within the viewport at a compact width (no horizontal overflow)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await goBudget(page);
   await goToSeedMonth(page);
-  await expect(groceriesRow(page)).toContainText('$150.00');
+  await expect(phoneRow(page, 'Groceries')).toContainText('$150.00 over');
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
@@ -130,7 +135,7 @@ test('keyboard reaches an assigned field and commits with Enter', async ({ page 
   await expect(groceriesRow(page)).toContainText('−$50.00');
 });
 
-test('shared summary, month jump and row editing work at 375px', async ({ page }) => {
+test('shared summary, month jump and the edit sheet work at 375px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await goBudget(page);
   const controls = page.getByRole('group', { name: 'Budget month controls' });
@@ -139,49 +144,48 @@ test('shared summary, month jump and row editing work at 375px', async ({ page }
   const summary = page.getByTestId('budget-summary');
   await expect(summary).toContainText('$150.00');
   await expect(summary).toContainText('−$150.00');
-  const row = groceriesRow(page);
-  await expect(row.locator('label')).toHaveCount(0);
-  await expect(row.getByText('no assignment')).toHaveCount(0);
-  const amount = row.getByLabel('Assigned for Groceries');
+  // No boxes in the list: the row is one button that opens the sheet.
+  const row = phoneRow(page, 'Groceries');
+  await expect(row.getByRole('textbox')).toHaveCount(0);
+  await expect(row).toContainText('$150.00 over');
+  const open = row.getByRole('button');
+  await open.click();
+  const sheet = page.getByRole('dialog', { name: 'Groceries' });
+  const amount = sheet.getByLabel('Budget for August');
+  await expect(amount).toBeFocused();
   await amount.fill('200.00');
-  await amount.press('Tab');
-  await expect(row.getByRole('button', { name: /View .* spent on Groceries/ })).toBeFocused();
+  await sheet.getByRole('radio', { name: /Keep what’s left or over/ }).check();
+  await sheet.getByText('Spent in August:').click();
+  await expect(sheet).toContainText('Seed groceries');
+  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+  const audit = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  expect(audit.violations).toEqual([]);
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(open).toBeFocused();
   // Phone: Assigned is one of the figures behind More figures.
   await expect(page.getByTestId('budget-summary-more')).toContainText('$200.00');
   await expect(summary).toContainText('+$50.00');
-  await expect(row.locator('.meridian-budget__compact-remainder')).toHaveText('$50.00 left');
-  const rollover = row.getByRole('button', { name: /Unspent money for Groceries/ });
-  await rollover.focus();
-  await rollover.press('Enter');
-  const menu = page.getByRole('menu', { name: /Unspent money for Groceries/ });
-  await expect(menu.getByRole('menuitem')).toHaveCount(4);
-  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(audit.violations).toEqual([]);
-  await page.keyboard.press('End');
-  await expect(menu.getByRole('menuitem', { name: 'Clear assignment' })).toBeFocused();
-  await page.keyboard.press('ArrowUp');
-  await expect(menu.getByRole('menuitem', { name: 'Keep what’s left or over', exact: true })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(rollover).toBeFocused();
-  await expect(rollover).toHaveAccessibleName('Unspent money for Groceries: Keep what’s left or over');
-  // Immediate policy save survives reload without another Save click.
+  await expect(row).toContainText('$50.00 left of $200.00');
+  // The amount and the month-end choice were saved together and survive a reload.
   await page.goto('/budget');
   await waitForReadyState(page);
   await pickMonth(page, 'budget-month', '2026-08');
-  await expect(rollover).toHaveAccessibleName('Unspent money for Groceries: Keep what’s left or over');
-  await expect(row).toContainText('+$50.00');
-  await rollover.click();
-  await page.getByRole('menuitem', { name: 'Clear assignment' }).click();
-  await expect(amount).toHaveValue('');
-  await expect(rollover).toHaveAccessibleName('Unspent money for Groceries: Release it');
-  await expect(amount).toBeFocused();
+  await expect(row).toContainText('$50.00 left of $200.00');
+  await open.click();
+  await expect(amount).toHaveValue('200.00');
+  await expect(sheet.getByRole('radio', { name: /Keep what’s left or over/ })).toBeChecked();
+  await sheet.getByRole('button', { name: 'Clear budget' }).click();
+  await expect(sheet).toBeHidden();
   await expect(summary).toContainText('−$150.00');
-  await expect(row.locator('.meridian-budget__compact-remainder')).toHaveText('$150.00 over');
+  await expect(row).toContainText('$150.00 over');
   await page.evaluate(() => document.documentElement.setAttribute('data-text-size', 'xl'));
-  await rollover.click();
-  await expect(page.getByRole('menuitem', { name: 'Keep what’s left or over', exact: true })).toBeVisible();
+  await open.click();
+  await expect(amount).toHaveValue('');
+  await expect(sheet.getByRole('radio', { name: /Start fresh/ })).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
   await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
   // On a phone "This month" lives in the month picker sheet.
   await page.locator('#budget-month').click();
@@ -265,33 +269,25 @@ for (const width of [375, 768, 1024, 1440]) {
   test(`populated Budget fits at ${width}px with compact rows and accessible controls`, async ({ page }) => {
     await portfolioBudget(page, width);
     const budget = page.getByRole('region', { name: 'Budget for September 2026' });
-    const salary = budget.locator('tbody tr').filter({ hasText: 'Salary' });
-    await expect(salary.locator('[data-budget-cell="used"]')).toHaveText('—');
+    const phone = width < 768;
+    if (phone) await expect(phoneRow(page, 'Salary')).toContainText('No budget yet');
+    else await expect(budget.locator('tbody tr').filter({ hasText: 'Salary' }).locator('[data-budget-cell="used"]')).toHaveText('—');
     await expect(budget).not.toContainText('+$0.00');
-    if (width < 768) await expect(groceriesRow(page).locator('.meridian-badge')).toHaveCount(0);
+    if (phone) await expect(phoneRow(page, 'Groceries').locator('.meridian-badge')).toHaveCount(0);
     else await expect(groceriesRow(page).locator('.meridian-badge').filter({ hasText: 'nearly used' })).toHaveClass(/meridian-badge--attention/);
     for (const size of ['default', 'xl']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-text-size', value), size);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
-      if (width < 1024) {
+      if (!phone && width < 1024) {
         expect(await budget.locator('.meridian-table-wrap').evaluate((element) => element.scrollWidth > element.clientWidth + 1)).toBe(false);
       }
       if (width === 375) {
-        for (const row of await budget.locator('tbody tr').all()) {
-          expect((await row.boundingBox())!.height).toBeLessThanOrEqual(140);
-          const used = (await row.locator('[data-budget-cell="used"]').boundingBox())!;
-          const carry = (await row.locator('[data-budget-cell="carry"]').boundingBox())!;
-          const badge = row.locator('.meridian-badge');
-          if (await badge.count()) {
-            const box = (await badge.boundingBox())!;
-            expect(box.x + box.width).toBeLessThanOrEqual(carry.x);
-            expect(box.x).toBeGreaterThanOrEqual(used.x);
-          }
-          for (const control of await row.locator('input, button').all()) {
-            const box = (await control.boundingBox())!;
-            expect(box.height).toBeGreaterThanOrEqual(48);
-            expect(box.width).toBeGreaterThanOrEqual(48);
-          }
+        // Each row is one full-width tap target, short enough to scan.
+        for (const button of await budget.getByRole('list', { name: 'Categories' }).getByRole('button').all()) {
+          const box = (await button.boundingBox())!;
+          expect(box.height).toBeGreaterThanOrEqual(48);
+          expect(box.height).toBeLessThanOrEqual(140);
+          expect(box.width).toBeGreaterThanOrEqual(300);
         }
         const cover = budget.getByRole('button', { name: /^Cover / }).first();
         expect((await cover.boundingBox())!.height).toBeGreaterThanOrEqual(48);

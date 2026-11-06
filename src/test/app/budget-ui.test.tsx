@@ -435,13 +435,13 @@ describe('Budget screen — assignment editing', () => {
     await user.keyboard('{Enter}{End}{Enter}');
     const alert = await within(foodRow()).findByRole('alert');
     expect(alert.textContent).toBe('Could not save. Try again.');
-    expect(trigger.textContent).toBe('Release it');
+    expect(trigger.textContent).toBe('Start fresh');
     await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(await store.budgetAssignments.get('food', MONTH)).toBeUndefined();
   });
 
   it.each([
-    ['Release it', 'none'],
+    ['Start fresh', 'none'],
     ['Keep what’s left', 'surplus_only'],
     ['Keep what’s left or over', 'full'],
   ] as const)('saves %s from the row-end keyboard menu and returns focus', async (label, policy) => {
@@ -582,7 +582,7 @@ describe('Budget screen — assignment editing', () => {
     await waitFor(() => {
       expect(field().value).toBe('');
     });
-    expect(rollover().textContent).toBe('Release it');
+    expect(rollover().textContent).toBe('Start fresh');
     expect(await store.budgetAssignments.list()).toHaveLength(0);
 
     await user.keyboard('{Enter}');

@@ -78,7 +78,7 @@ describe('Budget on a phone', () => {
     ]);
     await store.budgetAssignments.upsert(createBudgetAssignment({ month: '2026-03', categoryId: 'food', assigned: usd('100.00'), rollover: 'none' }));
     mount(store, '/budget', <BudgetRoute initialMonth={month('2026-03')} />);
-    await screen.findByRole('table');
+    await screen.findByRole('list', { name: 'Categories' });
 
     const primary = screen.getByTestId('budget-summary');
     expect(within(primary).getByText('Left to spend')).toBeTruthy();
@@ -94,8 +94,11 @@ describe('Budget on a phone', () => {
     expect(screen.queryByText('Cleared cash not yet set aside for budgets or goals.')).toBeNull();
     await userEvent.setup().click(screen.getByRole('button', { name: 'About Ready to assign' }));
     expect(screen.getByText('Cleared cash not yet set aside for budgets or goals.')).toBeTruthy();
-    // The policy control is an icon with the old words as its name; the status badge is cut.
-    expect(screen.getByRole('button', { name: 'Unspent money for Food: Release it' }).textContent).toBe('');
+    // Issue 146: no table, boxes or policy menu; each row is one button that opens the edit sheet.
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Unspent money for Food/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Food $70.00 left of $100.00' }).getAttribute('aria-haspopup')).toBe('dialog');
     expect(screen.queryByText('available')).toBeNull();
   });
 });

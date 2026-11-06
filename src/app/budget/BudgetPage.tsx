@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect, useRef, useId, type ReactElement } from 'react';
+import { useState, useMemo, useEffect, useRef, useId, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Check, Ellipsis, X } from 'lucide-react';
+import { ChevronRight, Ellipsis, X } from 'lucide-react';
 import { Money } from '../../domain/money/money';
 import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
 import { previousMonth } from '../../domain/budget/month';
@@ -29,6 +29,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  Drawer,
   Meter,
   MoneyText,
   Readout,
@@ -41,15 +42,23 @@ import {
   TH,
   THead,
   TR,
+  TextField,
   formatMoney,
   useToast,
 } from '../../components/ui';
 import './BudgetPage.css';
 
 const POLICY_LABELS: Readonly<Record<RolloverPolicy, string>> = {
-  none: 'Release it',
+  none: 'Start fresh',
   surplus_only: 'Keep what’s left',
   full: 'Keep what’s left or over',
+};
+
+/** What each policy carries into next month, as `rollover-policy.ts` defines it. */
+const POLICY_HINTS: Readonly<Record<RolloverPolicy, string>> = {
+  none: 'Next month starts at zero.',
+  surplus_only: 'Unspent money carries into next month.',
+  full: 'Unspent money or overspending carries into next month.',
 };
 
 /** At most this many overspent categories get their own callout. */
@@ -141,20 +150,15 @@ function RowMenu({ row, onPolicy, onClear }: {
   readonly onPolicy: (policy: RolloverPolicy) => void;
   readonly onClear: () => void;
 }): ReactElement {
-  const phone = useIsPhone();
   const trigger = useRef<HTMLButtonElement>(null);
   const cleared = useRef(false);
   const triggerLabel = `Unspent money for ${row.name}: ${POLICY_LABELS[row.rollover]}`;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        {phone
-          ? <IconButton ref={trigger} icon={Ellipsis} label={triggerLabel} />
-          : (
-            <Button ref={trigger} variant="ghost" size="sm" aria-label={triggerLabel}>
-              {POLICY_LABELS[row.rollover]}
-            </Button>
-          )}
+        <Button ref={trigger} variant="ghost" size="sm" aria-label={triggerLabel}>
+          {POLICY_LABELS[row.rollover]}
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" aria-label={`Unspent money for ${row.name}`} onCloseAutoFocus={(event) => {
         if (!cleared.current) return;
@@ -164,9 +168,7 @@ function RowMenu({ row, onPolicy, onClear }: {
       }}>
         {ROLLOVER_POLICIES.map((policy) => (
           <DropdownMenuItem key={policy} onSelect={() => onPolicy(policy)}>
-            {phone && <Check size={16} aria-hidden={true} className="meridian-budget__policy-check" data-current={policy === row.rollover || undefined} />}
             {POLICY_LABELS[policy]}
-            {phone && policy === row.rollover && <span className="phone-sr-only"> (current)</span>}
           </DropdownMenuItem>
         ))}
         {row.assignment !== undefined && <>
@@ -177,6 +179,131 @@ function RowMenu({ row, onPolicy, onClear }: {
         </>}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/**
+ * Phone row (issue 146): one tap target that reads like Monarch's two-figure
+ * list and opens the edit sheet, as YNAB, Copilot and Goodbudget do on phones.
+ */
+function PhoneRow({ row, onOpen }: { readonly row: BudgetRow; readonly onOpen: () => void }): ReactElement {
+  const unset = row.assignment === undefined && row.available.isZero() && row.spent.isZero();
+  return (
+    <li>
+      <button type="button" className="meridian-budget__row" aria-haspopup="dialog" onClick={onOpen}>
+        <span className="meridian-budget__row-head">
+          <span className="meridian-budget__category"><CategoryChip categoryId={row.categoryId} name={row.name} /></span>
+          {row.archived && <Badge tone="neutral">archived</Badge>}
+          <StatusBadge row={row} phone={true} />
+          <ChevronRight size={18} aria-hidden={true} className="meridian-budget__row-chevron" />
+        </span>
+        {/* Keeps the name and figures apart in the button's accessible name. */}
+        {' '}
+        {unset ? <span className="meridian-budget__row-figures">No budget yet</span> : <>
+          {/* The figures below say what the bar shows; a bar inside a button would be read twice. */}
+          {row.usedBp !== null && (
+            <span aria-hidden={true}>
+              <Meter label={`${row.name} budget used`} valueBp={row.usedBp} valueText={`${basisPointsText(row.usedBp)} used`} tone={budgetTone(row)} />
+            </span>
+          )}
+          <span className="meridian-budget__row-figures">
+            <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} /> {row.isOverspent ? 'over' : 'left'}
+            {row.available.isPositive() && <> of <MoneyText value={row.available} /></>}
+          </span>
+        </>}
+      </button>
+    </li>
+  );
+}
+
+/** The phone edit sheet: one amount, last month's figures as quick fills, and the month-end choice. */
+function BudgetSheet({ row, currency, monthName, previousName, error, onSave, onClear, spending }: {
+  readonly row: BudgetRow;
+  readonly currency: string;
+  readonly monthName: string;
+  readonly previousName: string;
+  readonly error: string | undefined;
+  readonly onSave: (assigned: Money, rollover: RolloverPolicy) => Promise<boolean>;
+  readonly onClear: () => void;
+  readonly spending: ReturnType<typeof categorySpendingTransactions>;
+}): ReactElement {
+  const [amount, setAmount] = useState(row.assignment?.assigned.toDecimalString() ?? '');
+  const [policy, setPolicy] = useState<RolloverPolicy>(row.rollover);
+  const [validation, setValidation] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const fieldError = validation ?? error;
+  const fills = [
+    row.previousAssigned !== undefined && { label: `Same as ${previousName}`, value: row.previousAssigned },
+    row.previousSpent?.isPositive() === true && { label: `Spent in ${previousName}`, value: row.previousSpent },
+  ].filter((fill) => fill !== false);
+
+  const save = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (saving) return;
+    let assigned: Money;
+    try {
+      assigned = Money.fromDecimalString(amount.trim(), currency);
+    } catch {
+      setValidation('Enter an exact amount like 120.00 (no symbols).');
+      return;
+    }
+    if (assigned.isNegative()) {
+      setValidation('A budget can’t be negative.');
+      return;
+    }
+    setValidation(null);
+    setSaving(true);
+    try {
+      await onSave(assigned, policy);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="meridian-budget__sheet" onSubmit={(event) => void save(event)} noValidate>
+      <TextField
+        label={`Budget for ${monthName}`}
+        prefix={currency}
+        inputMode="decimal"
+        autoComplete="off"
+        value={amount}
+        onChange={(event) => setAmount(event.currentTarget.value)}
+        validation={fieldError === undefined ? 'default' : 'invalid'}
+        error={fieldError}
+      />
+      {fills.length > 0 && (
+        <div className="meridian-budget__fills">
+          {fills.map((fill) => (
+            <Button key={fill.label} variant="secondary" size="sm" onClick={() => { setAmount(fill.value.toDecimalString()); setValidation(null); }}>
+              {fill.label}: <MoneyText value={fill.value} />
+            </Button>
+          ))}
+        </div>
+      )}
+      <div className="meridian-budget__sheet-facts">
+        <details>
+          <summary>{row.spent.isNegative() ? 'Refunded' : 'Spent'} in {monthName}: <MoneyText value={row.spentMagnitude} /></summary>
+          <SpendingList contributions={spending} phone={true} />
+        </details>
+        {!row.carryIn.isZero() && (
+          <span>Carried in from {previousName}: <MoneyText value={row.carryIn} sign="signed" /></span>
+        )}
+      </div>
+      <fieldset className="meridian-budget__policy">
+        <legend>When {monthName} ends</legend>
+        {ROLLOVER_POLICIES.map((option) => (
+          <label key={option}>
+            <input type="radio" name="rollover" checked={policy === option} onChange={() => setPolicy(option)} />
+            <span>{POLICY_LABELS[option]} <small>{POLICY_HINTS[option]}</small></span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="meridian-budget__sheet-actions">
+        {row.assignment !== undefined && <Button variant="ghost" onClick={onClear}>Clear budget</Button>}
+        <Button type="submit" variant="primary" disabled={saving}>Save</Button>
+      </div>
+    </form>
   );
 }
 
@@ -199,6 +326,9 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
   const phone = useIsPhone();
   // Menu actions must follow a blur save, including its authoritative reload.
   const pendingAssignments = useRef(new Map<string, { amount: Money; saved: Promise<boolean> }>());
+  // Phone sheet: the row stays set while the sheet animates closed.
+  const [editId, setEditId] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const rows = useMemo(() => model?.rows.map(displayRow) ?? [], [model]);
   const drillRow = useMemo(
@@ -302,6 +432,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     />
   );
   const copyLabel = `Copy ${previousLabel}`;
+  const editRow = rows.find((row) => row.categoryId === editId) ?? null;
 
   return (
     <section className="meridian-budget" aria-label={`Budget for ${formatMonthLabel(selected)}`}>
@@ -374,7 +505,13 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
         </div>
       )}
 
-      <Table>
+      {phone ? (
+        <ul className="meridian-budget__list" aria-label="Categories">
+          {rows.map((row) => (
+            <PhoneRow key={row.categoryId} row={row} onOpen={() => { setEditId(row.categoryId); setSheetOpen(true); }} />
+          ))}
+        </ul>
+      ) : <Table>
         <THead>
           <TR>
             <TH>Category</TH>
@@ -414,9 +551,8 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     });
                   }}
                 />
-                {/* The cell stays so the row keeps its columns; a phone leaves a zero carry-in empty (hidden by CSS). */}
                 <TD numeric data-budget-cell="carry">
-                  {!(phone && row.carryIn.isZero()) && <MoneyText value={row.carryIn} align="right" sign={row.carryIn.isZero() ? 'auto' : 'signed'} mutedZero />}
+                  <MoneyText value={row.carryIn} align="right" sign={row.carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
                 </TD>
                 <TD numeric data-budget-cell="spent">
                   <button
@@ -456,7 +592,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                       <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} />{' '}
                       {row.isOverspent ? 'over' : 'left'}
                     </span>
-                    <StatusBadge row={row} phone={phone} />
+                    <StatusBadge row={row} phone={false} />
                   </div>}
                 </TD>
                 <TD data-budget-cell="rollover">
@@ -478,29 +614,48 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
             );
           })}
         </TBody>
-        {!phone && (
-          <TFoot>
-            <TR>
-              <TD data-budget-cell="category">Total</TD>
-              <TD numeric data-budget-cell="assignment">
-                <MoneyText value={assigned} align="right" mutedZero />
-              </TD>
-              <TD numeric data-budget-cell="carry">
-                <MoneyText value={carryIn} align="right" sign={carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
-              </TD>
-              <TD numeric data-budget-cell="spent">
-                {spent.isNegative() && 'Refunded '}
-                <MoneyText value={spent.abs()} align="right" mutedZero />
-              </TD>
-              <TD numeric data-budget-cell="remaining">
-                <MoneyText value={remaining} align="right" sign={remaining.isZero() ? 'auto' : 'signed'} tone={remainingTone} />
-              </TD>
-              <TD data-budget-cell="used" />
-              <TD data-budget-cell="rollover" />
-            </TR>
-          </TFoot>
-        )}
-      </Table>
+        <TFoot>
+          <TR>
+            <TD data-budget-cell="category">Total</TD>
+            <TD numeric data-budget-cell="assignment">
+              <MoneyText value={assigned} align="right" mutedZero />
+            </TD>
+            <TD numeric data-budget-cell="carry">
+              <MoneyText value={carryIn} align="right" sign={carryIn.isZero() ? 'auto' : 'signed'} mutedZero />
+            </TD>
+            <TD numeric data-budget-cell="spent">
+              {spent.isNegative() && 'Refunded '}
+              <MoneyText value={spent.abs()} align="right" mutedZero />
+            </TD>
+            <TD numeric data-budget-cell="remaining">
+              <MoneyText value={remaining} align="right" sign={remaining.isZero() ? 'auto' : 'signed'} tone={remainingTone} />
+            </TD>
+            <TD data-budget-cell="used" />
+            <TD data-budget-cell="rollover" />
+          </TR>
+        </TFoot>
+      </Table>}
+
+      {phone && (
+        <Drawer open={sheetOpen && editRow !== null} onOpenChange={setSheetOpen} title={editRow?.name ?? 'Budget'} description={formatMonthLabel(selected)}>
+          {editRow !== null && (
+            <BudgetSheet
+              row={editRow}
+              currency={model.currency}
+              monthName={formatMonth(selected).split(' ')[0]!}
+              previousName={previousLabel}
+              error={writeError?.categoryId === editRow.categoryId ? writeError.message : undefined}
+              onSave={async (amount, policy) => {
+                const saved = await setAssignment(editRow.categoryId, amount, policy);
+                if (saved) setSheetOpen(false);
+                return saved;
+              }}
+              onClear={() => void clearAssignment(editRow.categoryId).then((cleared) => { if (cleared) setSheetOpen(false); })}
+              spending={categorySpendingTransactions(model.transactions, editRow.categoryId, selected)}
+            />
+          )}
+        </Drawer>
+      )}
 
       {drillRow !== null && model !== null && (
         <div className="meridian-budget__drill-panel" aria-label={`Transactions behind ${drillRow.name} for ${formatMonthLabel(selected)}`}>
@@ -510,32 +665,41 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
             </div>
             <ActionButton icon={X} label="Close" variant="ghost" size="sm" onClick={closeDrill} />
           </div>
-          {drillContributions === null || drillContributions.length === 0 ? (
-            <p className="meridian-budget__drill-empty">{phone ? 'No cleared expenses.' : 'No cleared expenses produced this amount.'}</p>
-          ) : (
-            <>
-              {!phone && <p>Charges add to spending; refunds subtract. These amounts add up to the Spent value.</p>}
-              <ul className="meridian-budget__drill-list">
-                {drillContributions.map((contribution) => (
-                  <li key={contribution.transaction.id} className="meridian-budget__drill-item">
-                    <DateText value={String(contribution.transaction.date)} />
-                    <span className="meridian-budget__drill-memo">
-                      {contribution.transaction.memo ?? 'Untitled'}
-                    </span>
-                    <MoneyText
-                      value={contribution.netSpending}
-                      align="right"
-                      sign="signed"
-                      tone={contribution.netSpending.isNegative() ? 'positive' : contribution.netSpending.isPositive() ? 'negative' : 'muted'}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          <SpendingList contributions={drillContributions} phone={phone} />
         </div>
       )}
     </section>
+  );
+}
+
+/** The cleared charges and refunds that add up to a category's Spent figure. */
+function SpendingList({ contributions, phone }: {
+  readonly contributions: ReturnType<typeof categorySpendingTransactions> | null;
+  readonly phone: boolean;
+}): ReactElement {
+  if (contributions === null || contributions.length === 0) {
+    return <p className="meridian-budget__drill-empty">{phone ? 'No cleared expenses.' : 'No cleared expenses produced this amount.'}</p>;
+  }
+  return (
+    <>
+      {!phone && <p>Charges add to spending; refunds subtract. These amounts add up to the Spent value.</p>}
+      <ul className="meridian-budget__drill-list">
+        {contributions.map((contribution) => (
+          <li key={contribution.transaction.id} className="meridian-budget__drill-item">
+            <DateText value={String(contribution.transaction.date)} />
+            <span className="meridian-budget__drill-memo">
+              {contribution.transaction.memo ?? 'Untitled'}
+            </span>
+            <MoneyText
+              value={contribution.netSpending}
+              align="right"
+              sign="signed"
+              tone={contribution.netSpending.isNegative() ? 'positive' : contribution.netSpending.isPositive() ? 'negative' : 'muted'}
+            />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

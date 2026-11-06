@@ -13,6 +13,11 @@
   (#121).
 
 ### Changed
+- Budget on a phone: each category is one row showing what is left of its
+  budget. Tap it to change the amount in a sheet, with "Same as last month"
+  and "What you spent last month" buttons, the transactions behind Spent,
+  and a plain choice for what happens to unspent money. The "Release it"
+  choice is now called "Start fresh" (#146).
 - On a phone, every screen says less and shows less at once. Intro and
   helper text is cut or shortened, and longer notes (privacy, sync, restore
   and AI text included) open from an info button. Common actions are icons
