@@ -208,6 +208,8 @@
   font-size: var(--font-size-sm);
 }
 
+.investments-table [hidden] { display: none; }
+
 .investments-visually-hidden {
   position: absolute;
   width: 1px;

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useStore } from '../store/StoreProvider';
 import { PageHeader } from '../shell/AppShell';
+import { useIsPhone } from '../shell/useIsPhone';
 import { MonthNav } from '../../components/ui';
 import { type Month } from '../../domain/budget/month';
 import { useBudget, currentMonthKey } from './useBudget';
@@ -11,6 +12,7 @@ import { useOverviewOptional } from '../overview/OverviewProvider';
 
 export function BudgetRoute({ initialMonth }: { readonly initialMonth?: Month }): ReactElement {
   const store = useStore();
+  const phone = useIsPhone();
   const sharedMonth = useOverviewOptional();
   const budget = useBudget(store, initialMonth, sharedMonth);
   const { selected, gotoPreviousMonth, gotoNextMonth, gotoMonth } = budget;
@@ -26,7 +28,7 @@ export function BudgetRoute({ initialMonth }: { readonly initialMonth?: Month })
     <>
       <PageHeader
         title="Budget"
-        {...(model !== null && budget.error === null ? { description: monthStatusLine(String(selected), new Date(), recorded) } : {})}
+        {...(model !== null && budget.error === null && !phone ? { description: monthStatusLine(String(selected), new Date(), recorded) } : {})}
         actions={
           <MonthNav
             id="budget-month"
