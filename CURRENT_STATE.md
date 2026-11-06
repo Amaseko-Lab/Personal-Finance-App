@@ -140,8 +140,11 @@ dependency, no new network host. S-08 (the open security leftover) is filed as
 - Shell: no figures rail and no wordmark on a phone.
 - Kept on purpose, against the list: the split-line refund hint (shortened),
   the import review "Excluded" count and the CSV step-2 separator (neither is
-  a duplicate), the opening-balance sign hint, and the API key status still
-  says whether a key is remembered on the device or kept for the session.
+  a duplicate), the opening-balance sign hint, the API key status still
+  says whether a key is remembered on the device or kept for the session,
+  the import chooser's "read on this device and is not uploaded" line, and
+  the receipt scanner's up-front "An AI provider is needed" note (short).
+  Plan and Investments keep their empty-state headings.
 - Not yet checked on a phone; that needs a new APK. #136 is done once this
   merges.
 
