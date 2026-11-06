@@ -34,7 +34,9 @@ import {
 } from '../../import';
 import type { ImportBatch } from '../../store/import-repository';
 import type { Store } from '../../store';
-import { Button, Callout, Dialog, MoneyText, SelectField, TextField } from '../../components/ui';
+import { X } from 'lucide-react';
+import { Button, Callout, Dialog, IconButton, InfoTip, MoneyText, SelectField, TextField } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import {
   commitImport,
   createOfxImportPreview,
@@ -57,6 +59,8 @@ type Source = { readonly kind: 'ofx'; readonly parsed: ParsedOfx } | { readonly 
 const NEW_ACCOUNT = '__new__';
 const ACCOUNT_TYPES: readonly AccountType[] = ['checking', 'savings', 'credit', 'cash', 'liability', 'investment'];
 
+const DUPLICATE_RULE = (account: string | undefined): string =>
+  `Invalid and duplicate rows are excluded and cannot be included. Possible duplicates match a transaction already in ${account ?? 'this account'} with the same amount, on the same date or, for one you typed or scanned from a receipt, up to 3 days earlier or later; they are excluded unless you choose to import them.`;
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 function readStored(): string | null { try { return sessionStorage.getItem(LATEST_STATEMENT_BATCH_KEY); } catch { return null; } }
 function writeStored(id: string | null): void {
@@ -79,6 +83,8 @@ function periodText(statement: OfxStatement): string {
 }
 
 export function ImportStatementPanel({ store, accounts, reload, openRequest, returnFocus }: { readonly store: Store; readonly accounts: readonly Account[]; readonly reload: () => Promise<void>; readonly openRequest?: number; readonly returnFocus?: () => HTMLElement | null }): ReactElement {
+  // Phone (under 768px): "Step 2 of 5", an X, shorter labels, explainers behind Info (issue 139).
+  const phone = useIsPhone();
   const activeAccounts = useMemo(() => accounts.filter((a) => !(a.archived ?? false)), [accounts]);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('file');
@@ -277,7 +283,14 @@ export function ImportStatementPanel({ store, accounts, reload, openRequest, ret
       }}
     >
       <h2>Import a bank statement</h2>
-      <div className="csv-import__bar"><ol className="csv-import__steps" aria-label="Statement import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select file</li><li aria-current={step === 'setup' ? 'step' : undefined}>2. Destination</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel statement import</Button></div>
+      <div className="csv-import__bar">
+        {phone
+          ? <p className="csv-import__step-count">Step {(['file', 'setup', 'review', 'preview'] as const).indexOf(step) + 1} of 5</p>
+          : <ol className="csv-import__steps" aria-label="Statement import steps"><li aria-current={step === 'file' ? 'step' : undefined}>1. Select file</li><li aria-current={step === 'setup' ? 'step' : undefined}>2. Destination</li><li aria-current={step === 'review' ? 'step' : undefined}>3. Review</li><li aria-current={step === 'preview' ? 'step' : undefined}>4. Preview</li><li>5. Result</li></ol>}
+        {phone
+          ? <IconButton label="Cancel statement import" icon={X} disabled={busy} onClick={() => setOpen(false)} />
+          : <Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel statement import</Button>}
+      </div>
       {error !== null && <Callout tone="negative" role="alert">{error}</Callout>}
       {step === 'file' && <div><h3 ref={stepHeadingRef} tabIndex={-1}>1. Select a statement</h3>
         <TextField label="Statement file (OFX, QFX or QIF)" ref={fileInputRef} type="file" accept=".ofx,.qfx,.qif,application/x-ofx,application/vnd.intu.qfx,application/qif" onChange={(e) => void chooseFile(e)} />
@@ -306,24 +319,32 @@ export function ImportStatementPanel({ store, accounts, reload, openRequest, ret
             <SelectField label="New account type" value={newType} onChange={(e) => setNewType(e.target.value as AccountType)} options={ACCOUNT_TYPES.map((t) => ({ value: t, label: accountTypeLabel(t) }))} />
           </>}
         </div>
-        {source.kind === 'ofx' && <Callout role="note">In OFX files the bank shows money in as positive and money out as negative. Every row is a posted (cleared) transaction and the bank's transaction id prevents re-imports.</Callout>}
+        {source.kind === 'ofx' && (phone
+          ? <div className="meridian-with-info"><p>How OFX amounts are read</p><InfoTip label="OFX amounts">In OFX files the bank shows money in as positive and money out as negative. Every row is a posted (cleared) transaction and the bank's transaction id prevents re-imports.</InfoTip></div>
+          : <Callout role="note">In OFX files the bank shows money in as positive and money out as negative. Every row is a posted (cleared) transaction and the bank's transaction id prevents re-imports.</Callout>)}
         {source.kind === 'qif' && <fieldset><legend>Date order in this file</legend>
           <label><input type="radio" checked={dateOrder === 'month-first'} onChange={() => setDateOrder('month-first')} />Month first (MM/DD/YYYY)</label>
           <label><input type="radio" checked={dateOrder === 'day-first'} onChange={() => setDateOrder('day-first')} />Day first (DD/MM/YYYY)</label>
         </fieldset>}
-        {source.kind === 'qif' && <Callout role="note">In QIF files, positive amounts are money into the account. QIF has no pending state, so rows import as cleared.</Callout>}
+        {source.kind === 'qif' && (phone
+          ? <div className="meridian-with-info"><p>How QIF amounts are read</p><InfoTip label="QIF amounts">In QIF files, positive amounts are money into the account. QIF has no pending state, so rows import as cleared.</InfoTip></div>
+          : <Callout role="note">In QIF files, positive amounts are money into the account. QIF has no pending state, so rows import as cleared.</Callout>)}
         <Button disabled={busy || (destination === NEW_ACCOUNT && accountId === null && newName.trim() === '')} onClick={() => void validate()}>Validate statement</Button>
       </div>}
       {step === 'review' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>3. Review</h3><ReviewCounts preview={preview} />
-        <p>Invalid and duplicate rows are excluded and cannot be included. Possible duplicates match a transaction already in {destinationAccount?.name ?? 'this account'} with the same amount, on the same date or, for one you typed or scanned from a receipt, up to 3 days earlier or later; they are excluded unless you choose to import them.</p>
+        {phone
+          ? <div className="meridian-with-info"><p>Invalid and duplicate rows are excluded.</p><InfoTip label="excluded rows">{DUPLICATE_RULE(destinationAccount?.name)}</InfoTip></div>
+          : <p>{DUPLICATE_RULE(destinationAccount?.name)}</p>}
         <ReviewTable preview={preview} busy={busy} onToggleInclude={(record, value) => void toggleInclude(record, value)} />
         <div className="csv-import__actions csv-import__actions--sticky"><Button onClick={() => setStep('preview')}>Preview statement import</Button><DownloadExcludedButton preview={preview} fileName={fileName} /></div></div>}
       {step === 'preview' && preview !== null && <div><h3 ref={stepHeadingRef} tabIndex={-1}>4. Preview</h3>
         <p><strong>{preview.acceptedCount} transactions</strong> to {destinationAccount?.name ?? 'the new account'}</p>
         <p>Net total: <MoneyText value={preview.acceptedTotal} sign="signed" testId="statement-import-total" /></p>
-        <p>All rows are uncategorized, with no splits or transfers. <strong>Excluded rows will not be written.</strong> Accepted rows are saved in one step and can be undone.</p>
+        {phone
+          ? <p>All rows are uncategorized. <strong>Excluded rows will not be written.</strong></p>
+          : <p>All rows are uncategorized, with no splits or transfers. <strong>Excluded rows will not be written.</strong> Accepted rows are saved in one step and can be undone.</p>}
         <PreviewTable preview={preview} />
-        <div className="csv-import__actions csv-import__actions--sticky"><Button disabled={busy || preview.acceptedCount === 0} onClick={() => void commit()}>Import {preview.acceptedCount} statement transactions</Button></div></div>}
+        <div className="csv-import__actions csv-import__actions--sticky"><Button disabled={busy || preview.acceptedCount === 0} onClick={() => void commit()}>{phone ? `Import ${preview.acceptedCount}` : `Import ${preview.acceptedCount} statement transactions`}</Button></div></div>}
     </Dialog>
   </div>;
 }

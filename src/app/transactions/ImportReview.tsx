@@ -6,7 +6,9 @@
  */
 
 import type { ReactElement } from 'react';
+import { Download } from 'lucide-react';
 import { Button, MoneyText, ScrollRegion } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import { excludedRowsReport, isDuplicateRow, isInvalidRow, isPossibleDuplicateRow, type ImportPreviewRow } from '../../import';
 import type { ImportApplicationPreview } from './import-commands';
 import { downloadTextFile } from '../settings/download';
@@ -49,6 +51,7 @@ export function ReviewTable({
   readonly onToggleInclude?: (record: number, include: boolean) => void;
   readonly busy?: boolean;
 }): ReactElement {
+  const phone = useIsPhone();
   return (
     <ScrollRegion className="csv-import__table-wrap" label="Import preview table, scrolls sideways">
       <table>
@@ -57,7 +60,9 @@ export function ReviewTable({
         </thead>
         <tbody>
           {preview.rows.map((row) => {
-            const { status, reason } = rowStatus(row);
+            const { status, reason: full } = rowStatus(row);
+            // Phone: "Will be imported" repeats the Accepted status; a row's own notes stay.
+            const reason = phone && full === 'Will be imported' ? '' : full;
             return (
               <tr key={row.source.record} data-testid={`review-row-${row.source.record}`}>
                 <td>Record {row.source.record} · line {row.source.line}</td>
@@ -117,15 +122,17 @@ export function DownloadExcludedButton({
   readonly preview: ImportApplicationPreview;
   readonly fileName: string;
 }): ReactElement | null {
+  const phone = useIsPhone();
   if (preview.excludedCount === 0) return null;
   const base = fileName.replace(/\.[^.]+$/, '') || 'import';
   return (
     <Button
       variant="ghost"
       size="sm"
+      {...(phone ? { 'aria-label': 'Download excluded rows (CSV)' } : {})}
       onClick={() => downloadTextFile(`${base}-excluded-rows.csv`, excludedRowsReport(preview), 'text/csv;charset=utf-8')}
     >
-      Download excluded rows (CSV)
+      {phone ? <><Download size={18} aria-hidden={true} />Excluded</> : 'Download excluded rows (CSV)'}
     </Button>
   );
 }

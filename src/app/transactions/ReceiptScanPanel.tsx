@@ -21,7 +21,9 @@ import type { Transaction } from '../../domain/ledger/transaction';
 import { isPdf, prepareReceiptFile, type ReceiptFile, type ReceiptReading } from '../../receipts';
 import type { Store } from '../../store';
 import { Link } from 'react-router';
-import { Button, Callout, Dialog } from '../../components/ui';
+import { Camera, Keyboard, Upload, X } from 'lucide-react';
+import { Button, Callout, Dialog, IconButton } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import { ReceiptDuplicateChoice, type DuplicateDecision } from './ReceiptDuplicateChoice';
 import { ReceiptReviewForm, type ReceiptReviewValues } from './ReceiptReviewForm';
 import {
@@ -64,6 +66,8 @@ function writeLastAccount(id: string): void {
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
 export function ReceiptScanPanel({ store, accounts, categories, reload, settingsStore, openRequest, onType, hideTrigger = false, returnFocus, readerDeps, prepareFile = prepareReceiptFile }: ReceiptScanPanelProps): ReactElement {
+  // Phone (under 768px): icons for Type and Cancel, fewer words (issue 139).
+  const phone = useIsPhone();
   const aiStore = settingsStore ?? aiSettingsStore();
   const settings = useAiSettings(aiStore);
   const ready = readiness(settings);
@@ -134,7 +138,8 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
     setBusy(true); setError(null);
     try {
       const result = await readReceipt({ provider: ready.provider, model: ready.model, apiKey: ready.apiKey, file }, readerDeps);
-      await startReview(result, Object.keys(result).length === 0 ? 'Nothing could be read from this receipt. Enter the details yourself.' : 'Check every field against the receipt before saving.');
+      // Phone: no note after a good read; the step heading already says "Check the details".
+      await startReview(result, Object.keys(result).length === 0 ? 'Nothing could be read from this receipt. Enter the details yourself.' : phone ? null : 'Check every field against the receipt before saving.');
     } catch (caught) {
       await startReview({}, `The receipt could not be read: ${errorText(caught)} Enter the details yourself.`);
     } finally {
@@ -206,7 +211,9 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
     const manual = <Button disabled={busy} onClick={() => void startReview({}, null)}>Enter details myself</Button>;
     if (ready.state === 'no-provider' || ready.state === 'no-key' || ready.state === 'no-model') {
       return <>
-        <p>No AI provider is set up, so the details will not be read for you. You can set one up in Settings, under AI providers, or enter the details yourself now.</p>
+        {phone
+          ? <p>No AI provider is set up, so the details will not be read for you. You can set one up in <Link to="/settings/ai-providers">Settings, under AI providers</Link>, or enter the details yourself now.</p>
+          : <p>No AI provider is set up, so the details will not be read for you. You can set one up in Settings, under AI providers, or enter the details yourself now.</p>}
         <div className="txn-form__actions">{manual}</div>
       </>;
     }
@@ -225,7 +232,7 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
       {ready.state === 'needs-consent' && (
         <label className="receipt-scan__consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          I agree to send receipts to {provider.label} ({ready.model.label}) for the rest of this browser session
+          I agree to send receipts to {provider.label} ({ready.model.label}) for {phone ? 'this session' : 'the rest of this browser session'}
         </label>
       )}
       <div className="txn-form__actions">
@@ -250,36 +257,40 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
       <div className="receipt-scan__head">
         <h2>Scan a receipt</h2>
         <div className="receipt-type-actions">
-          {onType !== undefined && <Button variant="secondary" disabled={busy} onClick={() => { close(); onType(); }}>Type</Button>}
-          <Button variant="secondary" disabled={busy} onClick={close}>{step === 'done' ? 'Close' : 'Cancel'}</Button>
+          {onType !== undefined && (phone
+            ? <IconButton label="Type instead" icon={Keyboard} disabled={busy} onClick={() => { close(); onType(); }} />
+            : <Button variant="secondary" disabled={busy} onClick={() => { close(); onType(); }}>Type</Button>)}
+          {phone
+            ? <IconButton label={step === 'done' ? 'Close' : 'Cancel'} icon={X} disabled={busy} onClick={close} />
+            : <Button variant="secondary" disabled={busy} onClick={close}>{step === 'done' ? 'Close' : 'Cancel'}</Button>}
         </div>
       </div>
-      <h3 ref={headingRef} tabIndex={-1}>{headings[step]}</h3>
+      <h3 ref={headingRef} tabIndex={-1} className={phone && step === 'file' ? 'meridian-visually-hidden' : undefined}>{headings[step]}</h3>
       {error !== null && <p role="alert" className="receipt-scan__error">{error}</p>}
       <div className={previewUrl !== null && (step === 'send' || step === 'review') ? 'receipt-scan__body receipt-scan__body--with-image' : 'receipt-scan__body'}>
         {previewUrl !== null && (step === 'send' || step === 'review') && <img className="receipt-scan__image" src={previewUrl} alt="The receipt you chose" />}
         <div>
           {step === 'file' && <>
-            {(ready.state === 'no-provider' || ready.state === 'no-key' || ready.state === 'no-model') && (
+            {!phone && (ready.state === 'no-provider' || ready.state === 'no-key' || ready.state === 'no-model') && (
               <Callout tone="attention" role="note">
                 An AI provider is needed to read a receipt for you. <Link to="/settings/ai-providers">Set one up in Settings, under AI providers</Link>, or choose a receipt and enter the details yourself.
               </Callout>
             )}
             {/* The real inputs stay (label, camera, screen readers); the label is drawn as a button. */}
-            <label className="meridian-btn meridian-btn--secondary meridian-btn--md receipt-scan__pick">Take a photo<input ref={photoRef} type="file" accept="image/*" capture="environment" disabled={busy} onChange={(e) => void chooseFile(e)} /></label>
-            <label className="meridian-btn meridian-btn--secondary meridian-btn--md receipt-scan__pick">Or choose a photo or PDF<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.pdf" disabled={busy} onChange={(e) => void chooseFile(e)} /></label>
+            <label className="meridian-btn meridian-btn--secondary meridian-btn--md receipt-scan__pick">{phone ? <><Camera size={22} aria-hidden={true} />Take photo</> : 'Take a photo'}<input ref={photoRef} type="file" accept="image/*" capture="environment" disabled={busy} onChange={(e) => void chooseFile(e)} /></label>
+            <label className="meridian-btn meridian-btn--secondary meridian-btn--md receipt-scan__pick">{phone ? <><Upload size={22} aria-hidden={true} />Choose file</> : 'Or choose a photo or PDF'}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.pdf" disabled={busy} onChange={(e) => void chooseFile(e)} /></label>
             {fileName !== null && <p className="receipt-scan__note" role="status">Chosen: {fileName}</p>}
-            <p className="receipt-scan__hint">Photos are shrunk on this device before anything is sent, which also removes their location data. The image is never stored.</p>
+            {!phone && <p className="receipt-scan__hint">Photos are shrunk on this device before anything is sent, which also removes their location data. The image is never stored.</p>}
           </>}
           {step === 'send' && <>
-            {fileName !== null && <p className="receipt-scan__note">Chosen: {fileName}</p>}
+            {fileName !== null && !(phone && previewUrl !== null) && <p className="receipt-scan__note">Chosen: {fileName}</p>}
             {sendStep()}
           </>}
           {/* Kept mounted (hidden) while deciding about a duplicate, so "Back to details" keeps what was typed. */}
           {(step === 'review' || step === 'duplicates') && <div hidden={step !== 'review'}>
             {readNote !== null && <p role="status" className="receipt-scan__note">{readNote}</p>}
             <ReceiptReviewForm accounts={accounts} categories={categories} reading={reading} suggestion={suggestion}
-              initialAccountId={readLastAccount()} busy={busy} onSubmit={(next) => void check(next)} onCancel={close} />
+              initialAccountId={readLastAccount()} busy={busy} onSubmit={(next) => void check(next)} onCancel={close} hideCancel={phone} />
           </div>}
           {step === 'duplicates' && <ReceiptDuplicateChoice matches={matches} accountName={accountName} categories={categories}
             busy={busy} onDecide={(decision) => void decide(decision)} onBack={() => setStep('review')} />}

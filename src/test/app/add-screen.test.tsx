@@ -184,7 +184,7 @@ describe('on a phone', () => {
     const scan = await screen.findByRole('button', { name: 'Scan a receipt' });
     await user.click(scan);
     const scanner = screen.getByRole('dialog', { name: 'Scan a receipt' });
-    await user.click(within(scanner).getByRole('button', { name: 'Type' }));
+    await user.click(within(scanner).getByRole('button', { name: 'Type instead' }));
     expect(screen.queryByRole('dialog', { name: 'Scan a receipt' })).toBeNull();
     expect(document.activeElement).toBe(scan);
   });
@@ -198,7 +198,7 @@ describe('on a phone', () => {
     const scanner = screen.getByRole('dialog', { name: 'Scan a receipt' });
     expect(screen.getByRole('form', { name: 'Add transaction' }).contains(scanner)).toBe(false);
     // The receipt review form's submit bubbles; it must not reach the capture form.
-    fireEvent.submit(within(scanner).getByRole('button', { name: 'Type' }));
+    fireEvent.submit(within(scanner).getByRole('button', { name: 'Type instead' }));
     expect(await store.transactions.list()).toEqual([]);
   });
 
