@@ -275,7 +275,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
 
         <PwaStatus />
 
-        {/* Phone screens show their own figures; the rail only repeated them (#139). */}
+        {/* Phone screens show their own figures; the rail only repeated them (issue 139). */}
         {!hideTelemetry && !phone && <ShellTelemetry />}
 
         <SyncStatusBanner />

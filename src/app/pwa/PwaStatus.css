@@ -29,7 +29,7 @@
   min-width: 0;
 }
 
-/* Icon actions keep each banner to one row on a phone (#139). */
+/* Icon actions keep each banner to one row on a phone (issue 139). */
 .meridian-pwa-status__icon {
   flex-shrink: 0;
   min-width: var(--tap-target);
