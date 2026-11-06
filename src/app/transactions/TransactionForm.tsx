@@ -500,7 +500,7 @@ export function TransactionForm({
           {splitMode && splitLines.map((line, index) => (
             <div className="txn-form__split-line" key={index}>
               <SelectField label={`Split ${index + 1} category`} value={line.categoryId} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, categoryId: e.target.value } : current))} options={[{ value: '', label: 'Choose category' }, ...categoryOptions(line.categoryId)]} />
-              <TextField label={`Split ${index + 1} amount`} inputMode="decimal" helper={index === 0 && !phone ? 'Enter amounts without a sign. Put a minus in front of a refund or reversal line.' : undefined} value={line.amount} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, amount: e.target.value } : current))} />
+              <TextField label={`Split ${index + 1} amount`} inputMode="decimal" helper={index === 0 ? (phone ? 'Put a minus in front of a refund line.' : 'Enter amounts without a sign. Put a minus in front of a refund or reversal line.') : undefined} value={line.amount} onChange={(e) => setSplitLines((lines) => lines.map((current, i) => i === index ? { ...current, amount: e.target.value } : current))} />
               {splitLines.length > 1 && (phone
                 ? <IconButton label={`Remove split ${index + 1}`} icon={X} onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))} />
                 : <Button type="button" size="sm" aria-label={`Remove split ${index + 1}`} onClick={() => setSplitLines((lines) => lines.filter((_, i) => i !== index))}>Remove</Button>)}
