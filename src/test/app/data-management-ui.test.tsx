@@ -628,7 +628,7 @@ describe('DataManagementPanel — backup status row', () => {
     await user.click(screen.getByRole('button', { name: 'Download backup' }));
     await screen.findByText(/meridian-backup-/);
     expect(window.localStorage.getItem(KEY)).not.toBeNull();
-    expect(statusRow().textContent).toContain('Last backup downloaded on this device:');
+    expect(statusRow().textContent).toContain('Last backup:');
     expect(statusRow().textContent).toContain('2026');
   });
 

@@ -50,9 +50,7 @@ export function backupStatus(lastIso: string | null, phase: SyncPhase | null, no
     return { text: days === null ? 'No backup yet' : `Last backup ${days} days ago`, attention: true };
   }
   return {
-    text: recorded === null
-      ? 'No backup downloaded on this device yet'
-      : `Last backup downloaded on this device: ${formatDate(localDate(recorded))}`,
+    text: recorded === null ? 'No backup yet' : `Last backup: ${formatDate(localDate(recorded))}`,
     attention: false,
   };
 }

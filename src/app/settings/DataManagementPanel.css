@@ -17,6 +17,8 @@
   font-weight: 600;
 }
 
+.data-management__backup-row h3 { margin: 0; }
+
 .data-management__intro {
   margin: var(--space-1) 0 var(--space-2);
   max-width: 60ch;

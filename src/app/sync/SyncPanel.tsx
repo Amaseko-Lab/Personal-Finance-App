@@ -9,7 +9,9 @@
  */
 
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import { Badge, Button, Readout, ReadoutRow, ConfirmDialog, ErrorNote, TextField } from '../../components/ui';
+import { Eye, EyeOff, RotateCcw, RefreshCw, ScanQrCode } from 'lucide-react';
+import { Badge, Button, IconButton, InfoTip, Readout, ReadoutRow, ConfirmDialog, ErrorNote, TextField } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import type { ConflictCopy, SyncEngine, SyncStatus } from '../../sync/engine';
 import { EnvelopeError } from '../../sync/envelope';
 import { beginGoogleSignIn, usesNativeGoogleAuth } from '../../sync/google-auth';
@@ -54,10 +56,11 @@ export function SyncPanel(): ReactElement {
   const { configured, engine, status, signInError, clearSignInError } = useSync();
   // A just-created code stays on screen until the person confirms saving it.
   const [newCode, setNewCode] = useState<string | null>(null);
+  const phone = useIsPhone();
 
   let body: ReactElement;
   if (!configured) {
-    body = <p>Sync with Google Drive is not set up for this copy of Meridian (it needs a Google client ID when it is built).</p>;
+    body = <p>{phone ? 'Sync isn’t available in this build.' : 'Sync with Google Drive is not set up for this copy of Meridian (it needs a Google client ID when it is built).'}</p>;
   } else if (engine === null || status === null) {
     body = <p aria-busy="true">Loading sync settings…</p>;
   } else if (newCode !== null) {
@@ -65,10 +68,19 @@ export function SyncPanel(): ReactElement {
   } else if (status.phase === 'off') {
     body = (
       <>
-        <p>
-          Keep this device and your other devices in step through your Google Drive. Your data is encrypted on this
-          device before it is uploaded, so Google cannot read it. Meridian only sees its own hidden app folder in your Drive.
-        </p>
+        {phone ? (
+          <div className="meridian-with-info">
+            <p>Syncs through your Google Drive. Encrypted on this device first.</p>
+            <InfoTip label="sync">
+              Your data is encrypted on this device before it is uploaded, so Google cannot read it. Meridian only sees its own hidden app folder in your Drive.
+            </InfoTip>
+          </div>
+        ) : (
+          <p>
+            Keep this device and your other devices in step through your Google Drive. Your data is encrypted on this
+            device before it is uploaded, so Google cannot read it. Meridian only sees its own hidden app folder in your Drive.
+          </p>
+        )}
         <Button variant="primary" onClick={() => beginGoogleSignIn({ returnTo: '/settings/sync', chooseAccount: true })}>
           Sign in with Google
         </Button>
@@ -76,7 +88,7 @@ export function SyncPanel(): ReactElement {
     );
   } else if (status.phase === 'setup' || (!engine.isSetUp && status.phase === 'waiting')) {
     body = <>
-      {status.phase === 'waiting' && <p role="status">{statusLine(status)}</p>}
+      {!phone && status.phase === 'waiting' && <p role="status">{statusLine(status)}</p>}
       <SetUp engine={engine} status={status} onCreated={setNewCode} />
     </>;
   } else {
@@ -101,20 +113,26 @@ export function SyncPanel(): ReactElement {
 }
 
 function SyncStatusRow({ status }: { readonly status: SyncStatus }): ReactElement {
-  const { text, attention } = syncStatusText(status);
-  return (
+  const phone = useIsPhone();
+  const { text, attention } = syncStatusText(status, new Date(), true);
+  const row = (
     <ReadoutRow minWidth="16rem">
       <Readout label="Sync status" testId="sync-status-row" value={<StatusText text={text} attention={attention} />} />
     </ReadoutRow>
   );
+  // On a phone this is the one status line, so it is the live region.
+  return phone ? <div role="status">{row}</div> : row;
 }
 
 function NewRecoveryCode({ code, onDone }: { readonly code: string; readonly onDone: () => void }): ReactElement {
+  const phone = useIsPhone();
   return (
     <div className="sync-code-reveal" role="group" aria-label="Your recovery code">
       <p>
-        <strong>Sync is on.</strong> Save this recovery code somewhere safe — a password manager or a printed copy. You need
-        it to add another device, and to get your data back if you lose all your devices. Meridian cannot recover it for you.
+        <strong>Sync is on.</strong>{' '}
+        {phone
+          ? 'Save this recovery code — you need it to add a device or get your data back. Meridian can’t recover it.'
+          : 'Save this recovery code somewhere safe — a password manager or a printed copy. You need it to add another device, and to get your data back if you lose all your devices. Meridian cannot recover it for you.'}
       </p>
       <p className="sync-code">{code}</p>
       <Button variant="primary" onClick={onDone}>
@@ -128,6 +146,7 @@ function SetUp({ engine, status, onCreated }: { readonly engine: SyncEngine; rea
   const [cloud, setCloud] = useState<'checking' | 'none' | 'exists'>('checking');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const phone = useIsPhone();
 
   const check = useCallback(() => {
     setError(null);
@@ -168,16 +187,16 @@ function SetUp({ engine, status, onCreated }: { readonly engine: SyncEngine; rea
       {cloud === 'checking' && error === null && <p aria-busy="true">Checking your Google Drive…</p>}
       {cloud === 'none' && (
         <>
-          <p>No other device syncs with this Google account yet. Start syncing with the data on this device.</p>
+          <p>{phone ? 'No synced device found.' : 'No other device syncs with this Google account yet. Start syncing with the data on this device.'}</p>
           <Button variant="primary" aria-disabled={busy || undefined} onClick={() => !busy && start()}>
-            {busy ? 'Starting…' : 'Start syncing from this device'}
+            {busy ? 'Starting…' : phone ? 'Start syncing' : 'Start syncing from this device'}
           </Button>
         </>
       )}
       {cloud === 'exists' && <JoinForm engine={engine} intro="Your data is already syncing from another device. Enter its recovery code to join." />}
       <p>
         <Button size="sm" variant="ghost" onClick={() => void engine.signOut()}>
-          Use a different Google account
+          {phone ? 'Switch account' : 'Use a different Google account'}
         </Button>
       </p>
     </>
@@ -189,6 +208,7 @@ function JoinForm({ engine, intro }: { readonly engine: SyncEngine; readonly int
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const phone = useIsPhone();
 
   const join = useCallback(
     (text: string) => {
@@ -219,8 +239,9 @@ function JoinForm({ engine, intro }: { readonly engine: SyncEngine; readonly int
     <div className="sync-join">
       <p>{intro}</p>
       <p className="settings-help">
-        On a device that already syncs, open Settings → Sync and choose “Add another device” to show the code. Any data on
-        this device is replaced by the synced data; a copy of it is kept under conflict copies.
+        {phone
+          ? 'This device’s data is replaced; a copy is kept.'
+          : 'On a device that already syncs, open Settings → Sync and choose “Add another device” to show the code. Any data on this device is replaced by the synced data; a copy of it is kept under conflict copies.'}
       </p>
       {scanning ? (
         <QrScanner onCode={onScanned} onClose={() => setScanning(false)} />
@@ -238,7 +259,9 @@ function JoinForm({ engine, intro }: { readonly engine: SyncEngine; readonly int
           <Button variant="primary" aria-disabled={busy || undefined} onClick={() => !busy && join(code)}>
             {busy ? 'Joining…' : 'Join sync'}
           </Button>
-          {canScanQr() && <Button onClick={() => setScanning(true)}>Scan QR code</Button>}
+          {canScanQr() && (phone
+            ? <IconButton icon={ScanQrCode} label="Scan QR code" variant="secondary" onClick={() => setScanning(true)} />
+            : <Button onClick={() => setScanning(true)}>Scan QR code</Button>)}
         </div>
       )}
     </div>
@@ -276,6 +299,7 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
   const [confirm, setConfirm] = useState<'replace' | 'off' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const phone = useIsPhone();
 
   useEffect(() => {
     if (show === 'none') return;
@@ -302,13 +326,16 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
 
   return (
     <>
-      <p role="status" data-testid="sync-status-line">
-        <Badge tone={status.phase === 'synced' ? 'positive' : status.phase === 'syncing' ? 'neutral' : 'attention'}>
-          {status.phase === 'synced' ? 'Synced' : status.phase === 'syncing' ? 'Syncing' : 'Paused'}
-        </Badge>{' '}
-        {statusLine(status)}
-      </p>
-      {status.googleEmail !== null && <p className="settings-help">Google account: {status.googleEmail}</p>}
+      {/* A phone has one status line: the Readout above, which already carries the email. */}
+      {!phone && <>
+        <p role="status" data-testid="sync-status-line">
+          <Badge tone={status.phase === 'synced' ? 'positive' : status.phase === 'syncing' ? 'neutral' : 'attention'}>
+            {status.phase === 'synced' ? 'Synced' : status.phase === 'syncing' ? 'Syncing' : 'Paused'}
+          </Badge>{' '}
+          {statusLine(status)}
+        </p>
+        {status.googleEmail !== null && <p className="settings-help">Google account: {status.googleEmail}</p>}
+      </>}
       {status.oldCopiesPending && (
         <p className="settings-help" data-testid="sync-old-copies-note">
           Some old copies are still being removed from Google Drive; this finishes on the next sync.
@@ -329,25 +356,35 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
               Choose which copy to keep
             </Button>
           )}
-          <Button onClick={() => void engine.sync()}>Sync now</Button>
+          {phone
+            ? <IconButton icon={RefreshCw} label="Sync now" variant="secondary" onClick={() => void engine.sync()} />
+            : <Button onClick={() => void engine.sync()}>Sync now</Button>}
           <Button aria-expanded={show === 'add-device'} onClick={() => setShow(show === 'add-device' ? 'none' : 'add-device')}>
-            Add another device
+            {phone ? 'Add device' : 'Add another device'}
           </Button>
-          <Button aria-expanded={show === 'code'} onClick={() => setShow(show === 'code' ? 'none' : 'code')}>
-            {show === 'code' ? 'Hide recovery code' : 'Show recovery code'}
-          </Button>
+          {phone
+            ? <IconButton icon={show === 'code' ? EyeOff : Eye} label={show === 'code' ? 'Hide recovery code' : 'Show recovery code'} variant="secondary"
+              aria-expanded={show === 'code'} onClick={() => setShow(show === 'code' ? 'none' : 'code')} />
+            : <Button aria-expanded={show === 'code'} onClick={() => setShow(show === 'code' ? 'none' : 'code')}>
+              {show === 'code' ? 'Hide recovery code' : 'Show recovery code'}
+            </Button>}
         </div>
       )}
 
       {show === 'add-device' && (
         <div className="sync-add-device">
           <p>
-            On the other device, install or open Meridian, go to Settings → Sync, sign in with the same Google account, then
-            scan this code (or type the recovery code below it).
+            {phone
+              ? 'On the other device: Settings → Sync, sign in with this Google account, then scan or type this code.'
+              : 'On the other device, install or open Meridian, go to Settings → Sync, sign in with the same Google account, then scan this code (or type the recovery code below it).'}
           </p>
           {qr !== null && <QrCode text={qr} label="QR code containing your sync recovery code" />}
           {code !== null && <p className="sync-code">{code}</p>}
-          <p className="settings-help">Anyone with this code and access to your Google account can read your data. Close this when you are done.</p>
+          <p className="settings-help">
+            {phone
+              ? 'Anyone with this code and your Google account can read your data.'
+              : 'Anyone with this code and access to your Google account can read your data. Close this when you are done.'}
+          </p>
         </div>
       )}
       {show === 'code' && code !== null && <p className="sync-code">{code}</p>}
@@ -363,9 +400,18 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
             Turn off sync on this device…
           </Button>
         </div>
-        <p className="settings-help" data-testid="sync-google-access-note">
-          <GoogleAccessNote />
-        </p>
+        {phone ? (
+          <div className="meridian-with-info">
+            <p className="settings-help">{usesNativeGoogleAuth() ? 'Sign out also asks Google to remove access.' : 'Sign out only signs out on this device.'}</p>
+            <InfoTip label="Google access">
+              <span data-testid="sync-google-access-note"><GoogleAccessNote /></span>
+            </InfoTip>
+          </div>
+        ) : (
+          <p className="settings-help" data-testid="sync-google-access-note">
+            <GoogleAccessNote />
+          </p>
+        )}
       </details>
 
       <ConfirmDialog
@@ -378,9 +424,9 @@ function SetUpView({ engine, status, onNewCode }: { readonly engine: SyncEngine;
         onCancel={() => setConfirm(null)}
       >
         <p>
-          Use this if a device was lost or the code may have been seen. The synced data is re-encrypted from this device’s
-          data with a new code, and saved conflict copies are kept under the new code. If a conflict is waiting, choose
-          which copy to keep first; if another device has newer changes, sync first. Your other devices stop syncing until you enter the new code on them.
+          {phone
+            ? 'This re-encrypts your synced data with a new recovery code; your other devices stop syncing until you enter it on them. If a conflict is waiting or another device has newer changes, sort that out and sync first.'
+            : 'Use this if a device was lost or the code may have been seen. The synced data is re-encrypted from this device’s data with a new code, and saved conflict copies are kept under the new code. If a conflict is waiting, choose which copy to keep first; if another device has newer changes, sync first. Your other devices stop syncing until you enter the new code on them.'}
         </p>
       </ConfirmDialog>
       <ConfirmDialog
@@ -410,6 +456,7 @@ function ConflictCopies({ engine, refresh }: { readonly engine: SyncEngine; read
   const [restoring, setRestoring] = useState<ConflictCopy | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const phone = useIsPhone();
 
   const load = useCallback(() => {
     engine.listConflictCopies().then(setCopies, () => setCopies(null));
@@ -438,14 +485,14 @@ function ConflictCopies({ engine, refresh }: { readonly engine: SyncEngine; read
   return (
     <div className="sync-copies">
       <h3>Conflict copies</h3>
-      <p className="settings-help">Data set aside when a sync conflict was resolved. The newest 10 are kept.</p>
+      {!phone && <p className="settings-help">Data set aside when a sync conflict was resolved. The newest 10 are kept.</p>}
       <ul>
         {copies.map((copy) => (
           <li key={copy.id}>
             {copy.source === 'this-device' ? 'This device’s data' : 'Other device’s data'}, saved {formatSyncTime(copy.savedAt)}{' '}
-            <Button size="sm" onClick={() => setRestoring(copy)}>
-              Restore…
-            </Button>{' '}
+            {phone
+              ? <IconButton icon={RotateCcw} label="Restore…" tip="Restore" onClick={() => setRestoring(copy)} />
+              : <Button size="sm" onClick={() => setRestoring(copy)}>Restore…</Button>}{' '}
             <Button size="sm" variant="ghost" onClick={() => void engine.deleteConflictCopy(copy.id).then(load)}>
               Delete
             </Button>

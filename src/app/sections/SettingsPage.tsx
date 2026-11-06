@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, EllipsisVertical, Pencil, Plus, X } from 'lucide-react';
 import { PageHeader } from '../shell/AppShell';
-import { Button, SelectField, TextField, Badge, CategoryChip, Callout, ErrorNote, Table, THead, TBody, TR, TH, TD } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
+import {
+  Button, SelectField, TextField, Badge, CategoryChip, Callout, ErrorNote, Table, THead, TBody, TR, TH, TD,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, useFocusFirstFieldOnMount, useReturnFocus, useToast,
+} from '../../components/ui';
 import { createAccount, type Account, type AccountType, restoreAccount } from '../../domain/ledger/account';
 import { createCategory, archiveCategory, type Category } from '../../domain/categorization/category';
 import { createCategorizationRule, previewRuleImpact, type CategorizationRule } from '../../domain/categorization/rule';
@@ -34,6 +38,9 @@ const SETTINGS_SECTIONS = [
 ] as const;
 type SettingsSection = typeof SETTINGS_SECTIONS[number];
 type SettingsSectionId = SettingsSection['id'];
+
+/** The Plus button's name, for the sections whose form opens from it on a phone. */
+const ADD_LABEL: Readonly<Partial<Record<SettingsSectionId, string>>> = { accounts: 'Add account', categories: 'Add category', rules: 'Add rule' };
 
 /** The element id a URL hash names; a malformed escape such as `#%E0` falls back to the raw text. */
 function hashId(hash: string): string {
@@ -75,24 +82,45 @@ function useLiveSummaries(): Readonly<Partial<Record<SettingsSectionId, { text: 
 
 function SettingsIndex(): ReactElement {
   const live = useLiveSummaries();
+  const phone = useIsPhone();
   return <>
     <PageHeader title="Settings" />
     <nav aria-label="Settings sections">
-      <ul className="settings-list">{SETTINGS_SECTIONS.map((section) => <li key={section.id}>
-        <Link to={`/settings/${section.id}`}>
-          <span className="settings-list__text">
-            <span className="settings-list__label">{section.label}</span>
-            <span className="settings-list__summary">{live[section.id] === undefined ? section.summary : <StatusText {...live[section.id]!} />}</span>
-          </span>
-          <ChevronRight aria-hidden="true" size={20} />
-        </Link>
-      </li>)}</ul>
+      <ul className="settings-list">{SETTINGS_SECTIONS.map((section) => {
+        const liveSummary = live[section.id];
+        // A phone keeps only the live Sync and Data status; the fixed summaries are cut.
+        const summary = liveSummary !== undefined ? <StatusText {...liveSummary} /> : phone ? null : section.summary;
+        return <li key={section.id}>
+          <Link to={`/settings/${section.id}`}>
+            <span className="settings-list__text">
+              <span className="settings-list__label">{section.label}</span>
+              {summary !== null && <span className="settings-list__summary">{summary}</span>}
+            </span>
+            <ChevronRight aria-hidden="true" size={20} />
+          </Link>
+        </li>;
+      })}</ul>
     </nav>
   </>;
 }
 
+/** A phone's add/edit form mounts only while open, and takes focus when it does. */
+function PhoneForm({ children }: { readonly children: ReactNode }): ReactElement {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusFirstFieldOnMount(ref);
+  return <div ref={ref} className="settings-form">{children}</div>;
+}
+
+/** The add/edit form: always shown on a desktop; on a phone only while `open`. */
+function FormBlock({ phone, open, children }: { readonly phone: boolean; readonly open: boolean; readonly children: ReactNode }): ReactElement | null {
+  if (!phone) return <div className="settings-form">{children}</div>;
+  return open ? <PhoneForm>{children}</PhoneForm> : null;
+}
+
 function SettingsSectionPage({ section }: { readonly section: SettingsSection }): ReactElement {
   const store = useStore();
+  const phone = useIsPhone();
+  const toast = useToast();
   // Bumped by a successful restore, so these lists re-read the replaced Store.
   const revision = useDataRevision();
   const [accounts, setAccounts] = useState<Awaited<ReturnType<Store['accounts']['list']>>>([]);
@@ -109,6 +137,10 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
   const [editingRule, setEditingRule] = useState<CategorizationRule | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Phone: the section whose Plus button opened its form.
+  const [adding, setAdding] = useState<SettingsSectionId | null>(null);
+  const plusRef = useRef<HTMLButtonElement>(null);
+  const back = useReturnFocus();
 
   async function reload(): Promise<void> {
     const [nextAccounts, nextCategories, nextRules, nextTransactions] = await Promise.all([
@@ -118,9 +150,22 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
   }
   useEffect(() => { void reload(); }, [store, revision]);
 
+  // A phone shows a success as a toast; a desktop keeps the note at the top of the section.
   async function run(action: () => Promise<void>, success: string): Promise<void> {
-    try { setError(null); setMessage(null); await action(); await reload(); setMessage(success); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
+    try {
+      setError(null); setMessage(null); await action(); await reload();
+      if (phone) toast.show({ message: success }); else setMessage(success);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
+  }
+
+  const formOpen = adding === section.id
+    || (section.id === 'accounts' && editingAccount !== null)
+    || (section.id === 'categories' && editingCategory !== null)
+    || (section.id === 'rules' && editingRule !== null);
+  function openForm(): void { back.capture(); setAdding(section.id); }
+  function closeForm(): void { setAdding(null); if (phone) back.restore(() => plusRef.current); }
+  function cancelButton(onCancel: () => void): ReactElement {
+    return phone ? <IconButton icon={X} label="Cancel" onClick={onCancel} /> : <Button onClick={onCancel}>Cancel</Button>;
   }
 
   const activeCategories = categories.filter((category) => !category.archived);
@@ -134,41 +179,75 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
   const preview = previewRuleImpact(rules, transactions);
   const categoryNameFor = (id: string): string => categories.find((c) => c.id === id)?.name ?? id;
 
+  function beginAccountEdit(account: Account): void {
+    if (phone) back.capture();
+    setEditingAccount(account); setAccountName(account.name); setAccountType(account.type);
+  }
+  function beginCategoryEdit(category: Category): void {
+    if (phone) back.capture();
+    setEditingCategory(category); setCategoryName(category.name);
+  }
   function beginRuleEdit(rule: CategorizationRule): void {
+    if (phone) back.capture();
     setEditingRule(rule); setPattern(rule.payeePattern); setRuleCategory(rule.categoryId); setError(null);
   }
   function cancelRuleEdit(): void { setEditingRule(null); setPattern(''); setRuleCategory(''); }
+  const toggleRule = (rule: CategorizationRule): Promise<void> =>
+    run(() => store.categorizationRules.update({ ...rule, enabled: !rule.enabled }), rule.enabled ? 'Rule disabled.' : 'Rule enabled.');
+  const moveRule = (index: number, offset: -1 | 1): Promise<void> =>
+    run(async () => {
+      const next = [...orderedRules];
+      const moved = next[index]!;
+      next[index] = next[index + offset]!;
+      next[index + offset] = moved;
+      await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); });
+    }, 'Rule order saved.');
+
+  const addLabel = ADD_LABEL[section.id];
+  const header = <PageHeader title={section.label} actions={phone && addLabel !== undefined && !formOpen ? <IconButton ref={plusRef} icon={Plus} label={addLabel} onClick={openForm} /> : undefined} />;
+  // The visible text stays in the name (WCAG 2.5.3); "Back to" tells it apart from the Settings nav link.
+  const backLink = phone
+    ? <Link className="settings-back settings-back--icon" to="/settings" aria-label="Back to Settings"><ChevronLeft aria-hidden="true" size={22} /></Link>
+    : <Link className="settings-back" to="/settings" aria-label="Back to Settings"><ChevronLeft aria-hidden="true" size={20} />Settings</Link>;
 
   return <>
-    {/* The visible text stays in the name (WCAG 2.5.3); "Back to" tells it apart from the Settings nav link. */}
-    <Link className="settings-back" to="/settings" aria-label="Back to Settings"><ChevronLeft aria-hidden="true" size={20} />Settings</Link>
-    <PageHeader title={section.label} />
+    {phone ? <div className="settings-head">{backLink}{header}</div> : <>{backLink}{header}</>}
     {error !== null && <ErrorNote title="That change did not save" detail={error} />}
     {message !== null && <Callout tone="info" role="status">{message}</Callout>}
 
     {section.id === 'accounts' && <div className="settings-group">
     <section className="settings-section" aria-labelledby="accounts-title">
       <h2 id="accounts-title">Accounts</h2>
-      <div className="settings-form">
+      <FormBlock phone={phone} open={formOpen}>
         <TextField label="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
         <SelectField label="Type" value={accountType} onChange={(e) => setAccountType(e.target.value as AccountType)} options={ACCOUNT_TYPE_OPTIONS} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!accountName.trim()) throw new Error('Give the account a name.');
           if (editingAccount === null) await store.accounts.create(createAccount({ id: newId('account'), name: accountName.trim(), type: accountType, ...(accounts[0] !== undefined ? { currency: accounts[0].currency } : {}) }));
           else await store.accounts.update(createAccount({ id: editingAccount.id, name: accountName.trim(), type: accountType, currency: editingAccount.currency, ...(editingAccount.archived ? { archived: true } : {}) }));
-          setAccountName(''); setEditingAccount(null);
-        }, editingAccount === null ? 'Account created.' : 'Account updated.')}>{editingAccount === null ? 'Create account' : 'Save account'}</Button>
-        {editingAccount !== null && <Button onClick={() => { setEditingAccount(null); setAccountName(''); }}>Cancel</Button>}
-      </div>
+          setAccountName(''); setEditingAccount(null); closeForm();
+        }, editingAccount === null ? 'Account created.' : 'Account updated.')}>{editingAccount === null ? (phone ? 'Add' : 'Create account') : (phone ? 'Save' : 'Save account')}</Button>
+        {(editingAccount !== null || phone) && cancelButton(() => { setEditingAccount(null); setAccountName(''); closeForm(); })}
+      </FormBlock>
       {accounts.length > 0 && (
-        <Table caption="Accounts">
-          <THead><TR><TH scope="col">Name</TH><TH scope="col">Type</TH><TH scope="col">Actions</TH></TR></THead>
+        <Table caption="Accounts" {...(phone ? { className: 'settings-compact' } : {})}>
+          <THead><TR><TH scope="col">Name</TH>{!phone && <TH scope="col">Type</TH>}<TH scope="col">Actions</TH></TR></THead>
           <TBody>{accounts.map((account) => <TR key={account.id}>
-            <TD>{account.name}</TD>
-            <TD><Badge>{accountTypeLabel(account.type)}</Badge> {account.archived && <Badge>Archived</Badge>}</TD>
+            <TD>
+              {account.name}
+              {phone && <span className="settings-row-sub">{accountTypeLabel(account.type)}{account.archived && <> <Badge>Archived</Badge></>}</span>}
+            </TD>
+            {!phone && <TD><Badge>{accountTypeLabel(account.type)}</Badge> {account.archived && <Badge>Archived</Badge>}</TD>}
             <TD><span className="settings-actions">
-              <Button size="sm" aria-label={`${account.archived ? 'View / edit' : 'Edit'} ${account.name}`} onClick={() => { setEditingAccount(account); setAccountName(account.name); setAccountType(account.type); }}>{account.archived ? 'View / edit' : 'Edit'}</Button>
-              {account.archived ? <Button size="sm" aria-label={`Restore ${account.name}`} onClick={() => void run(() => store.accounts.update(restoreAccount(account)), 'Account restored.')}>Restore</Button> : <Button size="sm" aria-label={`Archive ${account.name}`} onClick={() => void run(() => store.accounts.archive(account.id), 'Account archived.')}>Archive</Button>}
+              {phone ? <>
+                <IconButton icon={Pencil} label={`${account.archived ? 'View / edit' : 'Edit'} ${account.name}`} tip={account.archived ? 'View / edit' : 'Edit'} onClick={() => beginAccountEdit(account)} />
+                {account.archived
+                  ? <IconButton icon={ArchiveRestore} label={`Restore ${account.name}`} tip="Restore" onClick={() => void run(() => store.accounts.update(restoreAccount(account)), 'Account restored.')} />
+                  : <IconButton icon={Archive} label={`Archive ${account.name}`} tip="Archive" onClick={() => void run(() => store.accounts.archive(account.id), 'Account archived.')} />}
+              </> : <>
+                <Button size="sm" aria-label={`${account.archived ? 'View / edit' : 'Edit'} ${account.name}`} onClick={() => beginAccountEdit(account)}>{account.archived ? 'View / edit' : 'Edit'}</Button>
+                {account.archived ? <Button size="sm" aria-label={`Restore ${account.name}`} onClick={() => void run(() => store.accounts.update(restoreAccount(account)), 'Account restored.')}>Restore</Button> : <Button size="sm" aria-label={`Archive ${account.name}`} onClick={() => void run(() => store.accounts.archive(account.id), 'Account archived.')}>Archive</Button>}
+              </>}
             </span></TD>
           </TR>)}</TBody>
         </Table>
@@ -179,24 +258,29 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
     {section.id === 'categories' && <div className="settings-group">
     <section className="settings-section" aria-labelledby="categories-title">
       <h2 id="categories-title">Categories</h2>
-      <div className="settings-form">
+      <FormBlock phone={phone} open={formOpen}>
         <TextField label="Category name" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!categoryName.trim()) throw new Error('Give the category a name.');
           if (editingCategory === null) await store.categories.create(createCategory({ id: newId('category'), name: categoryName.trim() }));
           else await store.categories.update(createCategory({ id: editingCategory.id, name: categoryName.trim(), archived: editingCategory.archived }));
-          setCategoryName(''); setEditingCategory(null);
-        }, editingCategory === null ? 'Category created.' : 'Category updated.')}>{editingCategory === null ? 'Create category' : 'Save category'}</Button>
-        {editingCategory !== null && <Button onClick={() => { setEditingCategory(null); setCategoryName(''); }}>Cancel</Button>}
-      </div>
+          setCategoryName(''); setEditingCategory(null); closeForm();
+        }, editingCategory === null ? 'Category created.' : 'Category updated.')}>{editingCategory === null ? (phone ? 'Add' : 'Create category') : (phone ? 'Save' : 'Save category')}</Button>
+        {(editingCategory !== null || phone) && cancelButton(() => { setEditingCategory(null); setCategoryName(''); closeForm(); })}
+      </FormBlock>
       {categories.length > 0 && (
-        <Table caption="Categories">
+        <Table caption="Categories" {...(phone ? { className: 'settings-compact' } : {})}>
           <THead><TR><TH scope="col">Name</TH><TH scope="col">Actions</TH></TR></THead>
           <TBody>{categories.map((category) => <TR key={category.id}>
             <TD><CategoryChip categoryId={category.id} name={category.name} /> {category.archived && <Badge>Archived</Badge>}</TD>
             <TD><span className="settings-actions">
-              <Button size="sm" aria-label={`Edit ${category.name}`} onClick={() => { setEditingCategory(category); setCategoryName(category.name); }}>Edit</Button>
-              {!category.archived && <Button size="sm" aria-label={`Archive ${category.name}`} onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')}>Archive</Button>}
+              {phone ? <>
+                <IconButton icon={Pencil} label={`Edit ${category.name}`} tip="Edit" onClick={() => beginCategoryEdit(category)} />
+                {!category.archived && <IconButton icon={Archive} label={`Archive ${category.name}`} tip="Archive" onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')} />}
+              </> : <>
+                <Button size="sm" aria-label={`Edit ${category.name}`} onClick={() => beginCategoryEdit(category)}>Edit</Button>
+                {!category.archived && <Button size="sm" aria-label={`Archive ${category.name}`} onClick={() => void run(() => store.categories.update(archiveCategory(category)), 'Category archived.')}>Archive</Button>}
+              </>}
             </span></TD>
           </TR>)}</TBody>
         </Table>
@@ -207,58 +291,85 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
     {section.id === 'rules' && <div className="settings-group">
     <section className="settings-section" aria-labelledby="rules-title">
       <h2 id="rules-title">Categorization rules</h2>
-      <div className="settings-form">
+      <FormBlock phone={phone} open={formOpen}>
         <TextField label="Payee pattern" value={pattern} onChange={(e) => setPattern(e.target.value)} />
         <SelectField label="Category" value={ruleCategory} onChange={(e) => setRuleCategory(e.target.value)} options={[{ value: '', label: 'Choose category' }, ...ruleCategoryOptions]} />
         <Button variant="primary" onClick={() => void run(async () => {
           if (!pattern.trim() || !ruleCategory) throw new Error('Choose a pattern and category.');
           const rule = createCategorizationRule({ id: editingRule?.id ?? newId('rule'), payeePattern: pattern.trim(), categoryId: ruleCategory, enabled: editingRule?.enabled ?? true, order: editingRule?.order ?? (orderedRules.length === 0 ? 0 : Math.max(...orderedRules.map((r) => r.order)) + 1) });
           if (editingRule === null) await store.categorizationRules.create(rule); else await store.categorizationRules.update(rule);
-          cancelRuleEdit();
-        }, editingRule === null ? 'Rule created.' : 'Rule updated.')}>{editingRule === null ? 'Create rule' : 'Save rule'}</Button>
-        {editingRule !== null && <Button onClick={cancelRuleEdit}>Cancel</Button>}
-      </div>
-      <p>{preview.length} transaction{preview.length === 1 ? '' : 's'} would change if the current rules are applied.</p>
-      {preview.length > 0 && (
-        <Table caption="Inspect affected transactions before applying">
-          <THead><TR><TH scope="col">Date</TH><TH scope="col">Payee / memo</TH><TH scope="col">Current category</TH><TH scope="col">New category</TH><TH scope="col">Rule</TH></TR></THead>
-          <TBody>{preview.map((item) => {
+          cancelRuleEdit(); closeForm();
+        }, editingRule === null ? 'Rule created.' : 'Rule updated.')}>{editingRule === null ? (phone ? 'Add' : 'Create rule') : (phone ? 'Save' : 'Save rule')}</Button>
+        {(editingRule !== null || phone) && cancelButton(() => { cancelRuleEdit(); closeForm(); })}
+      </FormBlock>
+      {phone ? (
+        preview.length > 0 && <details className="settings-review">
+          <summary>Review changes</summary>
+          <ul>{preview.map((item) => {
             const txn = transactions.find((t) => t.id === item.transactionId);
-            const rule = rules.find((r) => r.id === item.ruleId);
-            return <TR key={item.transactionId}>
-              <TD>{txn === undefined ? '—' : formatDate(String(txn.date))}</TD>
-              <TD>{txn?.memo ?? '—'}</TD>
-              <TD>{item.previousCategoryId === undefined ? 'Uncategorized' : categoryNameFor(item.previousCategoryId)}</TD>
-              <TD>{categoryNameFor(item.categoryId)}</TD>
-              <TD>{rule?.payeePattern ?? item.ruleId}</TD>
-            </TR>;
-          })}</TBody>
-        </Table>
-      )}
-      <Button disabled={preview.length === 0} onClick={() => void run(async () => { await applyCategorizationRules(store, rules, transactions); }, 'Rules applied.')}>Apply inspected changes</Button>
+            return <li key={item.transactionId}>{txn?.memo ?? '—'}: {item.previousCategoryId === undefined ? 'Uncategorized' : categoryNameFor(item.previousCategoryId)} → {categoryNameFor(item.categoryId)}</li>;
+          })}</ul>
+        </details>
+      ) : <>
+        <p>{preview.length} transaction{preview.length === 1 ? '' : 's'} would change if the current rules are applied.</p>
+        {preview.length > 0 && (
+          <Table caption="Inspect affected transactions before applying">
+            <THead><TR><TH scope="col">Date</TH><TH scope="col">Payee / memo</TH><TH scope="col">Current category</TH><TH scope="col">New category</TH><TH scope="col">Rule</TH></TR></THead>
+            <TBody>{preview.map((item) => {
+              const txn = transactions.find((t) => t.id === item.transactionId);
+              const rule = rules.find((r) => r.id === item.ruleId);
+              return <TR key={item.transactionId}>
+                <TD>{txn === undefined ? '—' : formatDate(String(txn.date))}</TD>
+                <TD>{txn?.memo ?? '—'}</TD>
+                <TD>{item.previousCategoryId === undefined ? 'Uncategorized' : categoryNameFor(item.previousCategoryId)}</TD>
+                <TD>{categoryNameFor(item.categoryId)}</TD>
+                <TD>{rule?.payeePattern ?? item.ruleId}</TD>
+              </TR>;
+            })}</TBody>
+          </Table>
+        )}
+      </>}
+      <Button disabled={preview.length === 0} onClick={() => void run(async () => { await applyCategorizationRules(store, rules, transactions); }, 'Rules applied.')}>{phone ? `Apply ${preview.length} change${preview.length === 1 ? '' : 's'}` : 'Apply inspected changes'}</Button>
       {orderedRules.length > 0 && (
-        <Table caption="Rules, in the order they are tried">
-          <THead><TR><TH scope="col">Order</TH><TH scope="col">Payee pattern</TH><TH scope="col">Category</TH><TH scope="col">Status</TH><TH scope="col">Actions</TH></TR></THead>
-          <TBody>{orderedRules.map((rule, index) => <TR key={rule.id}>
-            <TD><strong>Priority {index + 1}</strong></TD>
-            <TD>{rule.payeePattern}</TD>
-            <TD>{categoryNameFor(rule.categoryId)}</TD>
-            <TD>{rule.enabled ? <Badge>Enabled</Badge> : <Badge>Disabled</Badge>}</TD>
-            <TD><span className="settings-actions">
-              <Button size="sm" aria-label={`Edit rule ${rule.payeePattern}`} onClick={() => beginRuleEdit(rule)}>Edit</Button>
-              <Button size="sm" aria-label={`${rule.enabled ? 'Disable' : 'Enable'} rule ${rule.payeePattern}`} onClick={() => void run(() => store.categorizationRules.update({ ...rule, enabled: !rule.enabled }), rule.enabled ? 'Rule disabled.' : 'Rule enabled.')}>{rule.enabled ? 'Disable' : 'Enable'}</Button>
-              {index > 0 && <Button size="sm" aria-label={`Move up: ${rule.payeePattern} rule`} onClick={() => void run(async () => { const next = [...orderedRules]; const above = next[index - 1]!; next[index - 1] = rule; next[index] = above; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move up</Button>}
-              {index < orderedRules.length - 1 && <Button size="sm" aria-label={`Move down: ${rule.payeePattern} rule`} onClick={() => void run(async () => { const next = [...orderedRules]; const below = next[index + 1]!; next[index + 1] = rule; next[index] = below; await store.transaction(async (tx) => { for (const [position, current] of next.entries()) await tx.categorizationRules.update({ ...current, order: position }); }); }, 'Rule order saved.')}>Move down</Button>}
-            </span></TD>
-          </TR>)}</TBody>
+        <Table caption="Rules, in the order they are tried" {...(phone ? { className: 'settings-compact' } : {})}>
+          {phone
+            ? <THead><TR><TH scope="col">Rule</TH><TH scope="col">Actions</TH></TR></THead>
+            : <THead><TR><TH scope="col">Order</TH><TH scope="col">Payee pattern</TH><TH scope="col">Category</TH><TH scope="col">Status</TH><TH scope="col">Actions</TH></TR></THead>}
+          <TBody>{orderedRules.map((rule, index) => phone
+            ? <TR key={rule.id}>
+              <TD>{rule.payeePattern} → {categoryNameFor(rule.categoryId)}{!rule.enabled && <> <Badge>Disabled</Badge></>}</TD>
+              <TD><span className="settings-actions">
+                <IconButton icon={Pencil} label={`Edit rule ${rule.payeePattern}`} tip="Edit" onClick={() => beginRuleEdit(rule)} />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><IconButton icon={EllipsisVertical} label={`More for rule ${rule.payeePattern}`} tip="More" /></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => void toggleRule(rule)}>{rule.enabled ? 'Disable' : 'Enable'}</DropdownMenuItem>
+                    {index > 0 && <DropdownMenuItem onSelect={() => void moveRule(index, -1)}>Move up</DropdownMenuItem>}
+                    {index < orderedRules.length - 1 && <DropdownMenuItem onSelect={() => void moveRule(index, 1)}>Move down</DropdownMenuItem>}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </span></TD>
+            </TR>
+            : <TR key={rule.id}>
+              <TD><strong>Priority {index + 1}</strong></TD>
+              <TD>{rule.payeePattern}</TD>
+              <TD>{categoryNameFor(rule.categoryId)}</TD>
+              <TD>{rule.enabled ? <Badge>Enabled</Badge> : <Badge>Disabled</Badge>}</TD>
+              <TD><span className="settings-actions">
+                <Button size="sm" aria-label={`Edit rule ${rule.payeePattern}`} onClick={() => beginRuleEdit(rule)}>Edit</Button>
+                <Button size="sm" aria-label={`${rule.enabled ? 'Disable' : 'Enable'} rule ${rule.payeePattern}`} onClick={() => void toggleRule(rule)}>{rule.enabled ? 'Disable' : 'Enable'}</Button>
+                {index > 0 && <Button size="sm" aria-label={`Move up: ${rule.payeePattern} rule`} onClick={() => void moveRule(index, -1)}>Move up</Button>}
+                {index < orderedRules.length - 1 && <Button size="sm" aria-label={`Move down: ${rule.payeePattern} rule`} onClick={() => void moveRule(index, 1)}>Move down</Button>}
+              </span></TD>
+            </TR>)}</TBody>
         </Table>
       )}
     </section>
     </div>}
 
     {section.id === 'data' && <div className="settings-group">
-      <ImportHistoryPanel store={store} />
-      <DataManagementPanel store={store} />
+      {/* A phone leads with the backup; import history sits below it. */}
+      {phone ? <><DataManagementPanel store={store} /><ImportHistoryPanel store={store} /></> : <><ImportHistoryPanel store={store} /><DataManagementPanel store={store} /></>}
     </div>}
 
     {section.id === 'sync' && <div className="settings-group">
