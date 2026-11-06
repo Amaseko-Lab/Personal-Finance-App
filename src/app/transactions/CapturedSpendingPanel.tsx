@@ -17,7 +17,9 @@ import type { Account } from '../../domain/ledger/account';
 import { calendarDate } from '../../domain/ledger/calendar-date';
 import type { Transaction } from '../../domain/ledger/transaction';
 import type { Store } from '../../store';
-import { Button, Callout, Checkbox, Dialog } from '../../components/ui';
+import { X } from 'lucide-react';
+import { Button, Callout, Checkbox, Dialog, IconButton, InfoTip } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import { ReceiptDuplicateChoice, type DuplicateDecision } from './ReceiptDuplicateChoice';
 import { ReceiptReviewForm, type ReceiptReviewValues } from './ReceiptReviewForm';
 import {
@@ -64,6 +66,8 @@ function rememberCardAccount(last4: string | undefined, accountId: string): void
 }
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
+const REMINDERS_HINT = "Meridian shows one notification on this phone while a captured purchase is waiting. Turning this off does not stop capture: purchases still appear here. Android's own notification permission for Meridian still applies, so no reminder appears if Android has notifications blocked.";
+
 const SOURCE_LABEL = { dbs: 'DBS app', mari: 'MariBank', wallet: 'Google Wallet' } as const;
 
 function timeText(epochMs: number): string {
@@ -76,6 +80,8 @@ function purchaseTitle(p: CapturedPurchase): string {
 }
 
 export function CapturedSpendingPanel({ store, accounts, categories, reload, queue = nativeCaptureQueue, openRequest, hideTrigger = false, returnFocus, onCountChange }: CapturedSpendingPanelProps): ReactElement {
+  // Phone (under 768px): icons, Info notes and shorter lines (issue 139).
+  const phone = useIsPhone();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<CaptureStatus | null>(null);
   const [purchases, setPurchases] = useState<CapturedPurchase[]>([]);
@@ -213,6 +219,17 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
 
   function statusLine(): ReactElement | null {
     if (status === null) return null;
+    if (!status.accessGranted && phone) {
+      return <Callout tone="attention" title="Notification access is off" role="note">
+        <div className="meridian-with-info">
+          <p>Allow Meridian to read DBS, MariBank and Google Wallet alerts.</p>
+          <InfoTip label="notification access">Only those apps are kept; everything else is ignored and never stored. If Android says the setting is restricted, open App info for Meridian, choose the menu, then "Allow restricted settings".</InfoTip>
+        </div>
+        <Button onClick={() => void queue.openAccessSettings()}>Turn on notification access</Button>
+      </Callout>;
+    }
+    // Phone: the "Listening for…" line is cut; only a problem is worth a line.
+    if (phone) return null;
     if (!status.accessGranted) {
       return <Callout tone="attention" title="Notification access is off" role="note">
         <p>To capture DBS, MariBank and Google Wallet alerts, allow Meridian to read notifications. Only those apps are kept; everything else is ignored and never stored. If Android says the setting is restricted, open App info for Meridian, choose the menu, then "Allow restricted settings".</p>
@@ -232,9 +249,11 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
       {...(hideTrigger && returnFocus !== undefined ? { finalFocus: returnFocus } : {})}>
       <div className="receipt-scan__head">
         <h2>Captured spending</h2>
-        <Button variant="ghost" disabled={busy} onClick={close}>Close</Button>
+        {phone
+          ? <IconButton label="Close" icon={X} disabled={busy} onClick={close} />
+          : <Button variant="ghost" disabled={busy} onClick={close}>Close</Button>}
       </div>
-      <h3 ref={headingRef} tabIndex={-1}>{step === 'list' ? 'Purchases to confirm' : step === 'review' ? 'Check the details' : 'Possible duplicate'}</h3>
+      <h3 ref={headingRef} tabIndex={-1} className={phone && step === 'list' ? 'meridian-visually-hidden' : undefined}>{step === 'list' ? 'Purchases to confirm' : step === 'review' ? 'Check the details' : 'Possible duplicate'}</h3>
       {error !== null && <p role="alert" className="receipt-scan__error">{error}</p>}
       {step === 'list' && <>
         {statusLine()}
@@ -243,13 +262,18 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
           <Button disabled={busy} onClick={() => void turnOnNotifications()}>Turn on notifications</Button>
         </Callout>}
         {status !== null && <div className="capture__reminders">
-          <Checkbox label="Remind me about purchases to confirm" checked={status.remindersEnabled} disabled={busy}
-            onChange={(event) => void setReminders(event.target.checked)}
-            hint="Meridian shows one notification on this phone while a captured purchase is waiting. Turning this off does not stop capture: purchases still appear here. Android's own notification permission for Meridian still applies, so no reminder appears if Android has notifications blocked." />
+          {phone
+            ? <div className="meridian-with-info">
+              <Checkbox label="Remind me about purchases to confirm" checked={status.remindersEnabled} disabled={busy}
+                onChange={(event) => void setReminders(event.target.checked)} />
+              <InfoTip label="reminders">{REMINDERS_HINT}</InfoTip>
+            </div>
+            : <Checkbox label="Remind me about purchases to confirm" checked={status.remindersEnabled} disabled={busy}
+              onChange={(event) => void setReminders(event.target.checked)} hint={REMINDERS_HINT} />}
         </div>}
         {outcome !== null && <p role="status">{outcome}</p>}
         {count === 0
-          ? <p className="receipt-scan__hint">No captured purchases waiting. New DBS card alerts appear here.</p>
+          ? <p className="receipt-scan__hint">{phone ? 'None' : 'No captured purchases waiting. New DBS card alerts appear here.'}</p>
           : <ul className="capture__list" aria-label="Captured purchases">
             {purchases.map((p) => (
               <li key={p.alerts[0]!.id} className="capture__item">
@@ -264,7 +288,9 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
                 </div>
                 <div className="capture__actions">
                   <Button variant="primary" disabled={busy} onClick={() => void review(p)} aria-label={`Review ${purchaseTitle(p)}`}>Review</Button>
-                  <Button variant="ghost" disabled={busy} onClick={() => void dismiss(p)} aria-label={`Dismiss ${purchaseTitle(p)}`}>Dismiss</Button>
+                  {phone
+                    ? <IconButton label={`Dismiss ${purchaseTitle(p)}`} tip="Dismiss" icon={X} disabled={busy} onClick={() => void dismiss(p)} />
+                    : <Button variant="ghost" disabled={busy} onClick={() => void dismiss(p)} aria-label={`Dismiss ${purchaseTitle(p)}`}>Dismiss</Button>}
                 </div>
               </li>
             ))}
@@ -272,7 +298,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
       </>}
       {/* Kept mounted (hidden) while deciding about a duplicate, so "Back to details" keeps what was typed. */}
       {current !== null && (step === 'review' || step === 'duplicates') && <div hidden={step !== 'review'}>
-        <p className="receipt-scan__note">From the {[...new Set(current.alerts.map((a) => SOURCE_LABEL[a.source]))].join(' and ')} alert. Check the details before saving.</p>
+        <p className="receipt-scan__note">{phone ? 'From ' : 'From the '}{[...new Set(current.alerts.map((a) => SOURCE_LABEL[a.source]))].join(' and ')} alert.{phone ? '' : ' Check the details before saving.'}</p>
         <ReceiptReviewForm accounts={accounts} categories={categories} reading={purchaseReading(current)} suggestion={suggestion}
           initialAccountId={initialAccountId} busy={busy} onSubmit={(next) => void check(next)} onCancel={() => backToList(null)} />
       </div>}

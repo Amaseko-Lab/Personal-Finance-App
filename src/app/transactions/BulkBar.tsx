@@ -9,7 +9,9 @@
  */
 
 import { useId, useState, type ReactElement } from 'react';
-import { Button, MoneyText, SelectField } from '../../components/ui';
+import { Check, Trash2, X } from 'lucide-react';
+import { Button, IconButton, MoneyText, SelectField } from '../../components/ui';
+import { useIsPhone } from '../shell/useIsPhone';
 import type { Category } from '../../domain/categorization/category';
 import type { Transaction } from '../../domain/ledger/transaction';
 import type { Money } from '../../domain/money/money';
@@ -39,21 +41,23 @@ export interface BulkBarProps {
 export function BulkBar({ count, rows, categories, busy, onCategorize, onDelete, onClear }: BulkBarProps): ReactElement {
   const summaryId = useId();
   const [categoryId, setCategoryId] = useState('');
+  const phone = useIsPhone();
   const net = selectionNet(rows);
   const active = categories.filter((c) => !c.archived);
 
   return (
     <div className="txn-bulkbar" role="region" aria-label="Bulk actions" aria-describedby={summaryId}>
+      {/* Phone: the count only. The net is still on the delete confirmation. */}
       <p id={summaryId} className="txn-bulkbar__summary num" role="status" aria-live="polite" aria-atomic="true">
         {count} selected
-        {net !== null ? (
+        {!phone && (net !== null ? (
           <>
             {' · net '}
             <MoneyText value={net} sign="signed" />
           </>
         ) : (
           ' · mixed currencies'
-        )}
+        ))}
       </p>
       <div className="txn-bulkbar__actions">
         {active.length > 0 && (
@@ -65,30 +69,35 @@ export function BulkBar({ count, rows, categories, busy, onCategorize, onDelete,
             }}
           >
             <SelectField
-              label="Set category"
+              label={phone ? 'Category' : 'Set category'}
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               options={[{ value: '', label: 'Choose…' }, ...active.map((c) => ({ value: c.id, label: c.name }))]}
             />
             {/* aria-disabled, not disabled: a focused button that goes busy must keep focus. */}
-            <Button type="submit" size="sm" aria-disabled={busy || categoryId === '' ? true : undefined}>
-              Apply
-            </Button>
+            {phone
+              ? <IconButton type="submit" label="Apply" icon={Check} variant="secondary" aria-disabled={busy || categoryId === '' ? true : undefined} />
+              : <Button type="submit" size="sm" aria-disabled={busy || categoryId === '' ? true : undefined}>Apply</Button>}
           </form>
         )}
-        <Button
-          size="sm"
-          variant="destructive"
-          aria-disabled={busy ? true : undefined}
-          onClick={() => {
-            if (!busy) onDelete();
-          }}
-        >
-          Delete {count}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onClear}>
-          Clear selection
-        </Button>
+        {phone ? (
+          <IconButton label={`Delete ${count}`} icon={Trash2} text={count} variant="destructive"
+            aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) onDelete(); }} />
+        ) : (
+          <Button
+            size="sm"
+            variant="destructive"
+            aria-disabled={busy ? true : undefined}
+            onClick={() => {
+              if (!busy) onDelete();
+            }}
+          >
+            Delete {count}
+          </Button>
+        )}
+        {phone
+          ? <IconButton label="Clear selection" icon={X} onClick={onClear} />
+          : <Button size="sm" variant="ghost" onClick={onClear}>Clear selection</Button>}
       </div>
     </div>
   );
