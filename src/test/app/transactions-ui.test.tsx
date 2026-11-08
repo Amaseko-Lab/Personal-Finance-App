@@ -71,6 +71,28 @@ describe('ledger header actions', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('opens Suggest categories from More and from the bulk bar, returning focus to each', async () => {
+    await renderPage(async (store) => {
+      await store.categories.create(createCategory({ id: 'cat-food', name: 'Food' }));
+      await wholeFoods(store);
+    });
+    const user = userEvent.setup();
+    const more = screen.getByRole('button', { name: 'More' });
+    await user.click(more);
+    await user.click(screen.getByRole('button', { name: 'Suggest categories for uncategorized rows' }));
+    expect(screen.getByRole('dialog', { name: 'Suggest categories' })).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Suggest categories' })).toBeNull();
+    expect(document.activeElement).toBe(more);
+
+    await user.click(screen.getByRole('checkbox', { name: /^Select Whole Foods/ }));
+    const suggest = within(screen.getByRole('region', { name: 'Bulk actions' })).getByRole('button', { name: 'Suggest categories' });
+    await user.click(suggest);
+    expect(screen.getByRole('dialog', { name: 'Suggest categories' })).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(suggest);
+  });
+
   it('keeps row Delete named for the mouse but out of the Tab order (two stops per row)', async () => {
     await renderPage(wholeFoods);
     const user = userEvent.setup();

@@ -79,7 +79,8 @@ import {
   restoreEntries,
   saveTransaction,
 } from './commands';
-import { categorizeTransactions, planBulkCategorize, type CategorizePlan } from './categorization-commands';
+import { categorizeTransactions, isCategorizable, planBulkCategorize, type CategorizePlan } from './categorization-commands';
+import { CategorySuggestions } from './CategorySuggestions';
 import { DateText } from '../format/DateText';
 import { formatDate } from '../format/dates';
 import { CLEARED_FILTERS, FiltersBar } from './FiltersBar';
@@ -212,6 +213,10 @@ export function TransactionsPage({
   const formHostRef = useRef<HTMLDivElement>(null);
   const [statementOpenRequest, setStatementOpenRequest] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Rows the "Suggest categories" dialog works on; null while it is closed.
+  const [suggestRows, setSuggestRows] = useState<readonly Transaction[] | null>(null);
+  // Opened from More, whose button is gone by close time; from the bulk bar, focus returns to its own button.
+  const suggestFromMore = useRef(false);
   const importButtonRef = useRef<HTMLButtonElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   // Phone: Import, Scan receipt and Captured spending live inside More, so focus comes back to More.
@@ -577,6 +582,18 @@ export function TransactionsPage({
     }
   }
 
+  /** After an accepted suggestion: reload, and rebuild an open edit of that row so it cannot write the old category back. */
+  async function suggestionSaved(id: string): Promise<void> {
+    await data.reload();
+    if (formOpen && editing !== null && editing.id === id) {
+      const fresh = await store.transactions.get(id);
+      if (fresh !== undefined) {
+        setEditing(fresh);
+        setReloadCount((n) => n + 1);
+      }
+    }
+  }
+
   function changeSingleKey(enabled: boolean): void {
     setSingleKey(enabled);
     saveSingleKeyShortcuts(enabled);
@@ -899,6 +916,10 @@ export function TransactionsPage({
           <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); void exportCsv(); }}>
             {exporting ? (isPhone ? 'Preparing…' : 'Preparing CSV…') : (isPhone ? 'Export' : 'Export CSV')}
           </Button>
+          <Button aria-haspopup="dialog" disabled={data.loading || data.error !== null}
+            onClick={() => { setMoreOpen(false); suggestFromMore.current = true; setSuggestRows(pageRows.filter((t) => isCategorizable(t) && t.categoryId === undefined)); }}>
+            {isPhone ? 'Suggest categories' : 'Suggest categories for uncategorized rows'}
+          </Button>
           <Button className="txn-shortcuts-trigger" variant="ghost" aria-keyshortcuts={singleKey ? '?' : undefined} onClick={() => { setMoreOpen(false); setHelpOpen(true); }}>Shortcuts</Button>
         </div>
         <div className="meridian-dialog__actions">
@@ -966,6 +987,7 @@ export function TransactionsPage({
           categories={data.categories}
           busy={bulkBusy}
           onCategorize={(categoryId) => void categorizeSelected(categoryId)}
+          onSuggest={() => { suggestFromMore.current = false; setSuggestRows(resolved.rows); }}
           onDelete={requestBulkDelete}
           onClear={() => {
             clearSelection();
@@ -990,6 +1012,16 @@ export function TransactionsPage({
       )}
 
       {renderBody()}
+
+      <CategorySuggestions
+        open={suggestRows !== null}
+        rows={suggestRows ?? []}
+        categories={data.categories}
+        store={store}
+        onClose={() => setSuggestRows(null)}
+        onSaved={suggestionSaved}
+        {...(suggestFromMore.current ? { finalFocus: () => moreButtonRef.current } : {})}
+      />
 
       <ConfirmDialog
         open={confirmingBulk}

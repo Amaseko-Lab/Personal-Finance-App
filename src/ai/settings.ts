@@ -31,9 +31,9 @@ export const AI_REMEMBERED_KEYS_KEY = 'meridian.ai.keys.v1';
 export const AI_SESSION_KEY = 'meridian.ai.session.v1';
 
 /** Which feature is sending: consent is given, and withdrawn, for each separately. */
-export type AiPurpose = 'receipts' | 'assistant';
+export type AiPurpose = 'receipts' | 'assistant' | 'categories';
 
-const AI_PURPOSES: readonly AiPurpose[] = ['receipts', 'assistant'];
+const AI_PURPOSES: readonly AiPurpose[] = ['receipts', 'assistant', 'categories'];
 
 export interface AiSettings {
   /** The provider used by the features that send to a cloud model; `null` until one is chosen. */
@@ -91,8 +91,8 @@ function readKeys(value: unknown): Partial<Record<AiProviderId, string>> {
 
 /**
  * The stored form of one consent. Receipts keep the plain `provider:model`
- * form they have always used in the session; the assistant's is prefixed with
- * its purpose, so the two can never be mistaken for each other.
+ * form they have always used in the session; every other feature's is prefixed
+ * with its purpose, so the two can never be mistaken for each other.
  */
 export function consentKey(provider: AiProviderId, modelId: string, purpose: AiPurpose = 'receipts'): string {
   return purpose === 'receipts' ? `${provider}:${modelId}` : `${purpose}:${provider}:${modelId}`;

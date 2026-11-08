@@ -64,7 +64,7 @@ describe('phone header', () => {
     await user.click(screen.getByRole('button', { name: 'More' }));
     const more = screen.getByRole('dialog', { name: 'More actions' });
     expect(within(more).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
-      'Import', 'Scan receipt', 'Export', 'Shortcuts', 'Close',
+      'Import', 'Scan receipt', 'Export', 'Suggest categories', 'Shortcuts', 'Close',
     ]);
     // Close is an icon (no words); the dialog's own heading is visually hidden.
     expect(within(more).getByRole('button', { name: 'Close' }).textContent).toBe('');
