@@ -130,7 +130,8 @@ export function DownloadExcludedButton({
       variant="ghost"
       size="sm"
       {...(phone ? { 'aria-label': 'Download excluded rows (CSV)' } : {})}
-      onClick={() => downloadTextFile(`${base}-excluded-rows.csv`, excludedRowsReport(preview), 'text/csv;charset=utf-8')}
+      // A cancelled or failed save changes nothing; the button stays for another try.
+      onClick={() => { void downloadTextFile(`${base}-excluded-rows.csv`, excludedRowsReport(preview), 'text/csv;charset=utf-8').catch(() => undefined); }}
     >
       {phone ? <><Download size={18} aria-hidden={true} />Excluded</> : 'Download excluded rows (CSV)'}
     </Button>

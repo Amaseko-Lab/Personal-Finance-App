@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NotificationCapturePlugin.class);
         registerPlugin(GoogleAuthorizationPlugin.class);
+        registerPlugin(FileSavePlugin.class);
         super.onCreate(savedInstanceState);
         WebView webView = getBridge().getWebView();
         // Android 12+ stretches the whole WebView at the scroll ends, which drags

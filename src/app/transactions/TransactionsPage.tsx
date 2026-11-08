@@ -623,7 +623,7 @@ export function TransactionsPage({
     { singleKey, blocked: formOpen, rows: () => ledgerRef.current },
   );
 
-  function exportCsv(): void {
+  async function exportCsv(): Promise<void> {
     setExporting(true);
     setExportStatus(null);
     setExportError(null);
@@ -635,7 +635,7 @@ export function TransactionsPage({
         query,
       });
       const filename = ledgerCsvFilename(now());
-      download(filename, text, 'text/csv;charset=utf-8');
+      await download(filename, text, 'text/csv;charset=utf-8');
       // Phone: a toast, so the list does not move; the caution stays in it.
       if (isPhone) notify(`Exported ${records(result.total)}. CSV is not a backup.`);
       else {
@@ -896,7 +896,7 @@ export function TransactionsPage({
               </Button>}
             </>
           )}
-          <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); exportCsv(); }}>
+          <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); void exportCsv(); }}>
             {exporting ? (isPhone ? 'Preparing…' : 'Preparing CSV…') : (isPhone ? 'Export' : 'Export CSV')}
           </Button>
           <Button className="txn-shortcuts-trigger" variant="ghost" aria-keyshortcuts={singleKey ? '?' : undefined} onClick={() => { setMoreOpen(false); setHelpOpen(true); }}>Shortcuts</Button>

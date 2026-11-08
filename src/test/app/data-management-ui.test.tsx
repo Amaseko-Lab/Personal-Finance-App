@@ -192,6 +192,16 @@ describe('DataManagementPanel — export', () => {
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText(/simulated export failure/)).toBeDefined();
   });
+
+  it('does not report a backup when the save is cancelled', async () => {
+    const store = await newStore();
+    renderPanel(store, vi.fn().mockRejectedValue(new Error('The file was not saved.')));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Download backup' }));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText(/The file was not saved/)).toBeDefined();
+    expect(screen.queryByText(/Backup downloaded/)).toBeNull();
+  });
 });
 
 describe('DataManagementPanel — restore validation', () => {
