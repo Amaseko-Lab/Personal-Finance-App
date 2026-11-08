@@ -54,7 +54,7 @@ export async function exportBackupForDownload(
   const backup = await store.backup.export({ created });
   const json = JSON.stringify(backup);
   const filename = backupFilename(created);
-  options.download(filename, json);
+  await options.download(filename, json);
   return { filename, bytes: new TextEncoder().encode(json).length };
 }
 
