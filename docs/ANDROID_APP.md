@@ -273,6 +273,11 @@ and signing certificate. We request access tokens only, with no backend,
 server auth code, or refresh token. The web build continues to read its web
 client ID from `VITE_GOOGLE_CLIENT_ID`; Android authorization does not use it.
 
+The **Scan QR code** step for adding this phone uses the camera, so the app
+declares Android's `CAMERA` permission (issue #150). Android asks the first
+time the camera opens; declining leaves typing the recovery code. The camera
+is optional hardware, so phones without one can still install the app.
+
 ### Token handling and security boundary
 
 - Native results feed the existing sync engine and Drive client. The sync
