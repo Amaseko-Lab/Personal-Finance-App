@@ -23,8 +23,12 @@ async function goToSeedMonth(page: Page): Promise<void> {
   const now = new Date();
   const delta = (now.getFullYear() - seedYear) * 12 + (now.getMonth() + 1 - seedMonth);
   const button = delta > 0 ? 'Previous month' : 'Next month';
+  // One step at a time: each click moves from the month on screen.
+  let month = new Date(now.getFullYear(), now.getMonth(), 1);
   for (let i = 0; i < Math.abs(delta); i++) {
     await page.getByRole('button', { name: button }).click();
+    month = new Date(month.getFullYear(), month.getMonth() + (delta > 0 ? -1 : 1), 1);
+    await expect(page.getByRole('button', { name: `Choose month, ${month.toLocaleString('en-US', { month: 'long', year: 'numeric' })}` })).toBeVisible();
   }
   await expect(page.getByText('August 2026')).toBeVisible();
 }
@@ -229,7 +233,7 @@ async function portfolioBudget(page: Page, width: number): Promise<void> {
   else await expect(page.locator('.meridian-badge').filter({ hasText: 'nearly used' })).toBeVisible();
 }
 
-test('each desktop category row has three keyboard stops, and menu Clear returns to Assigned', async ({ page }) => {
+test('each desktop category row has three keyboard stops, and menu Clear returns to Assigned', async ({ page, browserName }) => {
   await portfolioBudget(page, 1440);
   const rows = page.locator('.meridian-budget tbody tr');
   const count = await rows.count();
@@ -245,6 +249,9 @@ test('each desktop category row has three keyboard stops, and menu Clear returns
     await expect(menu).toBeFocused();
     await page.keyboard.press('Tab');
     if (i + 1 < count) await expect(rows.nth(i + 1).getByRole('textbox')).toBeFocused();
+    // The last row's menu is the page's last stop. Chromium then focuses the body; headless Firefox
+    // leaves focus where it was. Either way no fourth stop in the row takes it.
+    else if (browserName === 'firefox') await expect(menu).toBeFocused();
     else expect(await row.evaluate((element) => element.contains(document.activeElement))).toBe(false);
   }
   const groceries = groceriesRow(page);

@@ -81,11 +81,14 @@ test('navigation: skip link, keyboard activation, focus on main and exactly one 
   await expect(main).toBeFocused();
   expect(await currentNavigation(page)).toEqual(['Secondary navigation:Investments=page']);
 
-  // Query strings never change which destination is current.
+  // Query strings never change which destination is current. Each page waits for its store:
+  // leaving a page while its store is still opening crashes Playwright's Firefox (issue 131).
   await page.goto('/transactions?kinds=expense&status=cleared&from=2026-08-01&to=2026-08-31');
+  await waitForReadyState(page);
   await expect(page.getByRole('main')).toBeVisible();
   expect(await currentNavigation(page)).toEqual(['Primary navigation:Transactions=page']);
   await page.goto('/reports?month=2026-08');
+  await waitForReadyState(page);
   await expect(page.getByRole('main')).toBeVisible();
   expect(await currentNavigation(page)).toEqual(['Secondary navigation:Reports=page']);
   // A route with no navigation entry claims nothing.
