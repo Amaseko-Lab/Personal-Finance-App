@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Changed (design round 4)
+- A new look: near-black backgrounds with one raised surface, one typeface
+  (Plus Jakarta Sans; Sora is gone), larger section titles (25px) and
+  figures, smaller corner radii, and a small press response on buttons.
+- The figures strip across the top of every page is gone. On a computer the
+  Assistant is a round button at the bottom right instead of a sidebar item;
+  the sidebar collapse button has an icon. On a phone the page title sits in
+  the page and Add in the tab bar is a flat accent pill.
+- Overview and the phone Home screen lead with one figure, then plain
+  sections with a title and a rule instead of panels.
+- Transactions: the Type column and badges are gone; a transfer's route
+  shows beside the payee, always in the direction the money moved; rows
+  without a category say "Needs a category"; Pending is shown as a word.
+  From 768px to 1023px the category and account sit under the payee so the
+  table fits.
+- Phone Activity: transactions are grouped under day headings (Today,
+  Yesterday, then the date) with two lines per row.
+- Phone Add: Expense, Income or Transfer (transfers now save on this
+  screen), a large centred amount, one scrolling row of categories, and
+  date, account and note as three small buttons; Save names what it saves.
+- Budget: each category shows one meter and one status; the percentage and
+  status badges (overspent, nearly used, exhausted, available, no spending)
+  are gone. On phones the status sits beside the name.
+- Goals: each goal is a plain section with "saved of target", one meter and
+  one status line ("$X to go · needs $Y a month for N months", "Reached",
+  "past its target month"), replacing the card of readouts and badges.
+
+### Fixed (design round 4)
+- The incoming side of a transfer showed its route backwards
+  ("Savings → Checking").
+- The "Skip to content" link peeked at the top of the page at Extra large
+  text.
+
 ### Added
 - Android: MariBank alerts are captured as purchases to confirm, alongside
   DBS and Google Wallet. Their details are not read yet, so you fill in the

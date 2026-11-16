@@ -474,16 +474,22 @@ describe('Budget screen — assignment editing', () => {
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
-  it.each([['100.00', '-61.99', '$38.01 left'], ['10.00', '-64.09', '$54.09 over']] as const)(
-    'shows exact left or over wording beside the meter (%s, %s)', async (assigned, spent, text) => {
+  it.each([['100.00', '-61.99', '+$38.01', '$38.01 left'], ['10.00', '-64.09', '−$54.09', '$54.09 over']] as const)(
+    'gives each row one status and only a meter under Used (%s, %s)', async (assigned, spent, left, words) => {
       await renderBudget(async (s) => {
         await s.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'food', month: MONTH, assigned: usd(assigned), rollover: 'none' }));
         await s.transactions.create(expense('spent', '2026-03-02', spent, 'food'));
       });
-      const used = foodRow().querySelector('[data-budget-cell="used"]')!;
-      expect(used.textContent).toContain(text);
-      if (text.endsWith('over')) expect(used.querySelector('[data-budget-remainder]')?.getAttribute('style')).toContain('var(--c-attention)');
-      expect(foodRow().querySelector('.meridian-category-chip__dot')).not.toBeNull();
+      const row = foodRow();
+      // Wide tables: the signed Left figure. Narrower layouts: the same fact in words.
+      expect(row.querySelector('[data-budget-cell="remaining"]')?.textContent).toBe(left);
+      expect(row.querySelector('.meridian-budget__compact-remainder')?.textContent).toBe(words);
+      // Used is the bar alone: no percentage, no repeated amount, no status badge.
+      const used = row.querySelector<HTMLElement>('[data-budget-cell="used"]')!;
+      expect(within(used).getByRole('progressbar')).toBeDefined();
+      expect(used.textContent).not.toMatch(/%|left|over/);
+      expect(row.querySelectorAll('.meridian-badge')).toHaveLength(0);
+      expect(row.querySelector('.meridian-category-chip__dot')).not.toBeNull();
     },
   );
 
@@ -627,7 +633,9 @@ describe('Budget screen — assignment editing', () => {
       );
       await store.transactions.create(expense('t1', '2026-03-05', '-25.00', 'food'));
     });
-    expect(await screen.findByText('overspent')).toBeDefined();
+    // A minus sign in the table, and the word "over" where the row is compact.
+    await waitFor(() => expect(foodRow().querySelector('[data-budget-cell="remaining"]')?.textContent).toBe('−$15.00'));
+    expect(foodRow().querySelector('.meridian-budget__compact-remainder')?.textContent).toBe('$15.00 over');
   });
 });
 
@@ -677,7 +685,7 @@ describe('Budget screen — cover an overspend and copy last month', () => {
     });
     expect(readyText()).toBe('−$10.00');
     expect(screen.queryByTestId('cover-food')).toBeNull();
-    expect(screen.getByText('overspent')).toBeDefined();
+    expect(foodRow().querySelector('.meridian-budget__compact-remainder')?.textContent).toBe('$15.00 over');
   });
 
   it('names a category without a saved name readably in the toast', async () => {

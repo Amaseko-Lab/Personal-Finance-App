@@ -124,6 +124,31 @@ and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
 
+## Design round 4, steps 1–4 (2026-11-16)
+
+Brief: [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md); step 5 (Plan,
+Reports, Investments, Settings, empty and loading states, motion) is next.
+- Step 1: tokens (near-black neutrals, Plus Jakarta Sans only, 25px section
+  titles), press feedback, floating Assistant button on web, telemetry rail
+  and its tests removed.
+- Step 2: Overview and phone Home use the section pattern (25px title over a
+  rule, no panels).
+- Step 3: desktop Transactions drops the Type column; 768–1023px moves
+  category and account under the payee. Phone Activity groups rows by day in
+  one table (one tbody per day; heading rows carry no data-ledger-row). Phone
+  Add saves transfers in place through addTransfer with the full form's
+  checks; splits still use the full form. New: useIsNarrow (under 1024px),
+  day-groups.ts.
+- Step 4: Budget rows have one status (signed Left on wide tables, the
+  compact remainder on narrower ones) and the meter alone under Used; only
+  the phone's "carried deficit" and "archived" badges remain. Goals use the
+  section pattern with a goal-status-<id> line; suggested monthly is no
+  longer shown (it differs from required only when the deadline callout
+  already says so).
+- Open: the transfer route still wraps under long memos at 1440px; the red
+  and Iris contrast question; the phone Goals header puts New goal on its
+  own row.
+
 ## Budget editing on a phone (2026-11-06, batch 25: #146)
 
 - The owner found changing a budget on a phone confusing (#146). The design
