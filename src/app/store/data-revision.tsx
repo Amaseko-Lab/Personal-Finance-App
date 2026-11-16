@@ -5,7 +5,7 @@
  * the Store through its own query layer and re-reads it after its own writes.
  * One operation breaks that assumption — a **restore**, which replaces the
  * contents of the live database behind every mounted surface at once. Without a
- * shared invalidation signal, the Overview page, the shell telemetry rail, the
+ * shared invalidation signal, the Overview page, the
  * transactions ledger, the budget page, the goals page and the settings lists
  * would keep rendering pre-restore facts.
  *

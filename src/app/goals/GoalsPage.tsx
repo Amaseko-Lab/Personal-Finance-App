@@ -6,7 +6,6 @@ import type { Account } from '../../domain/ledger/account';
 import type { Category } from '../../domain/categorization/category';
 import { Money } from '../../domain/money/money';
 import {
-  Badge,
   Button,
   Callout,
   ConfirmDialog,
@@ -15,7 +14,6 @@ import {
   MoneyText,
   Meter,
   MonthNav,
-  PercentageText,
   Readout,
   ReadoutRow,
   SelectField,
@@ -259,12 +257,24 @@ function ContributionEditor({
   );
 }
 
-function goalStatus(row: GoalRow): { readonly label: string; readonly tone: 'neutral' | 'positive' | 'negative' | 'attention' } {
-  if (row.result.progress.isComplete) return { label: 'Complete', tone: 'positive' };
-  if (row.deadlineWarning !== undefined) return { label: 'Deadline at risk', tone: 'negative' };
-  if (row.result.planning.isOverdue) return { label: 'Overdue', tone: 'attention' };
-  if (row.goal.targetMonth === undefined) return { label: 'No deadline', tone: 'neutral' };
-  return { label: 'On track', tone: 'neutral' };
+/** The one status line under a goal's meter: the words carry it, colour only repeats it. */
+function goalStatus(row: GoalRow): ReactElement {
+  const { progress, planning } = row.result;
+  if (progress.isComplete) {
+    return progress.overfunded.isPositive()
+      ? <>Reached · <MoneyText value={progress.overfunded} /> over target</>
+      : <>Reached</>;
+  }
+  const months = planning.monthsRemaining;
+  return (
+    <>
+      <MoneyText value={progress.remaining} /> to go
+      {planning.requiredMonthlyContribution !== undefined && (
+        <> · needs <MoneyText value={planning.requiredMonthlyContribution} /> a month for {months} month{months === 1 ? '' : 's'}</>
+      )}
+      {planning.isOverdue && <> · <span className="goal__warn">past its target month</span></>}
+    </>
+  );
 }
 
 function GoalCard({
@@ -299,61 +309,33 @@ function GoalCard({
   readonly onContributionCancel: () => void;
 }): ReactElement {
   const phone = useIsPhone();
-  const status = goalStatus(row);
-  const showBadge = !phone || ['Complete', 'Deadline at risk', 'Overdue'].includes(status.label);
-  const months = row.result.planning.monthsRemaining;
+  const { progress, planning } = row.result;
   return (
     <article className="goal-card" aria-labelledby={`goal-title-${row.goal.id}`}>
       <div className="goal-card__header">
-        <div>
-          <h2 id={`goal-title-${row.goal.id}`}>{row.goal.name}</h2>
+        <h2 id={`goal-title-${row.goal.id}`}>{row.goal.name}</h2>
+        {(row.account !== undefined || row.category !== undefined || row.goal.targetMonth !== undefined) && (
           <div className="goal-card__metadata">
             {row.account !== undefined && <span>Account: {row.account.name}</span>}
             {row.category !== undefined && <span>Category: {row.category.name}</span>}
             {row.goal.targetMonth !== undefined && <span>Deadline: {monthLabel(row.goal.targetMonth)}</span>}
           </div>
-        </div>
-        {showBadge && <Badge tone={status.tone}>{status.label}</Badge>}
+        )}
       </div>
 
-      <ReadoutRow minWidth="7rem">
-        <Readout label="Saved" value={<MoneyText value={row.result.progress.saved} sign="signed" />} />
-        <Readout label="Target" value={<MoneyText value={row.goal.target} />} />
-        <Readout
-          label={row.result.progress.overfunded.isPositive() ? 'Over target' : 'Remaining'}
-          value={
-            <MoneyText
-              value={row.result.progress.overfunded.isPositive() ? row.result.progress.overfunded : row.result.progress.remaining}
-              tone={row.result.progress.overfunded.isPositive() ? 'positive' : 'neutral'}
-            />
-          }
+      {/* Saved of target, one meter, one status: each fact once. */}
+      <div className="goal-card__progress">
+        <p className="goal-card__figures">
+          <span className="goal-card__saved"><MoneyText value={progress.saved} sign="auto" /></span> saved of <MoneyText value={row.goal.target} />
+        </p>
+        <Meter
+          label={`${row.goal.name} progress`}
+          valueBp={progress.completionBps}
+          valueText={`${basisPointsText(BigInt(progress.completionBps))} saved`}
+          tone={progress.isComplete ? 'positive' : planning.isOverdue ? 'attention' : 'accent'}
         />
-        {!phone && <Readout label="Progress" value={<PercentageText basisPoints={row.result.progress.completionBps} />} />}
-      </ReadoutRow>
-
-      <Meter
-        label={`${row.goal.name} progress`}
-        valueBp={row.result.progress.completionBps}
-        valueText={`${basisPointsText(BigInt(row.result.progress.completionBps))} saved`}
-      />
-
-      {row.result.planning.requiredMonthlyContribution !== undefined && (
-        phone ? (
-          <p className="goal-card__planning-note">
-            Needs <MoneyText value={row.result.planning.requiredMonthlyContribution} />/mo · {months} month{months === 1 ? '' : 's'}
-          </p>
-        ) : (
-          <div className="goal-card__planning">
-            <ReadoutRow minWidth="9rem">
-              <Readout label="Required monthly" value={<MoneyText value={row.result.planning.requiredMonthlyContribution} />} />
-              <Readout label="Suggested monthly" value={<MoneyText value={row.suggestedMonthlyContribution!} />} />
-            </ReadoutRow>
-            <span className="goal-card__planning-note">
-              {months} full month{months === 1 ? '' : 's'} remaining.
-            </span>
-          </div>
-        )
-      )}
+        <p className="goal-card__status" data-testid={`goal-status-${row.goal.id}`}>{goalStatus(row)}</p>
+      </div>
 
       {row.deadlineWarning !== undefined && (
         <Callout

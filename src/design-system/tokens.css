@@ -1,16 +1,17 @@
 /*
- * Meridian design tokens: design round 3, the dark navy and mint world.
+ * Meridian design tokens: design round 4, a near-black neutral world.
  *
  * The single source of truth for every visual constant. Components consume
  * ONLY these CSS variables, never raw hex/px (DESIGN_SYSTEM.md acceptance).
- * The brief is docs/roadmap/DESIGN_ROUND_3_REDESIGN.md; the board is
- * "Meridian Dashboard Redesign" (Foundations artboard).
+ * The brief is docs/roadmap/DESIGN_ROUND_4.md (it wins over the round 3
+ * brief, docs/roadmap/DESIGN_ROUND_3_REDESIGN.md).
  *
  * Meridian is dark only (owner decision, 2026-10-18): there is no light
  * theme, no OS-preference branch and no theme override attribute.
  *
- * Contrast: every text colour is at least 8:1 on the panel surface (the
- * owner has low vision). `--c-text-faint` is the floor for any text. The
+ * Contrast: every neutral text colour is at least 8:1 on the raised surface,
+ * the lightest surface text sits on (the owner has low vision).
+ * `--c-text-faint` is the floor for any text. The
  * `--c-series-*` and `--c-meter` colours are for marks only, never text.
  *
  * Semantic colours (positive / negative / attention) are ALWAYS paired with a
@@ -23,21 +24,21 @@
   color-scheme: dark;
 
   /* ---- Surfaces ---------------------------------------------------------- */
-  --c-page: #090c14;
-  --c-surface-inset: #0d1220;    /* sidebar, insets, segmented-control track */
-  --c-surface: #111723;          /* panels */
-  --c-surface-raised: #1a2235;   /* hover, menus, callouts */
-  --c-surface-hover: #1a2235;
+  --c-page: #0b0c0e;
+  --c-surface-inset: #0e0f12;    /* insets, segmented-control track */
+  --c-surface: #111316;          /* panels */
+  --c-surface-raised: #17191e;   /* controls, menus, dialogs, active nav */
+  --c-surface-hover: #1c1f25;
   --c-surface-selected: var(--c-accent-soft); /* active nav */
 
   /* ---- Text -------------------------------------------------------------- */
-  --c-text: #f4f6fb;             /* 16.6:1 on a panel */
-  --c-text-muted: #c3cbdc;       /* 11.0:1 (raised for low vision) */
-  --c-text-faint: #a9b3c9;       /* 8.5:1: the floor for any text */
+  --c-text: #f2f3f5;             /* 15.8:1 on raised */
+  --c-text-muted: #b4b8c1;       /* 8.9:1 on raised */
+  --c-text-faint: #aab0bb;       /* 8.1:1 on raised: the floor for any text */
 
   /* ---- Edges ------------------------------------------------------------- */
-  --c-border: #1e283d;
-  --c-border-strong: #2a3550;    /* inputs, secondary buttons */
+  --c-border: #1f2227;
+  --c-border-strong: #2a2e35;    /* inputs, secondary buttons */
 
   /* The five options (Settings › Appearance). Each is a token so the picker's
      swatches, the data-accent blocks below and the charts share one value. */
@@ -55,7 +56,7 @@
   --c-accent-text: var(--c-accent);            /* every option passes AA as text on panels */
   --c-accent-soft: rgb(62 240 196 / 0.14);     /* accent at 14% (Iris 16%) */
   --c-accent-line: rgb(62 240 196 / 0.45);     /* outlined accent cards */
-  --c-on-accent: #090c14;                      /* 8.2:1 or better on every option */
+  --c-on-accent: #0b0c0e;                      /* 8.2:1 or better on every option */
   --c-focus: var(--c-accent);                  /* 3px outline, 2px offset */
 
   /* ---- Meaning (fixed: changing the accent never changes what a number means) */
@@ -67,7 +68,7 @@
   --c-attention-soft: rgb(255 184 77 / 0.14);
   --c-info: #9fc2ff;             /* informational */
   --c-info-soft: rgb(159 194 255 / 0.14);
-  --c-on-negative: #090c14;      /* text on a solid negative fill */
+  --c-on-negative: #0b0c0e;      /* text on a solid negative fill */
 
   /* Money going out stays in ink: a cost is not "good", and red is kept for
      over budget and losses. */
@@ -101,10 +102,10 @@
   --c-chart-forecast: var(--c-border-strong);
 
   /* ---- Typography -------------------------------------------------------- */
-  /* Both faces are self-hosted from /fonts (see fonts.css); the board's
-     Google Fonts link is NOT used (AGENTS.md: no new network hosts). */
+  /* Plus Jakarta Sans is self-hosted from /fonts (see fonts.css); Google
+     Fonts is NOT used (AGENTS.md: no new network hosts). */
   --font-ui: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-display: "Sora", "Plus Jakarta Sans", sans-serif; /* page titles, lead figures */
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif; /* page titles, lead figures: the UI face */
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
 
   /* ---- Type scale -----------------------------------------------------------
@@ -117,10 +118,10 @@
   --font-size-sm: max(14px, calc(15px * var(--font-scale)));
   --font-size-md: max(14px, calc(17px * var(--font-scale)));       /* body */
   --font-size-lg: max(14px, calc(19px * var(--font-scale)));
-  --font-size-section: max(14px, calc(21px * var(--font-scale)));  /* section headings (Sora) */
-  --font-size-figure: max(14px, calc(28px * var(--font-scale)));   /* figures in panels (Sora) */
-  --font-size-title: max(14px, calc(36px * var(--font-scale)));    /* page title (Sora) */
-  --font-size-xl: max(14px, calc(52px * var(--font-scale)));       /* lead figure (Sora) */
+  --font-size-section: max(14px, calc(25px * var(--font-scale)));  /* section headings */
+  --font-size-figure: max(14px, calc(32px * var(--font-scale)));   /* figures */
+  --font-size-title: max(14px, calc(36px * var(--font-scale)));    /* page title */
+  --font-size-xl: max(14px, calc(52px * var(--font-scale)));       /* lead figure */
 
   /* ---- Aliases (names some surfaces used before they were defined; they
      resolve to the canonical tokens above) --------------------------------- */
@@ -143,11 +144,11 @@
   --space-12: 48px;
   --space-14: 56px;
 
-  /* ---- Radius: panel 20, control 14, chip 10 ----------------------------- */
+  /* ---- Radius: panel 14, control 10, chip 8 ------------------------------ */
   --radius-none: 0px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 
   /* ---- Elevation (transient surfaces ONLY: menus, dialogs, toasts).
      Panels are flat with a 1px border and no shadow. ---------------------- */
@@ -170,8 +171,6 @@
 
   /* ---- Shell layout ------------------------------------------------------ */
   --sidebar-width: 256px;
-  --topbar-height: 52px;
-  --telemetry-height: 40px;
   --shell-max: 1600px;
 }
 

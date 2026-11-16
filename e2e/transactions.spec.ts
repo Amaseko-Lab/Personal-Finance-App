@@ -310,13 +310,13 @@ test('deleting a transaction removes it from disk', async ({ page }) => {
 test('transfers stay a linked pair through edit and delete', async ({ page }) => {
   await gotoSeededTransactions(page);
 
-  // Each leg names the other side of the movement.
-  await expect(page.getByText('Checking → Savings')).toBeVisible();
-  await expect(page.getByText('Savings → Checking')).toBeVisible();
+  // Both legs read the true route, source first: the outgoing leg and the incoming leg say the same thing.
+  await expect(page.getByText('Checking → Savings')).toHaveCount(2);
+  await expect(page.getByText('Savings → Checking')).toHaveCount(0);
 
   // Open the *incoming* leg (Savings ← Checking). From/To must still read in the
   // direction the money moves, and the row cannot become an ordinary one.
-  const incomingRow = page.getByRole('row', { name: /Savings → Checking/ });
+  const incomingRow = page.locator('tr[data-ledger-row]', { hasText: 'Checking → Savings' }).filter({ hasText: '+$' });
   await incomingRow.getByRole('button', { name: 'Edit Seed transfer' }).click();
   const form = page.getByRole('form', { name: 'Edit transfer' });
   await expect(form.getByLabel('From account')).toHaveValue('acc-checking');
@@ -342,8 +342,7 @@ test('transfers stay a linked pair through edit and delete', async ({ page }) =>
   // Still a pair after a reload.
   await page.goto('/transactions');
   await waitForReadyState(page);
-  await expect(page.getByText('Checking → Savings')).toBeVisible();
-  await expect(page.getByText('Savings → Checking')).toBeVisible();
+  await expect(page.getByText('Checking → Savings')).toHaveCount(2);
 
   // Deleting either leg removes both.
   const transferRow = page.getByRole('row', { name: /Seed transfer/ }).first();
@@ -356,7 +355,6 @@ test('transfers stay a linked pair through edit and delete', async ({ page }) =>
   const after = await waitForReadyState(page);
   expect(after.transactionCount).toBe(3);
   await expect(page.getByText('Checking → Savings')).toHaveCount(0);
-  await expect(page.getByText('Savings → Checking')).toHaveCount(0);
 });
 
 test('search and filters refine the ledger', async ({ page }) => {
@@ -486,7 +484,12 @@ test('the ledger is one DOM at every viewport', async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('button', { name: 'Edit Seed groceries' })).toHaveCount(1);
-  await expect(page.locator('.txn-ledger tbody tr')).toHaveCount(5);
+  // Phone Activity groups the same rows under day headings; the heading rows are not ledger rows.
+  await expect(page.locator('.txn-ledger tbody tr[data-ledger-row]')).toHaveCount(5);
+  const days = page.locator('.txn-ledger tbody tr.txn-day');
+  await expect(days.first()).toBeVisible();
+  await expect(page.locator('.txn-ledger tbody tr')).toHaveCount(5 + (await days.count()));
+  await expect(page.locator('.txn-ledger tbody tr.txn-day h2')).toHaveCount(await days.count());
 
   // Reflowed, not overflowing, and the table semantics survive.
   await expect(page.getByRole('table')).toBeAttached();

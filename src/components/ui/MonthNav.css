@@ -58,11 +58,18 @@
   font: inherit;
   font-size: var(--font-size-sm);
   cursor: pointer;
+  transition: transform var(--dur-enter) var(--ease-out);
 }
 
-.meridian-month-picker__month:hover {
-  background: var(--c-surface-hover);
-  border-color: var(--c-border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .meridian-month-picker__month:hover {
+    background: var(--c-surface-hover);
+    border-color: var(--c-border-strong);
+  }
+}
+
+.meridian-month-picker__month:active {
+  transform: scale(0.97);
 }
 
 /* Full accent, not the 45% line: the outline must reach 3:1 against the panel. */

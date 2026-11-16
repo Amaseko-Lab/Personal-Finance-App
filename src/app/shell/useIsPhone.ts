@@ -5,21 +5,31 @@
  * Without `matchMedia` (jsdom) it reads as false, the web layout.
  */
 
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 // shortcut: width only, so an Android tablet at 768px or wider gets the web bar; add isNativeApp() if that matters.
 export const PHONE_QUERY = '(max-width: 767px)';
+/** Under 1024px: the sidebar is icons only and wide tables drop columns. */
+export const NARROW_QUERY = '(max-width: 1023px)';
 
-function media(): MediaQueryList | null {
-  return typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY) : null;
+function media(query: string): MediaQueryList | null {
+  return typeof window.matchMedia === 'function' ? window.matchMedia(query) : null;
 }
 
-function subscribe(onChange: () => void): () => void {
-  const list = media();
-  list?.addEventListener('change', onChange);
-  return () => list?.removeEventListener('change', onChange);
+function useMedia(query: string): boolean {
+  const subscribe = useCallback((onChange: () => void): (() => void) => {
+    const list = media(query);
+    list?.addEventListener('change', onChange);
+    return () => list?.removeEventListener('change', onChange);
+  }, [query]);
+  return useSyncExternalStore(subscribe, () => media(query)?.matches ?? false, () => false);
 }
 
 export function useIsPhone(): boolean {
-  return useSyncExternalStore(subscribe, () => media()?.matches ?? false, () => false);
+  return useMedia(PHONE_QUERY);
+}
+
+/** True under 1024px (phones included). */
+export function useIsNarrow(): boolean {
+  return useMedia(NARROW_QUERY);
 }

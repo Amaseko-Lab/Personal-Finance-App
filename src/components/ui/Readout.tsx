@@ -2,7 +2,7 @@
  * Readouts — the instrument's figure row (Direction A).
  *
  * A row of labelled figures laid on one hairline, each marked by a short
- * graduation tick, the way the telemetry rail reads: faint uppercase label,
+ * graduation tick: faint label,
  * tabular value, an optional quiet note and an optional drill link. It
  * replaces boxed stat tiles and KPI cards: no fills, no borders around each
  * figure, no shadows. The row wraps by itself (each figure keeps a minimum

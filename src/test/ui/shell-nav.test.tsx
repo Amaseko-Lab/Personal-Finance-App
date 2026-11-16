@@ -18,7 +18,7 @@ afterEach(() => cleanup());
 function renderShell(path: string): void {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <AppShell hideTelemetry={true}>
+      <AppShell>
         <Routes>
           <Route path="*" element={<p>content</p>} />
         </Routes>
@@ -54,7 +54,8 @@ const MATRIX: readonly { readonly path: string; readonly primary: string | null;
   { path: '/plan', primary: 'Plan', secondary: null },
   { path: '/reports?month=2026-08', primary: null, secondary: 'Reports' },
   { path: '/investments', primary: null, secondary: 'Investments' },
-  { path: '/assistant', primary: null, secondary: 'Assistant' },
+  // Design round 4: the assistant left the sidebar for the floating button.
+  { path: '/assistant', primary: null, secondary: null },
   { path: '/settings', primary: null, secondary: 'Settings' },
   { path: '/net-worth?month=2026-08', primary: null, secondary: null },
   { path: '/design-system', primary: null, secondary: null },
@@ -78,6 +79,44 @@ describe('AppShell — aria-current contract', () => {
   }
 });
 
+describe('AppShell — the floating Assistant link (web widths)', () => {
+  it('is one round link named exactly "Assistant", after main in the tab order, on every page but /assistant', () => {
+    renderShell('/budget');
+    const fab = screen.getByRole('link', { name: 'Assistant' });
+    expect(fab.getAttribute('href')).toBe('/assistant');
+    expect(fab.className).toBe('meridian-assistant-fab');
+    expect(fab.getAttribute('aria-current')).toBeNull();
+    // Not inside any navigation landmark, and after the page content.
+    expect(fab.closest('nav')).toBeNull();
+    const main = screen.getByRole('main');
+    expect(main.compareDocumentPosition(fab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('.meridian-shell')?.hasAttribute('data-fab')).toBe(true);
+    cleanup();
+    renderShell('/assistant');
+    expect(screen.queryByRole('link', { name: 'Assistant' })).toBeNull();
+    expect(document.querySelector('.meridian-shell')?.hasAttribute('data-fab')).toBe(false);
+  });
+
+  it('the sidebar lists Reports, Investments and Settings, not the assistant', () => {
+    renderShell('/');
+    const { secondary } = navs();
+    expect(within(secondary).getAllByRole('link').map((a) => a.textContent)).toEqual(['Reports', 'Investments', 'Settings']);
+  });
+
+  it('the collapse button keeps its name and expanded state with an icon instead of a character', async () => {
+    const user = userEvent.setup();
+    renderShell('/');
+    const toggle = screen.getByRole('button', { name: 'Collapse navigation' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.textContent).toBe('');
+    expect(toggle.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-label')).toBe('Expand navigation');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('.meridian-shell')?.hasAttribute('data-collapsed')).toBe(true);
+  });
+});
+
 describe('AppShell — route-change focus', () => {
   it('does not move focus on the initial load', () => {
     renderShell('/transactions');
@@ -98,7 +137,7 @@ describe('AppShell — route-change focus', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/reports?month=2026-08']}>
-        <AppShell hideTelemetry={true}>
+        <AppShell>
           <Routes>
             <Route path="*" element={<Link to="/reports?month=2026-07">Previous month</Link>} />
           </Routes>

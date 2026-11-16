@@ -194,23 +194,26 @@ function PhoneRow({ row, onOpen }: { readonly row: BudgetRow; readonly onOpen: (
         <span className="meridian-budget__row-head">
           <span className="meridian-budget__category"><CategoryChip categoryId={row.categoryId} name={row.name} /></span>
           {row.archived && <Badge tone="neutral">archived</Badge>}
-          <StatusBadge row={row} phone={true} />
+          <StatusBadge row={row} />
+          {/* Keeps the name and figures apart in the button's accessible name. */}
+          {' '}
+          {/* One status: what is left or over, then the budget it is measured against. */}
+          <span className="meridian-budget__row-figures">
+            {unset ? <span className="meridian-budget__row-of">No budget yet</span> : <>
+              <span className={row.isOverspent ? 'meridian-budget__row-over' : undefined}>
+                <MoneyText value={row.remaining.abs()} /> {row.isOverspent ? 'over' : 'left'}
+              </span>
+              {row.available.isPositive() && <>{' '}<span className="meridian-budget__row-of">of <MoneyText value={row.available} /></span></>}
+            </>}
+          </span>
           <ChevronRight size={18} aria-hidden={true} className="meridian-budget__row-chevron" />
         </span>
-        {/* Keeps the name and figures apart in the button's accessible name. */}
-        {' '}
-        {unset ? <span className="meridian-budget__row-figures">No budget yet</span> : <>
-          {/* The figures below say what the bar shows; a bar inside a button would be read twice. */}
-          {row.usedBp !== null && (
-            <span aria-hidden={true}>
-              <Meter label={`${row.name} budget used`} valueBp={row.usedBp} valueText={`${basisPointsText(row.usedBp)} used`} tone={budgetTone(row)} />
-            </span>
-          )}
-          <span className="meridian-budget__row-figures">
-            <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} /> {row.isOverspent ? 'over' : 'left'}
-            {row.available.isPositive() && <> of <MoneyText value={row.available} /></>}
+        {/* The status says what the bar shows; a bar inside a button would be read twice. */}
+        {!unset && row.usedBp !== null && (
+          <span aria-hidden={true}>
+            <Meter label={`${row.name} budget used`} valueBp={row.usedBp} valueText={`${basisPointsText(row.usedBp)} used`} tone={budgetTone(row)} />
           </span>
-        </>}
+        )}
       </button>
     </li>
   );
@@ -534,7 +537,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                   <span className="meridian-budget__category"><CategoryChip categoryId={row.categoryId} name={row.name} /></span>
                   {row.archived && <Badge tone="neutral">archived</Badge>}
                   <span className="meridian-budget__compact-remainder">
-                    <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} /> {row.isOverspent ? 'over' : 'left'}
+                    <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'negative' : 'neutral'} /> {row.isOverspent ? 'over' : 'left'}
                   </span>
                 </TD>
                 <RowEditor
@@ -573,27 +576,18 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
                     tone={row.isOverspent ? 'negative' : row.remaining.isPositive() ? 'positive' : 'muted'}
                   />
                 </TD>
+                {/* The meter only: Left (or the compact status) already says the amount in words and sign. */}
                 <TD data-budget-cell="used">
-                  {row.usedBp === null && row.spent.isZero() && row.assignment === undefined
+                  {row.usedBp === null
                     ? <span className="meridian-budget__unused">—</span>
                     : <div className="meridian-budget__used">
-                    {row.usedBp !== null && (
-                      <>
-                        <Meter
-                          label={`${row.name} budget used`}
-                          valueBp={row.usedBp}
-                          valueText={`${basisPointsText(row.usedBp)} used`}
-                          tone={budgetTone(row)}
-                        />
-                        <span className="meridian-budget__used-text num">{basisPointsText(row.usedBp)}</span>
-                      </>
-                    )}
-                    <span data-budget-remainder style={{ color: row.isOverspent ? 'var(--c-attention)' : undefined }}>
-                      <MoneyText value={row.remaining.abs()} tone={row.isOverspent ? 'attention' : 'neutral'} />{' '}
-                      {row.isOverspent ? 'over' : 'left'}
-                    </span>
-                    <StatusBadge row={row} phone={false} />
-                  </div>}
+                      <Meter
+                        label={`${row.name} budget used`}
+                        valueBp={row.usedBp}
+                        valueText={`${basisPointsText(row.usedBp)} used`}
+                        tone={budgetTone(row)}
+                      />
+                    </div>}
                 </TD>
                 <TD data-budget-cell="rollover">
                   <RowMenu row={row} onPolicy={(policy) => {
@@ -703,14 +697,12 @@ function SpendingList({ contributions, phone }: {
   );
 }
 
-/** On a phone only "carried deficit" says something the row's own figures do not. */
-function StatusBadge({ row, phone }: { readonly row: BudgetRow; readonly phone: boolean }): ReactElement | null {
+/**
+ * Only "carried deficit" says something the phone row's own figures do not (the
+ * table shows it as a negative Carry in), so it is the one status badge left.
+ */
+function StatusBadge({ row }: { readonly row: BudgetRow }): ReactElement | null {
   if (row.assignment === undefined && row.spent.isZero()) return null;
-  if (row.isOverspent) return phone ? null : <Badge tone="negative">overspent</Badge>;
-  if (row.remaining.isZero() && !row.spent.isZero()) return phone ? null : <Badge tone="info">exhausted</Badge>;
-  if (row.carryIn.isNegative()) return <Badge tone="attention">carried deficit</Badge>;
-  if (phone) return null;
-  if (row.spent.isZero() && row.assignment !== undefined) return <Badge tone="info">no spending</Badge>;
-  if (row.usedBp !== null && row.usedBp >= 9000n && row.usedBp < 10000n) return <Badge tone="attention">nearly used</Badge>;
-  return <Badge tone="positive">available</Badge>;
+  if (row.isOverspent || (row.remaining.isZero() && !row.spent.isZero())) return null;
+  return row.carryIn.isNegative() ? <Badge tone="attention">carried deficit</Badge> : null;
 }

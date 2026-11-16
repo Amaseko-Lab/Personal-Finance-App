@@ -16,7 +16,7 @@ function phone(): void {
 }
 
 function shell(path: string): void {
-  render(<MemoryRouter initialEntries={[path]}><AppShell hideTelemetry={true}><p>content</p></AppShell></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[path]}><AppShell><p>content</p></AppShell></MemoryRouter>);
 }
 
 describe('navigation polish (roadmap Stage 19)', () => {

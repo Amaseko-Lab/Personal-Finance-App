@@ -40,13 +40,16 @@ async function renderPhone(seed: boolean): Promise<ReturnType<typeof userEvent.s
 }
 
 describe('phone ledger', () => {
-  it('shows a badge on Income but not on Expense rows', async () => {
+  it('shows no kind badge on any row; income says so with a positive amount', async () => {
     await renderPhone(true);
     const rows = document.querySelectorAll('tr[data-ledger-row]');
     const byId = (id: string): HTMLElement => document.querySelector<HTMLElement>(`tr[data-ledger-row="${id}"]`)!;
     expect(rows).toHaveLength(2);
-    expect(within(byId('e')).queryByText('Expense')).toBeNull();
-    expect(within(byId('i')).queryByText('Income')).not.toBeNull();
+    expect(document.querySelector('.meridian-badge')).toBeNull();
+    for (const word of ['Expense', 'Income']) expect(within(byId('e')).queryByText(word)).toBeNull();
+    expect(within(byId('i')).queryByText('Income')).toBeNull();
+    expect(byId('i').querySelector('.txn-cell--amount')!.textContent).toBe('+$900.00');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Activity');
   });
 
   it('puts Filters and Select in the search row as icons, with Rows per page inside the panel', async () => {

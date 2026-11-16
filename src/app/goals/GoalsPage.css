@@ -69,21 +69,19 @@
   gap: var(--space-2);
 }
 
+/* Each goal is a plain section (design round 4): a 25px title over a hairline,
+   then saved of target, one thin meter and one status line. No panel. */
 .goals-list {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-12);
 }
 
 .goal-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--c-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--c-surface-raised);
 }
 
-.goal-card__header,
 .goal-card__section-heading,
 .goal-card__actions,
 .goal-card__history li {
@@ -93,29 +91,62 @@
   gap: var(--space-3);
 }
 
+.goal-card__header {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--c-border-strong);
+}
+
 .goal-card__header h2 {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-family: var(--font-display);
+  font-size: var(--font-size-section);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .goal-card__metadata {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-1) var(--space-4);
   margin-top: var(--space-1);
-  color: var(--c-text-muted);
+  color: var(--c-text-faint);
   font-size: var(--font-size-sm);
 }
 
-.goal-card__planning {
+.goal-card__progress {
   display: grid;
   gap: var(--space-2);
 }
 
-.goal-card__planning-note {
-  grid-column: 1 / -1;
+.goal-card__progress .meridian-meter {
+  height: 4px;
+  border-radius: 2px;
+}
+
+.goal-card__figures,
+.goal-card__status {
+  margin: 0;
+}
+
+.goal-card__figures {
+  color: var(--c-text-muted);
+}
+
+.goal-card__saved {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.goal-card__status {
   color: var(--c-text-muted);
   font-size: var(--font-size-sm);
+}
+
+.goal__warn {
+  color: var(--c-attention);
+  font-weight: 600;
 }
 
 .goal-card__actions {
@@ -138,9 +169,12 @@
   align-items: baseline;
 }
 
+/* A quiet label, smaller and muted, under the goal's 25px title. */
 .goal-card__section-heading h3 {
   margin: 0;
+  color: var(--c-text-muted);
   font-size: var(--font-size-sm);
+  font-weight: 600;
 }
 
 .goal-card__section-heading span,
@@ -225,7 +259,6 @@
     grid-column: auto;
   }
 
-  .goal-card__header,
   .goal-card__section-heading,
   .goal-card__history li {
     align-items: flex-start;

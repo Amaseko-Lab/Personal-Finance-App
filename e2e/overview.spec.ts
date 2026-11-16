@@ -63,8 +63,6 @@ test('empty new-user overview explains the next action (add a first account)', a
   const cta = page.getByRole('link', { name: 'Set up an account' });
   await expect(cta).toBeVisible();
   await expect(cta).toHaveAttribute('href', '/transactions?setup=account');
-  // The telemetry rail is wired to the (empty) shared model, not a placeholder.
-  await expect(page.getByTestId('telemetry-rail')).toBeVisible();
 });
 
 test('seeded overview shows exact net worth, balances, flow and pulses with the selected month', async ({ page }) => {
@@ -75,16 +73,18 @@ test('seeded overview shows exact net worth, balances, flow and pulses with the 
   await expect(page.getByTestId('net-worth')).toHaveText('$36,405.00');
   await expect(page.getByText('As of Aug 31, 2026 · USD')).toBeVisible();
 
-  // Account balances: current and cleared as SEPARATE labelled columns.
+  // Account balances: the current balance, and the cleared one only where it differs (never conflated).
   await expect(page.getByTestId('balance-current-acc-checking')).toHaveText('$33,050.00');
   await expect(page.getByTestId('balance-cleared-acc-checking')).toHaveText('$33,175.00');
+  await expect(page.getByTestId('balance-cleared-acc-checking')).toBeVisible();
   await expect(page.getByTestId('balance-current-acc-savings')).toHaveText('$2,800.00');
-  await expect(page.getByTestId('balance-cleared-acc-savings')).toHaveText('$2,800.00');
+  await expect(page.getByTestId('balance-cleared-acc-savings')).toHaveCount(0);
   await expect(page.getByTestId('balance-current-acc-cc')).toHaveText('−$70.00');
-  await expect(page.getByTestId('balance-cleared-acc-cc')).toHaveText('−$70.00');
+  await expect(page.getByTestId('balance-cleared-acc-cc')).toHaveCount(0);
   // The archived account is marked and keeps its retained balance.
   await expect(page.getByText('Archived', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('balance-cleared-acc-old')).toHaveText('$500.00');
+  await expect(page.getByTestId('balance-current-acc-old')).toHaveText('$500.00');
+  await expect(page.getByTestId('balance-cleared-acc-old')).toHaveCount(0);
 
   // Current-month flow.
   await expect(page.getByTestId('flow-income')).toHaveText('$3,000.00');
@@ -95,25 +95,22 @@ test('seeded overview shows exact net worth, balances, flow and pulses with the 
   await expect(page.getByTestId('budget-assigned')).toHaveText('$450.00');
   await expect(page.getByTestId('budget-spent')).toHaveText('$650.00');
   await expect(page.getByTestId('budget-remaining')).toHaveText('−$200.00');
-  const overspent = page.getByText('Overspent categories');
-  await expect(overspent).toBeVisible();
-  await expect(
-    page.locator('.meridian-readout', { hasText: 'Overspent categories' }),
-  ).toContainText('2');
+  await expect(page.getByTestId('budget-overspent-count')).toHaveText('2 overspent');
 
   // Goal & availability pulse (signed value never hidden).
   await expect(page.getByTestId('available-to-budget')).toHaveText('$35,675.00');
   await expect(page.getByTestId('available-capacity')).toHaveText('$35,675.00');
 
   // Budget / goal pulse links retain the selected month.
-  await expect(page.getByRole('link', { name: /Open the budget/ })).toHaveAttribute('href', '/budget?month=2026-08');
-  await expect(page.getByRole('link', { name: /Open goals/ })).toHaveAttribute('href', '/goals?month=2026-08');
+  await expect(page.getByRole('link', { name: 'Open budget', exact: true })).toHaveAttribute('href', '/budget?month=2026-08');
+  await expect(page.getByRole('link', { name: 'Open goals', exact: true })).toHaveAttribute('href', '/goals?month=2026-08');
 });
 
 test('account-balance drill lands on the filtered authoritative transactions', async ({ page }) => {
   await gotoSeed(page, '/?seed=history&month=2026-08');
 
-  await page.getByRole('link', { name: 'View Checking' }).click();
+  // The whole account row is the drill link; its name says what it opens.
+  await page.getByRole('link', { name: /^Checking .*, view cleared transactions$/ }).click();
   await expect(page).toHaveURL(/\/transactions\?accountId=acc-checking&status=cleared/);
   // The seeded rows are authoritative ledger facts.
   await expect(page.getByRole('heading', { level: 1, name: 'Transactions' })).toBeVisible();
@@ -138,8 +135,9 @@ test('keyboard-only chart/table journey updates the active point', async ({ page
   await expect(listbox).toBeVisible();
   await listbox.focus();
   await expect(listbox).toBeFocused();
-  // The exact data-table equivalent is rendered alongside the chart.
-  await expect(page.locator('#net-worth-history-table')).toBeVisible();
+  // Chart view: the exact data table is in the accessibility tree (visually hidden), once.
+  await expect(page.locator('#net-worth-history-table')).toHaveCount(1);
+  await expect(page.locator('#net-worth-history-table').locator('xpath=ancestor::*[contains(@class, "meridian-chart__sr-only")]')).toHaveCount(1);
 
   // Initially nothing selected.
   await expect(listbox).not.toHaveAttribute('aria-activedescendant', /^option-/);
@@ -147,6 +145,16 @@ test('keyboard-only chart/table journey updates the active point', async ({ page
   await expect(listbox).toHaveAttribute('aria-activedescendant', 'option-nw-2026-08');
   await page.keyboard.press('ArrowLeft');
   await expect(listbox).toHaveAttribute('aria-activedescendant', 'option-nw-2026-07');
+
+  // Table view by keyboard: the table shows and the chart goes, never both on screen.
+  const tableButton = page.getByRole('group', { name: 'Show the net-worth history as' }).getByRole('button', { name: 'Table' });
+  await tableButton.focus();
+  await page.keyboard.press('Enter');
+  await expect(tableButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#net-worth-history-table')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Net worth over time, exact values' })).toBeVisible();
+  await expect(listbox).toBeHidden();
+  await expect(page.getByRole('img', { name: 'Net worth over time' })).toBeHidden();
 });
 
 test('chart table headers align with their columns at desktop and 375px', async ({ page }) => {
@@ -158,7 +166,8 @@ test('chart table headers align with their columns at desktop and 375px', async 
       await page.goto('/net-worth?month=2026-08');
       await waitForReadyState(page);
     }
-    const table = page.locator('table.meridian-chart__table').first();
+    if (width === 1280) await page.getByRole('button', { name: 'Table', exact: true }).click();
+    const table = width === 1280 ? page.locator('#net-worth-history-table') : page.locator('table.meridian-chart__table').first();
     await expect(table).toBeVisible();
     const headers = table.locator('thead th');
     expect(await headers.count()).toBeGreaterThan(1);
@@ -176,15 +185,13 @@ test('chart table headers align with their columns at desktop and 375px', async 
 });
 
 for (const width of [1280, 375]) {
-  test(`Budget, Goals and the rail share the selected month at ${width}px`, async ({ page }) => {
+  test(`Budget and Goals share the selected month at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await gotoSeed(page, '/budget?seed=history&month=2026-08');
-    const rail = page.getByRole('group', { name: 'Key figures' });
-    const assertMonth = async (label: string, shortLabel: string) => {
+    const assertMonth = async (label: string) => {
       await expect(page.getByRole('button', { name: `Choose month, ${label}` })).toBeVisible();
-      // A phone has no figures rail; the month button carries the shared month there.
-      if (width >= 768) await expect(rail).toContainText(`Budget and cash flow for ${shortLabel}`);
-      else await expect(rail).toHaveCount(0);
+      // The shell has no figure rail (design round 4); the month button carries the shared month.
+      await expect(page.getByRole('group', { name: 'Key figures' })).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     };
     const navigate = async (name: string) => {
@@ -195,21 +202,17 @@ for (const width of [1280, 375]) {
         await page.locator('.meridian-sidebar').getByRole('link', { name, exact: true }).click();
       }
     };
-    await assertMonth('August 2026', 'Aug 2026');
-    if (width >= 768) {
-      await expect(rail).toContainText('−$200.00');
-      await expect(rail).toContainText('$2,350.00');
-    }
+    await assertMonth('August 2026');
     await page.getByRole('button', { name: 'Next month', exact: true }).click();
-    await assertMonth('September 2026', 'Sep 2026');
+    await assertMonth('September 2026');
     await pickMonth(page, 'budget-month', '2026-07');
-    await assertMonth('July 2026', 'Jul 2026');
+    await assertMonth('July 2026');
     await navigate('Goals');
-    await assertMonth('July 2026', 'Jul 2026');
+    await assertMonth('July 2026');
     await page.getByRole('button', { name: 'Previous month', exact: true }).click();
-    await assertMonth('June 2026', 'Jun 2026');
+    await assertMonth('June 2026');
     await navigate('Budget');
-    await assertMonth('June 2026', 'Jun 2026');
+    await assertMonth('June 2026');
   });
 }
 
@@ -237,6 +240,6 @@ test('large corpus is a measured smoke with loose sanity only', async ({ page })
   console.log(`[large-seed smoke] boot+seed+render to headline = ${renderMs}ms; transactionCount=${appState.transactionCount}`);
   // Loose sanity: a ~10k-row ledger seeded and rendered a real headline.
   expect(appState.transactionCount).toBeGreaterThanOrEqual(9_000);
-  await expect(page.locator('#net-worth-history-table')).toBeVisible();
+  await expect(page.locator('#net-worth-history-table')).toHaveCount(1);
   await expect(page.getByRole('listbox')).toBeVisible();
 });

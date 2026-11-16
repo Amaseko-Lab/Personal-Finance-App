@@ -25,9 +25,8 @@ import { Money } from '../../domain/money/money';
  * mounted tree shows the restored facts without a navigation or remount.
  *
  * It proves the shared mechanism and one representative Surface (transactions)
- * in addition to the app-level OverviewProvider that feeds both the Overview
- * page and the shell telemetry rail; the production E2E extends this to every
- * surface.
+ * in addition to the app-level OverviewProvider that feeds the Overview, Budget
+ * and Goals pages; the production E2E extends this to every surface.
  */
 
 let openStores: Store[] = [];

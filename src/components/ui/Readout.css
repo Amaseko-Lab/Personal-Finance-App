@@ -1,5 +1,5 @@
-/* Readouts — figures on one hairline, each marked by a graduation tick
-   (the telemetry rail's language at section scale). No tiles, no fills. */
+/* Readouts — figures on one hairline, each marked by a graduation tick.
+   No tiles, no fills. */
 
 .meridian-readouts {
   display: grid;

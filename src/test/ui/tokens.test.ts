@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Design round 3 foundations (docs/roadmap/DESIGN_ROUND_3_REDESIGN.md):
+ * Design round 4 foundations (docs/roadmap/DESIGN_ROUND_4.md):
  * tokens.css is the single dark-only source of values, text colours hold the
  * owner's contrast floor, nothing renders under 14px, the fonts are
  * self-hosted, and no component CSS carries a raw colour.
@@ -44,15 +44,17 @@ describe('tokens.css is dark only', () => {
     expect(tokensCss).not.toMatch(/color-scheme:\s*light/);
   });
 
-  it('uses the round 3 surface, border and accent values', () => {
-    expect(token('--c-page')).toBe('#090c14');
-    expect(token('--c-surface-inset')).toBe('#0d1220');
-    expect(token('--c-surface')).toBe('#111723');
-    expect(token('--c-surface-raised')).toBe('#1a2235');
-    expect(token('--c-border')).toBe('#1e283d');
-    expect(token('--c-border-strong')).toBe('#2a3550');
+  it('uses the round 4 surface, border and accent values', () => {
+    expect(token('--c-page')).toBe('#0b0c0e');
+    expect(token('--c-surface-inset')).toBe('#0e0f12');
+    expect(token('--c-surface')).toBe('#111316');
+    expect(token('--c-surface-raised')).toBe('#17191e');
+    expect(token('--c-surface-hover')).toBe('#1c1f25');
+    expect(token('--c-border')).toBe('#1f2227');
+    expect(token('--c-border-strong')).toBe('#2a2e35');
     expect(token('--c-accent-mint')).toBe('#3ef0c4');
-    expect(token('--c-on-accent')).toBe('#090c14');
+    expect(token('--c-on-accent')).toBe('#0b0c0e');
+    expect(token('--c-on-negative')).toBe('#0b0c0e');
     expect(token('--c-surface-selected')).toBe('var(--c-accent-soft)');
     expect(token('--c-focus')).toBe('var(--c-accent)');
     expect(token('--c-accent-line')).toBe('rgb(62 240 196 / 0.45)');
@@ -102,6 +104,11 @@ describe('accent options (the person chooses; mint is the default)', () => {
 describe('contrast for low vision (owner requirement: 8:1 for text)', () => {
   const surface = token('--c-surface');
   const page = token('--c-page');
+  const raised = token('--c-surface-raised');
+
+  it.each(['--c-text', '--c-text-muted', '--c-text-faint'])('%s is at least 8:1 on the raised surface', (name) => {
+    expect(contrast(token(name), raised)).toBeGreaterThanOrEqual(8);
+  });
 
   it.each(['--c-text', '--c-text-muted', '--c-text-faint', '--c-accent-mint', '--c-positive', '--c-attention', '--c-info'])(
     '%s is at least 8:1 on a panel and on the page',
@@ -140,7 +147,7 @@ describe('type and shape scale', () => {
     // Sizes are the Medium values multiplied by --font-scale (see the text size scale tests below).
     const medium = (name: string): number => Number.parseFloat(/calc\((\d+(?:\.\d+)?)px/.exec(token(name))![1]!);
     expect(['--font-size-xs', '--font-size-sm', '--font-size-md', '--font-size-lg'].map(medium)).toEqual([14, 15, 17, 19]);
-    expect(['--font-size-section', '--font-size-figure', '--font-size-title', '--font-size-xl'].map(medium)).toEqual([21, 28, 36, 52]);
+    expect(['--font-size-section', '--font-size-figure', '--font-size-title', '--font-size-xl'].map(medium)).toEqual([25, 32, 36, 52]);
   });
 
   it('has no hard-coded font size under 14px in any stylesheet', () => {
@@ -159,16 +166,16 @@ describe('type and shape scale', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('uses the 10 / 14 / 20 radii, 52 / 64 rows and a 48px touch target on phones', () => {
-    expect([px('--radius-sm'), px('--radius-md'), px('--radius-lg')]).toEqual([10, 14, 20]);
+  it('uses the 8 / 10 / 14 radii, 52 / 64 rows and a 48px touch target on phones', () => {
+    expect([px('--radius-sm'), px('--radius-md'), px('--radius-lg')]).toEqual([8, 10, 14]);
     expect([px('--row-height'), px('--row-height-relaxed')]).toEqual([52, 64]);
     expect(token('--tap-target')).toBe('44px');
     expect(tokensCss).toMatch(/@media \(max-width: 767px\) \{\s*:root \{\s*--tap-target: 48px;/);
   });
 
-  it('puts Plus Jakarta Sans on the UI and Sora on titles and lead figures', () => {
+  it('puts Plus Jakarta Sans on the UI, titles and lead figures', () => {
     expect(token('--font-ui')).toBe('"Plus Jakarta Sans", system-ui, sans-serif');
-    expect(token('--font-display')).toBe('"Sora", "Plus Jakarta Sans", sans-serif');
+    expect(token('--font-display')).toBe(token('--font-ui'));
   });
 });
 
@@ -219,20 +226,20 @@ describe('self-hosted fonts', () => {
   const fontsCss = read('src/design-system/fonts.css');
   const files = [...fontsCss.matchAll(/url\('(\/fonts\/[^']+)'\)/g)].map((m) => m[1]!);
 
-  it('declares Plus Jakarta Sans 400-700 and Sora 600-700 from local woff2 files with font-display: swap', () => {
-    expect(files.length).toBeGreaterThanOrEqual(4);
+  it('declares Plus Jakarta Sans 400-700 (and no Sora) from local woff2 files with font-display: swap', () => {
+    expect(files.length).toBe(2);
     expect(fontsCss).toMatch(/font-family: 'Plus Jakarta Sans';[^}]*font-weight: 400 700;[^}]*font-display: swap;/s);
-    expect(fontsCss).toMatch(/font-family: 'Sora';[^}]*font-weight: 600 700;[^}]*font-display: swap;/s);
+    expect(fontsCss).not.toMatch(/Sora/);
     expect(fontsCss).not.toMatch(/https?:\/\//);
   });
 
-  it('ships every referenced file, with both licences, and precaches them for offline use', () => {
+  it('ships every referenced file, with its licence, and precaches them for offline use', () => {
     const plugin = read('src/pwa/vite-plugin.ts');
     for (const file of files) {
       expect(existsSync(join(ROOT, 'public', file)), file).toBe(true);
       expect(plugin, file).toContain(`'${file}'`);
     }
-    for (const licence of ['OFL-plus-jakarta-sans.txt', 'OFL-sora.txt']) {
+    for (const licence of ['OFL-plus-jakarta-sans.txt']) {
       expect(existsSync(join(ROOT, 'public/fonts', licence)), licence).toBe(true);
       expect(plugin).toContain(`'/fonts/${licence}'`);
     }

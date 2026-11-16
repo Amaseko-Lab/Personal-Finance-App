@@ -86,7 +86,7 @@ test.describe('savings goals', () => {
     const reloadedGoalCard = page.getByRole('article', { name: 'Emergency reserve' });
     await expect(reloadedGoalCard).toBeVisible();
     await expect(reloadedGoalCard.getByRole('listitem').getByText('+$250.00')).toBeVisible();
-    await expect(reloadedGoalCard.getByText('Saved')).toBeVisible();
+    await expect(reloadedGoalCard.getByText('$250.00 saved of $1,000.00')).toBeVisible();
   });
 
   test('keeps signed availability visible and explains a negative planning result', async ({ page }) => {

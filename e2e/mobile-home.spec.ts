@@ -10,10 +10,17 @@ for (const extraLarge of [false, true]) {
     await page.goto('/?seed=portfolio&month=2026-09');
     await waitForReadyState(page);
     await expect(page.getByRole('heading', { name: 'September 2026', level: 1 })).toBeVisible();
-    for (const name of ['Left to spend', 'Budgets to watch', 'Recent', 'Goals']) {
+    for (const name of ['Left to spend', 'Needs attention', 'Recent', 'Goals']) {
       await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole('link', { name: /Net worth/ })).toBeVisible();
+    // Needs attention rows are hairline links at least 56px tall; Recent rows at least 64px.
+    for (const link of await page.getByRole('region', { name: 'Needs attention', exact: true }).getByRole('listitem').getByRole('link').all()) {
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    }
+    for (const link of await page.getByRole('region', { name: 'Recent', exact: true }).getByRole('listitem').getByRole('link').all()) {
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+    }
     await expect(page.getByRole('link', { name: 'Full budget' })).toBeVisible();
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(await overflow()).toBeLessThanOrEqual(0);

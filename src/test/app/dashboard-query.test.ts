@@ -49,6 +49,14 @@ describe('dashboard read model (roadmap Stage 17)', () => {
     ]);
   });
 
+  it('names every category, including one with no spending in the month, so any row can show its category', async () => {
+    const model = await loadOverview(await seeded(), '2026-09');
+    expect(model.spendingByCategory.some((c) => c.categoryId === 'salary')).toBe(false);
+    expect(Object.fromEntries(model.categoryNames)).toEqual({
+      salary: 'Salary', rent: 'Rent', groceries: 'Groceries', dining: 'Dining', utilities: 'Utilities',
+    });
+  });
+
   it('orders budget rows overspent first, then by spending, with exact usage', async () => {
     const model = await loadOverview(await seeded(), '2026-09');
     expect(model.budgetRows.map((r) => [r.name, text(r.spent), text(r.available), r.isOverspent, r.usedBp])).toEqual([

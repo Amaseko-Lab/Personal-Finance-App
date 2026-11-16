@@ -201,7 +201,8 @@ describe('Goals screen', () => {
     });
     const persistedContribution = (await store.goalContributions.list('reserve'))[0]!;
     expect(screen.getAllByText('+$300.00').length).toBeGreaterThan(0);
-    expect(screen.getByText('Saved')).toBeDefined();
+    expect(screen.getByTestId('goal-status-reserve').textContent).toBe('$200.00 to go');
+    expect(screen.getByText(/saved of/).textContent).toBe('$300.00 saved of $500.00');
 
     await user.click(screen.getByRole('button', { name: 'Edit contribution from Aug 2, 2026' }));
     const editForm = screen.getByRole('form', { name: 'Contribution for Reserve' });
@@ -238,6 +239,9 @@ describe('Goals screen', () => {
     expect(warning.textContent).toContain('$1,000.00');
     expect(screen.getByText('More is set aside than you have.')).toBeDefined();
     expect(screen.getByText('Not enough available for this deadline')).toBeDefined();
+    // One status line carries what is left and the monthly need; no status badges.
+    expect(screen.getByTestId('goal-status-deadline').textContent).toMatch(/^\$1,000\.00 to go · needs \$[\d,]+\.\d\d a month for \d+ months?$/);
+    expect(screen.getByRole('article', { name: 'Deadline' }).querySelectorAll('.meridian-badge')).toHaveLength(0);
     expect((await store.goals.get('deadline'))?.target.minorUnits).toBe(100000n);
   });
 
@@ -262,8 +266,8 @@ describe('Goals screen', () => {
       );
     });
 
-    expect(screen.getByText('Over target')).toBeDefined();
-    expect(screen.getAllByText('$50.00').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('goal-status-overfunded').textContent).toBe('Reached · $50.00 over target');
+    expect(screen.getByRole('progressbar', { name: 'Overfunded progress' }).getAttribute('aria-valuetext')).toBe('150.00% saved');
   });
 
   it('surfaces a load error instead of showing stale or empty data', async () => {

@@ -33,6 +33,51 @@ async function currentNavigation(page: Page): Promise<string[]> {
 }
 
 /**
+ * Tab through a page and fail when a focused control is (partly) painted over
+ * by fixed chrome (WCAG 2.4.11). Stacking-aware: samples the control's centre
+ * and inner corners with elementFromPoint after the engine's focus scroll and
+ * the shell's correction frame.
+ */
+async function expectFocusNeverUnder(page: Page, chrome: string, paths: readonly string[]): Promise<void> {
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 45_000 });
+    const obscured: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      const hidden = await page.evaluate((selector) => {
+        const active = document.activeElement;
+        if (!(active instanceof HTMLElement) || active === document.body) return null;
+        if (active.closest(selector) !== null) return null;
+        const rect = active.getBoundingClientRect();
+        // Keep the corner samples inside a rounded control: a point 2px in from
+        // the corner of a 10-14px radius is outside the shape, so it would hit
+        // whatever the control is overlaying.
+        const radius = Number.parseFloat(getComputedStyle(active).borderTopLeftRadius) || 0;
+        const inset = 2 + Math.round(radius * 0.3);
+        const points: [number, number][] = [
+          [rect.left + rect.width / 2, rect.top + rect.height / 2],
+          [rect.left + inset, rect.top + inset],
+          [rect.right - inset, rect.top + inset],
+          [rect.left + inset, rect.bottom - inset],
+          [rect.right - inset, rect.bottom - inset],
+        ];
+        const covered = points.some(([x, y]) => {
+          const hit = document.elementFromPoint(x, y);
+          return hit !== null && hit.closest(selector) !== null;
+        });
+        if (!covered) return null;
+        const label = active.getAttribute('aria-label') ?? active.id ?? '';
+        return `${active.tagName.toLowerCase()} ${label || (active.textContent ?? '').trim().slice(0, 30)} @${Math.round(rect.top)}-${Math.round(rect.bottom)}`;
+      }, chrome);
+      if (hidden !== null) obscured.push(hidden);
+    }
+    expect(obscured, `focus obscured on ${path}`).toEqual([]);
+  }
+}
+
+/**
  * Whether focus is inside the open modal dialog — or has left the document for
  * the browser's own UI, which native modal dialogs allow at the end of the tab
  * order. Never on a control behind the dialog.
@@ -125,50 +170,16 @@ test.describe('compact layout', () => {
     await expect(page.locator('#main-content')).toBeFocused();
   });
 
-  test('a focused control is never hidden under the sticky header or the fixed tab bar', async ({ page }) => {
+  test('a focused control is never hidden under the fixed tab bar', async ({ page }) => {
     test.setTimeout(120_000);
-    for (const path of ['/transactions?seed=1', '/?seed=history&month=2026-08', '/design-system']) {
-      await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 45_000 });
-      const obscured: string[] = [];
-      for (let i = 0; i < 60; i++) {
-        await page.keyboard.press('Tab');
-        // Measure after the engine's focus scroll and the shell's correction frame.
-        await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-        // Stacking-aware: sample the focused control's centre and inner corners;
-        // any point painted by the sticky header or the fixed tab bar means the
-        // focus indicator is (partly) hidden under that chrome.
-        const hidden = await page.evaluate(() => {
-          const active = document.activeElement;
-          if (!(active instanceof HTMLElement) || active === document.body) return null;
-          if (active.closest('.meridian-tabbar, .meridian-mobile-header') !== null) return null;
-          const rect = active.getBoundingClientRect();
-          // Keep the corner samples inside a rounded control: a point 2px in from
-          // the corner of a 10-14px radius is outside the shape, so it would hit
-          // whatever the control is overlaying (the skip link sits over the header
-          // by design).
-          const radius = Number.parseFloat(getComputedStyle(active).borderTopLeftRadius) || 0;
-          const inset = 2 + Math.round(radius * 0.3);
-          const points: [number, number][] = [
-            [rect.left + rect.width / 2, rect.top + rect.height / 2],
-            [rect.left + inset, rect.top + inset],
-            [rect.right - inset, rect.top + inset],
-            [rect.left + inset, rect.bottom - inset],
-            [rect.right - inset, rect.bottom - inset],
-          ];
-          const covered = points.some(([x, y]) => {
-            const hit = document.elementFromPoint(x, y);
-            return hit !== null && hit.closest('.meridian-tabbar, .meridian-mobile-header') !== null;
-          });
-          if (!covered) return null;
-          const label = active.getAttribute('aria-label') ?? active.id ?? '';
-          return `${active.tagName.toLowerCase()} ${label || (active.textContent ?? '').trim().slice(0, 30)} @${Math.round(rect.top)}-${Math.round(rect.bottom)}`;
-        });
-        if (hidden !== null) obscured.push(hidden);
-      }
-      expect(obscured, `focus obscured on ${path}`).toEqual([]);
-    }
+    await expectFocusNeverUnder(page, '.meridian-tabbar', ['/transactions?seed=1', '/?seed=history&month=2026-08', '/design-system']);
   });
+});
+
+test('a focused control is never hidden under the floating Assistant button', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expectFocusNeverUnder(page, '.meridian-assistant-fab', ['/transactions?seed=1', '/?seed=history&month=2026-08', '/settings/data']);
 });
 
 test('add and edit a transaction by keyboard: focus enters the form, lands on the invalid field, returns to the trigger', async ({ page }) => {

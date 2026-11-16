@@ -100,11 +100,13 @@ it.each([false, true])('offers Clear only with an assignment (%s) and returns fo
   } else expect(within(menu).queryByRole('menuitem', { name: /Clear assignment/ })).toBeNull();
 });
 
-it.each([8999n, 9000n, 9999n, 10000n])('matches badge wording and tone at %s basis points', (usedBp) => {
+it.each([8999n, 9000n, 9999n, 10000n])('tones the meter at %s basis points, with no status badge', (usedBp) => {
   setup({ assignment, assigned: usd('50.00'), spent: usd('45.00'), remaining: usedBp === 10000n ? usd('0.00') : usd('5.00'), usedBp });
   const attention = usedBp >= 9000n && usedBp < 10000n;
-  const badge = screen.getByText(attention ? 'nearly used' : usedBp === 10000n ? 'exhausted' : 'available');
-  expect(badge.classList.contains(`meridian-badge--${attention ? 'attention' : usedBp === 10000n ? 'info' : 'positive'}`)).toBe(true);
+  const row = screen.getByText('Salary').closest('tr')!;
+  const meter = within(row).getByRole('progressbar');
+  expect(meter.classList.contains(`meridian-meter--${attention ? 'attention' : 'meter'}`)).toBe(true);
+  expect(row.querySelectorAll('.meridian-badge')).toHaveLength(0);
 });
 
 it('shows unsigned zero in rows, totals and summary, and a muted dash for unused income', async () => {

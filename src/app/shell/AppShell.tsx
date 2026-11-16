@@ -1,44 +1,41 @@
 /**
  * AppShell — the structural frame of the application.
  *
- * Layout (Direction A):
- *   ≥768px: persistent left rail (icons only through 1023px) + content column. The rail carries
- *   nav; the content column is telemetry rail (signature) → page header →
- *   page content. Flat regions separated by hairlines — no card grid.
- *   <768px (phone): the bar is `MOBILE_NAV` (Home, Activity, a raised Add,
- *   Ask, More); More opens a bottom sheet and replaces the header's More.
+ * Layout (design round 4):
+ *   ≥768px: a sidebar on the page background with a hairline on its right
+ *   (icons only through 1023px or when collapsed) + the content column: page
+ *   header → page content. A round floating Assistant link sits at the bottom
+ *   right of every page except `/assistant`.
+ *   <768px (phone): no top chrome (the page title leads, below the top
+ *   safe-area inset); the bottom bar is `MOBILE_NAV` (Home, Activity, a flat
+ *   Add pill, Ask, More); More opens a bottom sheet.
  *
  * Keyboard/a11y: skip link, `<nav>` landmarks with labels, current location
  * marked with aria-current="page" (set by NavLink on the active link only)
- * AND a positional indicator (left hairline + tint — never color alone).
+ * AND a raised fill with a heavier weight (never color alone).
  *
  * Focus contract (repository Stage 16): when the pathname changes after the
  * first render, focus moves to the error heading when present, otherwise to
  * `main#main-content`, so users start at the new page rather than a stale nav link.
  * Query-string-only changes (filters, `?month=`) and the initial load never
- * move focus. At compact widths a focused control is never left hidden under
- * the sticky header or the fixed tab bar (WCAG 2.4.11): `scroll-padding` in
- * AppShell.css covers engines that honour it on focus, and a `focusin`
- * correction covers those that do not.
+ * move focus. A focused control is never left hidden under fixed chrome (the
+ * phone tab bar, or the floating Assistant button on wider screens; WCAG
+ * 2.4.11): `scroll-padding` in AppShell.css covers engines that honour it on
+ * focus, and a `focusin` correction covers those that do not.
  */
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router';
-import { MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from './nav';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ASSISTANT_NAV, MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { useIsPhone } from './useIsPhone';
-import { TelemetryRail, placeholderReadings, type TelemetryReading } from './TelemetryRail';
-import { useOverviewOptional } from '../overview/OverviewProvider';
-import { useStoreState } from '../store/StoreProvider';
 import { PwaStatus } from '../pwa/PwaStatus';
 import { SyncStatusBanner } from '../sync/SyncStatusBanner';
-import { DateText } from '../format/DateText';
 import { Drawer, ToastProvider } from '../../components/ui';
 import './AppShell.css';
 
 export interface AppShellProps {
   readonly children: ReactNode;
-  /** Hide the telemetry rail (e.g. on the design-system preview). */
-  readonly hideTelemetry?: boolean;
 }
 
 function NavList(): ReactElement {
@@ -67,7 +64,7 @@ function NavList(): ReactElement {
 /** Router state that opens add-by-typing on Transactions (the full form, with transfers and splits). */
 export const ADD_TRANSACTION_STATE = { addTransaction: true } as const;
 
-/** The phone bottom bar (`MOBILE_NAV`): links, the raised Add and the More sheet. */
+/** The phone bottom bar (`MOBILE_NAV`): links, the flat Add pill and the More sheet. */
 function PhoneTabs(): ReactElement {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
@@ -82,7 +79,7 @@ function PhoneTabs(): ReactElement {
           {action === 'add' ? (
             <button type="button" className="meridian-nav__link meridian-nav__add" data-nav-add=""
               onClick={() => void navigate(path)}>
-              <span className="meridian-nav__add-icon"><Icon size={24} aria-hidden={true} /></span>
+              <span className="meridian-nav__add-pill"><Icon size={20} aria-hidden={true} /></span>
               <span className="meridian-nav__label">{label}</span>
             </button>
           ) : action === 'more' ? (
@@ -136,51 +133,18 @@ function BrandMark(): ReactElement {
   );
 }
 
-/**
- * The telemetry rail, wired to the ONE Overview model shared by the whole app.
- *
- * It never issues a second query: it reads the {@link OverviewProvider} context
- * via `useOverviewOptional`, so the rail and the Overview page always agree.
- * Without a model it shows em dashes — while the Store is booting, and when it
- * failed to open or is open in another tab — never a fabricated $0.00.
- */
-function ShellTelemetry(): ReactElement {
-  const overview = useOverviewOptional();
-  const storeState = useStoreState();
-
-  if (overview === null || overview.model === null) {
-    const unavailable = overview === null || storeState.status === 'error' || overview.error !== null;
-    const note = unavailable ? 'Figures unavailable' : 'Loading…';
-    return <TelemetryRail readings={placeholderReadings()} note={note} />;
-  }
-
-  const model = overview.model;
-  const noData = model.accounts.length === 0 && !model.history.hasAnyTransaction
-    && model.budgetPulse.available.isZero() && model.budgetPulse.spent.isZero();
-  // Net worth stays neutral even when negative (design round 3 colour rules); its sign carries the meaning.
-  const readings: TelemetryReading[] = [
-    { id: 'net-worth', label: 'Net worth', value: model.netWorth },
-    { id: 'budget-remaining', label: 'Left to spend', value: model.budgetPulse.remaining, tone: model.budgetPulse.remaining.isNegative() ? 'negative' : 'neutral' },
-    { id: 'month-flow', label: 'Cash flow', value: model.monthFlow.ordinaryNet, tone: model.monthFlow.ordinaryNet.isNegative() ? 'negative' : model.monthFlow.ordinaryNet.isPositive() ? 'positive' : 'neutral' },
-  ];
-  return (
-    <TelemetryRail
-      readings={noData ? placeholderReadings('no data yet') : readings}
-      note={<>Budget and cash flow for <DateText value={String(model.month)} format="shortMonth" /></>}
-    />
-  );
-}
-
-export function AppShell({ children, hideTelemetry = false }: AppShellProps): ReactElement {
+export function AppShell({ children }: AppShellProps): ReactElement {
   // Local UI state only (navigation density) — no global state store yet.
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const renderedPath = useRef(location.pathname);
-  const headerRef = useRef<HTMLElement>(null);
   const tabbarRef = useRef<HTMLElement>(null);
+  const fabRef = useRef<HTMLAnchorElement>(null);
   const phone = useIsPhone();
   // The phone Add screen is full screen with its own Close.
   const capture = phone && location.pathname === '/add';
+  // The phone has its Ask tab; the assistant page needs no link to itself.
+  const fab = !phone && !location.pathname.startsWith(ASSISTANT_NAV.path);
 
   // Route change → focus the error heading when present, otherwise the main region.
   useEffect(() => {
@@ -190,26 +154,25 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
     (main?.querySelector<HTMLElement>('[data-error-heading]') ?? main)?.focus();
   }, [location.pathname]);
 
-  // A focused control must never sit under the compact chrome. After the
-  // engine's own focus scroll, a control that fits the free area yet is still
-  // covered is re-aligned with scrollIntoView, which honours scroll-padding.
-  // A no-op on desktop, where the header and tab bar are not displayed.
+  // A focused control must never sit under fixed chrome: the phone tab bar,
+  // or the floating Assistant button on wider screens. After the engine's own
+  // focus scroll, a control that fits the free area yet is still covered is
+  // re-aligned with scrollIntoView, which honours scroll-padding.
   useEffect(() => {
     const onFocusIn = (event: FocusEvent): void => {
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
-      if (target.closest('.meridian-tabbar, .meridian-mobile-header, .meridian-skip-link, dialog') !== null) return;
+      if (target.closest('.meridian-tabbar, .meridian-assistant-fab, .meridian-skip-link, dialog') !== null) return;
       requestAnimationFrame(() => {
         if (document.activeElement !== target) return;
-        // The phone bar's raised Add disc rises above the bar's own box.
-        const raised = tabbarRef.current?.querySelector('.meridian-nav__add-icon')?.getBoundingClientRect();
-        const box = tabbarRef.current?.getBoundingClientRect();
-        const bar = box === undefined ? undefined : { top: Math.min(box.top, raised?.top ?? box.top), height: box.height };
-        const header = headerRef.current?.getBoundingClientRect();
-        if (bar === undefined || header === undefined || bar.height === 0) return;
+        const bar = tabbarRef.current?.getBoundingClientRect();
+        const chrome = bar ?? fabRef.current?.getBoundingClientRect();
+        if (chrome === undefined || chrome.height === 0) return;
         const rect = target.getBoundingClientRect();
-        if (rect.height > bar.top - header.bottom) return; // e.g. the main region itself
-        if (rect.bottom > bar.top || rect.top < header.bottom) target.scrollIntoView({ block: 'nearest' });
+        if (rect.height > chrome.top) return; // e.g. the main region itself
+        // The round button covers only its own corner; a control beside it is clear.
+        if (bar === undefined && (rect.right <= chrome.left || rect.left >= chrome.right)) return;
+        if (rect.bottom > chrome.top || rect.top < 0) target.scrollIntoView({ block: 'nearest' });
       });
     };
     document.addEventListener('focusin', onFocusIn);
@@ -217,7 +180,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
   }, []);
 
   return (
-    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined}>
+    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined} data-fab={fab || undefined}>
       <a href="#main-content" className="meridian-skip-link">
         Skip to content
       </a>
@@ -234,7 +197,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
             aria-expanded={!collapsed}
             onClick={() => setCollapsed((c) => !c)}
           >
-            {collapsed ? '»' : '«'}
+            {collapsed ? <PanelLeftOpen size={20} aria-hidden={true} /> : <PanelLeftClose size={20} aria-hidden={true} />}
           </button>
         </div>
         <nav aria-label="Primary navigation">
@@ -268,15 +231,7 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
 
       {/* Content column */}
       <div className="meridian-main">
-        {/* Mobile compact header */}
-        <header ref={headerRef} className="meridian-mobile-header">
-          <BrandMark />
-        </header>
-
         <PwaStatus />
-
-        {/* Phone screens show their own figures; the rail only repeated them (issue 139). */}
-        {!hideTelemetry && !phone && <ShellTelemetry />}
 
         <SyncStatusBanner />
 
@@ -284,6 +239,11 @@ export function AppShell({ children, hideTelemetry = false }: AppShellProps): Re
           {/* Per page: a route change drops any toast (and its pending Undo). */}
           <ToastProvider>{children}</ToastProvider>
         </main>
+
+        {/* The assistant on the web: after main, so it is last in the tab order. */}
+        {fab && <Link ref={fabRef} to={ASSISTANT_NAV.path} className="meridian-assistant-fab" aria-label={ASSISTANT_NAV.label} title={ASSISTANT_NAV.label}>
+          <ASSISTANT_NAV.Icon size={24} aria-hidden={true} />
+        </Link>}
 
         {/* Mobile bottom tab bar (≤5 items, icon + label) */}
         {phone && !capture && <nav ref={tabbarRef} className="meridian-tabbar" aria-label="Primary navigation">

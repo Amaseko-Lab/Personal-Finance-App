@@ -81,7 +81,8 @@ test('budget shows the seed month: authoritative spent from cleared expenses onl
   // Cleared −150.00 shows as spent; the pending −70.00 never enters the equation;
   // income and transfers are not category spending.
   await expect(row).toContainText('$150.00');
-  await expect(row.getByText('overspent')).toBeVisible();
+  // Overspent: the Left figure carries a minus sign, not colour alone.
+  await expect(row.locator('[data-budget-cell="remaining"]')).toHaveText(/^−\$/);
 });
 
 test('assignment edit persists and reloads from the Store, incl. over a page reload', async ({ page }) => {
@@ -94,7 +95,7 @@ test('assignment edit persists and reloads from the Store, incl. over a page rel
   await amount.press('Enter');
   // available = 200, spent = 150 → remaining +$50.00
   await expect(row).toContainText('+$50.00');
-  await expect(row.getByText('available')).toBeVisible();
+  await expect(row.locator('.meridian-badge')).toHaveCount(0);
 
   // Durability: reload WITHOUT the seed param (otherwise it would reset the DB)
   // and re-navigate to the seed month — the assignment must survive.
@@ -135,8 +136,7 @@ test('keyboard reaches an assigned field and commits with Enter', async ({ page 
   await page.keyboard.type('100.00');
   await page.keyboard.press('Enter');
   // available = 100, spent = 150 → overspent −$50.00
-  await expect(groceriesRow(page).getByText('overspent')).toBeVisible();
-  await expect(groceriesRow(page)).toContainText('−$50.00');
+  await expect(groceriesRow(page).locator('[data-budget-cell="remaining"]')).toHaveText('−$50.00');
 });
 
 test('shared summary, month jump and the edit sheet work at 375px', async ({ page }) => {
@@ -228,9 +228,8 @@ async function portfolioBudget(page: Page, width: number): Promise<void> {
   await page.goto('/budget?seed=portfolio');
   await waitForReadyState(page);
   await pickMonth(page, 'budget-month', '2026-09');
-  // A phone shows no status badges (the meter and "$X left" carry them), so it waits on the overspend callout.
-  if (width < 768) await expect(page.getByText('Dining is $50.00 over')).toBeVisible();
-  else await expect(page.locator('.meridian-badge').filter({ hasText: 'nearly used' })).toBeVisible();
+  // Rows carry no status badges (the meter and one status do), so wait on the overspend callout.
+  await expect(page.getByText('Dining is $50.00 over')).toBeVisible();
 }
 
 test('each desktop category row has three keyboard stops, and menu Clear returns to Assigned', async ({ page, browserName }) => {
@@ -280,8 +279,10 @@ for (const width of [375, 768, 1024, 1440]) {
     if (phone) await expect(phoneRow(page, 'Salary')).toContainText('No budget yet');
     else await expect(budget.locator('tbody tr').filter({ hasText: 'Salary' }).locator('[data-budget-cell="used"]')).toHaveText('—');
     await expect(budget).not.toContainText('+$0.00');
-    if (phone) await expect(phoneRow(page, 'Groceries').locator('.meridian-badge')).toHaveCount(0);
-    else await expect(groceriesRow(page).locator('.meridian-badge').filter({ hasText: 'nearly used' })).toHaveClass(/meridian-badge--attention/);
+    // Nearly used: one attention-toned meter and "$50.00 left", no badge.
+    const groceries = phone ? phoneRow(page, 'Groceries') : groceriesRow(page);
+    await expect(groceries.locator('.meridian-badge')).toHaveCount(0);
+    await expect(groceries.locator('.meridian-meter')).toHaveClass(/meridian-meter--attention/);
     for (const size of ['default', 'xl']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-text-size', value), size);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);

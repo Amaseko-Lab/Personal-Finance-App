@@ -19,10 +19,11 @@ import {
 } from '../../store';
 
 /**
- * The store-failure surface and the telemetry rail (design critique
- * 2026-09-30, P1): "open in another tab" is a plain message with a "Use here"
- * takeover, no failure reads with the raw exception text first, and the rail
- * shows an em dash — never $0.00 — whenever there is no Store to read.
+ * The store-failure surface (design critique 2026-09-30, P1): "open in another
+ * tab" is a plain message with a "Use here" takeover, no failure reads with the
+ * raw exception text first, and the shell shows no figure — never a fabricated
+ * $0.00 — whenever there is no Store to read. (The shell's figure rail was
+ * removed in design round 4; the no-figure check now covers the whole page.)
  */
 
 afterEach(() => {
@@ -47,14 +48,9 @@ function renderApp(boot: Boot, onHandOver?: (listener: (error: Error) => void) =
   );
 }
 
-function rail(): HTMLElement {
-  return screen.getByTestId('telemetry-rail');
-}
-
-function expectRailUnknown(): void {
-  expect(within(rail()).getAllByText('—')).toHaveLength(3);
-  expect(within(rail()).getAllByText('not available')).toHaveLength(3);
-  expect(rail().textContent).not.toContain('$');
+/** Nothing on screen reads like a balance while there is no Store. */
+function expectNoFigures(): void {
+  expect(document.body.textContent).not.toMatch(/\$\d/);
 }
 
 describe('store failure surface', () => {
@@ -65,8 +61,7 @@ describe('store failure surface', () => {
     expect(await screen.findByText('Meridian is open in another tab')).toBeDefined();
     expect(screen.queryByRole('alert')).toBeNull(); // not presented as a failure
     expect(screen.queryByText('Ledger content')).toBeNull();
-    expectRailUnknown();
-    expect(within(rail()).getByText('Figures unavailable')).toBeDefined();
+    expectNoFigures();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Use here' }));
     expect(boot).toHaveBeenCalledTimes(2);
@@ -80,7 +75,7 @@ describe('store failure surface', () => {
     expect(screen.getByRole('button', { name: 'Use here' })).toBeDefined();
   });
 
-  it('handed over to another tab: the content goes, the rail empties, "Use here" takes it back', async () => {
+  it('handed over to another tab: the content goes, no figure stays, "Use here" takes it back', async () => {
     const store = await createMemoryStore();
     let handOver: ((error: Error) => void) | null = null;
     const boot = vi.fn<Boot>().mockResolvedValueOnce(store).mockReturnValue(new Promise(() => undefined));
@@ -96,7 +91,7 @@ describe('store failure surface', () => {
 
     expect(screen.getByText('Meridian is now open in another tab')).toBeDefined();
     expect(screen.queryByText('Ledger content')).toBeNull();
-    expectRailUnknown();
+    expectNoFigures();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Use here' }));
     expect(boot.mock.calls[1]![0]).toEqual({ takeover: true });
     await store.close();
@@ -117,7 +112,7 @@ describe('store failure surface', () => {
     expect(visible.textContent).not.toContain('SQLITE_IOERR');
     expect(visible.textContent).toContain('Nothing has been written or lost.');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined();
-    expectRailUnknown();
+    expectNoFigures();
   });
 
   it('no private storage: the written-for-people refusal, with no technical disclosure', async () => {
@@ -126,7 +121,7 @@ describe('store failure surface', () => {
     expect(alert.textContent).toContain(OPFS_UNAVAILABLE_MESSAGE);
     expect(alert.textContent).toContain('Nothing has been written or lost.');
     expect(alert.querySelector('details')).toBeNull();
-    expectRailUnknown();
+    expectNoFigures();
   });
 
   it('a database from a newer app version says so plainly and offers Reload, not Try again', async () => {
@@ -141,7 +136,7 @@ describe('store failure surface', () => {
     expect(visible.textContent).not.toContain('schema version');
     expect(screen.getByRole('button', { name: 'Reload' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-    expectRailUnknown();
+    expectNoFigures();
   });
 });
 
@@ -157,7 +152,7 @@ describe('store failure surface: data that is missing or unreadable', () => {
     expect(alert.textContent).toContain('has not created a new, empty one');
     expect(alert.querySelector('details')!.textContent).toContain('/meridian.db is empty');
     expect(screen.queryByText('Ledger content')).toBeNull();
-    expectRailUnknown();
+    expectNoFigures();
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -193,10 +188,10 @@ describe('store failure surface: data that is missing or unreadable', () => {
   });
 });
 
-describe('telemetry rail without a Store', () => {
-  it('shows em dashes while the Store is still opening', () => {
+describe('the shell without a Store', () => {
+  it('shows the loading state and no figure while the Store is still opening', () => {
     renderApp(() => new Promise(() => undefined));
-    expectRailUnknown();
-    expect(within(rail()).getByText('Loading…')).toBeDefined();
+    expect(screen.getByText('Opening…')).toBeDefined();
+    expectNoFigures();
   });
 });

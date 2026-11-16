@@ -50,6 +50,8 @@ export interface ReceiptScanPanelProps {
   readonly onType?: () => void;
   /** The page owns the trigger (phone: it sits in More); the panel only opens on `openRequest`. */
   readonly hideTrigger?: boolean;
+  /** The trigger's weight; the ledger header makes it quiet. */
+  readonly triggerVariant?: 'secondary' | 'ghost';
   /** The add form's trigger may be removed when switching to scanning. */
   readonly returnFocus?: () => HTMLElement | null;
   /** Test seams. */
@@ -65,7 +67,7 @@ function writeLastAccount(id: string): void {
 }
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
-export function ReceiptScanPanel({ store, accounts, categories, reload, settingsStore, openRequest, onType, hideTrigger = false, returnFocus, readerDeps, prepareFile = prepareReceiptFile }: ReceiptScanPanelProps): ReactElement {
+export function ReceiptScanPanel({ store, accounts, categories, reload, settingsStore, openRequest, onType, hideTrigger = false, triggerVariant = 'secondary', returnFocus, readerDeps, prepareFile = prepareReceiptFile }: ReceiptScanPanelProps): ReactElement {
   // Phone (under 768px): icons for Type and Cancel, fewer words (issue 139).
   const phone = useIsPhone();
   const aiStore = settingsStore ?? aiSettingsStore();
@@ -251,7 +253,7 @@ export function ReceiptScanPanel({ store, accounts, categories, reload, settings
   };
 
   return <div className="receipt-scan">
-    {!hideTrigger && <Button onClick={() => { reset(); setViaRequest(false); setOpen(true); }}>Scan receipt</Button>}
+    {!hideTrigger && <Button variant={triggerVariant} onClick={() => { reset(); setViaRequest(false); setOpen(true); }}>Scan receipt</Button>}
     <Dialog open={open} label="Scan a receipt" onDismiss={close} dismissible={!busy} initialFocus={photoRef}
       {...(returnFocus !== undefined && viaRequest ? { finalFocus: returnFocus } : {})} className="receipt-scan__panel">
       <div className="receipt-scan__head">

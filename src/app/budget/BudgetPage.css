@@ -55,10 +55,8 @@
 .meridian-budget__used .meridian-meter {
   flex: 1 1 5rem;
   min-width: 5rem;
-}
-
-.meridian-budget__used-text {
-  color: var(--c-text-muted);
+  height: 4px;
+  border-radius: 2px;
 }
 
 .meridian-budget tfoot .meridian-table__td {
@@ -277,11 +275,7 @@
     font-size: var(--font-size-xs);
   }
 
-  .meridian-budget__used { gap: var(--space-1); }
   .meridian-budget__used .meridian-meter { flex-basis: 100%; min-width: 0; }
-  .meridian-budget tbody .meridian-budget__used-text,
-  .meridian-budget tbody [data-budget-remainder] { display: none; }
-  .meridian-budget__used .meridian-badge { white-space: nowrap; }
 
   .meridian-budget tfoot tr {
     grid-template-areas: 'category category category' 'editor carry spent' 'remaining remaining remaining';
@@ -361,9 +355,14 @@
   text-align: left;
   cursor: pointer;
 }
-.meridian-budget__row-head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.meridian-budget__row-chevron { flex: none; margin-left: auto; color: var(--c-text-muted); }
-.meridian-budget__row-figures { color: var(--c-text-muted); font-size: var(--font-size-sm); }
+/* Line 1: name, then the one status on the right; a thin meter under it. */
+.meridian-budget__row-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.meridian-budget__row .meridian-budget__category { font-weight: 600; }
+.meridian-budget__row-figures { margin-left: auto; font-weight: 600; text-align: right; }
+.meridian-budget__row-over { color: var(--c-negative); }
+.meridian-budget__row-of { color: var(--c-text-faint); font-size: var(--font-size-sm); font-weight: 400; }
+.meridian-budget__row-chevron { flex: none; color: var(--c-text-muted); }
+.meridian-budget__row .meridian-meter { height: 4px; border-radius: 2px; }
 
 .meridian-budget__sheet { display: grid; gap: var(--space-4); }
 .meridian-budget__sheet .meridian-input { font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; }
