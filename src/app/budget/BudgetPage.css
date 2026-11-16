@@ -118,8 +118,10 @@
   border-radius: var(--radius-sm);
 }
 
-.meridian-budget__drill:hover {
-  text-decoration-style: solid;
+@media (hover: hover) and (pointer: fine) {
+  .meridian-budget__drill:hover {
+    text-decoration-style: solid;
+  }
 }
 
 /* ---- Drill-through audit panel ---- */

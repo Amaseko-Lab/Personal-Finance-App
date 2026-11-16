@@ -36,8 +36,6 @@
   background: var(--c-surface);
   border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-sm);
-  transition: border-color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {

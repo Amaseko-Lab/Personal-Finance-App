@@ -124,10 +124,10 @@ and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
 
-## Design round 4, steps 1–4 (2026-11-16)
+## Design round 4, steps 1–5 (2026-11-16)
 
-Brief: [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md); step 5 (Plan,
-Reports, Investments, Settings, empty and loading states, motion) is next.
+Brief: [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md); all five steps are on
+`design/round-4-foundation`; no PR yet.
 - Step 1: tokens (near-black neutrals, Plus Jakarta Sans only, 25px section
   titles), press feedback, floating Assistant button on web, telemetry rail
   and its tests removed.
@@ -145,6 +145,19 @@ Reports, Investments, Settings, empty and loading states, motion) is next.
   section pattern with a goal-status-<id> line; suggested monthly is no
   longer shown (it differs from required only when the deadline callout
   already says so).
+- Step 5: Plan, Reports, Investments and Settings use the section pattern;
+  Reports intros are behind InfoTip on every width; duplicate figures
+  removed (Plan KPI notes, Reports net worth tfoot, per-account
+  `market-value-<id>` and the holdings footer value on Investments).
+  `EmptyState` has no box and a section-size title; the loading shape is one
+  figure and three rows. Motion: only transform and opacity transition
+  (colour transitions removed from Button, Field, Select and the appearance
+  options); hover effects sit behind `(hover: hover) and (pointer: fine)`.
+  Checked at 1440px and 375px with the seeded data. Not done: desktop
+  explanations on Investments, Sync, AI providers and Data are still inline
+  (tests assert some; the security ones must stay visible); Reports still
+  shows "All income" and "Net spending, all categories" totals that tests
+  assert; the Reports net worth view has four equal readouts and no lead.
 - Open: the transfer route still wraps under long memos at 1440px; the red
   and Iris contrast question; the phone Goals header puts New goal on its
   own row.

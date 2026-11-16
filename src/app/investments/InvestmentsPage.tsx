@@ -420,12 +420,14 @@ function AccountSection({
   return (
     <section className="investments-account" aria-labelledby={headingId}>
       <div className="investments-account__header">
-        <h2 id={headingId} ref={headingRef} tabIndex={-1}>
-          {account.name} {section.archived && <Badge>Archived</Badge>}
-        </h2>
-        {phone && !readOnly && (
-          <IconButton ref={addRef} icon={Plus} label="Add holding" aria-expanded={adding} onClick={() => setAdding((v) => !v)} />
-        )}
+        <div className="investments-account__title">
+          <h2 id={headingId} ref={headingRef} tabIndex={-1}>
+            {account.name} {section.archived && <Badge>Archived</Badge>}
+          </h2>
+          {phone && !readOnly && (
+            <IconButton ref={addRef} icon={Plus} label="Add holding" aria-expanded={adding} onClick={() => setAdding((v) => !v)} />
+          )}
+        </div>
         <dl className="investments-account__figures">
           <div>
             <dt>{phone ? 'Ledger balance' : 'Ledger balance (counted in net worth)'}</dt>
@@ -435,12 +437,6 @@ function AccountSection({
             <dt>{phone ? 'Holdings value' : 'Holdings value (not in net worth)'}</dt>
             <dd><MoneyText value={section.holdingsValue} testId={`holdings-value-${account.id}`} /></dd>
           </div>
-          {performance !== undefined && (
-            <div>
-              <dt>Market value{performance.mode === 'market' || phone ? '' : ' (ledger balance)'}</dt>
-              <dd><MoneyText value={performance.marketValue} sign="auto" testId={`market-value-${account.id}`} /></dd>
-            </div>
-          )}
         </dl>
       </div>
       {performance !== undefined && <AccountFlows performance={performance} />}
@@ -486,16 +482,14 @@ function AccountSection({
             {!phone && <tfoot>
               <tr>
                 <th scope="row" colSpan={3} data-label="Account holdings value">
-                  Holdings value
+                  Total
                   {section.unpricedCount > 0 && (
                     <small className="investments-asof">
                       excludes {plural(section.unpricedCount, 'holding', 'holdings')} without a price
                     </small>
                   )}
                 </th>
-                <td className="investments-table__numeric" data-label="Holdings value">
-                  <MoneyText value={section.holdingsValue} />
-                </td>
+                <td />
                 <td className="investments-table__numeric" data-label="Cost basis">
                   {performance !== undefined && performance.costBasis.isNonZero() ? <MoneyText value={performance.costBasis} /> : null}
                 </td>

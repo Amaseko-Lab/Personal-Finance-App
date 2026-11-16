@@ -28,12 +28,24 @@
 - Goals: each goal is a plain section with "saved of target", one meter and
   one status line ("$X to go · needs $Y a month for N months", "Reached",
   "past its target month"), replacing the card of readouts and badges.
+- Plan, Reports, Investments and Settings use the same plain sections (a
+  title over a rule, no panels). Report explanations sit behind the info
+  button on a computer too. Figures shown twice on a screen are shown once:
+  Plan's notes under "Net worth today" and "Monthly surplus now", the
+  Reports net worth table's total row, and each investment account's
+  repeated market value and holdings total.
+- Empty pages show a plain title and one line instead of a dashed box; the
+  loading placeholder is one figure and three rows.
+- Colours no longer fade on hover or focus; only the press response and
+  opening sheets, toasts and pages move.
 
 ### Fixed (design round 4)
 - The incoming side of a transfer showed its route backwards
   ("Savings → Checking").
 - The "Skip to content" link peeked at the top of the page at Extra large
   text.
+- Phone Reports: the caption above "Spending by category" was squeezed
+  into a narrow column.
 
 ### Added
 - Android: MariBank alerts are captured as purchases to confirm, alongside

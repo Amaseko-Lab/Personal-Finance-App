@@ -2,13 +2,12 @@
    and integrity. Plain token CSS, single-DOM compact reflow below 1024px and
    no horizontal overflow at 360px. */
 
-.data-management-panel {
-  margin-top: var(--space-5);
-}
-
+/* Sub-headings are quiet labels under the section title (design round 4). */
 .data-management-panel h3 {
-  margin: var(--space-4) 0 var(--space-2);
-  font-size: var(--font-size-md);
+  margin: var(--space-4) 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
 }
 
 .data-management-panel h4 {
