@@ -74,7 +74,9 @@ describe('Overview dashboard (roadmap Stage 17)', () => {
     expect(screen.getByRole('progressbar', { name: 'Groceries budget used' }).className).toContain('meridian-meter--attention');
     // Under 90% used is the neutral meter colour, never the accent (design round 3 colour rules).
     expect(screen.getByRole('progressbar', { name: 'Rent budget used' }).className).toContain('meridian-meter--meter');
-    expect(screen.getByText(/Overspent by/).textContent).toContain('$50.00');
+    // One status per budget row, in words and money (was "Overspent by $50.00" beside a figure pair).
+    expect(screen.getByTestId('budget-status-dining').textContent).toBe('$50.00 over');
+    expect(screen.queryByText(/Overspent by/)).toBeNull();
 
     const vacation = screen.getByRole('progressbar', { name: 'Vacation funded' });
     expect(vacation.getAttribute('aria-valuetext')).toBe('12.50% funded');
@@ -100,7 +102,10 @@ describe('Overview dashboard (roadmap Stage 17)', () => {
       const change = model.netWorthHistory.points.at(-1)!.change;
       expect(screen.getByTestId('net-worth-change').textContent).toMatch(new RegExp(`${change.isNegative() ? '−' : '\\+'}\\$[\\d,]+\\.\\d\\d since August$`));
 
-      const glance = screen.getByRole('region', { name: 'Sep 2026 at a glance' });
+      // The lead section is named by its label; left to spend is $0.00, so there is no per-day hint.
+      const glance = screen.getByRole('region', { name: 'Left to spend' });
+      expect(within(glance).getByTestId('budget-remaining').textContent).toBe('$0.00');
+      expect(screen.queryByTestId('daily-allowance')).toBeNull();
       const used = within(glance).getByRole('progressbar', { name: 'Budget used this month' });
       expect(used.getAttribute('aria-valuetext')).toBe(`${basisPointsText(model.budgetPulse.usedBp!)} used`);
       expect(within(glance).getByText('Dining is', { exact: false }).textContent).toBe('Dining is $50.00 over budget');

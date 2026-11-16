@@ -1,45 +1,68 @@
 .mobile-home-page { min-width: 0; }
-.mobile-home-page .meridian-page-header { flex-wrap: nowrap; gap: var(--space-2); }
+.mobile-home-page .meridian-page-header { flex-wrap: nowrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-6); }
 .mobile-home-page .meridian-page-header__text { min-width: 0; }
-.mobile-home-page .meridian-page-header__title { overflow-wrap: anywhere; }
+/* The month on one line: 30px at Medium, never wider than the row at larger text sizes. */
+.mobile-home-page .meridian-page-header__title { overflow-wrap: anywhere; font-size: clamp(var(--font-size-section), 8vw, calc(var(--font-size-title) * 0.85)); }
+.mobile-home-page .meridian-page-header__context { font-size: var(--font-size-sm); color: var(--c-text-muted); }
 .mobile-home-page .meridian-page-header__actions { flex-shrink: 0; }
 .mobile-home-page .meridian-empty__action a { display: inline-flex; align-items: center; min-height: var(--tap-target); }
-.mobile-home { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-.mobile-home__card {
-  display: block;
-  min-width: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  background: var(--c-surface);
-  overflow-wrap: anywhere;
-}
-.mobile-home__card h2 { margin: 0; font-size: var(--font-size-md); }
-/* Title, an optional one-line note, and a 48px chevron link; the link's padding is pulled into the card so the header stays one line high. */
-.mobile-home__head { display: flex; align-items: center; gap: var(--space-2); }
-.mobile-home__head:not(:last-child) { margin-bottom: var(--space-3); }
-.mobile-home__head h2 { flex: 1; min-width: 0; }
-.mobile-home__head p { margin: 0; }
-.mobile-home .mobile-home__more { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 48px; min-height: 48px; margin-block: calc(-1 * var(--space-3)); margin-right: calc(-1 * var(--space-3)); color: var(--c-text-muted); }
-/* The Left to spend card is one link: its chevron stretches over the whole card. */
-.mobile-home__card--link { position: relative; }
-.mobile-home__card--link .mobile-home__more::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg); }
-.mobile-home__card--link .mobile-home__more:focus-visible { outline: none; }
-.mobile-home__card--link .mobile-home__more:focus-visible::after { outline: 3px solid var(--c-focus); outline-offset: 2px; }
-.mobile-home__card p { font-size: var(--font-size-sm); color: var(--c-text-muted); }
-.mobile-home__figure { font-size: 48px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+.mobile-home { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; overflow-wrap: anywhere; }
 .mobile-home ul { list-style: none; padding: 0; margin: 0; }
-.mobile-home li { min-width: 0; padding-block: var(--space-3); }
-.mobile-home li + li { border-top: 1px solid var(--c-border); }
-.mobile-home a { min-height: 48px; align-content: center; color: var(--c-text); text-underline-offset: .2em; }
-.mobile-home__card > a { display: flex; align-items: center; color: var(--c-accent); }
+.mobile-home p { margin: 0; }
+.mobile-home a { color: var(--c-text); text-underline-offset: .2em; }
+.mobile-home__muted { color: var(--c-text-muted); font-size: var(--font-size-sm); }
+
+/* Lead: no card. Label, the figure, a hint, one meter, a caption. */
+.mobile-home__lead { position: relative; min-width: 0; }
+.mobile-home__lead-label { font-size: var(--font-size-sm); font-weight: 500; color: var(--c-text-muted); }
+.mobile-home__figure {
+  font-family: var(--font-display);
+  font-size: min(calc(60px * var(--font-scale)), 16vw);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin-top: var(--space-1);
+}
+/* Long amounts (+$28,500.00) step down so they fit 375px, even at Extra large text. */
+.mobile-home__figure--long { font-size: min(calc(48px * var(--font-scale)), 11.5vw); }
+.mobile-home__lead > .mobile-home__muted { margin-top: var(--space-1); font-size: var(--font-size-md); }
+.mobile-home__lead .meridian-meter { height: 6px; border-radius: 3px; margin-top: var(--space-4); }
+.mobile-home__caption { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); font-size: var(--font-size-sm); color: var(--c-text-muted); }
+/* The whole lead is one link to the budget: the chevron's ::after stretches over it. */
+.mobile-home__lead-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 48px; margin-block: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)); }
+.mobile-home .mobile-home__lead-link { display: inline-flex; align-items: center; justify-content: flex-end; flex: none; min-width: 48px; min-height: 48px; color: var(--c-text-muted); }
+.mobile-home__lead-link::after { content: ''; position: absolute; inset: 0; }
+.mobile-home__lead-link:focus-visible { outline: none; }
+.mobile-home__lead-link:focus-visible::after { outline: 3px solid var(--c-focus); outline-offset: 2px; border-radius: var(--radius-md); }
+
+/* Hairline rows: attention, recent, net worth. */
+.mobile-home__attention-list { border-top: 1px solid var(--c-border); margin-top: calc(-1 * var(--space-2)); }
+.mobile-home .mobile-home__row { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding-block: var(--space-2); border-bottom: 1px solid var(--c-border); text-decoration: none; font-size: var(--font-size-md); }
+.mobile-home__grow { flex: 1 1 auto; min-width: 0; }
+.mobile-home__alert { flex: none; color: var(--c-attention); }
+.mobile-home__chevron { flex: none; color: var(--c-text-faint); }
+.mobile-home__amount { font-weight: 600; }
+.mobile-home__detail { display: block; font-size: var(--font-size-sm); color: var(--c-text-faint); }
+.mobile-home__needs { color: var(--c-attention); }
+.mobile-home .mobile-home__quiet { display: inline-flex; align-items: center; min-height: 48px; font-size: var(--font-size-sm); font-weight: 600; color: var(--c-accent); }
+.mobile-home .mobile-home__all { width: 100%; }
+
+/* Sections: a 25px title, a hairline under it, a quiet link on the right. */
+.mobile-home__section { min-width: 0; }
+.mobile-home__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-1); border-bottom: 1px solid var(--c-border); }
+.mobile-home__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--font-size-section); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--c-text); }
+.mobile-home__section > p { padding-block: var(--space-3); }
+
+.mobile-home__recent { min-height: 64px; }
+.mobile-home__payee { display: block; font-weight: 600; }
+.mobile-home__recent .mobile-home__amount { flex: none; }
 .mobile-home__facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
-.mobile-home__recent { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); text-decoration: none; }
-.mobile-home__recent > span { min-width: 0; }
-.mobile-home__recent time, .mobile-home__hint { display: block; color: var(--c-text-muted); font-size: var(--font-size-sm); }
-.mobile-home__payee { display: block; }
-.mobile-home__sticky { position: sticky; top: var(--topbar-height); height: 0; margin-bottom: calc(-1 * var(--space-4)); z-index: 9; }
+.mobile-home__goal { padding-block: var(--space-3); border-bottom: 1px solid var(--c-border); }
+.mobile-home__goal .meridian-meter { height: 6px; border-radius: 3px; }
+.mobile-home .mobile-home__networth { border-top: 0; font-weight: 600; }
+
+.mobile-home__sticky { position: sticky; top: env(safe-area-inset-top, 0px); height: 0; margin-bottom: calc(-1 * var(--space-6)); z-index: 9; }
 .mobile-home__sticky[hidden] { display: none; }
-.mobile-home__sticky > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid var(--c-border); background: var(--c-surface-raised); font-size: var(--font-size-sm); }
+.mobile-home__sticky > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--c-border); background: var(--c-surface-raised); font-size: var(--font-size-sm); }
 /* Keep keyboard focus unobscured even at large text sizes. */
 .mobile-home:focus-within .mobile-home__sticky { visibility: hidden; }

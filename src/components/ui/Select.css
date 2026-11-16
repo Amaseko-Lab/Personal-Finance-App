@@ -7,6 +7,13 @@
   gap: var(--space-2);
   text-align: left;
   cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-enter) var(--ease-out);
+}
+
+.meridian-select-trigger:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .meridian-select-trigger[data-placeholder] {

@@ -28,8 +28,8 @@ import { SyncProvider } from './sync/SyncProvider';
 import { ErrorBoundary } from './ErrorBoundary';
 import { CaptureNotificationNavigation } from './CaptureNotificationNavigation';
 
-// Roadmap Stage 20: every page except the Overview (the landing page, which
-// the shell's telemetry rail needs anyway) loads on demand. The service worker
+// Roadmap Stage 20: every page except the Overview (the landing page) loads
+// on demand. The service worker
 // precaches every chunk, so offline use is unaffected.
 const AddRoute = lazy(() => import('./transactions/AddScreen').then((m) => ({ default: m.AddRoute })));
 const TransactionsRoute = lazy(() => import('./transactions/TransactionsRoute').then((m) => ({ default: m.TransactionsRoute })));

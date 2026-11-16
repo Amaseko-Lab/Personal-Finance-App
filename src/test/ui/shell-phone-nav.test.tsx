@@ -5,7 +5,7 @@ import { render, screen, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { AppShell } from '../../app/shell/AppShell';
-import { MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from '../../app/shell/nav';
+import { ASSISTANT_NAV, MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from '../../app/shell/nav';
 
 function Where(): React.ReactElement {
   const location = useLocation();
@@ -15,7 +15,7 @@ function Where(): React.ReactElement {
 function renderShell(path: string): void {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <AppShell hideTelemetry={true}>
+      <AppShell>
         <Routes><Route path="*" element={<Where />} /></Routes>
       </AppShell>
     </MemoryRouter>,
@@ -43,7 +43,7 @@ describe('phone navigation (MOBILE_NAV)', () => {
     expect(MOBILE_NAV.map((item) => item.label)).toEqual(['Home', 'Activity', 'Add', 'Ask', 'More']);
     expect(MOBILE_MORE_NAV.map((item) => item.label)).toEqual(['Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Settings']);
     const reachable = new Set([...MOBILE_NAV, ...MOBILE_MORE_NAV].map((item) => item.path));
-    for (const item of [...PRIMARY_NAV, ...SECONDARY_NAV]) expect(reachable.has(item.path), item.label).toBe(true);
+    for (const item of [...PRIMARY_NAV, ...SECONDARY_NAV, ASSISTANT_NAV]) expect(reachable.has(item.path), item.label).toBe(true);
   });
 
   it('renders the phone bar and drops the header More', () => {
@@ -64,10 +64,19 @@ describe('phone navigation (MOBILE_NAV)', () => {
     expect(document.querySelector('.meridian-shell')?.hasAttribute('data-capture')).toBe(true);
   });
 
-  it('shows no figures rail and no wordmark on a phone (#139)', () => {
-    render(<MemoryRouter initialEntries={['/']}><AppShell><Where /></AppShell></MemoryRouter>);
-    expect(screen.queryByRole('group', { name: 'Key figures' })).toBeNull();
-    expect(document.querySelector('.meridian-mobile-header')?.textContent).toBe('');
+  it('has no top chrome and no floating Assistant on a phone: the page leads, Ask is the tab (#139, round 4)', () => {
+    renderShell('/');
+    expect(document.querySelector('header')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Assistant' })).toBeNull();
+    expect(within(tabbar()).getByRole('link', { name: 'Ask' }).getAttribute('href')).toBe('/assistant');
+  });
+
+  it('Add is a flat pill in line with the other items, labelled "Add" under it', () => {
+    renderShell('/');
+    const add = within(tabbar()).getByRole('button', { name: 'Add' });
+    expect(add.hasAttribute('data-nav-add')).toBe(true);
+    expect([...add.children].map((child) => child.className)).toEqual(['meridian-nav__add-pill', 'meridian-nav__label']);
+    expect(add.querySelector('.meridian-nav__add-icon')).toBeNull();
   });
 
   it('the More sheet keeps its title for screen readers only', async () => {

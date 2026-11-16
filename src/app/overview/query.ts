@@ -196,6 +196,8 @@ export interface OverviewModel {
   readonly budgetPulse: OverviewBudgetPulse;
   readonly goalPulse: OverviewGoalPulse;
   readonly recentTransactions: TransactionQueryResult;
+  /** Every category's name by id (archived ones too), so any row can name its category. */
+  readonly categoryNames: ReadonlyMap<string, string>;
   readonly netWorthHistory: MoneyTimeSeries;
   readonly monthlyFlow: MonthlyFlowSeries;
   readonly history: OverviewHistoryRange;
@@ -464,6 +466,7 @@ export async function loadOverview(
     budgetPulse,
     goalPulse,
     recentTransactions,
+    categoryNames,
     netWorthHistory: {
       id: 'net-worth-history',
       label: 'Net worth',

@@ -35,7 +35,7 @@ it('allocates exact daily amounts, counting today and using the smallest uneven 
   expect(dailyAllowance(month('2026-08'), usd('10.00'), new Date(2026, 8, 28))).toBeNull();
 });
 
-it('shows model money, the daily hint, recent four drills, goals and destination links', async () => {
+it('shows model money, the daily hint, days left, recent four drills, goals and destination links', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 8, 28));
   try {
@@ -43,18 +43,30 @@ it('shows model money, the daily hint, recent four drills, goals and destination
     show({ ...data, model: { ...data.model!, budgetPulse: { ...data.model!.budgetPulse, remaining: usd('460.00') } } });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('September 2026');
     expect(screen.getByTestId('mobile-left-to-spend').textContent).toBe('$460.00');
-    expect(screen.getByText(/a day/).textContent).toBe('$153.33 a day · 3 days left');
+    expect(screen.getByText(/a day/).textContent).toBe('$153.33 a day');
+    // The days left sit once, under the month title.
+    expect(screen.getByText('3 days left').className).toContain('meridian-page-header__context');
+    expect(screen.queryByText(/a day · /)).toBeNull();
     // The month trigger is an icon: no words, but it keeps its name.
     const month = screen.getByRole('button', { name: 'Choose month, September 2026' });
     expect(month.textContent).toBe('');
     expect(month.querySelector('svg')).not.toBeNull();
     const recent = screen.getByRole('region', { name: 'Recent' });
-    expect(within(recent).getAllByRole('link')).toHaveLength(4);
-    expect(within(recent).getAllByRole('link')[0]?.getAttribute('href')).toContain('/transactions?');
+    const rows = within(recent).getAllByRole('listitem');
+    expect(rows).toHaveLength(4);
+    expect(within(rows[0]!).getByRole('link').getAttribute('href')).toContain('/transactions?');
+    // Recent has a section title and one quiet link to the full list besides its four rows.
+    expect(within(recent).getAllByRole('link')).toHaveLength(5);
+    expect(within(recent).getByRole('link', { name: 'See all' }).getAttribute('href')).toBe('/transactions');
+    expect(within(recent).getByRole('heading', { level: 2, name: 'Recent' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'All goals' }).getAttribute('href')).toBe('/goals?month=2026-09');
     expect(within(screen.getByRole('region', { name: 'Goals' })).getAllByRole('progressbar').length).toBeLessThanOrEqual(3);
+    // The lead names what was spent and of how much, with one labelled meter.
+    const lead = screen.getByRole('region', { name: 'Left to spend' });
+    expect(within(lead).getByRole('progressbar', { name: 'Budget used this month' })).toBeDefined();
+    expect(lead.textContent).toMatch(/spent.*of \$/);
     expect(screen.getByRole('link', { name: /Net worth/ }).getAttribute('href')).toBe('/net-worth');
-    // The Left to spend card is the link to the budget; there is no separate Full budget card.
+    // The Left to spend lead is the link to the budget; there is no separate Full budget row.
     const budget = screen.getAllByRole('link', { name: 'Full budget' });
     expect(budget).toHaveLength(1);
     expect(budget[0]!.getAttribute('href')).toBe('/budget?month=2026-09');
@@ -67,14 +79,57 @@ it('filters budgets at 90%, includes overspent without a ratio, and caps the lis
   const row = data.model!.budgetRows[0]!;
   const rows = [null, 9000n, 10000n, 9500n, 8999n].map((usedBp, i) => ({ ...row, categoryId: `c${i}`, name: `Category ${i}`, isOverspent: i === 0, usedBp }));
   show({ ...data, model: { ...data.model!, budgetRows: rows } });
-  const watch = screen.getByRole('region', { name: 'Budgets to watch' });
-  expect(within(watch).getAllByRole('progressbar')).toHaveLength(3);
-  expect(within(watch).queryByText('Category 3')).toBeNull();
-  expect(within(watch).queryByText('Category 4')).toBeNull();
-  const all = within(watch).getByRole('link', { name: 'All 5' });
+  const attention = screen.getByRole('region', { name: 'Needs attention' });
+  expect(within(attention).getAllByRole('listitem')).toHaveLength(3);
+  expect(within(attention).queryByText(/Category 3/)).toBeNull();
+  expect(within(attention).queryByText(/Category 4/)).toBeNull();
+  const all = within(attention).getByRole('link', { name: 'All 5 budgets' });
   expect(all.getAttribute('href')).toBe('/budget?month=2026-09');
-  expect(all.textContent).toBe('');
-  expect(within(screen.getByRole('region', { name: 'Goals' })).getByRole('link', { name: 'All goals' }).textContent).toBe('');
+  expect(within(screen.getByRole('region', { name: 'Goals' })).getByRole('link', { name: 'All goals' }).textContent).toBe('All goals');
+});
+
+it('says each budget to watch in a sentence: the amount in the attention colour with the word over or left', async () => {
+  const data = await dataFor();
+  const row = data.model!.budgetRows[0]!;
+  const rows = [
+    { ...row, categoryId: 'dining', name: 'Dining', isOverspent: true, usedBp: 11000n, remaining: usd('-50.00') },
+    { ...row, categoryId: 'groceries', name: 'Groceries', isOverspent: false, usedBp: 9500n, remaining: usd('50.00') },
+  ];
+  show({ ...data, model: { ...data.model!, budgetRows: rows } });
+  const attention = screen.getByRole('region', { name: 'Needs attention' });
+  const [over, left] = within(attention).getAllByRole('listitem');
+  expect(over!.textContent).toBe('Dining is $50.00 over');
+  expect(left!.textContent).toBe('Groceries has $50.00 left');
+  for (const item of [over!, left!]) {
+    expect(within(item).getByRole('link').getAttribute('href')).toBe('/budget?month=2026-09');
+    expect(item.querySelector<HTMLElement>('.num')!.style.color).toBe('var(--c-attention)');
+  }
+  // Two rows of two: nothing more to list, so no link to the full list.
+  expect(within(attention).queryByRole('link', { name: /^All / })).toBeNull();
+});
+
+it('says a budget with nothing left is all used, not "$0.00 left"', async () => {
+  const data = await dataFor();
+  const row = data.model!.budgetRows[0]!;
+  show({ ...data, model: { ...data.model!, budgetRows: [{ ...row, categoryId: 'rent', name: 'Rent', isOverspent: false, usedBp: 10000n, remaining: usd('0.00') }] } });
+  expect(within(screen.getByRole('region', { name: 'Needs attention' })).getByRole('listitem').textContent).toBe('Rent is all used');
+});
+
+it('names a recent row\'s category from the model even when it has no budget or spending this month', async () => {
+  const data = await dataFor();
+  const item = data.model!.recentTransactions.items[0]!;
+  const { memo: _memo, transferId: _transfer, ...tx } = item.transaction;
+  const gifts = 'gifts' as NonNullable<typeof tx.categoryId>;
+  show({ ...data, model: { ...data.model!, budgetRows: [], spendingByCategory: [], categoryNames: new Map([[gifts, 'Gifts']]),
+    recentTransactions: { ...data.model!.recentTransactions, items: [{ ...item, transaction: { ...tx, kind: 'expense' as const, splits: [], categoryId: gifts } }] } } });
+  const [row] = within(screen.getByRole('region', { name: 'Recent' })).getAllByRole('listitem');
+  expect(row!.querySelector('.mobile-home__detail')!.textContent).toContain(' · Gifts');
+});
+
+it('does not draw the Needs attention section when nothing needs attention', async () => {
+  const data = await dataFor();
+  show({ ...data, model: { ...data.model!, budgetRows: [] } });
+  expect(screen.queryByRole('region', { name: 'Needs attention' })).toBeNull();
 });
 
 it('hides budgets to watch below threshold and prompts for uncategorised recent rows', async () => {
@@ -84,8 +139,9 @@ it('hides budgets to watch below threshold and prompts for uncategorised recent 
   // An ordinary purchase: transfers and split rows never take one category.
   show({ ...data, model: { ...data.model!, budgetRows: [], recentTransactions: { ...data.model!.recentTransactions,
     items: [{ ...item, transaction: { ...tx, kind: 'expense' as const, splits: [] } }] } } });
-  expect(screen.queryByRole('region', { name: 'Budgets to watch' })).toBeNull();
-  expect(screen.getByText('No category')).toBeDefined();
+  expect(screen.queryByRole('region', { name: 'Needs attention' })).toBeNull();
+  expect(screen.getByText('Needs a category').style.color).toBe('');
+  expect(screen.getByText('Needs a category').className).toBe('mobile-home__needs');
   expect(screen.queryByText('Tap to add a category')).toBeNull();
   expect(screen.getByText('No description')).toBeDefined();
 });
@@ -96,7 +152,21 @@ it('does not ask for a category on a transfer leg', async () => {
   const { categoryId: _category, ...tx } = item.transaction;
   show({ ...data, model: { ...data.model!, recentTransactions: { ...data.model!.recentTransactions,
     items: [{ ...item, transaction: { ...tx, kind: 'transfer' as const, transferId: 'tr-1' } }] } } });
-  expect(screen.queryByText('No category')).toBeNull();
+  expect(screen.queryByText('Needs a category')).toBeNull();
+});
+
+it('draws recent rows on two lines: payee and signed amount, then date and category', async () => {
+  const data = await dataFor();
+  const item = data.model!.recentTransactions.items[0]!;
+  const { memo: _memo, transferId: _transfer, ...tx } = item.transaction;
+  const category = data.model!.budgetRows[0]!;
+  const make = (id: string, amount: ReturnType<typeof usd>) => ({ ...item, transaction: { ...tx, id, memo: id === 'in' ? 'Pay day' : 'Noodle House', kind: id === 'in' ? 'income' as const : 'expense' as const, splits: [], categoryId: category.categoryId, amount } });
+  show({ ...data, model: { ...data.model!, recentTransactions: { ...data.model!.recentTransactions, items: [make('out', usd('-42.50')), make('in', usd('100.00'))] } } });
+  const [out, income] = within(screen.getByRole('region', { name: 'Recent' })).getAllByRole('listitem');
+  expect(within(out!).getByText('Noodle House').className).toBe('mobile-home__payee');
+  expect(within(out!).getByText('−$42.50').style.color).toBe('var(--c-spending)');
+  expect(out!.querySelector('.mobile-home__detail')!.textContent).toContain(` · ${category.name}`);
+  expect(within(income!).getByText('+$100.00').style.color).toBe('var(--c-positive)');
 });
 
 it('never reads the native queue on the web', async () => {
@@ -104,7 +174,7 @@ it('never reads the native queue on the web', async () => {
   const queue = { list: vi.fn(async () => []) };
   show(await dataFor(), queue);
   expect(queue.list).not.toHaveBeenCalled();
-  expect(screen.queryByRole('region', { name: 'Captured spending' })).toBeNull();
+  expect(screen.queryByText(/to confirm/)).toBeNull();
 });
 
 it('hides an empty native queue, then refreshes when visible and links to capture review', async () => {
@@ -114,14 +184,14 @@ it('hides an empty native queue, then refreshes when visible and links to captur
   ]) };
   show(await dataFor(), queue);
   await waitFor(() => expect(queue.list).toHaveBeenCalledTimes(1));
-  expect(screen.queryByRole('region', { name: 'Captured spending' })).toBeNull();
+  expect(screen.queryByText(/to confirm/)).toBeNull();
   fireEvent(document, new Event('visibilitychange'));
-  expect(await screen.findByText('1 to confirm')).toBeDefined();
-  const capture = screen.getByRole('region', { name: 'Captured spending' });
+  expect(await screen.findByText(/1 card purchase to confirm/)).toBeDefined();
+  const capture = screen.getByRole('region', { name: 'Needs attention' });
   expect(within(capture).getByText(/Coffee shop/).textContent).toBe('Coffee shop · SGD 9.57');
   expect(within(capture).getByText(/9.57/)).toBeDefined();
   expect(capture.querySelector('time')).toBeNull();
-  expect(within(capture).getByRole('link', { name: 'Check and save' }).getAttribute('href')).toBe('/transactions');
+  expect(within(capture).getByRole('link', { name: /1 card purchase to confirm/ }).getAttribute('href')).toBe('/transactions');
 });
 
 it('keeps loading, error and first-account states', async () => {
@@ -203,13 +273,13 @@ it('filters and groups captured alerts, shows the latest purchase and passes the
   ]) };
   function Where() { const location = useLocation(); return <output data-testid="location">{location.pathname}:{JSON.stringify(location.state)}</output>; }
   render(<MemoryRouter><MobileHome data={await dataFor()} queue={queue} /><Where /></MemoryRouter>);
-  expect(await screen.findByText('2 to confirm')).toBeDefined();
+  expect(await screen.findByText(/2 card purchases to confirm/)).toBeDefined();
   expect(screen.getByText(/Coffee shop/)).toBeDefined();
   expect(screen.queryByText('Earlier shop')).toBeNull();
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
   fireEvent(document, new Event('visibilitychange'));
   expect(queue.list).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole('link', { name: 'Check and save' }));
+  fireEvent.click(screen.getByRole('link', { name: /2 card purchases to confirm/ }));
   expect(screen.getByTestId('location').textContent).toBe('/transactions:{"openCapturedSpending":true}');
 });
 
@@ -220,12 +290,12 @@ it('says it could not refresh when a later read of the capture queue fails', asy
   const alert = { id: '1', source: 'wallet' as const, packageName: 'com.google.android.apps.walletnfcrel', title: 'Coffee shop', text: 'SGD9.57 with DBS Visa', postedAt: new Date(2026, 8, 28, 12).getTime() };
   const queue = { list: vi.fn< native.CaptureQueue['list'] >().mockResolvedValueOnce([alert]).mockRejectedValue(new Error('unreadable')) };
   show(await dataFor(), queue);
-  await screen.findByText('1 to confirm');
+  await screen.findByText(/1 card purchase to confirm/);
   fireEvent(document, new Event('visibilitychange'));
   expect((await screen.findByRole('status')).textContent).toBe("Couldn't refresh.");
 });
 
-it('shows one line for an empty Goals card and keeps a way to Goals', async () => {
+it('shows one line for an empty Goals section and keeps a way to Goals', async () => {
   const data = await dataFor();
   show({ ...data, model: { ...data.model!, goalRows: [] } });
   const goals = screen.getByRole('region', { name: 'Goals' });

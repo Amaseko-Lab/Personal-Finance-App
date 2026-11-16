@@ -13,7 +13,7 @@ async function gotoShell(page: Page, path = '/'): Promise<void> {
   await expect(page.getByRole('main')).toBeVisible({ timeout: 30_000 });
 }
 
-test('app loads with the shell: primary nav, telemetry rail, and heading', async ({ page }) => {
+test('app loads with the shell: primary nav, the floating Assistant, and heading', async ({ page }) => {
   await gotoShell(page);
   await expect(page).toHaveTitle('Meridian');
   // Desktop sidebar navigation with the primary sections.
@@ -22,8 +22,10 @@ test('app loads with the shell: primary nav, telemetry rail, and heading', async
   for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan']) {
     await expect(sidebar.getByRole('link', { name: label })).toBeVisible();
   }
-  // The signature telemetry rail is present.
-  await expect(page.getByTestId('telemetry-rail')).toBeVisible();
+  // Design round 4: no figure rail above the page; the assistant is a floating link.
+  await expect(page.getByRole('group', { name: 'Key figures', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Assistant', exact: true })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Assistant', exact: true })).toHaveCount(0);
   // Exactly one level-1 heading per page.
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 });
@@ -147,20 +149,39 @@ for (const width of [375, 768, 1024, 1440]) {
       await page.goto(`${path}?seed=portfolio&month=2026-09`);
       await waitForReadyState(page);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      const rail = page.getByRole('group', { name: 'Key figures', exact: true });
       const sidebar = page.locator('.meridian-sidebar');
+      const fab = page.getByRole('link', { name: 'Assistant', exact: true });
+      await expect(page.getByRole('group', { name: 'Key figures', exact: true })).toHaveCount(0);
       if (width < 768) {
         await expect(sidebar).toBeHidden();
         await expect(page.locator('.meridian-tabbar')).toBeVisible();
         await expect(page.locator('.meridian-tabbar').getByRole('button', { name: 'More', exact: true })).toBeVisible();
-        // Phone screens show their own figures; the rail only repeated them (#139).
-        await expect(rail).toHaveCount(0);
+        // The phone has its Ask tab and no top chrome: the page title is first.
+        await expect(fab).toHaveCount(0);
+        await expect(page.locator('header')).toHaveCount(0);
       } else {
-        await expect(rail).toContainText('Sep 2026');
         await expect(sidebar).toBeVisible();
         await expect(page.locator('.meridian-tabbar')).toHaveCount(0);
-        await expect(page.locator('.meridian-mobile-header')).toBeHidden();
-        for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Assistant', 'Settings']) {
+        if (path === '/assistant') {
+          await expect(fab).toHaveCount(0);
+        } else {
+          // 56px, 24px in from the bottom right corner.
+          const box = (await fab.boundingBox())!;
+          const viewport = page.viewportSize()!;
+          expect(box.width, `${path}: assistant size`).toBe(56);
+          expect(box.height, `${path}: assistant size`).toBe(56);
+          expect(Math.round(viewport.width - box.x - box.width), `${path}: assistant right inset`).toBe(24);
+          expect(Math.round(viewport.height - box.y - box.height), `${path}: assistant bottom inset`).toBe(24);
+          // At the very end of the page, the last content clears the button.
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          const lastBottom = await page.locator('#main-content').evaluate((main) => {
+            const all = [...main.querySelectorAll('*')].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0 && r.width > 0);
+            return Math.max(...all.map((r) => r.bottom));
+          });
+          expect(lastBottom, `${path}: end of page under the assistant`).toBeLessThanOrEqual(box.y);
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
+        for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Settings']) {
           await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
         }
         const label = sidebar.locator('.meridian-nav__label').first();
@@ -171,13 +192,10 @@ for (const width of [375, 768, 1024, 1440]) {
           await expect(label).toBeVisible();
         }
       }
-      const edgeBox = (await (width < 768 ? page.locator('.meridian-page-header').first() : rail).boundingBox())!;
+      const edgeBox = (await page.locator('.meridian-page-header').first().boundingBox())!;
       const mainBox = (await page.locator('.meridian-main').boundingBox())!;
       expect(edgeBox.x - mainBox.x, `${path}: left gutter`).toBeGreaterThanOrEqual(16);
       expect(mainBox.x + mainBox.width - edgeBox.x - edgeBox.width, `${path}: right gutter`).toBeGreaterThanOrEqual(16);
-      for (const cell of await rail.locator('.meridian-telemetry__cell').all()) {
-        await expect(cell).toBeInViewport();
-      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path}: page overflow`).toBeLessThanOrEqual(0);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target) })), `${path}: axe`).toEqual([]);
@@ -195,10 +213,14 @@ test('tablet keyboard order and route focus survive resizing through phone and d
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Tab');
   const sidebar = page.locator('.meridian-sidebar');
-  for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Assistant', 'Settings']) {
+  for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Settings']) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
   }
+  // The floating Assistant comes after the page content: last in the tab order.
+  await page.getByRole('link', { name: 'Assistant', exact: true }).focus();
+  await page.keyboard.press('Shift+Tab');
+  expect(await page.evaluate(() => document.querySelector('main')!.contains(document.activeElement) || document.activeElement?.id === 'main-content')).toBe(true);
   await sidebar.getByRole('link', { name: 'Transactions', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/transactions$/);
@@ -211,16 +233,6 @@ test('tablet keyboard order and route focus survive resizing through phone and d
   await page.setViewportSize({ width: 1024, height: 900 });
   await expect(sidebar.locator('.meridian-nav__label').first()).toBeVisible();
   await expect(page.locator('#main-content')).toBeFocused();
-});
-
-test('a fresh ledger has accessible no-data dashes', async ({ page }) => {
-  await page.goto('/');
-  await waitForReadyState(page);
-  const rail = page.getByRole('group', { name: 'Key figures', exact: true });
-  for (const label of ['Net worth', 'Left to spend', 'Cash flow']) {
-    await expect(rail.getByRole('group', { name: `${label}: no data yet` })).toContainText('—');
-  }
-  await expect(rail).not.toContainText('$0.00');
 });
 
 test.describe('the phone More sheet eases in (#137)', () => {

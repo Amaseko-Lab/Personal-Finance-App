@@ -64,7 +64,7 @@ describe('App error boundaries (issue #41)', () => {
     failures.page = true;
     render(<App />);
     await focusedFallback();
-    expect(screen.getByRole('group', { name: 'Key figures' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Primary' })).toBeTruthy();
     expect(screen.getAllByRole('link', { name: 'Transactions' }).length).toBeGreaterThan(0);
     expect(screen.queryByText('Private ledger detail')).toBeNull();
     expect(screen.queryByText(/new version may be available/i)).toBeNull();

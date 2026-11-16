@@ -13,7 +13,13 @@
   white-space: nowrap;
   transition: background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-enter) var(--ease-out);
+}
+
+/* Press feedback (round 4): every pressable control shrinks a touch. */
+.meridian-btn:active:not(:disabled):not([aria-disabled='true']) {
+  transform: scale(0.97);
 }
 
 .meridian-btn--md {
@@ -43,8 +49,10 @@
   background: var(--c-accent);
   color: var(--c-on-accent);
 }
-.meridian-btn--primary:hover:not(:disabled) {
-  background: var(--c-accent-text);
+@media (hover: hover) and (pointer: fine) {
+  .meridian-btn--primary:hover:not(:disabled) {
+    background: var(--c-accent-text);
+  }
 }
 .meridian-btn--primary:active:not(:disabled) {
   background: var(--c-accent-text);
@@ -56,8 +64,10 @@
   color: var(--c-text);
   border-color: var(--c-border-strong);
 }
-.meridian-btn--secondary:hover:not(:disabled) {
-  background: var(--c-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .meridian-btn--secondary:hover:not(:disabled) {
+    background: var(--c-surface-hover);
+  }
 }
 .meridian-btn--secondary:active:not(:disabled) {
   background: var(--c-surface-selected);
@@ -67,9 +77,11 @@
   background: transparent;
   color: var(--c-text-muted);
 }
-.meridian-btn--ghost:hover:not(:disabled) {
-  background: var(--c-surface-hover);
-  color: var(--c-text);
+@media (hover: hover) and (pointer: fine) {
+  .meridian-btn--ghost:hover:not(:disabled) {
+    background: var(--c-surface-hover);
+    color: var(--c-text);
+  }
 }
 .meridian-btn--ghost:active:not(:disabled) {
   background: var(--c-surface-selected);
@@ -80,8 +92,10 @@
   color: var(--c-negative);
   border-color: var(--c-negative);
 }
-.meridian-btn--destructive:hover:not(:disabled) {
-  background: var(--c-negative-soft);
+@media (hover: hover) and (pointer: fine) {
+  .meridian-btn--destructive:hover:not(:disabled) {
+    background: var(--c-negative-soft);
+  }
 }
 .meridian-btn--destructive:active:not(:disabled) {
   background: var(--c-negative);

@@ -1,6 +1,9 @@
-/* AppShell — flat workspace, hairline structure, no card grid. */
+/* AppShell — flat workspace, hairline structure, no card grid (design round 4). */
 
 .meridian-shell {
+  /* The floating Assistant button: its size and its distance from the corner. */
+  --fab-size: 56px;
+  --fab-inset: 24px;
   display: flex;
   min-height: 100dvh;
   max-width: var(--shell-max);
@@ -12,7 +15,9 @@
 .meridian-skip-link {
   position: absolute;
   left: var(--space-4);
-  top: calc(-1 * var(--space-10));
+  top: var(--space-2);
+  /* Off screen by its own height, so it stays hidden at every text size. */
+  transform: translateY(calc(-100% - var(--space-4)));
   z-index: 100;
   padding: var(--space-2) var(--space-4);
   background: var(--c-accent);
@@ -20,14 +25,14 @@
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
   text-decoration: none;
-  transition: top var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .meridian-skip-link:focus-visible {
-  top: var(--space-2);
+  transform: none;
 }
 
-/* ---- Sidebar (≥768px; icon-only through 1023px) ---- */
+/* ---- Sidebar (≥768px; icon-only through 1023px and when collapsed) ---- */
 
 .meridian-sidebar {
   display: flex;
@@ -35,9 +40,9 @@
   width: var(--sidebar-width);
   flex-shrink: 0;
   box-sizing: border-box;
-  padding: 28px 18px;
+  padding: var(--space-6) var(--space-4);
   border-right: 1px solid var(--c-border);
-  background: var(--c-surface-inset);
+  background: var(--c-page);
   position: sticky;
   top: 0;
   height: 100dvh;
@@ -53,7 +58,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--space-3) 28px;
+  padding: 0 0 var(--space-6) var(--space-2);
 }
 
 .meridian-shell[data-collapsed] .meridian-sidebar__brand {
@@ -69,30 +74,27 @@
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--c-text);
 }
 
 .meridian-sidebar__collapse {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
   margin-left: auto;
-  min-width: 32px;
-  min-height: 32px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: none;
+  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--c-text-faint);
+  color: var(--c-text-muted);
   cursor: pointer;
-  font-size: var(--font-size-sm);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
 }
 
 .meridian-shell[data-collapsed] .meridian-sidebar__collapse {
   margin-left: 0;
-}
-
-.meridian-sidebar__collapse:hover {
-  color: var(--c-text);
-  background: var(--c-surface-hover);
 }
 
 .meridian-nav__list {
@@ -107,34 +109,39 @@
 .meridian-nav__link {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 48px;
+  gap: var(--space-3);
+  min-height: 44px;
   box-sizing: border-box;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  border-radius: 10px;
   color: var(--c-text-muted);
   text-decoration: none;
   font-size: var(--font-size-md);
-  font-weight: 600;
-  transition: background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+  font-weight: 500;
 }
 
 .meridian-nav__link > svg {
   flex-shrink: 0;
 }
 
-.meridian-nav__link:hover {
-  background: var(--c-surface-hover);
-  color: var(--c-text);
+@media (hover: hover) and (pointer: fine) {
+  .meridian-nav__link:hover,
+  .meridian-sidebar__collapse:hover {
+    background: var(--c-surface-hover);
+    color: var(--c-text);
+  }
 }
 
-/* Current location: a filled pill and heavier weight, not colour alone. */
+/* Current location: the raised surface, ink text and a heavier weight, not colour alone. */
 .meridian-nav__link--active,
 .meridian-nav__link--active:hover {
-  background: var(--c-surface-selected);
-  color: var(--c-accent-text);
-  font-weight: 700;
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.meridian-nav__link--active > svg {
+  color: var(--c-accent);
 }
 
 .meridian-shell[data-collapsed] .meridian-nav__link {
@@ -142,13 +149,13 @@
   padding: 0;
 }
 
-/* Reports, Investments and Assistant under a divider; Settings pinned to the bottom. */
+/* Reports and Investments under a hairline; Settings pinned to the bottom. */
 .meridian-sidebar__footer {
   display: flex;
   flex: 1;
   flex-direction: column;
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--c-border);
 }
 
@@ -167,6 +174,19 @@
   display: none;
 }
 
+/* Press feedback (design round 4 motion rules). */
+.meridian-nav__link,
+.meridian-sidebar__collapse,
+.meridian-assistant-fab {
+  transition: transform 160ms var(--ease-out);
+}
+
+.meridian-nav__link:active,
+.meridian-sidebar__collapse:active,
+.meridian-assistant-fab:active {
+  transform: scale(0.97);
+}
+
 /* ---- Main column ---- */
 
 .meridian-main {
@@ -182,7 +202,7 @@
   max-width: 1320px;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-10) var(--space-14);
+  padding: var(--space-6) var(--space-10) var(--space-14);
   outline: none; /* focus-visible ring still applies on keyboard focus */
 }
 
@@ -191,51 +211,70 @@
   outline-offset: -2px;
 }
 
-/* ---- Mobile header + bottom tab bar (<768px) ---- */
+/* ---- Floating Assistant (≥768px; not rendered on /assistant or phones) ---- */
 
-.meridian-mobile-header {
-  display: none;
+.meridian-assistant-fab {
+  position: fixed;
+  right: var(--fab-inset);
+  bottom: var(--fab-inset);
+  z-index: 30; /* under toasts (40), drawers (70) and modal dialogs (top layer) */
+  display: grid;
+  place-items: center;
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  box-shadow: var(--elev-2);
 }
+
+.meridian-assistant-fab:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+/* The end of every page scrolls clear of the button, and a focused control
+   scrolled into view stops above it (WCAG 2.4.11). */
+.meridian-shell[data-fab] .meridian-content {
+  padding-bottom: calc(var(--fab-size) + var(--fab-inset) + var(--space-8));
+}
+
+@media (min-width: 768px) {
+  html:has(.meridian-shell[data-fab]) {
+    scroll-padding-bottom: calc(56px + 24px + var(--space-2));
+  }
+}
+
+/* A toast stacks above the button instead of covering it. */
+.meridian-shell[data-fab] .meridian-toast-host {
+  bottom: calc(var(--fab-size) + var(--fab-inset) + var(--space-3));
+}
+
+/* ---- Phone: no top chrome, bottom tab bar (<768px) ---- */
 
 .meridian-tabbar {
   display: none;
 }
 
 @media (max-width: 767px) {
-  /* Focus is never obscured by the sticky header or the fixed tab bar: when a
-     browser scrolls a focused control into view it keeps it clear of both
-     (WCAG 2.4.11). Values cover the header height and the tab bar's 44px
-     targets plus padding and the safe-area inset. */
+  /* Focus is never obscured by the fixed tab bar: when a browser scrolls a
+     focused control into view it keeps it clear (WCAG 2.4.11). The value
+     covers the bar (Add pill and label, 48px targets, padding) and the
+     safe-area inset. */
   html {
-    scroll-padding-top: calc(var(--topbar-height) + var(--space-2));
-    scroll-padding-bottom: calc(var(--tap-target) + var(--space-5) + env(safe-area-inset-bottom, 0px));
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+    scroll-padding-bottom: calc(var(--tap-target) + var(--space-8) + env(safe-area-inset-bottom, 0px));
   }
 
   .meridian-sidebar {
     display: none;
   }
 
-  .meridian-mobile-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--topbar-height);
-    padding: 0 var(--space-4);
-    border-bottom: 1px solid var(--c-border);
-    background: var(--c-surface);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-
+  /* The page title leads, below the status bar. (The Android app pads its
+     WebView by the system bars, so the inset is 0 there; a browser with
+     viewport-fit=cover would report it.) */
   .meridian-content {
-    padding: var(--space-4) var(--space-4) calc(var(--space-12) + 64px);
-  }
-
-  /* The Add screen is full screen: no header or bottom bar (the bar is not rendered). */
-  .meridian-shell[data-capture] .meridian-mobile-header {
-    display: none;
+    padding: calc(var(--space-6) + env(safe-area-inset-top, 0px)) var(--space-4) calc(var(--space-12) + 72px);
   }
 
   .meridian-shell[data-capture] .meridian-content {
@@ -268,9 +307,8 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: var(--c-surface-raised);
+    background: var(--c-page);
     border-top: 1px solid var(--c-border);
-    box-shadow: var(--elev-1);
     z-index: 20;
     /* safe-area aware (UX_RULES §7) */
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -289,20 +327,25 @@
     height: auto;
     min-width: 56px;
     min-height: var(--tap-target);
-    padding: var(--space-1) var(--space-2);
-    border-left: none;
+    padding: var(--space-1) var(--space-1);
     border-radius: var(--radius-sm);
     /* Five labels share the phone width, so the labels hold at the 14px floor
        when the person picks a larger text size (they do not scale). */
     font-size: min(var(--font-size-xs), 14px);
-    font-weight: 400;
+    font-weight: 500;
     justify-content: center;
   }
 
+  /* Every icon gets the Add pill's 32px row, so the five labels share one line. */
+  .meridian-nav__list--mobile .meridian-nav__link > svg {
+    margin-block: 7px;
+  }
+
+  /* Current tab: ink text, heavier weight and an accent icon; no tinted pill. */
   .meridian-nav__list--mobile .meridian-nav__link--active {
-    border-left: none;
-    color: var(--c-accent-text);
-    font-weight: 500;
+    background: transparent;
+    color: var(--c-text);
+    font-weight: 600;
   }
 }
 
@@ -334,18 +377,20 @@
   }
 }
 
-/* ---- Page header: quiet, one level of hierarchy ---- */
+/* ---- Page header: the title in the display role, a clear gap below ---- */
 
 .meridian-page-header {
   display: flex;
+  flex-wrap: wrap; /* the actions drop under the text before the text is squeezed */
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
   padding-top: var(--space-2);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-8);
 }
 
 .meridian-page-header__text {
+  flex: 1 1 16rem;
   min-width: 0;
 }
 
@@ -354,7 +399,7 @@
   font-family: var(--font-display);
   font-size: var(--font-size-title);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--c-text);
 }
@@ -402,7 +447,7 @@
   font-family: var(--font-display);
   font-size: var(--font-size-title);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--c-text);
 }
@@ -447,28 +492,15 @@
   cursor: pointer;
 }
 
-/* Add is the raised centre button: an accent disc lifted above the bar, so
-   the focus scroll keeps that much more room at the bottom. */
-@media (max-width: 767px) {
-  html {
-    scroll-padding-bottom: calc(var(--tap-target) + var(--space-5) + 20px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-.meridian-nav__add-icon {
+/* Add is flat: an accent pill in line with the other icons, its label under it. */
+.meridian-nav__add-pill {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-top: -20px;
-  border-radius: 50%;
+  width: 56px;
+  height: 32px;
+  border-radius: 16px;
   background: var(--c-accent);
   color: var(--c-on-accent);
-  box-shadow: var(--elev-1);
-}
-
-.meridian-nav__add:hover .meridian-nav__add-icon {
-  filter: brightness(1.08);
 }
 
 .meridian-drawer .meridian-nav__list .meridian-nav__link {

@@ -40,8 +40,10 @@
     background-color var(--dur-fast) var(--ease-out);
 }
 
-.meridian-input:hover:not(:disabled) {
-  border-color: var(--c-text-faint);
+@media (hover: hover) and (pointer: fine) {
+  .meridian-input:hover:not(:disabled) {
+    border-color: var(--c-text-faint);
+  }
 }
 
 .meridian-input:disabled {

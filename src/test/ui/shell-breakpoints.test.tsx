@@ -12,7 +12,7 @@ for (const width of [375, 767, 768, 1023, 1024, 1440]) {
       matches: query === '(max-width: 767px)' && width < 768,
       media: query, addEventListener: () => {}, removeEventListener: () => {},
     }));
-    render(<MemoryRouter><AppShell hideTelemetry><p>Content</p></AppShell></MemoryRouter>);
+    render(<MemoryRouter><AppShell><p>Content</p></AppShell></MemoryRouter>);
     expect(screen.queryAllByRole('button', { name: 'More' })).toHaveLength(width < 768 ? 1 : 0);
     expect(document.querySelector('.meridian-tabbar') !== null).toBe(width < 768);
     expect(screen.getAllByRole('navigation', { name: 'Primary navigation' })).toHaveLength(width < 768 ? 2 : 1);

@@ -2,8 +2,8 @@
  * The `/` (Overview) route entry.
  *
  * Deliberately thin: the data is already owned and shared by
- * {@link OverviewProvider} (mounted above {@link AppShell} so the telemetry
- * rail and the page always read the same model). This route just hands that
+ * {@link OverviewProvider} (mounted above {@link AppShell} so Overview, Budget
+ * and Goals always read the same model). This route just hands that
  * one context to the page.
  */
 

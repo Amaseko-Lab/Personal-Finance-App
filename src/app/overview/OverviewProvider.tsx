@@ -1,11 +1,11 @@
 /**
  * Overview data context — the single owner of the ONE `loadOverview` call.
  *
- * The Overview page, Budget, Goals and the telemetry rail must all
+ * The Overview page, Budget and Goals must all
  * agree, so the whole app gets exactly one `loadOverview` per selected month,
  * owned here and shared through context. Budget and Goals also use this selected
  * month for their own queries and month controls. It uses `useStoreState()` (which never
- * throws) so the rail can render while the Store is still booting or has failed.
+ * throws) so it can mount while the Store is still booting or has failed.
  *
  * ## Stale-request guard
  *
@@ -20,7 +20,7 @@
  *
  * Other surfaces write through their own commands and re-read only
  * themselves, so a model loaded before a write would otherwise stay on the
- * dashboard and the telemetry rail. Store changes (debounced) and route changes
+ * dashboard. Store changes (debounced) and route changes
  * refresh the model **in the background**: the current model stays on screen (no loading
  * flash) until the fresh one replaces it, under the same request-identity
  * guard, so a month change always wins over a refresh.
@@ -228,7 +228,7 @@ export function useOverview(): OverviewData {
 
 /**
  * Non-throwing Overview data. Returns `null` when no provider is mounted, so an
- * optional consumer (e.g. a rail in isolation) can degrade instead of crashing.
+ * optional consumer can degrade instead of crashing.
  */
 export function useOverviewOptional(): OverviewData | null {
   return useContext(OverviewContext);

@@ -54,16 +54,6 @@ describe('AppShell — navigation & landmarks', () => {
     expect(screen.getAllByRole('main').length).toBeGreaterThan(0);
   });
 
-  it('telemetry rail renders labeled readings', () => {
-    renderShell(
-      <AppShell>
-        <p>content</p>
-      </AppShell>,
-    );
-    expect(screen.getAllByTestId('telemetry-rail').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Net worth').length).toBeGreaterThan(0);
-  });
-
   it('collapse control toggles accessible state', async () => {
     const user = userEvent.setup();
     renderShell(

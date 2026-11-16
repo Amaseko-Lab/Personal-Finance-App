@@ -1,24 +1,30 @@
 # DESIGN_SYSTEM.md — Semantic Tokens & Foundation
 
-> **Status: design round 3 (2026-10-18) supersedes "The Instrument".** The
-> direction is now the dark navy and mint world on the board "Meridian
-> Dashboard Redesign"; the brief is
+> **Status: design round 4 (2026-11-14) is current; round 3 (2026-10-18)
+> superseded "The Instrument".** Round 4 keeps dark only and the accent picker
+> but swaps the navy neutrals for a near-black neutral, drops Sora and presses
+> controls on `:active`; its brief,
+> [../roadmap/DESIGN_ROUND_4.md](../roadmap/DESIGN_ROUND_4.md), wins over
 > [../roadmap/DESIGN_ROUND_3_REDESIGN.md](../roadmap/DESIGN_ROUND_3_REDESIGN.md).
 > Concrete token values live in `src/design-system/tokens.css` (the single
 > source of truth — this document describes the structure and rules; the CSS
 > carries the values). Components consume only tokens, never raw hex/px. Where
 > a rule below still names the old direction (flat paper surfaces, 14px base,
-> 3/6/10px radii, light and dark themes, a system font), the round 3 values in
+> 3/6/10px radii, light and dark themes, a system font), the round 4 values in
 > this block win:
 >
 > - **Dark only.** One theme; no light theme, no `data-theme`.
-> - **Type:** Plus Jakarta Sans for UI and Sora for page titles and lead
->   figures, both self-hosted from `public/fonts/` (`src/design-system/fonts.css`).
->   Base 17px; scale 14/15/17/19, section 21, figure 28, title 36, lead 52;
+> - **Type:** Plus Jakarta Sans everywhere (`--font-display` is the same stack
+>   as `--font-ui`; titles and figures take about -0.02em letter-spacing),
+>   self-hosted from `public/fonts/` (`src/design-system/fonts.css`).
+>   Base 17px; scale 14/15/17/19, section 25, figure 32, title 36, lead 52;
 >   nothing renders under 14px.
-> - **Contrast:** every text colour is at least 8:1 on a panel (`--c-text-faint`
->   is the floor). Series colours and the budget meter colour are marks only.
-> - **Shape:** radii 10 / 14 / 20px; rows 52 / 64px; tap target 44px, 48px under
+> - **Surfaces:** near-black neutral. Page `#0b0c0e`, inset `#0e0f12`, panel
+>   `#111316`, raised `#17191e` (controls, menus, dialogs, active nav), hover
+>   `#1c1f25`; borders `#1f2227` and `#2a2e35`.
+> - **Contrast:** every neutral text colour is at least 8:1 on the raised surface
+>   (`--c-text-faint` is the floor, 8.1:1). Series colours and the budget meter colour are marks only.
+> - **Shape:** radii 8 / 10 / 14px; rows 52 / 64px; tap target 44px, 48px under
 >   768px; panels are flat with a 1px border and no shadow.
 > - **Accent:** the person picks Mint (default), Sky, Iris, Rose or Lime in
 >   Settings › Appearance (`data-accent` on `<html>`, tokens in `tokens.css`,
@@ -64,7 +70,7 @@ Tokens, not raw hex:
 - `attention` (amber: unreviewed queue, warnings), `danger` (destructive), `success` (only where semantically "good", distinct from positive).
 - `accent` — the single discretionary accent, reserved for the signature + the one primary CTA (DESIGN_DIRECTIONS).
 
-Meridian is dark only (round 3). Every text/background pair must clear WCAG 2.2 AA (≥4.5:1 normal, ≥3:1 large/UI), and text colours are held to 8:1 on a panel for low vision. Semantic colors keep fixed values so the accent never changes what a number means.
+Meridian is dark only (round 3, kept in round 4). Every text/background pair must clear WCAG 2.2 AA (≥4.5:1 normal, ≥3:1 large/UI), and the neutral text colours are held to 8:1 on the raised surface for low vision. Semantic colors keep fixed values so the accent never changes what a number means.
 
 ## 4. Surface hierarchy
 
@@ -73,7 +79,7 @@ Prefer **flat surfaces separated by hairlines** over layered cards. Hierarchy ex
 ## 5. Border & radius
 
 - Border: 1px hairline (`border`); `border-strong` for emphasized edges.
-- Radius scale (round 3): `radius-none` (0), `radius-sm` (10px, chips), `radius-md` (14px, controls), `radius-lg` (20px, panels and sheets).
+- Radius scale (round 4): `radius-none` (0), `radius-sm` (8px, chips), `radius-md` (10px, controls), `radius-lg` (14px, panels and sheets).
 
 ## 6. Shadows & elevation
 
@@ -86,7 +92,7 @@ Every interactive element has a **visible focus ring** (2–4px), never removed,
 ## 8. Hover / pressed / disabled / selected
 
 - **Hover:** subtle surface tint + row highlight (dense list rows), never a layout change.
-- **Pressed:** slightly darker tint within current interaction.
+- **Pressed:** every pressable shared control (`Button`, `IconButton`, month picker months, menu items, select triggers) scales to `0.97` on `:active`, 160ms with `--ease-out`, never when disabled. Hover effects sit behind `@media (hover: hover) and (pointer: fine)`.
 - **Disabled:** reduced opacity + non-interactive (still ≥ contrast for any visible label on disabled? keep label legible).
 - **Selected / active nav:** clear positional indicator (e.g. a left hairline + tint + current-location marker) — never color-only (UX_RULES).
 
@@ -129,8 +135,8 @@ Respect `prefers-reduced-motion`: downgrade to an opacity-only ~150ms crossfade;
 - **Values live in code:** `src/design-system/tokens.css` (dark only) and
   `src/design-system/global.css` (reset, `.num` tabular role, focus ring,
   reduced-motion). Components import co-located CSS and read only `var(--…)`.
-- **Fonts:** Plus Jakarta Sans (UI) and Sora (display), self-hosted woff2 under
-  `public/fonts/` with their SIL OFL licences, declared in
+- **Fonts:** Plus Jakarta Sans only (Sora was dropped in round 4), self-hosted
+  woff2 under `public/fonts/` with its SIL OFL licence, declared in
   `src/design-system/fonts.css` and precached by the service worker. Every
   amount keeps `tabular-nums`.
 - **Accent:** `--c-accent` is mint `#3ef0c4` unless the person chose another

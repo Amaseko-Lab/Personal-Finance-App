@@ -168,6 +168,102 @@
   min-height: 120px;
 }
 
+/* Header row: smaller, muted and ruled, so it reads as labels, not as a row. */
+.txn-ledger .meridian-table {
+  font-size: var(--font-size-md);
+}
+
+.txn-ledger .meridian-table__th {
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--c-text-muted);
+  border-bottom: 1px solid var(--c-border-strong);
+}
+
+.txn-ledger .meridian-table__td {
+  padding: var(--space-2);
+}
+
+/* Narrow columns hug their content; Category and Account take a share, and
+   Account truncates (its title holds the full name) so 768px fits without scrolling. */
+.txn-ledger .txn-th--date,
+.txn-ledger .txn-th--amount,
+.txn-ledger .txn-th--actions {
+  width: 1%;
+}
+
+.txn-ledger .txn-th--category {
+  width: 15%;
+}
+
+.txn-ledger .txn-th--account {
+  width: 17%;
+}
+
+.txn-cell--amount {
+  white-space: nowrap;
+}
+
+.txn-dot {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.txn-needs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--c-attention);
+}
+
+.txn-pending {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--c-attention);
+}
+
+/* A transfer's route sits on the payee's line as faint detail. */
+.txn-cell__route {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--c-text-faint);
+  display: inline-block;
+}
+
+/* Under 1024px: a row's second line, dot then "Category · Account" (see PhoneDetail). */
+.txn-cell__detail {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--c-text-muted);
+}
+
+.txn-cell__detail .txn-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: calc((1lh - 8px) / 2);
+}
+
+/* Words may wrap at large text sizes: "Pending" must not be cut off. */
+.txn-cell__detail-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.txn-cell__detail .txn-needs {
+  display: inline;
+}
+
+.txn-cell__detail .txn-pending {
+  margin-left: 0;
+}
+
 /* A row brought into view by j/k clears the sticky header and bulk bar. */
 .txn-ledger tbody tr {
   scroll-margin-top: calc(var(--row-height) + 56px);
@@ -210,6 +306,7 @@
 }
 
 .txn-cell--account {
+  max-width: 0;
   color: var(--c-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -228,12 +325,6 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
-}
-
-.txn-cell__sub {
-  font-size: var(--font-size-xs);
-  color: var(--c-text-faint);
-  margin-top: 1px;
 }
 
 .txn-cell--actions {
@@ -348,11 +439,10 @@
   width: auto;
 }
 
-/* ---- Responsive: one DOM, two presentations ----
- *
- * The rows are rendered once as a semantic table. Below 1024px the cells are
- * reflowed into stacked records with CSS grid: the presentation changes, the
- * markup and the accessibility tree do not.
+/* ---- Responsive ----
+ * From 768px the ledger is a dense real table. Under 1024px the filter and
+ * pagination controls tighten; the table itself does not change. Under 768px
+ * (phone Activity) the table becomes a day-grouped list, see the block below.
  */
 
 @media (max-width: 1023px) {
@@ -360,107 +450,13 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .txn-ledger .meridian-table-wrap {
-    overflow-x: visible;
-  }
-
-  .txn-ledger .meridian-table,
-  .txn-ledger .meridian-table tbody {
-    display: block;
-  }
-
-  /* Keep the header row in the accessibility tree so each cell keeps its
-     column association, but take it out of the visual layout. */
-  .txn-ledger .meridian-table thead {
-    display: block;
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .txn-ledger .meridian-table tr {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      'select payee    amount'
-      '.      date     account'
-      '.      category type'
-      '.      actions  actions';
-    align-items: baseline;
-    column-gap: var(--space-3);
-    row-gap: var(--space-1);
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--c-border);
-  }
-
-  .txn-ledger .meridian-table__td {
-    height: auto;
-    padding: 0;
-    border-bottom: none;
-    vertical-align: baseline;
-  }
-
-  /* Row hover tint is a table affordance; stacked records don't need it. */
-  .txn-ledger .meridian-table tbody tr:hover .meridian-table__td {
-    background: none;
-  }
-
-  .txn-cell--payee {
-    grid-area: payee;
-    font-size: var(--font-size-md);
-    font-weight: 500;
-  }
-
-  .txn-cell--amount {
-    grid-area: amount;
-  }
-
-  .txn-cell--date {
-    grid-area: date;
-  }
-
-  .txn-cell--account {
-    grid-area: account;
-    text-align: right;
-  }
-
-  .txn-cell--type {
-    grid-area: type;
-    text-align: right;
-  }
-
-  .txn-cell--select {
-    grid-area: select;
-    width: auto;
-  }
-
-  .txn-cell--category {
-    grid-area: category;
-    font-size: var(--font-size-sm);
-  }
-
   .txn-bulkbar {
-    top: var(--topbar-height);
+    top: env(safe-area-inset-top, 0px);
   }
 
   .txn-ledger tbody tr {
-    scroll-margin-top: calc(var(--topbar-height) + 96px);
+    scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 96px);
     scroll-margin-bottom: calc(var(--tap-target) + var(--space-5));
-  }
-
-  .txn-cell--actions {
-    grid-area: actions;
-    display: flex;
-    gap: var(--space-2);
-    text-align: left;
-  }
-
-  .txn-cell--date,
-  .txn-cell--account {
-    font-size: var(--font-size-sm);
   }
 
   .txn-pagination {
@@ -473,9 +469,10 @@
   }
 }
 
-/* ---- Phone (under 768px): two-line rows ----
- * Line 1: payee and amount. Line 2, muted: date · account · category, badges.
- * The ::after is the line break between them.
+/* ---- Phone (under 768px): Activity, grouped by day, two lines per row ----
+ * Line 1: payee and amount. Line 2, muted: dot, "Category · Account".
+ * The table is turned into blocks; the header row stays in the accessibility
+ * tree but not on screen.
  */
 @media (max-width: 767px) {
   /* Phone tap targets (48px): the header's More, Filters, and Select / Done. */
@@ -485,15 +482,86 @@
     min-height: var(--tap-target);
   }
 
-  .txn-ledger .meridian-table tr {
+  .txn-ledger .meridian-table,
+  .txn-ledger .meridian-table tbody {
+    display: block;
+  }
+
+  .txn-ledger .meridian-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .txn-ledger .meridian-table tr[data-ledger-row] {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: var(--space-2);
-    row-gap: 0;
-    padding: var(--space-2) 0;
+    align-items: center;
+    gap: var(--space-3);
     position: relative;
-    min-height: var(--tap-target);
+    min-height: 64px;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .txn-ledger .meridian-table__td {
+    height: auto;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  /* Row hover tint is a table affordance; the list does not need it. */
+  .txn-ledger .meridian-table tbody tr:hover .meridian-table__td {
+    background: none;
+  }
+
+  /* Day heading: a section title with a rule under it (not size alone). */
+  .txn-ledger .txn-day {
+    display: block;
+  }
+
+  .txn-ledger .txn-day > th {
+    display: block;
+    padding: var(--space-5) 0 var(--space-1);
+    border-bottom: 1px solid var(--c-border-strong);
+    text-align: left;
+  }
+
+  .txn-day__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--font-size-section);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--c-text);
+  }
+
+  .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--select {
+    flex: none;
+    width: auto;
+  }
+
+  .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--payee {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-block: var(--space-2);
+  }
+
+  .txn-ledger .txn-cell__link {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--amount {
+    flex: none;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   /* Stretched link: the payee button's ::after covers the row, so a tap anywhere opens it.
@@ -516,46 +584,18 @@
     z-index: 2;
   }
 
-  /* Pressed feedback on the whole row. While pressed the row is also hovered, and the
-     hover rule above clears the cells' focus and selected tints, so this shows through. */
+  /* Pressed feedback on the whole row. */
   .txn-ledger tbody tr:active {
     background: var(--c-surface-hover);
   }
 
-  .txn-ledger .meridian-table tr::after {
-    content: '';
-    order: 3;
-    flex-basis: 100%;
-    height: 0;
-  }
-
-  .txn-cell--select { order: 0; padding-right: var(--space-2); }
-  .txn-cell--payee { order: 1; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
-  .txn-cell--amount { order: 2; }
-  .txn-cell--date { order: 4; }
-  .txn-cell--account { order: 5; min-width: 0; max-width: 100%; text-align: left; }
-  .txn-cell--category { order: 6; color: var(--c-text-muted); }
-  .txn-cell--type { order: 7; margin-left: auto; text-align: right; }
-
-  .txn-cell--account::before,
-  .txn-cell--category::before {
-    content: '·';
-    content: '·' / '';
-    margin-right: var(--space-2);
-  }
-
-  .txn-cell--category,
-  .txn-cell--account,
-  .txn-cell--date {
-    font-size: var(--font-size-sm);
-  }
 }
 
 /* ---- Phone: one row of Search, Filters and Select; Page 1 of 5 between chevrons (issue 139) ---- */
 @media (max-width: 767px) {
   .txn-filters__bar {
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
   }
 
   /* The label stays for assistive technology; the placeholder says "Search". */
@@ -566,6 +606,12 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+
+  .txn-filters__bar .meridian-input {
+    height: var(--tap-target);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-md);
   }
 
   .txn-filters__more {
@@ -579,3 +625,4 @@
     gap: var(--space-2);
   }
 }
+

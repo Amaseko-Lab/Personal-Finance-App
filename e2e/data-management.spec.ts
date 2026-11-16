@@ -70,10 +70,10 @@ test('export a populated dataset, replace the current one, then restore it into 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
 
-  // 4. Success is announced, and the app-level Overview model — the telemetry rail —
-  //    re-reads the replaced Store IN SESSION on this same page (no pre-restore value).
+  // 4. Success is announced. (The app-level Overview model re-reading IN SESSION, with no
+  //    route change, is proven by src/test/app/data-invalidation.test.tsx; the shell's figure
+  //    rail that showed it here was removed in design round 4. Step 6 reads it on Overview.)
   await expect(page.getByText(/Backup restored/)).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByTestId('telemetry-rail')).toContainText(SEED_1_NET_WORTH);
 
   // 5. The settings account list shows the payload's dataset, not the pre-restore history one
   //    (reached through the in-app links, so still the same session).

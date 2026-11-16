@@ -169,7 +169,6 @@ test('holdings, manual prices and exact valuation persist, revalue, back up and 
   // 8. Net worth, reports, budget and the ledger are unchanged (holdings value is not in net worth).
   await sidebar(page).getByRole('link', { name: 'Overview' }).click();
   await expect(page.getByTestId('net-worth')).toHaveText(SEED_1_NET_WORTH, { timeout: 45_000 });
-  await expect(page.getByTestId('telemetry-rail')).toContainText(SEED_1_NET_WORTH);
   await expect(page.getByRole('link', { name: /Investment holdings/ })).toHaveAttribute('href', '/investments');
   expect(await mainText(page, '/reports?month=2026-08', /Spending by category/)).toBe(reportsBefore);
   expect(await mainText(page, '/budget', /No budget categories yet/)).toBe(budgetBefore);

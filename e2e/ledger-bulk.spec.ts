@@ -74,7 +74,7 @@ test('j/k/x select rows by keyboard and bulk categorize writes every eligible ro
   await expect(page.getByTestId('toast-message')).toHaveText('Categorized 2; skipped 1 transfer.');
   await expect(categoryOf(page, 'Seed pending')).toHaveText('Food');
   await expect(categoryOf(page, 'Seed groceries')).toHaveText('Food');
-  await expect(categoryOf(page, 'Seed transfer')).toHaveText('—');
+  await expect(categoryOf(page, 'Seed transfer')).toHaveText('Transfer');
 
   // Persisted: a fresh document re-reads OPFS.
   await page.goto('/transactions');

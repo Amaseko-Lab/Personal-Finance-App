@@ -26,6 +26,14 @@ import { ToastProvider } from '../../components/ui';
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
 
+/**
+ * The row of a transfer's outgoing (−) or incoming (+) leg. Both legs read the
+ * true route "Checking → Savings" (the money moves from the source to the
+ * destination), so the sign of the amount tells them apart.
+ */
+const transferLeg = (leg: 'out' | 'in', route = 'Checking → Savings'): HTMLElement =>
+  screen.getAllByText(route).map((el) => el.closest('tr')!).find((tr) => tr.textContent!.includes(leg === 'out' ? '−$' : '+$'))!;
+
 describe('ledger header actions', () => {
   afterEach(() => localStorage.clear());
 
@@ -551,19 +559,24 @@ describe('Transactions screen — transfers', () => {
 
   it('shows both legs, each naming the other side of the movement', async () => {
     await renderTransfer();
-    expect(screen.getAllByText('Checking → Savings')).toHaveLength(1);
-    expect(screen.getAllByText('Savings → Checking')).toHaveLength(1);
-    // Both legs are labelled as transfers (scoped: the filter bar has a
-    // "Transfer" chip with the same text).
+    // The route is the direction the money moved, on both legs: the source is the outgoing leg.
+    expect(screen.getAllByText('Checking → Savings')).toHaveLength(2);
+    expect(screen.queryByText('Savings → Checking')).toBeNull();
+    expect(within(transferLeg('out')).getByText('−$1,000.00')).toBeDefined();
+    expect(within(transferLeg('in')).getByText('+$1,000.00')).toBeDefined();
+    // Both legs say Transfer in the Category column (scoped: the filter bar has a
+    // "Transfer" chip with the same text), and there is no Type column or badge.
     expect(within(screen.getByRole('table')).getAllByText('Transfer')).toHaveLength(2);
+    expect(within(screen.getByRole('table')).queryByRole('columnheader', { name: 'Type' })).toBeNull();
+    for (const leg of ['out', 'in'] as const) expect(transferLeg(leg).querySelector('.meridian-badge')).toBeNull();
   });
 
   it('cannot convert a transfer leg into an ordinary transaction', async () => {
     const user = userEvent.setup();
     await renderTransfer();
 
-    await screen.findByText('Savings → Checking');
-    const incomingRow = screen.getByText('Savings → Checking').closest('tr')!;
+    await screen.findAllByText('Checking → Savings');
+    const incomingRow = transferLeg('in');
     await user.click(within(incomingRow).getByRole('button', { name: 'Edit Monthly savings' }));
 
     const form = screen.getByRole('form', { name: 'Edit transfer' });
@@ -584,8 +597,8 @@ describe('Transactions screen — transfers', () => {
     const user = userEvent.setup();
     const store = await renderTransfer();
 
-    await screen.findByText('Savings → Checking');
-    const outgoingRow = screen.getByText('Checking → Savings').closest('tr')!;
+    await screen.findAllByText('Checking → Savings');
+    const outgoingRow = transferLeg('out');
     await user.click(within(outgoingRow).getByRole('button', { name: 'Edit Monthly savings' }));
 
     const form = screen.getByRole('form', { name: 'Edit transfer' });
@@ -613,7 +626,7 @@ describe('Transactions screen — transfers', () => {
     const store = await renderTransfer();
     const before = await store.transactions.list();
 
-    const row = screen.getByText('Savings → Checking').closest('tr')!;
+    const row = transferLeg('in');
     await user.click(within(row).getByRole('button', { name: /^Delete Monthly savings/ }));
     await waitFor(async () => {
       expect(await store.transactions.list()).toHaveLength(0);
@@ -1059,7 +1072,7 @@ describe('Transactions screen — switching the editor between records', () => {
       });
     });
 
-    const outgoingRow = screen.getByText('Checking → Savings').closest('tr')!;
+    const outgoingRow = transferLeg('out');
     await user.click(within(outgoingRow).getByRole('button', { name: 'Edit Monthly savings' }));
     expect(screen.getByRole('form', { name: 'Edit transfer' })).toBeDefined();
 
@@ -1363,7 +1376,7 @@ describe('Transactions screen — selection and bulk actions', () => {
 });
 
 describe('Transactions screen — columns, filters and quick entry', () => {
-  it('shows a Category column: name, split count, dash for transfers, Uncategorized', async () => {
+  it('shows a Category column: name, split count, "Transfer" for transfers, "Needs a category"', async () => {
     await renderPage(async (s) => {
       await s.categories.create(createCategory({ id: 'cat-food', name: 'Food' }));
       await s.transactions.create(
@@ -1388,12 +1401,12 @@ describe('Transactions screen — columns, filters and quick entry', () => {
     const cell = (memo: string): string => row(memo).querySelector('.txn-cell--category')!.textContent ?? '';
     expect(cell('Lunch')).toBe('Food');
     expect(cell('Market')).toBe('Split (3)');
-    expect(cell('Gum')).toBe('Uncategorized');
-    expect(cell('Move')).toBe('—');
+    expect(cell('Gum')).toBe('Needs a category');
+    expect(cell('Move')).toBe('Transfer');
     // Amounts are signed both ways: outflows −, inflows an explicit +.
     expect(row('Lunch').textContent).toContain('−$10.00');
-    expect(screen.getByText('Checking → Savings').closest('tr')!.textContent).toContain('−$5.00');
-    expect(screen.getByText('Savings → Checking').closest('tr')!.textContent).toContain('+$5.00');
+    expect(transferLeg('out').textContent).toContain('−$5.00');
+    expect(transferLeg('in').textContent).toContain('+$5.00');
   });
 
   it('collapses filters behind a disclosure and shows removable chips', async () => {
@@ -1466,5 +1479,62 @@ describe('Transactions screen — columns, filters and quick entry', () => {
     const added = (await store.transactions.list()).filter((t) => t.accountId === 'acc-savings');
     expect(added.map((t) => t.amount.minorUnits).sort((a, b) => (a < b ? -1 : 1))).toEqual([300n, 1200n]);
     expect(added.every((t) => t.status === 'pending' && String(t.date) === '2026-07-15')).toBe(true);
+  });
+});
+
+describe('Transactions screen — desktop ledger rows', () => {
+  it('has no Type column and no kind badges; the columns are Date, Payee / memo, Category, Account, Amount', async () => {
+    await renderPage(async (s) => {
+      await s.categories.create(createCategory({ id: 'cat-food', name: 'Food' }));
+      await s.transactions.create(createTransaction({ id: 'x', accountId: 'acc-checking', date: '2026-08-02', amount: usd('-5.00'), kind: 'expense', categoryId: 'cat-food', memo: 'Lunch' }));
+      await s.transactions.create(createTransaction({ id: 'i', accountId: 'acc-checking', date: '2026-08-03', amount: usd('900.00'), kind: 'income', memo: 'Pay' }));
+      await addTransfer(s, { fromAccountId: 'acc-checking', toAccountId: 'acc-savings', date: '2026-08-04', amount: usd('10.00'), status: 'cleared', memo: 'Move' });
+    });
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent?.trim()).filter(Boolean)).toEqual([
+      'Date', 'Payee / memo', 'Category', 'Account', 'Amount', 'Actions',
+    ]);
+    expect(within(table).queryByRole('columnheader', { name: 'Type' })).toBeNull();
+    expect(table.querySelector('.meridian-badge')).toBeNull();
+    for (const word of ['Expense', 'Income', 'Opening']) expect(within(table).queryByText(word)).toBeNull();
+    // Amount tones: income positive, transfer muted, expense neutral.
+    const amount = (memo: string): HTMLElement =>
+      screen.getAllByRole('button', { name: `Edit ${memo}` })[0]!.closest('tr')!.querySelector<HTMLElement>('.txn-cell--amount [style]')!;
+    expect(amount('Pay').style.color).toBe('var(--c-positive)');
+    expect(amount('Move').style.color).toBe('var(--c-text-muted)');
+    expect(amount('Lunch').style.color).toBe('');
+  });
+
+  it('says "Needs a category" for an uncategorized expense or income, and "Opening balance" for an opening row', async () => {
+    await renderPage(async (s) => {
+      await s.transactions.create(createTransaction({ id: 'g', accountId: 'acc-checking', date: '2026-08-02', amount: usd('-1.00'), kind: 'expense', memo: 'Gum' }));
+      await s.transactions.create(createTransaction({ id: 'o', accountId: 'acc-checking', date: '2026-08-01', amount: usd('100.00'), kind: 'openingBalance', memo: 'Start' }));
+    });
+    const row = (memo: string): HTMLElement => screen.getByRole('button', { name: `Edit ${memo}` }).closest('tr')!;
+    const needs = within(row('Gum')).getByText('Needs a category');
+    expect(needs.className).toContain('txn-needs');
+    expect(needs.querySelector('.txn-dot')).not.toBeNull();
+    expect(within(row('Start')).getByText('Opening balance')).toBeDefined();
+    expect(within(row('Start')).queryByText('Needs a category')).toBeNull();
+  });
+
+  it('shows Pending as text after the payee, not as a badge', async () => {
+    await renderPage(async (s) => {
+      await s.transactions.create(createTransaction({ id: 'p', accountId: 'acc-checking', date: '2026-08-02', amount: usd('-9.00'), kind: 'expense', status: 'pending', memo: 'Cafe' }));
+      await s.transactions.create(createTransaction({ id: 'c', accountId: 'acc-checking', date: '2026-08-01', amount: usd('-8.00'), kind: 'expense', memo: 'Bakery' }));
+    });
+    const pending = within(screen.getByRole('button', { name: 'Edit Cafe' }).closest('tr')!).getByText('Pending');
+    expect(pending.className).toContain('txn-pending');
+    expect(pending.closest('.meridian-badge')).toBeNull();
+    expect(within(screen.getByRole('button', { name: 'Edit Bakery' }).closest('tr')!).queryByText('Pending')).toBeNull();
+  });
+
+  it('keeps Import, Scan receipt and More quiet and Add transaction the one primary button', async () => {
+    await renderPage();
+    for (const name of ['Import', 'Scan receipt', 'More']) {
+      expect(screen.getByRole('button', { name }).className).toContain('meridian-btn--ghost');
+    }
+    expect(screen.getByRole('button', { name: 'Add transaction' }).className).toContain('meridian-btn--primary');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Transactions');
   });
 });

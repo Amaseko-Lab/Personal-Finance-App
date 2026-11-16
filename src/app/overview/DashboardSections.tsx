@@ -5,19 +5,22 @@
  * Every figure is read from the one {@link OverviewModel}; nothing here does
  * money arithmetic. Shares and percentages arrive as exact basis points and
  * are only formatted. Each section links to the page that owns its data.
+ *
+ * Design round 4: a section is a heading with a hairline under it and rows,
+ * never a bordered panel ({@link DashboardCard}).
  */
 
 import type { ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { monthEndDate, monthStartDate, type Month } from '../../domain/budget/month';
-import { Meter, MoneyText, Readout, ReadoutRow, type MeterTone } from '../../components/ui';
+import { InfoTip, Meter, MoneyText, Readout, ReadoutRow, type MeterTone } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { basisPointsText } from '../../viz/format';
 import { categoryColor } from '../../viz/category-colors';
 import { shareTexts } from '../reports/shares';
 import { ASSET_CLASS_LABELS } from '../investments/labels';
 import { transactionsDrillLink } from './links';
-import type { OverviewGoalRow, OverviewModel } from './query';
+import type { OverviewBudgetRow, OverviewGoalRow, OverviewModel } from './query';
 
 const MONTH_ABBR: readonly string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -30,27 +33,37 @@ export const DASHBOARD_BUDGET_ROWS = 5;
 export const DASHBOARD_GOAL_ROWS = 4;
 export const DASHBOARD_CATEGORY_ROWS = 5;
 
+/**
+ * One Overview section: an `h2` with a hairline under it, an optional info
+ * button and quiet link on the right, at most one short line, then rows.
+ */
 export function DashboardCard({
   id,
   title,
   intro,
+  info,
+  action,
   children,
   footer,
 }: {
   readonly id: string;
   readonly title: string;
-  readonly intro?: string;
-  readonly children: ReactNode;
+  readonly intro?: ReactNode;
+  /** The longer explanation, behind an info button named "About {title}". */
+  readonly info?: ReactNode;
+  /** A quiet link on the right of the heading. */
+  readonly action?: ReactNode;
+  readonly children?: ReactNode;
   readonly footer?: ReactNode;
 }): ReactElement {
   return (
-    <section className="overview-section overview-card" aria-labelledby={id}>
+    <section className="overview-section" aria-labelledby={id}>
       <div className="overview-section__head">
-        <div>
-          <h2 id={id}>{title}</h2>
-          {intro !== undefined && <p className="overview-section__intro">{intro}</p>}
-        </div>
+        <h2 id={id}>{title}</h2>
+        {info !== undefined && <InfoTip label={title.toLowerCase()}>{info}</InfoTip>}
+        {action !== undefined && <div className="overview-section__action">{action}</div>}
       </div>
+      {intro !== undefined && <p className="overview-section__intro">{intro}</p>}
       {children}
       {footer !== undefined && <div className="overview-card__footer">{footer}</div>}
     </section>
@@ -69,7 +82,7 @@ export function SpendingSection({ model }: { readonly model: OverviewModel }): R
       id="spending-breakdown"
       title="Where the money went"
       intro={`Cleared spending by category in ${shortMonthLabel(model.month)}, net of refunds.`}
-      footer={<Link className="overview-link" to={`/reports?month=${model.month}`}>Spending report →</Link>}
+      action={<Link className="overview-link" to={`/reports?month=${model.month}`}>Spending report →</Link>}
     >
       {items.length === 0 ? (
         <p className="overview-section__empty">No cleared spending this month.</p>
@@ -113,7 +126,16 @@ export function budgetTone({ isOverspent, usedBp }: { readonly isOverspent: bool
   return 'meter';
 }
 
-/** Per-category budget progress for the selected month (overspent first). */
+/** One status in words and money: "$340.00 left", "$15.00 over" or "All used". */
+function budgetStatus(row: OverviewBudgetRow): ReactNode {
+  if (row.isOverspent) return <span className="overview-meters__over"><MoneyText value={row.remaining.negated()} /> over</span>;
+  if (row.remaining.isZero()) return 'All used';
+  // A net refund (#65) says so in words, never as negative spending.
+  if (row.spent.isNegative()) return <>Refunded <MoneyText value={row.spent.abs()} /> · <MoneyText value={row.remaining} sign="auto" /> left</>;
+  return <><MoneyText value={row.remaining} sign="auto" /> left</>;
+}
+
+/** Per-category budget progress for the selected month (overspent first): name, one status, one thin meter. */
 export function BudgetMeters({ model }: { readonly model: OverviewModel }): ReactElement | null {
   const rows = model.budgetRows.slice(0, DASHBOARD_BUDGET_ROWS);
   if (rows.length === 0) return null;
@@ -123,11 +145,7 @@ export function BudgetMeters({ model }: { readonly model: OverviewModel }): Reac
         <li key={row.categoryId} data-overspent={row.isOverspent ? 'true' : undefined}>
           <div className="overview-meters__row">
             <span className="overview-meters__name">{row.name}</span>
-            <span className="overview-meters__figures">
-              {row.spent.isNegative()
-                ? <>Refunded <MoneyText value={row.spent.abs()} /> <span className="overview-meters__of">against</span> <MoneyText value={row.available} sign="auto" /></>
-                : <><MoneyText value={row.spent} /> <span className="overview-meters__of">of</span> <MoneyText value={row.available} sign="auto" /></>}
-            </span>
+            <span className="overview-meters__status" data-testid={`budget-status-${row.categoryId}`}>{budgetStatus(row)}</span>
           </div>
           <Meter
             label={`${row.name} budget used`}
@@ -136,11 +154,6 @@ export function BudgetMeters({ model }: { readonly model: OverviewModel }): Reac
             valueText={row.usedBp === null ? 'Nothing available to spend' : `${basisPointsText(row.usedBp)} used`}
             testId={`budget-meter-${row.categoryId}`}
           />
-          {row.isOverspent && (
-            <small className="overview-meters__warn">
-              Overspent by <MoneyText value={row.remaining.negated()} />
-            </small>
-          )}
         </li>
       ))}
     </ul>
@@ -152,33 +165,41 @@ function goalOrder(a: OverviewGoalRow, b: OverviewGoalRow): number {
   return 0;
 }
 
-/** Goal progress meters (incomplete goals first, stable otherwise). */
+/** The one status line under a goal: the words carry it, colour only repeats it. */
+function goalStatus(goal: OverviewGoalRow): ReactNode {
+  if (goal.isComplete) return 'Reached';
+  if (goal.isOverdue) return <span className="overview-meters__warn">Past its target month</span>;
+  if (goal.targetMonth !== undefined) return `By ${shortMonthLabel(goal.targetMonth)}`;
+  return null;
+}
+
+/** Goal progress (incomplete goals first, stable otherwise): saved of target, a thin meter, one status. */
 export function GoalMeters({ model }: { readonly model: OverviewModel }): ReactElement | null {
   const rows = [...model.goalRows].sort(goalOrder).slice(0, DASHBOARD_GOAL_ROWS);
   if (rows.length === 0) return null;
   return (
     <ul className="overview-meters" aria-label="Goals">
-      {rows.map((goal) => (
-        <li key={goal.id}>
-          <div className="overview-meters__row">
-            <span className="overview-meters__name">
-              {goal.name}
-              {goal.targetMonth !== undefined && <small> · by {shortMonthLabel(goal.targetMonth)}</small>}
-            </span>
-            <span className="overview-meters__figures">
-              <MoneyText value={goal.saved} sign="auto" /> <span className="overview-meters__of">of</span> <MoneyText value={goal.target} />
-            </span>
-          </div>
-          <Meter
-            label={`${goal.name} funded`}
-            valueBp={goal.completionBps}
-            tone={goal.isComplete ? 'positive' : goal.isOverdue ? 'attention' : 'accent'}
-            valueText={`${basisPointsText(BigInt(goal.completionBps))} funded`}
-            testId={`goal-meter-${goal.id}`}
-          />
-          {goal.isOverdue && <small className="overview-meters__warn">Past its target month</small>}
-        </li>
-      ))}
+      {rows.map((goal) => {
+        const status = goalStatus(goal);
+        return (
+          <li key={goal.id}>
+            <div className="overview-meters__row">
+              <span className="overview-meters__name">{goal.name}</span>
+              <span className="overview-meters__figures">
+                <span className="overview-meters__strong"><MoneyText value={goal.saved} sign="auto" /></span> of <MoneyText value={goal.target} />
+              </span>
+            </div>
+            <Meter
+              label={`${goal.name} funded`}
+              valueBp={goal.completionBps}
+              tone={goal.isComplete ? 'positive' : goal.isOverdue ? 'attention' : 'accent'}
+              valueText={`${basisPointsText(BigInt(goal.completionBps))} funded`}
+              testId={`goal-meter-${goal.id}`}
+            />
+            {status !== null && <small className="overview-meters__detail" data-testid={`goal-status-${goal.id}`}>{status}</small>}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -193,8 +214,8 @@ export function InvestmentsSection({ model }: { readonly model: OverviewModel })
     <DashboardCard
       id="dashboard-investments"
       title="Investments"
-      intro="Holdings at your latest manual prices; accounts without full prices count at book value."
-      footer={<Link className="overview-link" to="/investments">Open investments →</Link>}
+      info="Holdings at your latest manual prices; accounts without full prices count at book value."
+      action={<Link className="overview-link" to="/investments">Open investments →</Link>}
     >
       <ReadoutRow minWidth="9rem">
         <Readout label="Value" value={<MoneyText value={inv.marketValue} sign="auto" testId="dashboard-investments-value" />} />
@@ -232,10 +253,13 @@ export function PlanSnapshotSection({ model }: { readonly model: OverviewModel }
   const plan = model.plan;
   if (plan === null) {
     return (
-      <DashboardCard id="dashboard-plan" title="Plan" intro="See where today's balances, income and spending lead over decades.">
-        <p className="overview-section__empty overview-section__empty--flat">
-          No saved plan yet. A plan starts from these numbers and your assumptions; it is arithmetic, not a forecast.
-        </p>
+      <DashboardCard
+        id="dashboard-plan"
+        title="Plan"
+        intro="See where today's balances, income and spending lead over decades."
+        info="A plan starts from these numbers and your assumptions; it is arithmetic, not a forecast."
+      >
+        <p className="overview-section__empty overview-section__empty--flat">No saved plan yet.</p>
         <div>
           <Link className="overview-link-button" to="/plan">Build a plan</Link>
         </div>
@@ -246,8 +270,9 @@ export function PlanSnapshotSection({ model }: { readonly model: OverviewModel }
     <DashboardCard
       id="dashboard-plan"
       title="Plan"
-      intro={`“${plan.name}”, projected from the current month's figures, as on the Plan page.${plan.scenarioCount > 1 ? ` ${plan.scenarioCount} scenarios saved.` : ''}`}
-      footer={<Link className="overview-link" to={`/plan?scenario=${encodeURIComponent(plan.scenarioId)}`}>Open the plan →</Link>}
+      intro={`“${plan.name}”, projected from the current month's figures.${plan.scenarioCount > 1 ? ` ${plan.scenarioCount} scenarios saved.` : ''}`}
+      info="Projected the same way as on the Plan page. Financial independence is when investments could cover yearly spending at your withdrawal rate."
+      action={<Link className="overview-link" to={`/plan?scenario=${encodeURIComponent(plan.scenarioId)}`}>Open the plan →</Link>}
     >
       <ReadoutRow minWidth="9rem">
         <Readout
@@ -262,7 +287,6 @@ export function PlanSnapshotSection({ model }: { readonly model: OverviewModel }
               {plan.fiMonth === null ? `Not within ${plan.horizonYears} years` : shortMonthLabel(plan.fiMonth)}
             </span>
           }
-          note="When investments could cover yearly spending at your withdrawal rate."
         />
       </ReadoutRow>
     </DashboardCard>

@@ -1,35 +1,59 @@
 /**
- * The phone Add screen (`/add`, issue 138): one focused screen for recording a
- * transaction. Expense or Income, a large amount typed on its own number pad,
- * category chips with the most used first, a note, the date and the account.
+ * The phone Add screen (`/add`, issues 138 and round 4): one focused screen for
+ * recording a transaction. Expense, Income or Transfer, a large amount typed on
+ * its own number pad, one row of category chips (most used first) or, for a
+ * transfer, the To account, and the date, account and note behind three buttons.
  *
  * The amount is a magnitude in the chosen account's currency, parsed by
  * `Money.fromDecimalString`; the kind gives the sign, as in TransactionForm.
  * After Save the screen stays, cleared for the next entry, keeping the type,
- * account and date. Transfers and splits use the full form on Transactions,
- * and on desktop the route opens that form instead.
+ * account and date. A transfer is saved in place through `addTransfer`; splits
+ * use the full form on Transactions, and on desktop the route opens that form.
  */
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { Delete, ScanLine, X } from 'lucide-react';
+import { Check, Delete, ScanLine, X } from 'lucide-react';
 import { Money } from '../../domain/money/money';
 import type { TransactionKind } from '../../domain/ledger/transaction';
 import { Button, CategoryChip, ErrorNote, LoadingState, SelectField, TextField, formatMoney, useToast } from '../../components/ui';
 import { useStore } from '../store/StoreProvider';
-import { ADD_TRANSACTION_STATE, PageHeader } from '../shell/AppShell';
+import { ADD_TRANSACTION_STATE } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
+import { formatShortMonth } from '../format/dates';
 import { useTransactions } from './useTransactions';
-import { saveTransaction } from './commands';
+import { addTransfer, saveTransaction } from './commands';
 import { todayIso } from './TransactionForm';
 import { ReceiptScanPanel } from './ReceiptScanPanel';
 import './AddScreen.css';
 
 export const LAST_ADD_ACCOUNT_KEY = 'meridian.add.lastAccount.v1';
-const TOP_CATEGORIES = 6;
 const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
-type Kind = Extract<TransactionKind, 'expense' | 'income'>;
+type Mode = Extract<TransactionKind, 'expense' | 'income'> | 'transfer';
+type OpenField = 'date' | 'account' | 'note';
+
+const MODES: readonly { readonly id: Mode; readonly label: string }[] = [
+  { id: 'expense', label: 'Expense' }, { id: 'income', label: 'Income' }, { id: 'transfer', label: 'Transfer' },
+];
+const NO_TARGET = 'Choose the account the money goes to.';
+const OTHER_CURRENCY = 'Choose an account in the same currency; transfers between currencies are not supported.';
+const PANEL_ID = 'add-field-panel';
+
+function isoOf(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** "Today", "Yesterday" or "12 Nov" (with the year when it is not this one). */
+export function dateButtonLabel(date: string, today: string = todayIso()): string {
+  if (date === today) return 'Today';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (m === null) return 'Choose a date';
+  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
+  if (t !== null && date === isoOf(new Date(Number(t[1]), Number(t[2]) - 1, Number(t[3]) - 1))) return 'Yesterday';
+  const month = formatShortMonth(`${m[1]!}-${m[2]!}`).slice(0, 3);
+  return `${Number(m[3])} ${month}${t !== null && t[1] !== m[1] ? ` ${m[1]!}` : ''}`;
+}
 
 /** Decimal places the currency is written with; the ledger stores at most two. */
 export function currencyDecimals(currency: string): number {
@@ -56,44 +80,49 @@ export function AddRoute(): ReactElement {
   return useIsPhone() ? <AddScreen /> : <Navigate to="/transactions" replace={true} state={ADD_TRANSACTION_STATE} />;
 }
 
+
 function AddScreen(): ReactElement {
   const store = useStore();
   const data = useTransactions(store);
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const [kind, setKind] = useState<Kind>('expense');
+  const [mode, setMode] = useState<Mode>('expense');
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState(readLastAccount);
+  const [toId, setToId] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [showAll, setShowAll] = useState(false);
   const [memo, setMemo] = useState('');
   const [date, setDate] = useState(todayIso);
+  const [openField, setOpenField] = useState<OpenField | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
+  const [toError, setToError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [scanRequest, setScanRequest] = useState(0);
   const amountRef = useRef<HTMLInputElement>(null);
+  const noteRef = useRef<HTMLInputElement>(null);
   const scanRef = useRef<HTMLButtonElement>(null);
 
   const active = data.accounts.filter((a) => !a.archived);
   const account = active.find((a) => a.id === accountId) ?? active[0];
   const decimals = account === undefined ? 2 : currencyDecimals(account.currency);
+  const transferTargets = active.filter((a) => a.id !== account?.id);
+  const isTransfer = mode === 'transfer';
 
   // Most used for this type first; ties keep the categories' own order.
   const ranked = useMemo(() => {
+    const kind = mode === 'income' ? 'income' : 'expense';
     const uses = new Map<string, number>();
     for (const t of data.transactions) {
       if (t.kind === kind && t.categoryId !== undefined) uses.set(t.categoryId, (uses.get(t.categoryId) ?? 0) + 1);
     }
     return data.categories.filter((c) => !c.archived).sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0));
-  }, [data.transactions, data.categories, kind]);
-  const shown = showAll ? ranked : ranked.slice(0, TOP_CATEGORIES);
-  const picked = ranked.find((c) => c.id === categoryId);
-  if (picked !== undefined && !shown.includes(picked)) shown.push(picked);
+  }, [data.transactions, data.categories, mode]);
 
   useEffect(() => { if (!data.loading) amountRef.current?.focus(); }, [data.loading]);
+  useEffect(() => { if (openField === 'note') noteRef.current?.focus(); }, [openField]);
 
   if (data.loading) return <LoadingState title="Loading…" hideTitle={true} pageTitle="Add transaction" shape={true} />;
   if (data.error !== null) {
@@ -114,6 +143,15 @@ function AddScreen(): ReactElement {
     void (location.key === 'default' ? navigate('/') : navigate(-1));
   }
 
+  function toggle(field: OpenField): void {
+    setOpenField((current) => (current === field ? null : field));
+  }
+
+  /** Bring a just-picked chip fully into the scrolling row. */
+  function reveal(el: HTMLElement): void {
+    el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
   async function save(event: FormEvent): Promise<void> {
     event.preventDefault();
     if (account === undefined) return;
@@ -121,24 +159,40 @@ function AddScreen(): ReactElement {
     const magnitude = text === '' ? null : Money.fromDecimalString(text, account.currency);
     const badDate = !/^\d{4}-\d{2}-\d{2}$/.test(date);
     setDateError(badDate ? 'Choose a date.' : null);
+    const to = isTransfer ? active.find((a) => a.id === toId) : undefined;
+    let badTo: string | null = null;
+    if (isTransfer) badTo = to === undefined || to.id === account.id ? NO_TARGET : to.currency !== account.currency ? OTHER_CURRENCY : null;
+    setToError(badTo);
     if (magnitude === null || magnitude.isZero()) {
       setAmountError('Enter an amount.');
       amountRef.current?.focus();
       return;
     }
-    if (badDate) return;
+    if (badDate) { setOpenField('date'); return; }
+    if (badTo !== null) return;
     setSaving(true);
     setSaveError(null);
     try {
-      await saveTransaction(store, null, {
-        accountId: account.id,
-        date,
-        amount: kind === 'expense' ? magnitude.negated() : magnitude,
-        kind,
-        status: 'cleared',
-        ...(categoryId !== '' ? { categoryId } : {}),
-        ...(memo.trim() !== '' ? { memo: memo.trim() } : {}),
-      });
+      if (isTransfer && to !== undefined) {
+        await addTransfer(store, {
+          fromAccountId: account.id,
+          toAccountId: to.id,
+          date,
+          amount: magnitude,
+          status: 'cleared',
+          ...(memo.trim() !== '' ? { memo: memo.trim() } : {}),
+        });
+      } else {
+        await saveTransaction(store, null, {
+          accountId: account.id,
+          date,
+          amount: mode === 'expense' ? magnitude.negated() : magnitude,
+          kind: mode === 'income' ? 'income' : 'expense',
+          status: 'cleared',
+          ...(categoryId !== '' ? { categoryId } : {}),
+          ...(memo.trim() !== '' ? { memo: memo.trim() } : {}),
+        });
+      }
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : String(err));
       return;
@@ -146,7 +200,12 @@ function AddScreen(): ReactElement {
       setSaving(false);
     }
     writeLastAccount(account.id);
-    toast.show({ message: `Added ${formatMoney(magnitude)}${picked !== undefined ? ` · ${picked.name}` : ''}` });
+    const picked = ranked.find((c) => c.id === categoryId);
+    toast.show({
+      message: isTransfer && to !== undefined
+        ? `Added ${formatMoney(magnitude)} · ${account.name} → ${to.name}`
+        : `Added ${formatMoney(magnitude)}${picked !== undefined ? ` · ${picked.name}` : ''}`,
+    });
     setAmount('');
     setCategoryId('');
     setMemo('');
@@ -154,68 +213,105 @@ function AddScreen(): ReactElement {
     amountRef.current?.focus();
   }
 
+  const modes = active.length > 1 ? MODES : MODES.filter((m) => m.id !== 'transfer');
+  const dateLabel = dateButtonLabel(date);
+  const accountLabel = isTransfer ? `From ${account.name}` : account.name;
+  const saveLabel = `Save ${mode}`;
+
   return (
     <>
     <form className="add-screen" aria-label="Add transaction" onSubmit={(e) => void save(e)} noValidate={true}>
-      <PageHeader
-        title="Add transaction"
-        actions={<>
-          <Button ref={scanRef} variant="ghost" className="add-screen__icon" aria-label="Scan a receipt" aria-haspopup="dialog"
-            onClick={() => setScanRequest((n) => n + 1)}>
-            <ScanLine size={22} aria-hidden={true} />
-          </Button>
-          <Button variant="ghost" className="add-screen__icon" aria-label="Close" onClick={close}>
-            <X size={22} aria-hidden={true} />
-          </Button>
-        </>}
-      />
-      <div className="add-screen__kind">
-        <div className="add-screen__switch" role="group" aria-label="Type">
-          {(['expense', 'income'] as const).map((k) => (
-            <Button key={k} size="sm" variant={kind === k ? 'primary' : 'secondary'} aria-pressed={kind === k} onClick={() => setKind(k)}>
-              {k === 'expense' ? 'Expense' : 'Income'}
-            </Button>
-          ))}
-        </div>
-        <Link className="add-screen__full" to="/transactions" state={ADD_TRANSACTION_STATE}>Transfer or split</Link>
+      <div className="add-screen__top">
+        <Button variant="ghost" className="add-screen__icon" aria-label="Close" onClick={close}>
+          <X size={22} aria-hidden={true} />
+        </Button>
+        <h1 className="add-screen__title">Add transaction</h1>
+        <Button ref={scanRef} variant="ghost" className="add-screen__icon" aria-label="Scan a receipt instead" aria-haspopup="dialog"
+          onClick={() => setScanRequest((n) => n + 1)}>
+          <ScanLine size={22} aria-hidden={true} />
+        </Button>
       </div>
 
-      <div className="add-screen__amount">
+      <div className="add-screen__switch" role="group" aria-label="Type">
+        {modes.map((m) => (
+          <button key={m.id} type="button" className="add-screen__segment" aria-pressed={mode === m.id}
+            onClick={() => { setMode(m.id); setToError(null); if (m.id === 'transfer' && toId === account.id) setToId(''); }}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="add-screen__amount" data-income={mode === 'income' || undefined}>
         <span className="add-screen__currency" aria-hidden="true">{account.currency}</span>
-        {/* The pad below types here; inputMode none keeps the phone's keyboard closed. */}
-        <input ref={amountRef} className="add-screen__amount-input" aria-label={`Amount in ${account.currency}`}
-          inputMode="none" autoComplete="off" placeholder="0" value={amount}
-          aria-invalid={amountError !== null || undefined} aria-describedby={amountError !== null ? 'add-amount-error' : undefined}
-          onChange={(e) => type(e.target.value)} />
+        <div className="add-screen__figure">
+          {mode === 'income' && <span className="add-screen__plus" aria-hidden="true">+</span>}
+          {/* The pad below types here; inputMode none keeps the phone's keyboard closed. */}
+          <input ref={amountRef} className="add-screen__amount-input" aria-label={`Amount in ${account.currency}`}
+            style={{ '--chars': Math.max(amount.length, 1) } as CSSProperties}
+            inputMode="none" autoComplete="off" placeholder="0" value={amount}
+            aria-invalid={amountError !== null || undefined} aria-describedby={amountError !== null ? 'add-amount-error' : undefined}
+            onChange={(e) => type(e.target.value)} />
+        </div>
       </div>
       {amountError !== null && <p id="add-amount-error" className="add-screen__error" role="alert">{amountError}</p>}
 
-      {ranked.length > 0 && (
+      {isTransfer ? (
+        <>
+          <div className="add-screen__chips" role="group" aria-label="To account">
+            {/* The group's name says it to assistive technology; this says it on screen. */}
+            <span className="add-screen__chips-label" aria-hidden="true">To</span>
+            {transferTargets.map((a) => (
+              <button key={a.id} type="button" className="add-screen__chip" aria-pressed={a.id === toId}
+                onClick={(e) => { setToId((id) => (id === a.id ? '' : a.id)); setToError(null); if (a.id !== toId) reveal(e.currentTarget); }}>
+                {a.id === toId && <Check size={16} aria-hidden={true} />}
+                {a.name}
+              </button>
+            ))}
+          </div>
+          {toError !== null && <p className="add-screen__error" role="alert">{toError}</p>}
+        </>
+      ) : (
         <div className="add-screen__chips" role="group" aria-label="Category">
-          {shown.map((c) => (
+          {ranked.map((c) => (
             <button key={c.id} type="button" className="add-screen__chip" aria-pressed={c.id === categoryId}
-              onClick={() => setCategoryId((id) => (id === c.id ? '' : c.id))}>
+              onClick={(e) => { setCategoryId((id) => (id === c.id ? '' : c.id)); if (c.id !== categoryId) reveal(e.currentTarget); }}>
+              {c.id === categoryId && <Check size={16} aria-hidden={true} />}
               <CategoryChip categoryId={c.id} name={c.name} />
             </button>
           ))}
-          {ranked.length > TOP_CATEGORIES && (
-            <button type="button" className="add-screen__chip" aria-expanded={showAll} onClick={() => setShowAll((s) => !s)}>
-              {showAll ? 'Fewer' : 'More'}
-            </button>
-          )}
+          <Link className="add-screen__chip" to="/transactions" state={ADD_TRANSACTION_STATE} aria-label="Split across categories">Split…</Link>
         </div>
       )}
 
-      <TextField label="Note" value={memo} autoComplete="off" onChange={(e) => setMemo(e.target.value)} />
-      <div className="add-screen__row">
-        <TextField label="Date" type="date" value={date} error={dateError ?? undefined} onChange={(e) => setDate(e.target.value)} />
-        {active.length > 1 && (
-          <SelectField label="Account" value={account.id} options={active.map((a) => ({ value: a.id, label: a.name }))}
+      <div className="add-screen__details">
+        <button type="button" className="add-screen__detail" aria-expanded={openField === 'date'} aria-controls={PANEL_ID}
+          onClick={() => toggle('date')}>{dateLabel}</button>
+        {active.length > 1
+          ? <button type="button" className="add-screen__detail add-screen__detail--grow" aria-expanded={openField === 'account'} aria-controls={PANEL_ID}
+              onClick={() => toggle('account')}>{accountLabel}</button>
+          : <span className="add-screen__detail add-screen__detail--grow add-screen__detail--plain">{accountLabel}</span>}
+        <button type="button" className={`add-screen__detail add-screen__detail--note${memo.trim() === '' ? ' add-screen__detail--muted' : ''}`}
+          aria-expanded={openField === 'note'} aria-controls={PANEL_ID} onClick={() => toggle('note')}>
+          {memo.trim() === '' ? 'Add a note' : memo.trim()}
+        </button>
+      </div>
+      <div id={PANEL_ID} className="add-screen__panel">
+        {openField === 'date' && (
+          <TextField label="Date" type="date" value={date} validation={dateError !== null ? 'invalid' : 'default'} error={dateError ?? undefined}
+            onChange={(e) => { setDate(e.target.value); setDateError(null); }} />
+        )}
+        {openField === 'account' && (
+          <SelectField label={isTransfer ? 'From account' : 'Account'} value={account.id} options={active.map((a) => ({ value: a.id, label: a.name }))}
             onChange={(e) => {
               setAccountId(e.target.value);
+              if (toId === e.target.value) setToId('');
+              setToError(null);
               const currency = active.find((a) => a.id === e.target.value)?.currency ?? account.currency;
               setAmount((current) => acceptAmount(current, currencyDecimals(currency)) ?? '');
             }} />
+        )}
+        {openField === 'note' && (
+          <TextField ref={noteRef} label="Note" value={memo} autoComplete="off" onChange={(e) => setMemo(e.target.value)} />
         )}
       </div>
 
@@ -233,7 +329,7 @@ function AddScreen(): ReactElement {
       </div>
 
       {saveError !== null && <ErrorNote title="That didn't save" detail={saveError} />}
-      <Button type="submit" variant="primary" fullWidth={true} className="add-screen__save" disabled={saving}>Save</Button>
+      <Button type="submit" variant="primary" fullWidth={true} className="add-screen__save" disabled={saving}>{saveLabel}</Button>
     </form>
     {/* Outside the form: the scanner's own form would otherwise submit this one too. Type just
         closes the scanner, since this screen is the typing form. */}

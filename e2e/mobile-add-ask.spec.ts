@@ -41,13 +41,14 @@ for (const textSize of ['m', 'xl'] as const) {
       const pad = page.getByRole('group', { name: 'Number pad' });
       for (const key of ['4', '2', 'Decimal point', '1', '8', '7']) await pad.getByRole('button', { name: key, exact: true }).click();
       await expect(amount).toHaveValue('42.18');
+      await page.getByRole('button', { name: 'Add a note', exact: true }).click();
       await page.getByLabel('Note', { exact: true }).fill('Pad lunch');
-      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByRole('button', { name: 'Save expense', exact: true }).click();
       await expect(page.getByTestId('toast-message')).toContainText('42.18');
       await expect(amount).toHaveValue('');
       await expect(amount).toBeFocused();
 
-      await page.getByRole('button', { name: 'Scan a receipt', exact: true }).click();
+      await page.getByRole('button', { name: 'Scan a receipt instead', exact: true }).click();
       const scanner = page.getByRole('dialog', { name: 'Scan a receipt' });
       await expect(scanner.getByLabel('Take photo', { exact: true })).toBeFocused();
       expect(await scanner.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);

@@ -71,7 +71,9 @@ Conversational assistant, projection-narrative/AI "explain my future" text, sche
 The conversational assistant shipped on the principles above, with this shape:
 
 - **Navigation:** Ask is a primary tab on mobile only (owner decision,
-  2026-10-18); the web keeps the assistant secondary. With no provider, key
+  2026-10-18). On the web (768px and up) the assistant is a round floating
+  button at the bottom right of every page except `/assistant`, not a
+  sidebar entry (design round 4); phones keep the Ask tab. With no provider, key
   or model set up, the phone tab opens a short setup screen linking to
   Settings → AI providers. Nothing is sent until setup and explicit consent.
   “Use the built-in assistant” opens the normal page and remembers that

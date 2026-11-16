@@ -5,11 +5,11 @@
  * open) → search and filters (FiltersBar) → bulk bar (while rows are
  * selected) → the ledger → pagination.
  *
- * The ledger is rendered **once**. Desktop shows a dense table; below 1024px
- * the same markup reflows into stacked records via CSS grid. Rendering the rows
- * twice — a table for wide screens and a card list for narrow ones — would put
- * every cell, button and amount in the accessibility tree twice, so the
- * presentation changes here and the DOM does not.
+ * The ledger is rendered **once**, as a real table. From 768px it is dense
+ * (Date, Payee / memo, Category, Account, Amount). Under 768px (the phone
+ * Activity list) the table drops the Date, Category and Account cells, puts
+ * the category and account on a second line inside the payee cell, and groups
+ * the rows under day headings. Each fact is in the accessibility tree once.
  *
  * All money is exact `Money`; nothing here does money math beyond the bulk
  * bar's same-currency net. Filtering, ordering and pagination come from the
@@ -34,9 +34,8 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
 import { Check, ChevronLeft, ChevronRight, Ellipsis, ListChecks, ScanLine, X } from 'lucide-react';
 import { PageHeader } from '../shell/AppShell';
-import { useIsPhone } from '../shell/useIsPhone';
+import { useIsNarrow, useIsPhone } from '../shell/useIsPhone';
 import {
-  Badge,
   CategoryChip,
   Button,
   ConfirmDialog,
@@ -59,11 +58,13 @@ import {
   useToast,
 } from '../../components/ui';
 import { type Transaction } from '../../domain/ledger/transaction';
+import { categoryColor } from '../../viz/category-colors';
 import type { Category } from '../../domain/categorization/category';
 import type { DeletionSelection, DeletionSnapshot } from '../../store';
 import { useStore } from '../store/StoreProvider';
 import { useTransactions, type QueryControl } from './useTransactions';
-import { hasActiveFilters, PAGE_SIZES, type TransactionQuery } from './query';
+import { groupByDay, localIsoDate } from './day-groups';
+import { hasActiveFilters, PAGE_SIZES, type TransactionListItem, type TransactionQuery } from './query';
 import { TransactionForm, type FormCarryOver, type TransactionFormValues } from './TransactionForm';
 import { ImportCsvPanel } from './ImportCsvPanel';
 import { ImportStatementPanel } from './ImportStatementPanel';
@@ -92,18 +93,23 @@ import { loadSingleKeyShortcuts, saveSingleKeyShortcuts } from './ledger-prefere
 import './TransactionsPage.css';
 import './AddTyping.css';
 
-/** On a phone an Expense row carries no badge: the minus sign already says it. */
-function KindBadge({ transaction, phone }: { readonly transaction: Transaction; readonly phone: boolean }): ReactElement | null {
-  switch (transaction.kind) {
-    case 'income':
-      return <Badge tone="positive">Income</Badge>;
-    case 'expense':
-      return phone ? null : <Badge>Expense</Badge>;
-    case 'transfer':
-      return <Badge tone="info">Transfer</Badge>;
-    case 'openingBalance':
-      return <Badge tone="accent">Opening</Badge>;
-  }
+/** What the row's category says, in words. */
+type CategoryKind = 'transfer' | 'opening' | 'split' | 'needs' | 'category';
+
+function categoryKindOf(t: Transaction): CategoryKind {
+  if (t.transferId !== undefined) return 'transfer';
+  if (t.kind === 'openingBalance') return 'opening';
+  if (t.splits.length > 0) return 'split';
+  return t.categoryId === undefined ? 'needs' : 'category';
+}
+
+/** The dot before a category: neutral where there is none, attention for "Needs a category". */
+function Dot({ kind, categoryId }: { readonly kind: CategoryKind; readonly categoryId?: string | undefined }): ReactElement {
+  const color =
+    kind === 'needs' ? 'var(--c-attention)'
+    : kind === 'category' && categoryId !== undefined ? categoryColor(categoryId)
+    : 'var(--c-series-other)';
+  return <span className="txn-dot" aria-hidden="true" style={{ backgroundColor: color }} />;
 }
 
 /** The row's category, as the Category column shows it. */
@@ -114,12 +120,61 @@ function CategoryCell({
   readonly transaction: Transaction;
   readonly categories: readonly Category[];
 }): ReactElement {
-  if (transaction.transferId !== undefined || transaction.kind === 'openingBalance') {
-    return <span className="txn-cell__none">—</span>;
-  }
-  if (transaction.splits.length > 0) return <>Split ({transaction.splits.length})</>;
-  if (transaction.categoryId === undefined) return <CategoryChip />;
-  return <CategoryChip categoryId={transaction.categoryId} name={categories.find((c) => c.id === transaction.categoryId)?.name} />;
+  const kind = categoryKindOf(transaction);
+  if (kind === 'transfer') return <span className="txn-cell__none">Transfer</span>;
+  if (kind === 'opening') return <span className="txn-cell__none">Opening balance</span>;
+  if (kind === 'split') return <>Split ({transaction.splits.length})</>;
+  if (kind === 'needs') return <span className="txn-needs"><Dot kind="needs" />Needs a category</span>;
+  const id = transaction.categoryId!;
+  return <CategoryChip categoryId={id} name={categories.find((c) => c.id === id)?.name} />;
+}
+
+/**
+ * A row's second line: dot, "Category · Account", then Pending (phone only; wider
+ * screens show Pending after the payee). From 768px it is rendered too, and CSS
+ * shows either it (768–1023px) or the Category and Account columns (1024px up),
+ * never both, so each fact is on screen and in the accessibility tree once.
+ */
+function PhoneDetail({
+  item,
+  categories,
+  showPending,
+}: {
+  readonly item: TransactionListItem;
+  readonly categories: readonly Category[];
+  readonly showPending: boolean;
+}): ReactElement {
+  const t = item.transaction;
+  const kind = categoryKindOf(t);
+  const label =
+    kind === 'transfer' ? 'Transfer'
+    : kind === 'opening' ? 'Opening balance'
+    : kind === 'split' ? `Split (${t.splits.length})`
+    : kind === 'needs' ? <span className="txn-needs">Needs a category</span>
+    : (categories.find((c) => c.id === t.categoryId)?.name ?? t.categoryId);
+  return (
+    <span className="txn-cell__detail">
+      <Dot kind={kind} categoryId={t.categoryId} />
+      <span className="txn-cell__detail-text">
+        {label} · {item.account?.name ?? '—'}
+        {showPending && t.status === 'pending' && <> · <span className="txn-pending">Pending</span></>}
+      </span>
+    </span>
+  );
+}
+
+/** "Checking → Savings", in the direction the money moved: the outgoing leg is the source. */
+function routeOf(item: TransactionListItem): string | undefined {
+  if (item.counterpartyAccount === undefined) return undefined;
+  const here = item.account?.name ?? '—';
+  const there = item.counterpartyAccount.name;
+  return item.isTransferSource ? `${here} → ${there}` : `${there} → ${here}`;
+}
+
+/** Transfer legs are muted, income is positive, the rest is neutral. */
+function amountTone(t: Transaction): 'muted' | 'positive' | 'neutral' {
+  if (t.transferId !== undefined) return 'muted';
+  return t.kind === 'income' ? 'positive' : 'neutral';
 }
 
 /** The row's primary text: the memo when there is one, else what the row is. */
@@ -188,6 +243,8 @@ export function TransactionsPage({
   const selection = useSelection();
   // Phone (under 768px): rows carry no checkbox until Select mode is on.
   const isPhone = useIsPhone();
+  // Under 1024px (tablet and phone): category and account move to a line under the payee.
+  const isNarrow = useIsNarrow() || isPhone;
   const navigate = useNavigate();
   const [selectMode, setSelectMode] = useState(false);
   const selecting = !isPhone || selectMode;
@@ -717,6 +774,75 @@ export function TransactionsPage({
       );
     }
 
+    const columns = (selecting ? 1 : 0) + (isPhone ? 2 : isNarrow ? 4 : 6);
+    const renderRow = (item: TransactionListItem): ReactElement => {
+      const t = item.transaction;
+      const payee = payeeOf(t);
+      const selected = selection.has(t);
+      const route = routeOf(item);
+      return (
+        <TR key={t.id} data-ledger-row={t.id} className={selected ? 'txn-row--selected' : undefined}>
+          {selecting && (
+            <TD className="txn-cell--select">
+              {/* On a phone in Select mode the label covers the row, so a tap anywhere toggles it. */}
+              <label className="txn-check-hit">
+                <input
+                  type="checkbox"
+                  className="txn-check"
+                  aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
+                  checked={selected}
+                  onChange={() => selection.toggle(t)}
+                />
+              </label>
+            </TD>
+          )}
+          {!isPhone && <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>}
+          <TD className="txn-cell--payee">
+            <button
+              type="button"
+              className="txn-cell__link"
+              data-row-focus=""
+              onClick={() => openEdit(t)}
+              aria-label={`Edit ${payee}`}
+            >
+              {isPhone && route !== undefined ? route : payee}
+            </button>
+            {!isPhone && route !== undefined && <span className="txn-cell__route">{route}</span>}
+            {!isPhone && t.status === 'pending' && <span className="txn-pending">Pending</span>}
+            {isNarrow && <PhoneDetail item={item} categories={data.categories} showPending={isPhone} />}
+          </TD>
+          {!isNarrow && (
+            <TD className="txn-cell--category">
+              <CategoryCell transaction={t} categories={data.categories} />
+            </TD>
+          )}
+          {!isNarrow && (
+            <TD className="txn-cell--account" title={item.account?.name}>
+              {item.account?.name ?? '—'}
+            </TD>
+          )}
+          <TD className="txn-cell--amount" numeric={true}>
+            <MoneyText value={t.amount} tone={amountTone(t)} sign="signed" align="right" />
+          </TD>
+          {!isPhone && (
+            <TD className="txn-cell--actions">
+              {/* Mouse only: keyboard users press Delete on the row (two Tab stops per row). */}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="txn-row__delete"
+                tabIndex={-1}
+                aria-label={`Delete ${payee} ${formatDate(String(t.date))}`}
+                onClick={() => void deleteRow(t)}
+              >
+                Delete
+              </Button>
+            </TD>
+          )}
+        </TR>
+      );
+    };
+
     return (
       <div className="txn-ledger" ref={ledgerRef}>
         <Table stickyHeader={true}>
@@ -738,98 +864,34 @@ export function TransactionsPage({
                   )}
                 </TH>
               )}
-              <TH width="104px">Date</TH>
-              <TH width="26%">Payee / memo</TH>
-              <TH width="14%">Category</TH>
-              <TH width="160px">Type</TH>
-              <TH width="16%">Account</TH>
-              <TH numeric={true} width="130px">
+              {!isPhone && <TH className="txn-th--date">Date</TH>}
+              <TH>Payee / memo</TH>
+              {!isNarrow && <TH className="txn-th--category">Category</TH>}
+              {!isNarrow && <TH className="txn-th--account">Account</TH>}
+              <TH numeric={true} className="txn-th--amount">
                 Amount
               </TH>
               {!isPhone && (
-                <TH width="90px">
+                <TH className="txn-th--actions">
                   <span className="txn-visually-hidden">Actions</span>
                 </TH>
               )}
             </tr>
           </THead>
-          <TBody>
-            {result.items.map((item) => {
-              const t = item.transaction;
-              const payee = payeeOf(t);
-              const selected = selection.has(t);
-              return (
-                <TR key={t.id} data-ledger-row={t.id} className={selected ? 'txn-row--selected' : undefined}>
-                  {selecting && (
-                    <TD className="txn-cell--select">
-                      {/* On a phone in Select mode the label covers the row, so a tap anywhere toggles it. */}
-                      <label className="txn-check-hit">
-                        <input
-                          type="checkbox"
-                          className="txn-check"
-                          aria-label={`Select ${payee}, ${formatDate(String(t.date))}, ${formatMoney(t.amount, 'signed')}`}
-                          checked={selected}
-                          onChange={() => selection.toggle(t)}
-                        />
-                      </label>
-                    </TD>
-                  )}
-                  <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>
-                  <TD className="txn-cell--payee">
-                    <button
-                      type="button"
-                      className="txn-cell__link"
-                      data-row-focus=""
-                      onClick={() => openEdit(t)}
-                      aria-label={`Edit ${payee}`}
-                    >
-                      {payee}
-                    </button>
-                    {!isPhone && item.counterpartyAccount !== undefined && (
-                      <div className="txn-cell__sub">
-                        {item.account?.name ?? '—'} → {item.counterpartyAccount.name}
-                      </div>
-                    )}
-                  </TD>
-                  <TD className="txn-cell--category">
-                    <CategoryCell transaction={t} categories={data.categories} />
-                  </TD>
-                  <TD className="txn-cell--type">
-                    <KindBadge transaction={t} phone={isPhone} />
-                    {t.status === 'pending' && (
-                      <>
-                        {' '}
-                        <Badge tone="attention">Pending</Badge>
-                      </>
-                    )}
-                  </TD>
-                  <TD className="txn-cell--account" title={item.account?.name}>
-                    {isPhone && item.counterpartyAccount !== undefined
-                      ? `${item.account?.name ?? '—'} → ${item.counterpartyAccount.name}`
-                      : (item.account?.name ?? '—')}
-                  </TD>
-                  <TD className="txn-cell--amount" numeric={true}>
-                    <MoneyText value={t.amount} sign="signed" align="right" />
-                  </TD>
-                  {!isPhone && (
-                    <TD className="txn-cell--actions">
-                      {/* Mouse only: keyboard users press Delete on the row (two Tab stops per row). */}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="txn-row__delete"
-                        tabIndex={-1}
-                        aria-label={`Delete ${payee} ${formatDate(String(t.date))}`}
-                        onClick={() => void deleteRow(t)}
-                      >
-                        Delete
-                      </Button>
-                    </TD>
-                  )}
-                </TR>
-              );
-            })}
-          </TBody>
+          {isPhone ? (
+            groupByDay(result.items, (item) => String(item.transaction.date), localIsoDate(now())).map((group) => (
+              <TBody key={group.date}>
+                <tr className="txn-day">
+                  <th colSpan={columns} scope="rowgroup">
+                    <h2 className="txn-day__title">{group.label}</h2>
+                  </th>
+                </tr>
+                {group.items.map(renderRow)}
+              </TBody>
+            ))
+          ) : (
+            <TBody>{result.items.map(renderRow)}</TBody>
+          )}
         </Table>
       </div>
     );
@@ -847,19 +909,19 @@ export function TransactionsPage({
   return (
     <>
       <PageHeader
-        title="Transactions"
-        context={`${result.total} ${result.total === 1 ? 'record' : 'records'}${filtersActive ? ' · filtered' : ''}`}
+        title={isPhone ? 'Activity' : 'Transactions'}
+        {...(isPhone ? {} : { context: `${result.total} ${result.total === 1 ? 'record' : 'records'}${filtersActive ? ' · filtered' : ''}` })}
         actions={
           <>
-            {!isPhone && <Button ref={importButtonRef} aria-haspopup="dialog" onClick={() => setImportChooserOpen(true)}>Import</Button>}
+            {!isPhone && <Button ref={importButtonRef} variant="ghost" aria-haspopup="dialog" onClick={() => setImportChooserOpen(true)}>Import</Button>}
             <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
-              openRequest={receiptOpenRequest} onType={openAdd} hideTrigger={isPhone}
+              openRequest={receiptOpenRequest} onType={openAdd} hideTrigger={isPhone} triggerVariant="ghost"
               returnFocus={receiptFocus} />
             {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
               openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} onCountChange={setCaptureCount} />}
             {isPhone
               ? <IconButton ref={moreButtonRef} label="More" icon={Ellipsis} className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
-              : <Button ref={moreButtonRef} className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>}
+              : <Button ref={moreButtonRef} variant="ghost" className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>}
             {/* The phone bar's raised Add opens the same add-by-typing form, so the header drops its copy there. */}
             {!isPhone && (
               <Button

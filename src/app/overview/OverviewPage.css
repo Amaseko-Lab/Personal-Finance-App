@@ -1,57 +1,69 @@
-/* Overview (design round 3): flat panels in rows of two, wide beside narrow,
-   tabular numerals, restrained semantic colour. */
+/* Overview (design round 4): one lead, then plain sections separated by space
+   and a hairline. No panels, no card backgrounds; tabular numerals; semantic
+   colour only where the words already say it. */
 
 .overview-page {
   display: grid;
-  /* One track bounded to the page: with the default auto track a wide table
-     (the account balances at 17px) widens the whole page instead of scrolling
-     inside its own wrap. */
+  /* One track bounded to the page, so wide content scrolls inside its own wrap
+     instead of widening the document. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  padding: 0 0 var(--space-8);
+  gap: var(--space-12);
+  max-width: 1080px;
+  padding: var(--space-6) 0 var(--space-12);
   /* Contain the chart's a11y-option spans (clipped off-flow) so they can never
-     widen the document below 1024px and break the no-horizontal-overflow rule. */
+     widen the document and break the no-horizontal-overflow rule. */
   overflow-x: clip;
 }
 
-/* A row of panels: two side by side when both fit, otherwise stacked. */
+.overview-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.overview-header-actions > .meridian-btn {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-5);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* A row of two sections, side by side when both fit, otherwise stacked. */
+.overview-row,
+.overview-networth {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--c-border);
+}
+
 .overview-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--space-6);
+  align-items: flex-start;
+  gap: var(--space-10) var(--space-14);
 }
 
 .overview-row > .overview-section {
-  flex: 1 1 340px;
+  flex: 1 1 400px;
 }
 
-.overview-row > .overview-section--wide {
-  flex: 1.7 1 560px;
-}
-
-/* ---- Panels ------------------------------------------------------------- */
+/* ---- Section pattern ---------------------------------------------------- */
 
 .overview-section {
   display: grid;
-  /* Bound the single column to the container so a nowrap table scrolls INSIDE
-     its wrap (overflow-x:auto) instead of widening the document. */
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
-  box-sizing: border-box;
-  padding: 28px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  background: var(--c-surface);
 }
 
 .overview-section__head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--c-border-strong);
 }
 
 .overview-section__head h2 {
@@ -59,256 +71,468 @@
   font-family: var(--font-display);
   font-size: var(--font-size-section);
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.overview-section__action {
+  margin-left: auto;
+}
+
+/* The info note opens in place, full width under the heading. */
+.overview-section__head .meridian-info-note,
+.overview-label-row .meridian-info-note {
+  order: 10;
+  max-width: 60ch;
 }
 
 .overview-section__intro {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--c-text-muted);
   font-size: var(--font-size-sm);
 }
 
 .overview-section__empty {
   margin: 0;
-  padding: var(--space-4) 0;
+  padding: var(--space-3) 0;
   color: var(--c-text-muted);
-  border-bottom: 1px solid var(--c-border);
 }
 
-/* Fix the table's column widths so it can never exceed the viewport and push
-   a horizontal scrollbar onto the document (the wrap already scrolls). */
-.overview-section .meridian-table {
-  table-layout: fixed;
+.overview-section__empty--flat {
+  padding-bottom: 0;
 }
 
-.overview-section__action {
-  flex-shrink: 0;
+.overview-section__note {
+  margin: 0;
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+}
+
+.overview-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* A quiet label in place of a section title (the lead and net worth: the figure leads). */
+.overview-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.overview-label {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
 }
 
 .overview-link {
   color: var(--c-accent-text);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
-}
-
-.overview-link:hover {
-  text-decoration: underline;
 }
 
 .overview-link-button {
   display: inline-flex;
   align-items: center;
-  min-height: var(--row-height);
+  min-height: var(--tap-target);
   padding: 0 var(--space-4);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--c-accent);
-  color: var(--c-on-accent);
+  color: var(--c-text);
   font-size: var(--font-size-sm);
   font-weight: 600;
   text-decoration: none;
 }
 
-.overview-link-button:hover {
-  filter: brightness(1.04);
-}
-
-/* ---- Net worth headline ------------------------------------------------ */
-
-.overview-networth {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.overview-networth__lead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-5);
-}
-
-.overview-networth__lead > small {
-  flex-basis: 100%;
-  color: var(--c-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.overview-networth__lead > .num,
-.overview-lead > .num {
-  font-family: var(--font-display);
-  /* The lead figure shrinks on a phone so a seven-digit amount never clips. */
-  font-size: min(var(--font-size-xl), 10.5vw);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-}
-
-/* Change since last month: a tinted chip; the arrow and sign carry the meaning. */
-.overview-change {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--c-surface-raised);
-  color: var(--c-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.overview-change--positive {
-  background: color-mix(in srgb, var(--c-positive) 12%, transparent);
-}
-
-.overview-change--negative {
-  background: color-mix(in srgb, var(--c-negative) 12%, transparent);
-}
-
-/* ---- The month at a glance --------------------------------------------- */
-
-.overview-lead {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.overview-lead > .num {
-  font-size: min(44px, 10.5vw);
-}
-
-.overview-lead__label {
-  color: var(--c-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.overview-glance-meter {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.overview-glance-meter .meridian-meter {
-  height: 12px;
-  border-radius: 6px;
-}
-
-.overview-glance-meter__caption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
+.overview-quiet {
   margin: 0;
   color: var(--c-text-muted);
   font-size: var(--font-size-sm);
 }
 
-.overview-rows {
+.overview-warn {
+  margin: 0;
+  color: var(--c-negative);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* ---- The lead ----------------------------------------------------------- */
+
+.overview-lead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10) var(--space-14);
+}
+
+.overview-lead__main {
+  display: grid;
+  flex: 3 1 420px;
+  align-content: start;
+  min-width: 0;
+}
+
+.overview-lead__figure {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  /* About 68px at 1440px; shrinks with the viewport so a long amount still
+     fits at 768px, and never below the figure size (it grows with Extra large text). */
+  font-size: clamp(var(--font-size-figure), 6vw,calc(68px * var(--font-scale)));
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.overview-lead__hint {
+  margin: 2px 0 0;
+  color: var(--c-text-muted);
+}
+
+.overview-lead__meter {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.overview-lead__meter .meridian-meter {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.overview-lead__caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.overview-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-6) 0 0;
+}
+
+.overview-problem__icon {
+  flex-shrink: 0;
+  color: var(--c-attention);
+}
+
+.overview-problem .num {
+  font-weight: 600;
+}
+
+/* The flow rows: hairline rows, each a link covering the row. */
+.overview-flow {
+  flex: 2 1 320px;
+  align-self: flex-end;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-flow li + li {
+  border-top: 1px solid var(--c-border);
+}
+
+.overview-flow__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  min-height: var(--row-height);
+  padding: var(--space-1) 0;
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.overview-flow__label {
+  color: var(--c-text-muted);
+}
+
+.overview-flow__row > .num {
+  font-weight: 600;
+}
+
+.overview-flow__note {
+  display: block;
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+}
+
+/* ---- Net worth ---------------------------------------------------------- */
+
+.overview-networth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.overview-networth__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.overview-networth__lead {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.overview-networth__lead > small {
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.overview-networth__figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.overview-networth__figure {
+  font-family: var(--font-display);
+  font-size: var(--font-size-figure);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.overview-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.overview-change--positive { color: var(--c-positive); }
+.overview-change--negative { color: var(--c-negative); }
+
+/* Chart / Table: a segmented pair; the pressed one is the raised segment. */
+.overview-toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--c-surface-raised);
+}
+
+.overview-toggle .meridian-btn {
+  min-height: 38px;
+  color: var(--c-text-muted);
+  font-weight: 600;
+}
+
+.overview-toggle .meridian-btn[aria-pressed='true'] {
+  background: var(--c-border-strong);
+  color: var(--c-text);
+}
+
+.overview-networth__history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Table view: hide the plot (and its keyboard listbox); the table shows. */
+.overview-networth__history--table .meridian-chart__plot {
+  display: none;
+}
+
+/* ---- Rows (recent, accounts) -------------------------------------------- */
+
+.overview-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 62px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--c-border);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.overview-list__row > .num {
+  font-weight: 600;
+}
+
+/* Accounts: the cleared detail sits under the name, after the balance in reading order. */
+.overview-list__row--account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  row-gap: 0;
+}
+
+.overview-list__row--account > .overview-list__detail {
+  grid-column: 1;
+}
+
+.overview-list__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-width: 0;
+}
+
+.overview-list__name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.overview-list__kind {
+  color: var(--c-text-faint);
+  font-size: var(--font-size-sm);
+}
+
+.overview-list__detail {
+  flex-basis: 100%;
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+}
+
+.overview-needs-category {
+  color: var(--c-attention);
+  font-weight: 600;
+}
+
+.overview-archived {
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+/* ---- Ranked category list (label · share · amount) ----------------------- */
+
+.overview-ranked {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.overview-rows li {
+.overview-ranked li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 3rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(6rem, auto);
   align-items: center;
   gap: var(--space-3);
   min-height: var(--row-height);
   border-bottom: 1px solid var(--c-border);
 }
 
-.overview-rows li:last-child {
-  border-bottom: 0;
-}
-
-.overview-rows li > .num {
-  font-weight: 700;
-  text-align: right;
-}
-
-.overview-rows li > .overview-link {
-  justify-self: end;
-}
-
-.overview-rows__note {
-  display: block;
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-/* ---- Accounts ----------------------------------------------------------- */
-
-.overview-account__name {
-  display: block;
+.overview-ranked li > .num {
   font-weight: 600;
 }
 
-.overview-account__type {
-  display: block;
+.overview-ranked__label {
+  overflow: hidden;
+  color: var(--c-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.overview-ranked__share {
+  color: var(--c-text-faint);
+  font-size: var(--font-size-xs);
+}
+
+/* ---- Meter rows (budget categories, goals) ------------------------------ */
+
+.overview-meters {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-meters li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+
+.overview-meters .meridian-meter {
+  height: 4px;
+  border-radius: 2px;
+}
+
+.overview-meters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.overview-meters__name {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.overview-meters__status {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.overview-meters__over {
+  color: var(--c-negative);
+}
+
+.overview-meters__figures {
   color: var(--c-text-muted);
   font-size: var(--font-size-sm);
 }
 
-.overview-networth__chart {
-  display: grid;
-  /* Bound the track to the container: an implicit auto track would widen to the
-     exact-value table's min-content and push the document sideways. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
-/* ---- Archived marker ---------------------------------------------------- */
-
-.overview-archived {
-  margin-left: var(--space-2);
-  color: var(--c-text-faint);
-  font-size: var(--font-size-xs);
+.overview-meters__strong {
+  color: var(--c-text);
   font-weight: 600;
 }
 
-/* ---- Recent transactions ------------------------------------------------- */
-
-.overview-recent {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--c-border);
-}
-
-.overview-recent li {
-  display: grid;
-  /* date · payee · account · amount · drill link */
-  grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--row-height);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--c-border);
-}
-
-.overview-recent__day {
-  color: var(--c-text-faint);
-  font-size: var(--font-size-xs);
-}
-
-.overview-recent__facts {
-  display: contents;
-}
-
-.overview-recent__date {
-  color: var(--c-text-faint);
-  font-size: var(--font-size-xs);
-}
-
-.overview-recent__payee {
-  font-weight: 500;
-}
-
-.overview-recent__account {
+.overview-meters__detail {
   color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-  text-align: right;
+  font-size: var(--font-size-sm);
+}
+
+.overview-meters__warn {
+  color: var(--c-attention);
+}
+
+/* The 6-month chart's caption repeats the section heading: keep it for
+   screen readers (it names the figure), hide it on screen. */
+.overview-flow-chart .meridian-flowchart__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---- Loading ------------------------------------------------------------ */
@@ -316,7 +540,6 @@
 .overview-loading {
   display: grid;
   gap: var(--space-5);
-  padding: var(--space-5) 0;
 }
 
 .overview-visually-hidden {
@@ -329,140 +552,22 @@
   white-space: nowrap;
 }
 
-@media (max-width: 720px) {
-  .overview-section {
-    padding: var(--space-5) var(--space-4);
+/* ---- Hover (fine pointers only) ----------------------------------------- */
+
+@media (hover: hover) and (pointer: fine) {
+  .overview-link:hover,
+  .overview-ranked__label:hover {
+    color: var(--c-accent-text);
+    text-decoration: underline;
   }
 
-  .overview-section__head {
-    align-items: flex-start;
-    flex-direction: column;
+  .overview-link-button:hover {
+    background: var(--c-surface-hover);
   }
 
-  /* At the 17px base three or four columns no longer fit 343px with the
-     desktop cell padding: tighten the padding, and let the account table size
-     its columns to their content (it scrolls inside its wrap if it must). */
-  .overview-section .meridian-table .meridian-table__th,
-  .overview-section .meridian-table .meridian-table__td {
-    padding-inline: var(--space-2);
+  .overview-flow__row:is(a):hover .overview-flow__label,
+  .overview-list__row:hover .overview-list__name {
+    color: var(--c-text);
+    text-decoration: underline;
   }
-
-  .overview-section .overview-accounts-table {
-    table-layout: auto;
-  }
-
-  .overview-recent li {
-    grid-template-columns: 1fr auto;
-    gap: var(--space-2);
-  }
-
-  .overview-recent__account {
-    text-align: left;
-    grid-column: 1;
-  }
-
-  .overview-recent__payee {
-    grid-column: 1;
-  }
-}
-/* ---- Roadmap Stage 17 dashboard ----------------------------------------- */
-
-.overview-card__footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.overview-section__note {
-  margin: 0;
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.overview-section__empty--flat {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-/* Ranked category list (label · share · amount). */
-.overview-ranked {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--c-border);
-}
-
-.overview-ranked li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(6rem, auto);
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--row-height);
-  border-bottom: 1px solid var(--c-border);
-}
-
-.overview-ranked__label {
-  overflow: hidden;
-  color: var(--c-text);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.overview-ranked__label:hover {
-  color: var(--c-accent-text);
-  text-decoration: underline;
-}
-
-.overview-ranked__share {
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-/* Progress meters (budget categories, goals). */
-.overview-meters {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.overview-meters li {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.overview-meters__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--font-size-sm);
-}
-
-.overview-meters__name {
-  min-width: 0;
-  font-weight: 500;
-}
-
-.overview-meters__name small {
-  color: var(--c-text-faint);
-  font-weight: 400;
-}
-
-.overview-meters__figures {
-  color: var(--c-text-muted);
-}
-
-.overview-meters__of {
-  color: var(--c-text-faint);
-}
-
-.overview-meters__warn {
-  color: var(--c-negative);
-  font-size: var(--font-size-xs);
 }

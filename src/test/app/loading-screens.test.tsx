@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { RouteLoading, StoreGate } from '../../app/App';
 import { StoreProvider } from '../../app/store/StoreProvider';
 import type { Store } from '../../store';
-import { PRIMARY_NAV, SECONDARY_NAV } from '../../app/shell/nav';
+import { ASSISTANT_NAV, PRIMARY_NAV, SECONDARY_NAV } from '../../app/shell/nav';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -35,7 +35,7 @@ describe('route loading fallback', () => {
   ];
 
   it('covers every nav destination', () => {
-    expect([...PRIMARY_NAV, ...SECONDARY_NAV].map((s) => s.path).every((p) => pages.some(([path]) => path === p))).toBe(true);
+    expect([...PRIMARY_NAV, ...SECONDARY_NAV, ASSISTANT_NAV].map((s) => s.path).every((p) => pages.some(([path]) => path === p))).toBe(true);
   });
 
   it.each(pages)('%s draws its page title, while the only heading says it is loading', (path, title) => {

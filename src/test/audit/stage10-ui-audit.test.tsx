@@ -100,7 +100,7 @@ describe('Overview — one DOM, no duplicated semantic content (adversarial)', (
     );
     await screen.findByTestId('net-worth');
     // Exactly one account-balance drill link and exactly one chart table.
-    expect(screen.getAllByRole('link', { name: 'View Unique Checking' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /^Unique Checking .*, view cleared transactions$/ })).toHaveLength(1);
     expect(document.querySelectorAll('#net-worth-history-table')).toHaveLength(1);
   });
 });

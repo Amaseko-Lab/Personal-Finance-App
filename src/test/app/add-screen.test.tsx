@@ -4,14 +4,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { AddRoute, LAST_ADD_ACCOUNT_KEY, acceptAmount, currencyDecimals } from '../../app/transactions/AddScreen';
+import { AddRoute, LAST_ADD_ACCOUNT_KEY, acceptAmount, currencyDecimals, dateButtonLabel } from '../../app/transactions/AddScreen';
 import { saveTransaction } from '../../app/transactions/commands';
+import { todayIso } from '../../app/transactions/TransactionForm';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
 import { ToastProvider } from '../../components/ui';
 import { createAccount } from '../../domain/ledger/account';
 import { createCategory } from '../../domain/categorization/category';
 import { Money } from '../../domain/money/money';
 import { createMemoryStore, type Store } from '../../store';
+
+describe('dateButtonLabel', () => {
+  it('says Today and Yesterday, else the day and month, with the year only when it differs', () => {
+    expect(dateButtonLabel('2026-11-15', '2026-11-15')).toBe('Today');
+    expect(dateButtonLabel('2026-11-14', '2026-11-15')).toBe('Yesterday');
+    expect(dateButtonLabel('2026-10-12', '2026-11-15')).toBe('12 Oct');
+    expect(dateButtonLabel('2025-10-12', '2026-11-15')).toBe('12 Oct 2025');
+    expect(dateButtonLabel('2026-03-01', '2026-03-02')).toBe('Yesterday');
+    expect(dateButtonLabel('2025-12-31', '2026-01-01')).toBe('Yesterday');
+    expect(dateButtonLabel('', '2026-11-15')).toBe('Choose a date');
+  });
+});
 
 describe('acceptAmount', () => {
   it('keeps whole digits and at most the currency’s decimals, never a sign or grouping', () => {
@@ -96,8 +109,14 @@ describe('on a phone', () => {
     await press(user, 'Delete last digit');
     expect(amount).toHaveProperty('value', '12.5');
     await user.click(within(screen.getByRole('group', { name: 'Category' })).getByRole('button', { name: 'Food' }));
+    expect(screen.getByRole('button', { name: 'Add a note' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByLabelText('Note')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Add a note' }));
+    // Opening the note focuses it.
+    expect(document.activeElement).toBe(screen.getByLabelText('Note'));
     await user.type(screen.getByLabelText('Note'), 'Lunch');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('button', { name: 'Lunch' }).getAttribute('aria-expanded')).toBe('true');
+    await user.click(screen.getByRole('button', { name: 'Save expense' }));
 
     expect(await screen.findByText('Added SGD 12.50 · Food')).toBeDefined();
     const [saved, ...rest] = await store.transactions.list();
@@ -105,66 +124,265 @@ describe('on a phone', () => {
     expect(saved!.amount.minorUnits).toBe(-1250n);
     expect(saved!.amount.currency).toBe('SGD');
     expect(saved).toMatchObject({ accountId: 'checking', kind: 'expense', status: 'cleared', categoryId: 'food', memo: 'Lunch' });
+    expect(saved!.date).toBe(todayIso());
     expect(amount).toHaveProperty('value', '');
     expect(screen.getByLabelText('Note')).toHaveProperty('value', '');
+    expect(screen.getByRole('button', { name: 'Add a note' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Food' }).getAttribute('aria-pressed')).toBe('false');
     expect(document.activeElement).toBe(amount);
     expect(localStorage.getItem(LAST_ADD_ACCOUNT_KEY)).toBe('checking');
   });
 
-  it('saves income as money in, with nothing uncategorised added to it', async () => {
+  it('saves income as money in, shown with a plus, with nothing uncategorised added to it', async () => {
     const user = userEvent.setup();
     await mount();
-    await screen.findByLabelText('Amount in SGD');
+    const amount = await screen.findByLabelText('Amount in SGD');
+    expect(document.querySelector('.add-screen__plus')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Income' }));
     expect(screen.getByRole('button', { name: 'Income' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Expense' }).getAttribute('aria-pressed')).toBe('false');
+    // The plus is decoration; the input keeps its own name.
+    const plus = document.querySelector('.add-screen__plus');
+    expect(plus?.textContent).toBe('+');
+    expect(plus?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByLabelText('Amount in SGD')).toBe(amount);
     await press(user, '3', '0');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save income' }));
     await screen.findByText('Added SGD 30.00');
-    const [saved] = await store.transactions.list();
+    const [saved, ...rest] = await store.transactions.list();
+    expect(rest).toEqual([]);
     expect(saved!.amount.minorUnits).toBe(3000n);
-    expect(saved!.kind).toBe('income');
+    expect(saved).toMatchObject({ accountId: 'checking', kind: 'income', status: 'cleared', date: todayIso() });
     expect(saved!.categoryId).toBeUndefined();
     expect(saved!.memo).toBeUndefined();
+  });
+
+  it('offers Expense, Income and Transfer, and Save says which one it saves', async () => {
+    const user = userEvent.setup();
+    await mount((s) => s.accounts.create(createAccount({ id: 'savings', name: 'Savings', type: 'savings', currency: 'SGD' })).then(() => undefined));
+    await screen.findByLabelText('Amount in SGD');
+    const type = screen.getByRole('group', { name: 'Type' });
+    expect(within(type).getAllByRole('button').map((b) => b.textContent)).toEqual(['Expense', 'Income', 'Transfer']);
+    expect(screen.getByRole('button', { name: 'Save expense' })).toBeDefined();
+    for (const [name, save] of [['Income', 'Save income'], ['Transfer', 'Save transfer'], ['Expense', 'Save expense']] as const) {
+      await user.click(within(type).getByRole('button', { name }));
+      expect(within(type).getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+      expect(within(type).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+      expect(screen.getByRole('button', { name: save })).toBeDefined();
+    }
+  });
+
+  it('hides Transfer when there is only one account to move between', async () => {
+    await mount();
+    await screen.findByLabelText('Amount in SGD');
+    const type = screen.getByRole('group', { name: 'Type' });
+    expect(within(type).getAllByRole('button').map((b) => b.textContent)).toEqual(['Expense', 'Income']);
+    // One account: shown as plain text, not a button.
+    expect(screen.queryByRole('button', { name: 'Checking' })).toBeNull();
+    expect(screen.getByText('Checking')).toBeDefined();
   });
 
   it('asks for an amount instead of saving zero or nothing', async () => {
     const user = userEvent.setup();
     await mount();
     await screen.findByLabelText('Amount in SGD');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save expense' }));
     expect(screen.getByRole('alert').textContent).toBe('Enter an amount.');
     await press(user, '0', 'Decimal point', '0');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save expense' }));
     expect(screen.getByRole('alert').textContent).toBe('Enter an amount.');
     expect(await store.transactions.list()).toEqual([]);
     expect(screen.getByLabelText('Amount in SGD').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByLabelText('Amount in SGD'));
   });
 
-  it('puts the most used categories for the type first and keeps the rest behind More', async () => {
+  it('shows every active category in one row, most used for the type first, the pick marked by more than colour', async () => {
     const user = userEvent.setup();
     await mount(async (s) => {
       for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) await s.categories.create(createCategory({ id: `c${n}`, name: `C${n}` }));
+      await s.categories.create(createCategory({ id: 'old', name: 'Old', archived: true }));
       await spend('c8')(s); await spend('c8')(s); await spend('c7')(s);
       await spend('c5', 'income')(s);
     });
     await screen.findByLabelText('Amount in SGD');
-    const chips = (): string[] => within(screen.getByRole('group', { name: 'Category' })).getAllByRole('button').map((b) => b.textContent ?? '');
-    expect(chips()).toEqual(['C8', 'C7', 'C1', 'C2', 'C3', 'C4', 'More']);
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    expect(chips()).toEqual(['C8', 'C7', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'Fewer']);
-    // A category picked from the full list stays visible when the list folds.
-    await user.click(screen.getByRole('button', { name: 'C6' }));
-    await user.click(screen.getByRole('button', { name: 'Fewer' }));
-    expect(chips()).toEqual(['C8', 'C7', 'C1', 'C2', 'C3', 'C4', 'C6', 'More']);
+    const row = (): HTMLElement => screen.getByRole('group', { name: 'Category' });
+    const chips = (): string[] => within(row()).getAllByRole('button').map((b) => b.textContent ?? '');
+    expect(chips()).toEqual(['C8', 'C7', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6']);
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fewer' })).toBeNull();
+
+    const c6 = within(row()).getByRole('button', { name: 'C6' });
+    expect(c6.querySelector('svg')).toBeNull();
+    await user.click(c6);
+    expect(c6.getAttribute('aria-pressed')).toBe('true');
+    expect(c6.querySelector('svg')).not.toBeNull();
+    expect(chips()).toEqual(['C8', 'C7', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6']);
+    expect(within(row()).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+    // Tapping the pick again unselects it.
+    await user.click(c6);
+    expect(c6.getAttribute('aria-pressed')).toBe('false');
+    expect(c6.querySelector('svg')).toBeNull();
+
     await user.click(screen.getByRole('button', { name: 'Income' }));
     expect(chips()[0]).toBe('C5');
   });
 
+  it('Split… in the category row opens the full form on Transactions', async () => {
+    const user = userEvent.setup();
+    await mount((s) => s.categories.create(createCategory({ id: 'food', name: 'Food' })).then(() => undefined));
+    const link = await screen.findByRole('link', { name: 'Split across categories' });
+    expect(link.textContent).toBe('Split…');
+    expect(link.getAttribute('href')).toBe('/transactions');
+    expect(within(screen.getByRole('group', { name: 'Category' })).getAllByRole('link')).toEqual([link]);
+    expect(screen.queryByRole('link', { name: 'Transfer or split' })).toBeNull();
+    await user.click(link);
+    expect(screen.getByTestId('where').textContent).toBe('/transactions:{"addTransaction":true}');
+  });
+
   it('starts on the last account used', async () => {
+    const user = userEvent.setup();
     localStorage.setItem(LAST_ADD_ACCOUNT_KEY, 'savings');
     await mount((s) => s.accounts.create(createAccount({ id: 'savings', name: 'Savings', type: 'savings', currency: 'SGD' })).then(() => undefined));
-    expect(await screen.findByLabelText('Account')).toHaveProperty('value', 'savings');
+    const button = await screen.findByRole('button', { name: 'Savings' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    await user.click(button);
+    expect(screen.getByLabelText('Account')).toHaveProperty('value', 'savings');
+  });
+
+  it('Date, Account and Note each open their own field, one at a time, and change what is saved', async () => {
+    const user = userEvent.setup();
+    await mount((s) => s.accounts.create(createAccount({ id: 'savings', name: 'Savings', type: 'savings', currency: 'SGD' })).then(() => undefined));
+    await screen.findByLabelText('Amount in SGD');
+    const dateBtn = screen.getByRole('button', { name: 'Today' });
+    const accountBtn = screen.getByRole('button', { name: 'Checking' });
+    const noteBtn = screen.getByRole('button', { name: 'Add a note' });
+    for (const b of [dateBtn, accountBtn, noteBtn]) {
+      expect(b.getAttribute('aria-expanded')).toBe('false');
+      expect(document.getElementById(b.getAttribute('aria-controls')!)).not.toBeNull();
+    }
+
+    await user.click(dateBtn);
+    expect(dateBtn.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2020-03-05' } });
+    expect(screen.getByRole('button', { name: '5 Mar 2020' })).toBe(dateBtn);
+
+    await user.click(accountBtn);
+    expect(dateBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(accountBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.queryByLabelText('Date')).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Account'), 'savings');
+    expect(screen.getByRole('button', { name: 'Savings' })).toBe(accountBtn);
+
+    await user.click(noteBtn);
+    expect(accountBtn.getAttribute('aria-expanded')).toBe('false');
+    await user.type(screen.getByLabelText('Note'), '  Rent share ');
+
+    await press(user, '9');
+    await user.click(screen.getByRole('button', { name: 'Save expense' }));
+    await screen.findByText('Added SGD 9.00');
+    const [saved] = await store.transactions.list();
+    expect(saved).toMatchObject({ accountId: 'savings', date: '2020-03-05', kind: 'expense', memo: 'Rent share' });
+    expect(saved!.amount.minorUnits).toBe(-900n);
+    expect(localStorage.getItem(LAST_ADD_ACCOUNT_KEY)).toBe('savings');
+    // The type, account and date stay for the next entry.
+    expect(screen.getByRole('button', { name: '5 Mar 2020' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Savings' })).toBeDefined();
+  });
+
+  it('a bad date opens the Date field with the error and saves nothing', async () => {
+    const user = userEvent.setup();
+    await mount();
+    await screen.findByLabelText('Amount in SGD');
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: 'Choose a date' }));
+    expect(screen.queryByLabelText('Date')).toBeNull();
+    await press(user, '5');
+    await user.click(screen.getByRole('button', { name: 'Save expense' }));
+    expect(screen.getByRole('alert').textContent).toBe('Choose a date.');
+    expect(screen.getByRole('button', { name: 'Choose a date' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByLabelText('Date')).toBeDefined();
+    expect(await store.transactions.list()).toEqual([]);
+  });
+
+  describe('Transfer in place', () => {
+    const accounts = async (s: Store): Promise<void> => {
+      await s.accounts.create(createAccount({ id: 'savings', name: 'Savings', type: 'savings', currency: 'SGD' }));
+      await s.accounts.create(createAccount({ id: 'usd', name: 'Dollar account', type: 'checking', currency: 'USD' }));
+    };
+
+    it('swaps the categories for the To account and saves both legs through the transfer path', async () => {
+      const user = userEvent.setup();
+      await mount(async (s) => {
+        await s.categories.create(createCategory({ id: 'food', name: 'Food' }));
+        await s.accounts.create(createAccount({ id: 'savings', name: 'Savings', type: 'savings', currency: 'SGD' }));
+      });
+      await screen.findByLabelText('Amount in SGD');
+      await user.click(screen.getByRole('button', { name: 'Transfer' }));
+      expect(screen.queryByRole('group', { name: 'Category' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Split across categories' })).toBeNull();
+      const to = screen.getByRole('group', { name: 'To account' });
+      // Only the accounts other than the From account.
+      expect(within(to).getAllByRole('button').map((b) => b.textContent)).toEqual(['Savings']);
+      expect(screen.getByRole('button', { name: 'From Checking' })).toBeDefined();
+      await press(user, '2', '5');
+      await user.click(within(to).getByRole('button', { name: 'Savings' }));
+      expect(within(to).getByRole('button', { name: 'Savings' }).getAttribute('aria-pressed')).toBe('true');
+      expect(within(to).getByRole('button', { name: 'Savings' }).querySelector('svg')).not.toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Add a note' }));
+      await user.type(screen.getByLabelText('Note'), 'Top up');
+      await user.click(screen.getByRole('button', { name: 'Save transfer' }));
+
+      expect(await screen.findByText('Added SGD 25.00 · Checking → Savings')).toBeDefined();
+      const legs = await store.transactions.list();
+      expect(legs).toHaveLength(2);
+      const out = legs.find((t) => t.accountId === 'checking')!;
+      const into = legs.find((t) => t.accountId === 'savings')!;
+      expect(out.amount.minorUnits).toBe(-2500n);
+      expect(into.amount.minorUnits).toBe(2500n);
+      expect(out.transferId).toBeDefined();
+      expect(into.transferId).toBe(out.transferId);
+      expect(out).toMatchObject({ kind: 'transfer', status: 'cleared', date: todayIso(), memo: 'Top up' });
+      expect(into).toMatchObject({ kind: 'transfer', status: 'cleared', date: todayIso(), memo: 'Top up' });
+      expect(out.categoryId).toBeUndefined();
+      // Cleared for the next one; the type stays Transfer.
+      expect(screen.getByLabelText('Amount in SGD')).toHaveProperty('value', '');
+      expect(screen.getByRole('button', { name: 'Save transfer' })).toBeDefined();
+    });
+
+    it('needs a To account, and not the From account itself', async () => {
+      const user = userEvent.setup();
+      await mount(accounts);
+      await screen.findByLabelText('Amount in SGD');
+      await user.click(screen.getByRole('button', { name: 'Transfer' }));
+      await press(user, '4');
+      await user.click(screen.getByRole('button', { name: 'Save transfer' }));
+      expect(screen.getByRole('alert').textContent).toBe('Choose the account the money goes to.');
+      expect(await store.transactions.list()).toEqual([]);
+      // Choosing it clears the error; making it the From account empties the choice again.
+      await user.click(within(screen.getByRole('group', { name: 'To account' })).getByRole('button', { name: 'Savings' }));
+      expect(screen.queryByRole('alert')).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'From Checking' }));
+      await user.selectOptions(screen.getByLabelText('From account'), 'savings');
+      const to = screen.getByRole('group', { name: 'To account' });
+      expect(within(to).getAllByRole('button').map((b) => b.textContent)).toEqual(['Checking', 'Dollar account']);
+      expect(within(to).getAllByRole('button').every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+      await user.click(screen.getByRole('button', { name: 'Save transfer' }));
+      expect(screen.getByRole('alert').textContent).toBe('Choose the account the money goes to.');
+      expect(await store.transactions.list()).toEqual([]);
+    });
+
+    it('refuses a To account in another currency', async () => {
+      const user = userEvent.setup();
+      await mount(accounts);
+      await screen.findByLabelText('Amount in SGD');
+      await user.click(screen.getByRole('button', { name: 'Transfer' }));
+      await press(user, '4');
+      await user.click(within(screen.getByRole('group', { name: 'To account' })).getByRole('button', { name: 'Dollar account' }));
+      await user.click(screen.getByRole('button', { name: 'Save transfer' }));
+      expect(screen.getByRole('alert').textContent).toBe('Choose an account in the same currency; transfers between currencies are not supported.');
+      expect(await store.transactions.list()).toEqual([]);
+    });
   });
 
   it('Close goes back, or home when the screen was opened directly', async () => {
@@ -181,7 +399,7 @@ describe('on a phone', () => {
   it('Scan opens the receipt scanner, and Type comes back to the screen', async () => {
     const user = userEvent.setup();
     await mount();
-    const scan = await screen.findByRole('button', { name: 'Scan a receipt' });
+    const scan = await screen.findByRole('button', { name: 'Scan a receipt instead' });
     await user.click(scan);
     const scanner = screen.getByRole('dialog', { name: 'Scan a receipt' });
     await user.click(within(scanner).getByRole('button', { name: 'Type instead' }));
@@ -194,19 +412,12 @@ describe('on a phone', () => {
     await mount();
     await screen.findByLabelText('Amount in SGD');
     await press(user, '5');
-    await user.click(screen.getByRole('button', { name: 'Scan a receipt' }));
+    await user.click(screen.getByRole('button', { name: 'Scan a receipt instead' }));
     const scanner = screen.getByRole('dialog', { name: 'Scan a receipt' });
     expect(screen.getByRole('form', { name: 'Add transaction' }).contains(scanner)).toBe(false);
     // The receipt review form's submit bubbles; it must not reach the capture form.
     fireEvent.submit(within(scanner).getByRole('button', { name: 'Type instead' }));
     expect(await store.transactions.list()).toEqual([]);
-  });
-
-  it('Transfer or split opens the full form on Transactions', async () => {
-    const user = userEvent.setup();
-    await mount();
-    await user.click(await screen.findByRole('link', { name: 'Transfer or split' }));
-    expect(screen.getByTestId('where').textContent).toBe('/transactions:{"addTransaction":true}');
   });
 });
 

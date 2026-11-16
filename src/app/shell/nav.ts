@@ -1,9 +1,11 @@
 /**
  * Application navigation IA (ARCHITECTURE.md). Every entry is a stable
- * deep-linkable route. On the web AI is deliberately NOT in the primary nav
- * and Settings is a quiet footer entry. Under 768px the bottom bar is
- * `MOBILE_NAV` instead, where Ask (the assistant) is primary (owner decision,
- * 2026-10-18); AI stays optional there, see AssistantRoute.
+ * deep-linkable route. On the web the assistant is NOT in the sidebar: it is
+ * the round floating button at the bottom right of every page except
+ * `/assistant` itself (design round 4, `ASSISTANT_NAV`), and Settings is a
+ * quiet footer entry. Under 768px the bottom bar is `MOBILE_NAV` instead, where
+ * Ask (the assistant) is primary (owner decision, 2026-10-18) and there is no
+ * floating button; AI stays optional there, see AssistantRoute.
  */
 
 import type { ComponentType } from 'react';
@@ -16,7 +18,7 @@ export interface NavSection {
   readonly Icon: ComponentType<{ size?: number | string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   /** Reserved concepts render but are marked not-yet-built (still navigable to a placeholder). */
   readonly reserved?: boolean;
-  /** Mobile bar only: the raised Add button, or a button that opens the More sheet instead of a plain link. */
+  /** Mobile bar only: the Add button, or a button that opens the More sheet instead of a plain link. */
   readonly action?: 'add' | 'more';
 }
 
@@ -38,14 +40,15 @@ export const PRIMARY_NAV: readonly NavSection[] = [
 export const SECONDARY_NAV: readonly NavSection[] = [
   { id: 'reports', label: 'Reports', path: '/reports', Icon: ChartColumn },
   { id: 'investments', label: 'Investments', path: '/investments', Icon: Briefcase },
-  // Roadmap Stage 18: on the web the assistant is a secondary destination (AI stays optional); MOBILE_NAV overrides this.
-  { id: 'assistant', label: 'Assistant', path: '/assistant', Icon: MessageCircle },
   { id: 'settings', label: 'Settings', path: '/settings', Icon: Settings },
 ];
 
+/** The assistant on the web: the floating button (roadmap Stage 18; design round 4). */
+export const ASSISTANT_NAV: NavSection = { id: 'assistant', label: 'Assistant', path: '/assistant', Icon: MessageCircle };
+
 /**
- * The phone bottom bar (design round 3, under 768px): Home, Activity, Add as
- * a raised centre button, Ask and More. Add opens the Add screen (`/add`);
+ * The phone bottom bar (under 768px): Home, Activity, Add (a flat accent pill
+ * in line with the others), Ask and More. Add opens the Add screen (`/add`);
  * More opens a sheet with `MOBILE_MORE_NAV`. The routes are the
  * same as on the web, so every deep link still works.
  */
@@ -53,12 +56,12 @@ export const MOBILE_NAV: readonly NavSection[] = [
   { id: 'overview', label: 'Home', path: '/', Icon: House },
   { id: 'transactions', label: 'Activity', path: '/transactions', Icon: ArrowLeftRight },
   { id: 'add', label: 'Add', path: '/add', Icon: Plus, action: 'add' },
-  { id: 'assistant', label: 'Ask', path: '/assistant', Icon: MessageCircle },
+  { id: 'assistant', label: 'Ask', path: ASSISTANT_NAV.path, Icon: MessageCircle },
   { id: 'more', label: 'More', path: '', Icon: Menu, action: 'more' },
 ];
 
 /** The phone More sheet. */
 export const MOBILE_MORE_NAV: readonly NavSection[] = [
   ...PRIMARY_NAV.filter((item) => ['budget', 'goals', 'plan'].includes(item.id)),
-  ...SECONDARY_NAV.filter((item) => item.id !== 'assistant'),
+  ...SECONDARY_NAV,
 ];

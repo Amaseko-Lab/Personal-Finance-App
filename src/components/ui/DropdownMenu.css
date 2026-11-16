@@ -24,6 +24,11 @@
   cursor: pointer;
   user-select: none;
   outline: none;
+  transition: transform var(--dur-enter) var(--ease-out);
+}
+
+.meridian-menu__item:active:not([data-disabled]) {
+  transform: scale(0.97);
 }
 
 /* Radix moves real focus to the highlighted item; show it like :focus-visible. */

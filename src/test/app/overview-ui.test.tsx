@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import type { ReactElement } from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { ADD_TRANSACTION_STATE } from '../../app/shell/AppShell';
 import { OverviewProvider } from '../../app/overview/OverviewProvider';
 import { OverviewRoute } from '../../app/overview/OverviewRoute';
 import { OverviewPage } from '../../app/overview/OverviewPage';
@@ -13,6 +15,7 @@ import { createMemoryStore, type Store } from '../../store';
 import { createAccount, type Account } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
 import { createBudgetAssignment } from '../../domain/budget/assignment';
+import { createCategory } from '../../domain/categorization/category';
 import { Money } from '../../domain/money/money';
 import { month } from '../../domain/budget/month';
 
@@ -126,22 +129,30 @@ describe('Overview screen — populated', () => {
     expect(table.textContent).toContain('Aug 2026');
     expect(screen.getAllByText('$1,350.00').length).toBeGreaterThan(0);
 
-    // Drill-through URL contract.
-    const accountLink = screen.getByRole('link', { name: 'View Checking' });
-    expect(accountLink.getAttribute('href')).toContain('accountId=acc-checking');
-    expect(accountLink.getAttribute('href')).toContain('status=cleared');
+    // Drill-through URL contract. Each row is one link whose name carries the row's
+    // facts (in reading order) and says what it opens; the separate "View" links are gone.
+    expect(screen.queryByRole('link', { name: /^View / })).toBeNull();
+    const accountLink = screen.getByRole('link', { name: 'Checking Checking $1,449.00 cleared $1,350.00, view cleared transactions' });
+    expect(accountLink.getAttribute('href')).toBe('/transactions?accountId=acc-checking&status=cleared');
+    // Equal current and cleared balances show one figure: no "cleared" detail.
+    expect(screen.getByRole('link', { name: 'Savings Savings $0.00, view cleared transactions' })).toBeDefined();
+    expect(screen.queryByTestId('balance-cleared-acc-savings')).toBeNull();
     // Flow drills carry the kind + the month's inclusive date range.
-    const incomeLink = screen.getByRole('link', { name: 'View income' });
+    const incomeLink = screen.getByRole('link', { name: 'Income $500.00, view the transactions' });
     expect(incomeLink.getAttribute('href')).toBe('/transactions?kinds=income&status=cleared&from=2026-08-01&to=2026-08-31');
-    const spendingLink = screen.getByRole('link', { name: 'View spending' });
+    expect(incomeLink.contains(screen.getByTestId('flow-income'))).toBe(true);
+    const spendingLink = screen.getByRole('link', { name: 'Spending $150.00, view the transactions' });
     expect(spendingLink.getAttribute('href')).toBe('/transactions?kinds=expense&status=cleared&from=2026-08-01&to=2026-08-31');
-    // Budget / goal pulse links retain the selected month.
-    const budgetLink = screen.getByRole('link', { name: /Open the budget/ });
+    const cashFlowLink = screen.getByRole('link', { name: 'Cash flow $350.00, view the transactions' });
+    expect(cashFlowLink.getAttribute('href')).toBe('/transactions?kinds=income%2Cexpense&status=cleared&from=2026-08-01&to=2026-08-31');
+    // Budget / goal section links retain the selected month.
+    const budgetLink = screen.getByRole('link', { name: 'Open budget' });
     expect(budgetLink.getAttribute('href')).toBe('/budget?month=2026-08');
-    const goalsLink = screen.getByRole('link', { name: /Open goals/ });
+    const goalsLink = screen.getByRole('link', { name: 'Open goals' });
     expect(goalsLink.getAttribute('href')).toBe('/goals?month=2026-08');
+    expect(screen.getByRole('link', { name: 'All transactions' }).getAttribute('href')).toBe('/transactions');
     // Recent rows drill to a filter that genuinely contains them.
-    const pendingLink = screen.getByRole('link', { name: 'View Pending' });
+    const pendingLink = screen.getByRole('link', { name: /^Pending Aug 10, 2026 · .*\$99\.00, view in transactions$/ });
     expect(pendingLink.getAttribute('href') ?? '').toContain('accountId=acc-checking');
     expect(pendingLink.getAttribute('href') ?? '').toContain('status=pending');
     expect(pendingLink.getAttribute('href') ?? '').toContain('from=2026-08-10');
@@ -262,14 +273,144 @@ describe('Overview screen — states', () => {
     );
     const model = await loadOverview(store, '2026-08');
     expect(model.history.earliestFactDate).toBe('2026-07-15');
+    expect(model.netWorthHistory.points.length).toBeGreaterThan(2); // the model keeps its full window
     render(
       <MemoryRouter>
         <OverviewPage data={asData(model)} />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/Your records start on Jul 15, 2026/)).toBeDefined();
+    // The explanation sits behind the info button, and counts only the months shown.
+    expect(screen.queryByText(/Your records start on/)).toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'About net worth' }));
+    expect(screen.getByRole('note').textContent).toContain(
+      'Your records start on Jul 15, 2026, your first cleared transaction, so the history shows the 2 months from then to August 2026.',
+    );
+    expect(screen.queryByText(/show zero/)).toBeNull();
+  });
+
+  it('starts the net-worth chart and its table at the first recorded month', async () => {
+    const store = await createStore();
+    await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }));
+    await store.transactions.create(
+      createTransaction({ id: 'ob', accountId: 'acc-checking', date: '2026-07-15', amount: usd('400.00'), kind: 'openingBalance' }),
+    );
+    const model = await loadOverview(store, '2026-08');
+    render(<MemoryRouter><OverviewPage data={asData(model)} /></MemoryRouter>);
+    const table = document.getElementById('net-worth-history-table') as HTMLTableElement;
+    const rowLabels = [...table.querySelectorAll('tbody th')].map((th) => th.textContent);
+    expect(rowLabels).toEqual(['Jul 2026', 'Aug 2026']);
+    // The keyboard listbox offers the same two points, nothing before the first record.
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Jul 2026: $400.00', 'Aug 2026: $400.00']);
+  });
+
+  it('shows the net-worth history as a chart or a table, never both, with the table always in the accessibility tree', async () => {
+    const store = await createStore();
+    await seedOverview(store);
+    render(<MemoryRouter><OverviewPage data={asData(await loadOverview(store, '2026-08'))} /></MemoryRouter>);
+    const user = userEvent.setup();
+    const toggle = screen.getByRole('group', { name: 'Show the net-worth history as' });
+    const chartButton = within(toggle).getByRole('button', { name: 'Chart' });
+    const tableButton = within(toggle).getByRole('button', { name: 'Table' });
+    const history = document.querySelector('.overview-networth__history') as HTMLElement;
+    const table = () => document.getElementById('net-worth-history-table') as HTMLElement;
+
+    // Chart by default: the table is rendered once, inside a visually hidden wrapper,
+    // and the chart image points at it.
+    expect(chartButton.getAttribute('aria-pressed')).toBe('true');
+    expect(tableButton.getAttribute('aria-pressed')).toBe('false');
+    expect(history.className).toContain('overview-networth__history--chart');
+    expect(table().closest('.meridian-chart__sr-only')).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Net worth over time' }).getAttribute('aria-describedby')).toBe('net-worth-history-table');
+    expect(document.querySelectorAll('#net-worth-history-table')).toHaveLength(1);
+
+    // Table: the table shows in its keyboard-scrollable region; the plot is hidden by the --table modifier.
+    await user.click(tableButton);
+    expect(tableButton.getAttribute('aria-pressed')).toBe('true');
+    expect(chartButton.getAttribute('aria-pressed')).toBe('false');
+    expect(history.className).toContain('overview-networth__history--table');
+    expect(table().closest('.meridian-chart__sr-only')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Net worth over time, exact values' }).contains(table())).toBe(true);
+    expect(document.querySelectorAll('#net-worth-history-table')).toHaveLength(1);
+
+    await user.click(chartButton);
+    expect(table().closest('.meridian-chart__sr-only')).not.toBeNull();
+  });
+
+  it('shows the per-day hint under left to spend in the current month', async () => {
+    const store = await createStore();
+    await seedOverview(store);
+    const model = await loadOverview(store, '2026-08');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 7, 21, 12)); // 21 August: 11 days left, today included
+    try {
+      render(<MemoryRouter><OverviewPage data={asData(model)} /></MemoryRouter>);
+      expect(screen.getByTestId('budget-remaining').textContent).toBe('$50.00');
+      // $50.00 over 11 days, the smallest exact share (never rounded up).
+      expect(screen.getByTestId('daily-allowance').textContent).toBe('$4.54 a day for the next 11 days');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers one primary Add transaction button that opens the Transactions add flow', async () => {
+    const store = await createStore();
+    await seedOverview(store);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<OverviewPage data={asData(await loadOverview(store, '2026-08'))} />} />
+          <Route path="/transactions" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const add = screen.getByRole('link', { name: 'Add transaction' });
+    expect(add.getAttribute('href')).toBe('/transactions');
+    expect(add.className).toContain('meridian-btn--primary');
+    // The only accent (primary) control on the page.
+    expect(document.querySelectorAll('.meridian-btn--primary')).toHaveLength(1);
+    await userEvent.setup().click(add);
+    expect(screen.getByTestId('location-state').textContent).toBe(JSON.stringify(ADD_TRANSACTION_STATE));
+  });
+
+  it('shows each budget category with one status in words and money', async () => {
+    const store = await createStore();
+    await store.accounts.create(createAccount({ id: 'acc-checking', name: 'Checking', type: 'checking' }));
+    for (const [id, name] of [['groceries', 'Groceries'], ['dining', 'Dining'], ['rent', 'Rent']] as const) {
+      await store.categories.create(createCategory({ id, name }));
+    }
+    await store.transactions.saveMany([
+      createTransaction({ id: 'ob', accountId: 'acc-checking', date: '2026-07-01', amount: usd('1000.00'), kind: 'openingBalance' }),
+      createTransaction({ id: 'g', accountId: 'acc-checking', date: '2026-08-02', amount: usd('-150.00'), kind: 'expense', categoryId: 'groceries' }),
+      createTransaction({ id: 'd', accountId: 'acc-checking', date: '2026-08-03', amount: usd('-65.00'), kind: 'expense', categoryId: 'dining' }),
+      createTransaction({ id: 'r', accountId: 'acc-checking', date: '2026-08-04', amount: usd('-500.00'), kind: 'expense', categoryId: 'rent' }),
+      createTransaction({ id: 'u', accountId: 'acc-checking', date: '2026-08-05', amount: usd('-12.00'), kind: 'expense' }),
+    ]);
+    for (const [categoryId, assigned] of [['groceries', '200.00'], ['dining', '50.00'], ['rent', '500.00']] as const) {
+      await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId, month: '2026-08', assigned: usd(assigned), rollover: 'none' }));
+    }
+    render(<MemoryRouter><OverviewPage data={asData(await loadOverview(store, '2026-08'))} /></MemoryRouter>);
+    const budget = screen.getByRole('region', { name: 'Budget' });
+    const rows = within(within(budget).getByRole('list', { name: 'Budget categories' })).getAllByRole('listitem');
+    // Overspent first; one status each, no percentage text beside it.
+    expect(rows.map((li) => li.querySelector('.overview-meters__row')!.textContent)).toEqual([
+      'Dining$15.00 over',
+      'Rent' + 'All used',
+      'Groceries$50.00 left',
+    ]);
+    expect(budget.textContent).not.toMatch(/%/);
+    expect(within(budget).getByTestId('budget-overspent-count').textContent).toBe('1 overspent');
+    // A recent expense with no category says so, in words.
+    const recent = screen.getByRole('region', { name: 'Recent' });
+    expect(within(recent).getByText('Needs a category').className).toContain('overview-needs-category');
+    // Categorised rows name their category on the faint line under the payee.
+    expect(within(recent).getByText('Dining').closest('.overview-list__detail')).not.toBeNull();
   });
 });
+
+function LocationProbe(): ReactElement {
+  const location = useLocation();
+  return <output data-testid="location-state">{JSON.stringify(location.state)}</output>;
+}
 
 describe('Overview screen — stale-async guard', () => {
   it('never lets a slower response for a previous month render under the newly selected month', async () => {

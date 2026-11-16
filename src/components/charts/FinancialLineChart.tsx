@@ -33,6 +33,8 @@ export interface FinancialLineChartProps {
   readonly onPointSelect?: (pointId: string) => void;
   /** Controlled selection (point id); when provided it wins over internal state. */
   readonly selectedPointId?: string;
+  /** Drawing width in px (default 640). Pass the container's width so labels stay at their real size. */
+  readonly width?: number;
   readonly height?: number;
   /**
    * Cap the exact table's height (px) inside a keyboard-scrollable region, for
@@ -52,11 +54,15 @@ export function FinancialLineChart({
   title,
   onPointSelect,
   selectedPointId,
+  width,
   height,
   tableMaxHeight,
   tableHidden = false,
 }: FinancialLineChartProps): ReactElement {
-  const geometry = useMemo(() => lineChartGeometry(series, { ...(height !== undefined ? { height } : {}) }), [series, height]);
+  const geometry = useMemo(
+    () => lineChartGeometry(series, { ...(width !== undefined ? { width } : {}), ...(height !== undefined ? { height } : {}) }),
+    [series, width, height],
+  );
   const table = useMemo(() => netWorthTable(series), [series]);
   // A bounded table opens on its newest rows (the end of the series).
   const tableScroll = useRef<HTMLDivElement>(null);
