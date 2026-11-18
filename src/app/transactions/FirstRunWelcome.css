@@ -33,3 +33,11 @@
 @media (max-width: 767px) {
   .first-run-actions { flex-direction: column; }
 }
+
+/* The account form's submit is a 48px phone target, the same as the actions above it. */
+@media (max-width: 767px) {
+  .txn-firstrun .meridian-btn {
+    min-height: var(--tap-target);
+    height: auto;
+  }
+}

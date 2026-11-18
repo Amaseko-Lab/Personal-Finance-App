@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { loadOverview } from '../../app/overview/query';
+import { categoryLabel, loadOverview, UNKNOWN_CATEGORY_LABEL } from '../../app/overview/query';
+import { createCategory } from '../../domain/categorization/category';
 import { createAccount } from '../../domain/ledger/account';
 import { createTransaction } from '../../domain/ledger/transaction';
 import { createBudgetAssignment } from '../../domain/budget/assignment';
@@ -148,16 +149,36 @@ describe('loadOverview — one fact snapshot for the whole Overview', () => {
     expect(model.goalPulse.availableToBudget.minorUnits).toBe(30000n);
   });
 
-  it('labels spending and budget rows whose category no longer exists "Deleted category"', async () => {
+  it('labels real, archived and unrecorded categories distinctly, never as "deleted"', async () => {
     store = await createMemoryStore();
     await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking' }));
+    await store.categories.create(createCategory({ id: 'groc', name: 'Groceries' }));
+    await store.categories.create(createCategory({ id: 'trip', name: 'Travel', archived: true }));
+    const opaque = '3f2a9c1e-7b64-4d0a-9e55-0c1d2e3f4a5b';
     await store.transactions.saveMany([
       createTransaction({ id: 'ob', accountId: 'checking', date: '2026-07-01', amount: usd('500'), kind: 'openingBalance' }),
-      createTransaction({ id: 'gone', accountId: 'checking', date: '2026-08-02', amount: usd('-30'), kind: 'expense', categoryId: 'removed' }),
+      createTransaction({ id: 'a', accountId: 'checking', date: '2026-08-02', amount: usd('-40'), kind: 'expense', categoryId: 'groc' }),
+      createTransaction({ id: 'b', accountId: 'checking', date: '2026-08-03', amount: usd('-30'), kind: 'expense', categoryId: 'trip' }),
+      createTransaction({ id: 'c', accountId: 'checking', date: '2026-08-04', amount: usd('-20'), kind: 'expense', categoryId: 'dining' }),
+      createTransaction({ id: 'd', accountId: 'checking', date: '2026-08-05', amount: usd('-10'), kind: 'expense', categoryId: opaque }),
     ]);
     const model = await loadOverview(store, '2026-08');
-    expect(model.spendingByCategory.map((row) => row.label)).toEqual(['Deleted category']);
-    expect(JSON.stringify(model)).not.toContain('Unknown category');
+    expect(model.spendingByCategory.map((row) => row.label)).toEqual(['Groceries', 'Travel (archived)', 'dining', 'Unknown category']);
+    expect(JSON.stringify(model)).not.toContain('Deleted category');
+    // An id with no record reads as Budget reads it (the id), and an opaque id is never shown raw.
+    expect(categoryLabel('removed', [])).toBe('removed');
+    expect(categoryLabel(opaque, [])).toBe(UNKNOWN_CATEGORY_LABEL);
+    expect(categoryLabel('groc', [{ id: 'groc', name: 'Groceries', archived: false }])).toBe('Groceries');
+  });
+
+  it('names the same labels on budget alert rows', async () => {
+    store = await createMemoryStore();
+    await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking' }));
+    await store.categories.create(createCategory({ id: 'trip', name: 'Travel', archived: true }));
+    await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'trip', month: '2026-08', assigned: usd('10'), rollover: 'full' }));
+    await store.budgetAssignments.upsert(createBudgetAssignment({ categoryId: 'dining', month: '2026-08', assigned: usd('10'), rollover: 'full' }));
+    const model = await loadOverview(store, '2026-08');
+    expect(model.budgetRows.map((row) => row.name).sort()).toEqual(['Travel (archived)', 'dining']);
   });
 
   it('clamps a negative availability to a zero capacity while keeping the signed value', async () => {

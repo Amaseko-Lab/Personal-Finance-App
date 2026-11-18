@@ -185,12 +185,9 @@ for (const width of [375, 768, 1024, 1440]) {
           await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
         }
         const label = sidebar.locator('.meridian-nav__label').first();
-        if (width === 768) {
-          await expect(label).toBeHidden();
-          await expect(sidebar.getByRole('button')).toBeHidden();
-        } else {
-          await expect(label).toBeVisible();
-        }
+        // The tablet rail keeps its route names under the icons (audit A09); only the collapse button is gone.
+        await expect(label).toBeVisible();
+        if (width === 768) await expect(sidebar.getByRole('button')).toBeHidden();
       }
       const edgeBox = (await page.locator('.meridian-page-header').first().boundingBox())!;
       const mainBox = (await page.locator('.meridian-main').boundingBox())!;
@@ -229,7 +226,8 @@ test('tablet keyboard order and route focus survive resizing through phone and d
   await expect(page.locator('.meridian-tabbar')).toBeVisible();
   await page.setViewportSize({ width: 1023, height: 900 });
   await expect(sidebar).toBeVisible();
-  await expect(sidebar.locator('.meridian-nav__label').first()).toBeHidden();
+  await expect(sidebar.locator('.meridian-nav__label').first()).toBeVisible();
+  await expect(sidebar.getByRole('button')).toBeHidden();
   await page.setViewportSize({ width: 1024, height: 900 });
   await expect(sidebar.locator('.meridian-nav__label').first()).toBeVisible();
   await expect(page.locator('#main-content')).toBeFocused();

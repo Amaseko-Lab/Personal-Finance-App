@@ -215,3 +215,28 @@ describe('Settings on a phone: AI providers and Appearance', () => {
     expect(screen.getByTestId('text-size-preview')).toBeTruthy();
   });
 });
+
+describe('Settings child header grid on a phone', () => {
+  it('uses one Back, title, action-slot structure on every child page; Add fills the slot and hides while a form is open', async () => {
+    store = await createMemoryStore();
+    for (const section of ['accounts', 'categories', 'rules', 'data', 'appearance']) {
+      mount(`/settings/${section}`);
+      const head = await screen.findByTestId('settings-head');
+      expect(head.children).toHaveLength(3);
+      const [back, title, action] = Array.from(head.children) as [HTMLElement, HTMLElement, HTMLElement];
+      expect(back.getAttribute('aria-label')).toBe('Back to Settings');
+      expect(title.querySelector('h1')).not.toBeNull();
+      expect(action.className).toContain('settings-head__action');
+      const hasAdd = ['accounts', 'categories', 'rules'].includes(section);
+      const add = within(action).queryByRole('button', { name: /^Add (account|category|rule)$/ });
+      expect(add !== null).toBe(hasAdd);
+      if (add !== null) {
+        await userEvent.setup().click(add);
+        // The slot stays; only the button goes while the form is open.
+        expect(screen.getByTestId('settings-head').children).toHaveLength(3);
+        expect(within(screen.getByTestId('settings-head')).queryByRole('button', { name: /^Add / })).toBeNull();
+      }
+      cleanup();
+    }
+  });
+});

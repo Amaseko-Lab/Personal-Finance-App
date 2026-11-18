@@ -14,6 +14,7 @@
 import { useRef, type ReactElement, type ReactNode } from 'react';
 import { Drawer as Vaul } from 'vaul';
 import { mainContent } from './focus';
+import { useOverlayBack } from './overlayBack';
 import './Popover.css'; // the shared fade keyframes
 import './Drawer.css';
 
@@ -31,6 +32,8 @@ export interface DrawerProps {
 export function Drawer({ open, onOpenChange, title, hideTitle = false, description, children }: DrawerProps): ReactElement {
   // There is no vaul Trigger (the caller opens it), so remember the opener for focus on close.
   const opener = useRef<HTMLElement | null>(null);
+  // Android Back closes the topmost sheet.
+  useOverlayBack(open, () => onOpenChange(false));
   return (
     // vaul leaves focus outside the sheet unless `autoFocus` is set.
     <Vaul.Root open={open} onOpenChange={onOpenChange} autoFocus>

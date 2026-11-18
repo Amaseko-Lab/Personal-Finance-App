@@ -48,8 +48,11 @@
 .settings-review { margin-block: var(--space-3); }
 .settings-review summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; }
 .settings-review ul { margin: 0; padding-left: var(--space-5); }
-.settings-head { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-4); }
-.settings-head .meridian-page-header { flex: 1; min-width: 0; margin-bottom: 0; align-items: center; }
+.settings-head { display: grid; grid-template-columns: var(--tap-target) minmax(0, 1fr) var(--tap-target); align-items: start; column-gap: var(--space-1); margin-bottom: var(--space-4); }
+/* The title column is one target tall at least and centres a one-line title on Back; a long title wraps inside it. */
+.settings-head .meridian-page-header { display: flex; align-items: center; min-width: 0; min-height: var(--tap-target); margin-bottom: 0; padding-top: 0; }
+.settings-head .meridian-page-header__text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.settings-head__action { display: flex; justify-content: flex-end; min-height: var(--tap-target); }
 .settings-back--icon { justify-content: center; min-width: var(--tap-target); margin-left: calc(-1 * var(--space-2)); }
 .settings-compact .meridian-table__caption,
 .settings-compact thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

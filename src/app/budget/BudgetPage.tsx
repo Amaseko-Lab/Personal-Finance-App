@@ -21,7 +21,6 @@ import {
   Button,
   Callout,
   IconButton,
-  InfoTip,
   EmptyState,
   ErrorNote,
   DropdownMenu,
@@ -431,7 +430,7 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
           <MoneyText value={ready} sign={ready.isZero() ? 'auto' : 'signed'} tone={ready.isNegative() ? 'negative' : 'neutral'} testId="ready-to-assign" />
         </span>
       }
-      note={phone ? <InfoTip label="Ready to assign">{readyNote}</InfoTip> : readyNote}
+      {...(phone ? { help: { name: 'Ready to assign', note: readyNote } } : { note: readyNote })}
     />
   );
   const copyLabel = `Copy ${previousLabel}`;

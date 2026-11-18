@@ -45,7 +45,9 @@ async function portfolio(store: Store): Promise<void> {
 describe('portfolio tracking (roadmap Stage 16)', () => {
   it('shows market value, gains and net worth at market value beside the unchanged ledger figure', async () => {
     await renderWith(portfolio);
-    expect(screen.getByTestId('portfolio-market-value').textContent).toBe('$1,125.00');
+    // The one portfolio value leads; an identical "Market value" is not repeated beside it.
+    expect(screen.getByTestId('investments-total').textContent).toBe('$1,125.00');
+    expect(screen.queryByTestId('portfolio-market-value')).toBeNull();
     expect(screen.getByTestId('portfolio-net-contributions').textContent).toBe('$1,000.00');
     expect(screen.getByTestId('portfolio-gain').textContent).toBe('+$125.00');
     expect(screen.getByTestId('portfolio-gain-pct').textContent).toContain('+12.50%');
@@ -57,6 +59,32 @@ describe('portfolio tracking (roadmap Stage 16)', () => {
     expect(screen.getByTestId('investments-net-worth-note').textContent).toMatch(/not included in net worth/);
     expect(within(screen.getByTestId('allocation-by-class')).getByText('Stocks')).toBeDefined();
     expect(screen.getByTestId('account-mode-inv').textContent).toMatch(/Valued at market/);
+  });
+
+  it('leads with the one value, then the holdings, then gains and allocation, then the method', async () => {
+    await renderWith(portfolio);
+    const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const total = screen.getByTestId('investments-total');
+    const holdings = screen.getByRole('region', { name: /Brokerage/ });
+    const gains = screen.getByRole('region', { name: 'Gains and allocation' });
+    const method = screen.getByText('How this is calculated').closest('details')!;
+    expect(follows(total, holdings)).toBe(true);
+    expect(follows(holdings, gains)).toBe(true);
+    expect(follows(gains, method)).toBe(true);
+    // Exact values and the data age stay with the holding.
+    expect(within(holdings).getByText('Index fund')).toBeDefined();
+    expect(screen.getAllByTestId('investments-total')).toHaveLength(1);
+  });
+
+  it('keeps a separate Market value only when it differs from the holdings value', async () => {
+    await renderWith(async (s) => {
+      await portfolio(s);
+      // A second holding without a price: its account stays at the ledger balance in market figures.
+      await s.holdings.create(createHolding({ id: 'h2', accountId: 'inv', name: 'Unpriced', quantity: Quantity.fromDecimalString('1'), currency: 'USD', assetClass: 'stocks' }));
+    });
+    expect(screen.getAllByText(/without a price/).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('portfolio-market-value').textContent).toBe('$1,000.00');
+    expect(screen.getByTestId('investments-total').textContent).toBe('$1,125.00');
   });
 
   it('records cost basis and asset class from the holding form and rejects an invalid cost', async () => {

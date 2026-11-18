@@ -99,3 +99,28 @@ describe('phone navigation (MOBILE_NAV)', () => {
     expect(screen.getByTestId('where').textContent).toContain('/reports');
   });
 });
+
+describe('phone tab bar and the on-screen keyboard', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+  });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it('marks the shell while a text field has focus, so the fixed bar can step aside, and clears it after', async () => {
+    render(
+      <MemoryRouter initialEntries={['/x']}>
+        <AppShell>
+          <Routes><Route path="*" element={<form><label>Name<input type="text" /></label><label><input type="checkbox" />Agree</label></form>} /></Routes>
+        </AppShell>
+      </MemoryRouter>,
+    );
+    const shell = document.querySelector('.meridian-shell')!;
+    expect(shell.hasAttribute('data-typing')).toBe(false);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('textbox', { name: 'Name' }));
+    expect(shell.hasAttribute('data-typing')).toBe(true);
+    // A checkbox does not open a keyboard.
+    await user.click(screen.getByRole('checkbox', { name: 'Agree' }));
+    await vi.waitFor(() => expect(shell.hasAttribute('data-typing')).toBe(false));
+  });
+});

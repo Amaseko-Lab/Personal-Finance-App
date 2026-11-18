@@ -35,6 +35,17 @@
   line-height: 1.35;
 }
 
+/* The help button shares the label line; its 48px target overlaps the row's padding rather than growing it. */
+.meridian-readout__label--help {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.meridian-readout__label--help .meridian-icon-btn {
+  margin-block: calc(-1 * (var(--tap-target) - 1.35em) / 2);
+}
+
 .meridian-readout__value {
   margin: 0;
   color: var(--c-text);

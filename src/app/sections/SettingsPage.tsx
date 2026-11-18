@@ -204,14 +204,18 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
     }, 'Rule order saved.');
 
   const addLabel = ADD_LABEL[section.id];
-  const header = <PageHeader title={section.label} actions={phone && addLabel !== undefined && !formOpen ? <IconButton ref={plusRef} icon={Plus} label={addLabel} onClick={openForm} /> : undefined} />;
+  const header = <PageHeader title={section.label} />;
+  const addAction = phone && addLabel !== undefined && !formOpen ? <IconButton ref={plusRef} icon={Plus} label={addLabel} onClick={openForm} /> : null;
   // The visible text stays in the name (WCAG 2.5.3); "Back to" tells it apart from the Settings nav link.
   const backLink = phone
     ? <Link className="settings-back settings-back--icon" to="/settings" aria-label="Back to Settings"><ChevronLeft aria-hidden="true" size={22} /></Link>
     : <Link className="settings-back" to="/settings" aria-label="Back to Settings"><ChevronLeft aria-hidden="true" size={20} />Settings</Link>;
 
   return <>
-    {phone ? <div className="settings-head">{backLink}{header}</div> : <>{backLink}{header}</>}
+    {/* One grid for every child page: Back, title, then a trailing slot that stays reserved when Add is absent. */}
+    {phone
+      ? <div className="settings-head" data-testid="settings-head">{backLink}{header}<div className="settings-head__action">{addAction}</div></div>
+      : <>{backLink}{header}</>}
     {error !== null && <ErrorNote title="That change did not save" detail={error} />}
     {message !== null && <Callout tone="info" role="status">{message}</Callout>}
 

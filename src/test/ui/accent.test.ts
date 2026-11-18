@@ -15,9 +15,9 @@ beforeEach(() => {
 });
 
 describe('accent colour preference (design round 3)', () => {
-  it('offers mint (the default), sky, iris, rose and lime in that order', () => {
-    expect(ACCENT_OPTIONS.map((option) => option.value)).toEqual(['mint', 'sky', 'iris', 'rose', 'lime']);
-    expect(ACCENT_OPTIONS.map((option) => option.label)).toEqual(['Mint', 'Sky', 'Iris', 'Rose', 'Lime']);
+  it('offers mint (the default), sky, iris, rose, lime and brass in that order', () => {
+    expect(ACCENT_OPTIONS.map((option) => option.value)).toEqual(['mint', 'sky', 'iris', 'rose', 'lime', 'brass']);
+    expect(ACCENT_OPTIONS.map((option) => option.label)).toEqual(['Mint', 'Sky', 'Iris', 'Rose', 'Lime', 'Brass']);
     expect(ACCENT_KEY).toBe('meridian.accent.v1');
   });
 
@@ -34,6 +34,11 @@ describe('accent colour preference (design round 3)', () => {
     saveAccentPreference('lime');
     expect(localStorage.getItem(ACCENT_KEY)).toBe('lime');
     expect(document.documentElement.dataset.accent).toBe('lime');
+
+    saveAccentPreference('brass');
+    expect(localStorage.getItem(ACCENT_KEY)).toBe('brass');
+    expect(document.documentElement.dataset.accent).toBe('brass');
+    expect(readAccentPreference()).toBe('brass');
   });
 
   it('removes the attribute and the stored value when mint (the default) is chosen again', () => {

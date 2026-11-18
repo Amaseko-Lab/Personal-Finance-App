@@ -384,7 +384,7 @@ function RecentSection({ model }: { readonly model: OverviewModel }): ReactEleme
                       <span className={detail.needsCategory ? 'overview-needs-category' : undefined}>{detail.text}</span>
                     </span>
                   </span>{' '}
-                  <MoneyText value={tx.amount} sign="auto" tone={tx.amount.isNegative() ? 'spending' : 'positive'} />
+                  <MoneyText value={tx.amount} sign="auto" tone={tx.kind === 'transfer' ? 'muted' : tx.amount.isNegative() ? 'spending' : 'positive'} />
                   <Opens>view in transactions</Opens>
                 </Link>
               </li>

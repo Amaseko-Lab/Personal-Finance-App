@@ -614,6 +614,8 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
   const accountShares = shareTexts(accountItems, model.currency);
   const phone = useIsPhone();
   const note = (text: string): string | undefined => (phone ? undefined : text);
+  // Shown only when it says something the lead value does not (an unpriced account kept at its ledger balance).
+  const marketValueDiffers = !p.marketValue.equals(model.total);
   const marketValue = <Readout label="Market value" value={<MoneyText value={p.marketValue} sign="auto" testId="portfolio-market-value" />} note={note('holdings value where every holding is priced, else ledger balance')} />;
   const netContributions = <Readout label="Net contributions" value={<MoneyText value={p.netContributions} sign="auto" testId="portfolio-net-contributions" />} note={note('money in − money out, from the ledger')} />;
   const totalGain = (
@@ -634,10 +636,10 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
   );
   return (
     <section className="investments-portfolio" aria-labelledby="investments-portfolio-heading">
-      <h2 id="investments-portfolio-heading">Portfolio</h2>
+      <h2 id="investments-portfolio-heading">Gains and allocation</h2>
       {phone ? (
         <>
-          <ReadoutRow minWidth="11rem">{marketValue}{totalGain}</ReadoutRow>
+          <ReadoutRow minWidth="11rem">{marketValueDiffers && marketValue}{totalGain}</ReadoutRow>
           <MoreFigures>
             <ReadoutRow minWidth="11rem">{netContributions}{unrealized}{income}</ReadoutRow>
             {netWorthRow}
@@ -645,7 +647,7 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
         </>
       ) : (
         <>
-          <ReadoutRow minWidth="11rem">{marketValue}{netContributions}{totalGain}{unrealized}{income}</ReadoutRow>
+          <ReadoutRow minWidth="11rem">{marketValueDiffers && marketValue}{netContributions}{totalGain}{unrealized}{income}</ReadoutRow>
           {netWorthRow}
         </>
       )}
@@ -690,12 +692,6 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
     />
     <div className="investments-page">
 
-      <details className="calculation-details">
-        <summary>How this is calculated</summary>
-        <p>Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. No market data feed: prices are yours.</p>
-        <p>The market-value view beside it swaps in holdings value for accounts whose holdings are all priced, and shows the difference.</p>
-      </details>
-
       {message !== null && message !== '' && <p role="status" className="investments-status">{message}</p>}
 
       {data.error !== null && model === null && (
@@ -715,7 +711,6 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
       {model !== null && (
         <>
           {model.accounts.length > 0 && <Summary model={model} />}
-          {model.accounts.length > 0 && <Portfolio model={model} />}
           {model.accounts.length === 0 ? (
             <EmptyState
               title="No investment accounts yet"
@@ -733,6 +728,13 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
               />
             ))
           )}
+          {/* Holdings come straight after the one value; gains, allocation and the method follow. */}
+          {model.accounts.length > 0 && <Portfolio model={model} />}
+          <details className="calculation-details">
+            <summary>How this is calculated</summary>
+            <p>Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. No market data feed: prices are yours.</p>
+            <p>The market-value view beside it swaps in holdings value for accounts whose holdings are all priced, and shows the difference.</p>
+          </details>
         </>
       )}
     </div>

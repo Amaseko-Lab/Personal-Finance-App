@@ -24,29 +24,32 @@
   color-scheme: dark;
 
   /* ---- Surfaces ---------------------------------------------------------- */
-  --c-page: #0b0c0e;
-  --c-surface-inset: #0e0f12;    /* insets, segmented-control track */
-  --c-surface: #111316;          /* panels */
-  --c-surface-raised: #17191e;   /* controls, menus, dialogs, active nav */
-  --c-surface-hover: #1c1f25;
+  /* Colours from the 2026-11-18 design audit (dark blue-grey page, warm text).
+     Kept in one commit so it can be reverted on its own. */
+  --c-page: #12171b;
+  --c-surface-inset: #0f1417;    /* insets, segmented-control track */
+  --c-surface: #171e23;          /* panels */
+  --c-surface-raised: #1d252b;   /* controls, menus, dialogs, active nav */
+  --c-surface-hover: #232d34;
   --c-surface-selected: var(--c-accent-soft); /* active nav */
 
   /* ---- Text -------------------------------------------------------------- */
-  --c-text: #f2f3f5;             /* 15.8:1 on raised */
-  --c-text-muted: #b4b8c1;       /* 8.9:1 on raised */
-  --c-text-faint: #aab0bb;       /* 8.1:1 on raised: the floor for any text */
+  --c-text: #f6f2e9;             /* 13.9:1 on raised */
+  --c-text-muted: #c9c3b8;       /* 8.9:1 on raised */
+  --c-text-faint: #c2bcb1;       /* 8.2:1 on raised: the floor for any text */
 
   /* ---- Edges ------------------------------------------------------------- */
-  --c-border: #1f2227;
-  --c-border-strong: #2a2e35;    /* inputs, secondary buttons */
+  --c-border: #38444d;           /* rules between groups */
+  --c-border-strong: #6c7a83;    /* inputs, secondary buttons: 3.8:1 control edge */
 
-  /* The five options (Settings › Appearance). Each is a token so the picker's
+  /* The six options (Settings › Appearance). Each is a token so the picker's
      swatches, the data-accent blocks below and the charts share one value. */
   --c-accent-mint: #3ef0c4;
   --c-accent-sky: #5ccbff;
   --c-accent-iris: #a99bff;
   --c-accent-rose: #ff8ad0;
   --c-accent-lime: #c6f36b;
+  --c-accent-brass: #f5d389;  /* from the 2026-11-18 design audit */
 
   /* ---- Accent (the person picks it; mint is the default) ------------------
      Accent marks the one primary button per screen, the selected nav item,
@@ -57,17 +60,17 @@
   --c-accent-soft: rgb(62 240 196 / 0.14);     /* accent at 14% (Iris 16%) */
   --c-accent-line: rgb(62 240 196 / 0.45);     /* outlined accent cards */
   --c-on-accent: #0b0c0e;                      /* 8.2:1 or better on every option */
-  --c-focus: var(--c-accent);                  /* 3px outline, 2px offset */
+  --c-focus: #b9ddf5;                          /* 3px outline, 2px offset; one colour whatever the accent */
 
   /* ---- Meaning (fixed: changing the accent never changes what a number means) */
-  --c-positive: #7ee08f;         /* income and gains only */
-  --c-positive-soft: rgb(126 224 143 / 0.14);
-  --c-negative: #ff7a85;         /* over budget, losses, errors */
-  --c-negative-soft: rgb(255 122 133 / 0.14);
-  --c-attention: #ffb84d;        /* 90% used, needs a category, sync paused */
-  --c-attention-soft: rgb(255 184 77 / 0.14);
-  --c-info: #9fc2ff;             /* informational */
-  --c-info-soft: rgb(159 194 255 / 0.14);
+  --c-positive: #adebc3;         /* income and gains only */
+  --c-positive-soft: rgb(173 235 195 / 0.14);
+  --c-negative: #ffbcc2;         /* over budget, losses, errors */
+  --c-negative-soft: rgb(255 188 194 / 0.14);
+  --c-attention: #f5d389;        /* 90% used, needs a category, sync paused */
+  --c-attention-soft: rgb(245 211 137 / 0.14);
+  --c-info: #b9ddf5;             /* informational */
+  --c-info-soft: rgb(185 221 245 / 0.14);
   --c-on-negative: #0b0c0e;      /* text on a solid negative fill */
 
   /* Money going out stays in ink: a cost is not "good", and red is kept for
@@ -77,10 +80,10 @@
   /* ---- Category colours: muted on purpose so they never compete with the
      accent or the money colours. Assigned in a fixed order; marks only, never
      text. A sixth category folds into Other. */
-  --c-series-1: #8e9be0;
-  --c-series-2: #c9a27a;
-  --c-series-3: #6fb3c8;
-  --c-series-4: #c98fb0;
+  --c-series-1: #f7ebd2;
+  --c-series-2: #a8d9f4;
+  --c-series-3: #d0c3ff;
+  --c-series-4: #91e7c1;
   --c-series-5: #9db07a;
   --c-series-other: #66708a;
   /* The board has no sixth colour. Until the chart code folds the sixth
@@ -208,6 +211,12 @@
   --c-accent: var(--c-accent-lime);
   --c-accent-soft: rgb(198 243 107 / 0.14);
   --c-accent-line: rgb(198 243 107 / 0.45);
+}
+
+:root[data-accent='brass'] {
+  --c-accent: var(--c-accent-brass);
+  --c-accent-soft: rgb(245 211 137 / 0.14);
+  --c-accent-line: rgb(245 211 137 / 0.45);
 }
 
 /* ---- Text size options (src/app/theme/text-size.ts; Medium removes the attribute) */
