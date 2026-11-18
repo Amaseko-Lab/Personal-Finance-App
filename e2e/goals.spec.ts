@@ -9,7 +9,8 @@ for (const width of [375, 768, 1024, 1440]) {
     await waitForReadyState(page);
     const cards = page.getByRole('article');
     await expect(cards.first()).toBeVisible();
-    const disclosure = page.locator('.goals-summary details.goals-summary__details');
+    // One disclosure on a phone (inputs and calculation together), the calculation disclosure on wider screens.
+    const disclosure = page.locator(width < 768 ? '.goals-summary details.phone-more' : '.goals-summary details.goals-summary__details');
     await expect(disclosure).not.toHaveAttribute('open');
     await expect(disclosure.getByText('Active accounts only.', { exact: false })).not.toBeVisible();
     await expect(cards.first().getByRole('progressbar')).toHaveAttribute('aria-label', / progress$/);
@@ -45,7 +46,7 @@ for (const width of [375, 768, 1024, 1440]) {
     }
     await disclosure.locator('summary').focus();
     await page.keyboard.press('Enter');
-    await expect(disclosure.getByText(width < 768 ? 'Cleared checking, savings and cash' : 'Active accounts only.', { exact: false })).toBeVisible();
+    await expect(disclosure.getByText(width < 768 ? 'Cleared checking, savings and cash' : 'Active accounts only.', { exact: width < 768 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
