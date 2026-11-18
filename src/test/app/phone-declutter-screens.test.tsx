@@ -199,7 +199,10 @@ describe('Plan page order on a phone', () => {
     expect(screen.getByRole('button', { name: 'About this plan' })).toBeTruthy();
     // Edit assumptions opens the editor and moves focus to it.
     expect(screen.queryByLabelText('Scenario name')).toBeNull();
+    // While the editor is closed the button says so (aria-controls points at a panel that is not rendered yet).
+    expect(edit.getAttribute('aria-expanded')).toBe('false');
     await user.click(edit);
+    expect(edit.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByLabelText('Scenario name')).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Assumptions editor' }));
   });

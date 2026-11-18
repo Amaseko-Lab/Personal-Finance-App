@@ -372,7 +372,7 @@ function Kpi({ label, children, sub, testId }: { readonly label: string; readonl
   );
 }
 
-function Results({ projection, baseline, onEditAssumptions }: { readonly projection: PlanProjection; readonly baseline: PlanBaseline; readonly onEditAssumptions?: () => void }): ReactElement {
+function Results({ projection, baseline, onEditAssumptions, assumptionsOpen = false }: { readonly projection: PlanProjection; readonly baseline: PlanBaseline; readonly onEditAssumptions?: () => void; readonly assumptionsOpen?: boolean }): ReactElement {
   const { result, scenario } = projection;
   const final = result.base.final;
   const fi = result.base.milestones.find((m) => m.kind === 'financial-independence');
@@ -465,7 +465,7 @@ function Results({ projection, baseline, onEditAssumptions }: { readonly project
         {lead}
         {onEditAssumptions !== undefined && (
           <div className="plan-edit">
-            <Button variant="secondary" aria-controls="plan-assumptions-panel" onClick={onEditAssumptions}>Edit assumptions</Button>
+            <Button variant="secondary" aria-expanded={assumptionsOpen} aria-controls="plan-assumptions-panel" onClick={onEditAssumptions}>Edit assumptions</Button>
           </div>
         )}
         {cpfCallout}
@@ -653,7 +653,7 @@ function Workspace({ model, data, status, run, statusRef }: {
       <div className="plan-layout">
         <div className="plan-layout__results">
           {draft.scenario === null && <p className="plan-note" role="status">{phone ? 'Fix the highlighted field.' : 'Showing the last valid assumptions — fix the highlighted field to update the projection.'}</p>}
-          <Results projection={preview} baseline={model.baseline} {...(phone ? { onEditAssumptions: () => { setShowAssumptions(true); setFocusPanel(true); } } : {})} />
+          <Results projection={preview} baseline={model.baseline} {...(phone ? { onEditAssumptions: () => { setShowAssumptions(true); setFocusPanel(true); }, assumptionsOpen: showAssumptions } : {})} />
           <Compare model={model} />
         </div>
         <aside className="plan-layout__assumptions" aria-label="Assumptions">
