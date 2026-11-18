@@ -39,6 +39,37 @@ export interface PlanEvent {
   readonly recurrence: EventRecurrence;
   /** Last month a repeating event happens (inclusive); absent means until the horizon. */
   readonly endMonth?: Month;
+  /**
+   * Pay a money-out event from the CPF Ordinary Account first: the projection
+   * takes what the account holds (up to the amount) and only the rest comes
+   * from cash. Only allowed on money-out events.
+   */
+  readonly payFromCpfFirst: boolean;
+}
+
+/**
+ * A CPF Ordinary Account (OA) tracked as its own pot. It earns interest and
+ * receives a monthly contribution, but is never spendable income and is not
+ * counted toward financial independence (CPF money has restricted uses).
+ */
+export interface PlanCpf {
+  /** OA balance today, ≥ 0. */
+  readonly startBalance: Money;
+  /** Monthly OA contribution in today's money, ≥ 0; rises with income growth, stops at retirement. */
+  readonly monthlyContribution: Money;
+  /** Annual OA interest in basis points, 0…10 %. */
+  readonly interestBp: number;
+}
+
+export const DEFAULT_CPF_INTEREST_BP = 250;
+
+/**
+ * A signed change to the monthly spending of one category, in today's money.
+ * Negative means spend less, positive means spend more. Never zero.
+ */
+export interface PlanCategoryChange {
+  readonly categoryId: string;
+  readonly change: Money;
 }
 
 export interface PlanScenario {
@@ -75,6 +106,20 @@ export interface PlanScenario {
   /** Safe withdrawal rate for the financial-independence target, 1 %…10 %. */
   readonly withdrawalRateBp: number;
   readonly events: readonly PlanEvent[];
+  /**
+   * Per-category monthly spending changes (today's money), applied on top of the
+   * spending basis. At most one per category; never zero.
+   */
+  readonly categoryChanges: readonly PlanCategoryChange[];
+  /** CPF Ordinary Account; absent means the plan has no CPF. */
+  readonly cpf?: PlanCpf;
+}
+
+export interface CreatePlanCpfInput {
+  readonly startBalance: Money;
+  readonly monthlyContribution: Money;
+  /** Defaults to 2.5 % (250 bp). */
+  readonly interestBp?: number;
 }
 
 export interface CreatePlanScenarioInput {
@@ -97,6 +142,8 @@ export interface CreatePlanScenarioInput {
   readonly retirementIncome?: Money | undefined;
   readonly withdrawalRateBp: number;
   readonly events?: readonly CreatePlanEventInput[];
+  readonly categoryChanges?: readonly PlanCategoryChange[];
+  readonly cpf?: CreatePlanCpfInput | undefined;
 }
 
 export interface CreatePlanEventInput {
@@ -106,6 +153,7 @@ export interface CreatePlanEventInput {
   readonly amount: Money;
   readonly recurrence?: EventRecurrence;
   readonly endMonth?: string | undefined;
+  readonly payFromCpfFirst?: boolean | undefined;
 }
 
 function intInRange(value: number, min: number, max: number, what: string): number {
@@ -144,7 +192,33 @@ export function createPlanEvent(input: CreatePlanEventInput, currency: string): 
     endMonth = monthOf(input.endMonth, `plan event '${label}' end month`);
     if (endMonth < start) throw new InvalidScenarioError(`plan event '${label}' ends before it starts`);
   }
-  return { id: input.id, label, month: start, amount, recurrence, ...(endMonth !== undefined ? { endMonth } : {}) };
+  const payFromCpfFirst = input.payFromCpfFirst ?? false;
+  if (typeof payFromCpfFirst !== 'boolean') throw new InvalidScenarioError(`plan event '${label}' pay from CPF first must be yes or no`);
+  if (payFromCpfFirst && !amount.isNegative()) {
+    throw new InvalidScenarioError(`plan event '${label}' can only be paid from CPF first when it is money out`);
+  }
+  return { id: input.id, label, month: start, amount, recurrence, payFromCpfFirst, ...(endMonth !== undefined ? { endMonth } : {}) };
+}
+
+export function createPlanCategoryChange(input: PlanCategoryChange, currency: string): PlanCategoryChange {
+  if (typeof input.categoryId !== 'string' || input.categoryId.length === 0) {
+    throw new InvalidScenarioError('a category change requires a category');
+  }
+  const change = moneyIn(input.change, currency, `category change for '${input.categoryId}'`);
+  if (change.isZero()) throw new InvalidScenarioError(`category change for '${input.categoryId}' must not be zero`);
+  return { categoryId: input.categoryId, change };
+}
+
+export function createPlanCpf(input: CreatePlanCpfInput, currency: string): PlanCpf {
+  const startBalance = moneyIn(input.startBalance, currency, 'CPF balance');
+  if (startBalance.isNegative()) throw new InvalidScenarioError('CPF balance must not be negative');
+  const monthlyContribution = moneyIn(input.monthlyContribution, currency, 'CPF contribution');
+  if (monthlyContribution.isNegative()) throw new InvalidScenarioError('CPF contribution must not be negative');
+  return {
+    startBalance,
+    monthlyContribution,
+    interestBp: intInRange(input.interestBp ?? DEFAULT_CPF_INTEREST_BP, 0, 1000, 'CPF interest (bp)'),
+  };
 }
 
 /** Validate and construct a {@link PlanScenario}; throws {@link InvalidScenarioError}. */
@@ -176,6 +250,13 @@ export function createPlanScenario(input: CreatePlanScenarioInput): PlanScenario
     if (eventIds.has(event.id)) throw new InvalidScenarioError(`duplicate plan event id '${event.id}'`);
     eventIds.add(event.id);
   }
+  const categoryChanges = (input.categoryChanges ?? []).map((entry) => createPlanCategoryChange(entry, currency));
+  const changedCategories = new Set<string>();
+  for (const entry of categoryChanges) {
+    if (changedCategories.has(entry.categoryId)) throw new InvalidScenarioError(`duplicate category change for '${entry.categoryId}'`);
+    changedCategories.add(entry.categoryId);
+  }
+  const cpf = input.cpf === undefined ? undefined : createPlanCpf(input.cpf, currency);
   const retirementMonth = input.retirementMonth === undefined || input.retirementMonth === ''
     ? undefined
     : monthOf(input.retirementMonth, 'retirement month');
@@ -199,7 +280,30 @@ export function createPlanScenario(input: CreatePlanScenarioInput): PlanScenario
     retirementIncome,
     withdrawalRateBp: intInRange(input.withdrawalRateBp, 100, 1000, 'withdrawal rate (bp)'),
     events,
+    categoryChanges,
+    ...(cpf !== undefined ? { cpf } : {}),
   };
+}
+
+/**
+ * The baseline monthly spending a scenario projects from: the spending basis
+ * plus the sum of its category changes, never below zero. `clamped` is true when
+ * the changes would have taken spending below zero (so the result was raised to
+ * zero). Exact `Money` arithmetic only.
+ */
+export interface AdjustedSpending {
+  readonly spending: Money;
+  /** Exact sum of the category changes (zero when there are none). */
+  readonly changeTotal: Money;
+  readonly clamped: boolean;
+}
+
+export function adjustedSpending(basisSpending: Money, changes: readonly PlanCategoryChange[]): AdjustedSpending {
+  const zero = Money.zero(basisSpending.currency);
+  const changeTotal = changes.reduce((sum, entry) => sum.plus(entry.change), zero);
+  const adjusted = basisSpending.plus(changeTotal);
+  const clamped = adjusted.isNegative();
+  return { spending: clamped ? zero : adjusted, changeTotal, clamped };
 }
 
 /** Sensible starting assumptions for a new scenario (all editable). */
@@ -220,5 +324,6 @@ export function defaultScenarioInput(id: string, currency: string, name = 'Base 
     payDebtFirst: true,
     withdrawalRateBp: 400,
     events: [],
+    categoryChanges: [],
   };
 }

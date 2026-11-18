@@ -2,7 +2,7 @@
  * Production backup/export/restore.
  *
  * ## Format
- * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 4`) carrying the
+ * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 5`) carrying the
  * app schema version at export, the authoritative fact tables (accounts,
  * transactions — including transfer legs and split children — and budget
  * assignments), CSV import provenance, Stage 15 investment holdings and dated
@@ -10,7 +10,10 @@
  * Stage 15 planning scenarios, and exact Money as integer minor-unit strings.
  * Legacy format v1 backups are accepted and restore with empty import
  * provenance; formats v1 and v2 restore with empty holdings and prices;
- * formats v1–v3 restore with no planning scenarios. **No derived
+ * formats v1–v3 restore with no planning scenarios; format 5 adds each
+ * scenario's per-category spending changes (`categoryChanges`), an optional CPF
+ * Ordinary Account (`cpf`) and each event's `payFromCpfFirst`; format 4
+ * backups restore with no changes, no CPF and `payFromCpfFirst` false. **No derived
  * values are stored** (balances, net worth, budget remaining are recomputed
  * after restore); IDs, dates, statuses, transfer links and split children are
  * all preserved.
@@ -80,10 +83,13 @@ export type BackupImportBatch = Omit<
   'acceptedTotalCents'
 > & { readonly acceptedTotalCents: string };
 
-export const BACKUP_FORMAT_VERSION = 4;
+export const BACKUP_FORMAT_VERSION = 5;
 
-/** Formats this build restores: legacy 1, 2 (import provenance) and current 3 (holdings). */
-export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3, 4];
+/**
+ * Formats this build restores: legacy 1, 2 (import provenance), 3 (holdings),
+ * 4 (cost basis, asset class, planning scenarios) and current 5 (plan category changes).
+ */
+export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3, 4, 5];
 
 export interface BackupMoney {
   readonly minorUnits: string;
@@ -180,6 +186,22 @@ export interface BackupPlanEvent {
   readonly amount: BackupMoney;
   readonly recurrence: string;
   readonly endMonth?: string;
+  /** Format 5: pay a money-out event from the CPF OA first. Required in format 5, absent in format 4. */
+  readonly payFromCpfFirst?: boolean;
+}
+
+/** Backup shape of a plan scenario's CPF Ordinary Account (format 5, optional). */
+export interface BackupPlanCpf {
+  readonly startBalance: BackupMoney;
+  readonly monthlyContribution: BackupMoney;
+  readonly interestBp: number;
+}
+
+/** Backup shape of a plan scenario's per-category spending change (format 5). */
+export interface BackupPlanCategoryChange {
+  readonly categoryId: string;
+  /** Signed monthly change in today's money; never zero. */
+  readonly change: BackupMoney;
 }
 
 /** Backup shape of a roadmap Stage 15 planning scenario (format 4). Assumptions only. */
@@ -203,6 +225,10 @@ export interface BackupPlanScenario {
   readonly retirementIncome: BackupMoney;
   readonly withdrawalRateBp: number;
   readonly events: readonly BackupPlanEvent[];
+  /** Format 5: per-category spending changes. Required in format 5, absent in format 4. */
+  readonly categoryChanges?: readonly BackupPlanCategoryChange[];
+  /** Format 5: optional CPF Ordinary Account; absent means the plan has no CPF. */
+  readonly cpf?: BackupPlanCpf;
 }
 
 /**
@@ -388,12 +414,29 @@ function serializePlanScenario(p: PlanScenario): BackupPlanScenario {
       amount: serializeMoney(e.amount),
       recurrence: e.recurrence,
       ...(e.endMonth !== undefined ? { endMonth: String(e.endMonth) } : {}),
+      payFromCpfFirst: e.payFromCpfFirst,
     })),
+    ...(p.cpf !== undefined
+      ? { cpf: { startBalance: serializeMoney(p.cpf.startBalance), monthlyContribution: serializeMoney(p.cpf.monthlyContribution), interestBp: p.cpf.interestBp } }
+      : {}),
+    categoryChanges: p.categoryChanges.map((c) => ({ categoryId: c.categoryId, change: serializeMoney(c.change) })),
   };
 }
 
+/** Format 5 requires a boolean `payFromCpfFirst`; format 4 has none and means false. */
+function payFromCpfFirstOf(event: Record<string, unknown>, eventId: string, formatVersion: number): boolean {
+  if (formatVersion < 5) {
+    if (event.payFromCpfFirst !== undefined) {
+      throw new BackupError(`plan event '${eventId}' cannot carry payFromCpfFirst in format ${formatVersion} (introduced in format 5)`);
+    }
+    return false;
+  }
+  if (typeof event.payFromCpfFirst !== 'boolean') throw new BackupError(`plan event '${eventId}' payFromCpfFirst must be true or false`);
+  return event.payFromCpfFirst;
+}
+
 /** Rebuild a validated domain scenario from its backup shape (throws on anything invalid). */
-function planScenarioFromBackup(raw: unknown): PlanScenario {
+function planScenarioFromBackup(raw: unknown, formatVersion: number): PlanScenario {
   if (!isRecord(raw)) throw new BackupError('each plan scenario must be an object');
   const id = asString(raw.id, 'plan scenario id');
   try {
@@ -402,6 +445,32 @@ function planScenarioFromBackup(raw: unknown): PlanScenario {
       value === undefined ? undefined : moneyFromBackup(value, `plan scenario '${id}' ${what}`);
     const events = raw.events;
     if (!Array.isArray(events)) throw new BackupError(`plan scenario '${id}' requires an events array`);
+    let categoryChanges: { categoryId: string; change: Money }[] = [];
+    if (formatVersion >= 5) {
+      if (!Array.isArray(raw.categoryChanges)) throw new BackupError(`plan scenario '${id}' requires a categoryChanges array`);
+      categoryChanges = raw.categoryChanges.map((entry: unknown) => {
+        if (!isRecord(entry)) throw new BackupError(`plan scenario '${id}' categoryChanges must be objects`);
+        return {
+          categoryId: asString(entry.categoryId, `plan scenario '${id}' category change categoryId`),
+          change: moneyFromBackup(entry.change, `plan scenario '${id}' category change`),
+        };
+      });
+    } else if (raw.categoryChanges !== undefined) {
+      throw new BackupError(`plan scenario '${id}' cannot carry categoryChanges in format ${formatVersion} (introduced in format 5)`);
+    }
+    if (formatVersion < 5 && raw.cpf !== undefined) {
+      throw new BackupError(`plan scenario '${id}' cannot carry cpf in format ${formatVersion} (introduced in format 5)`);
+    }
+    let cpf: { startBalance: Money; monthlyContribution: Money; interestBp: number } | undefined;
+    if (raw.cpf !== undefined) {
+      if (!isRecord(raw.cpf)) throw new BackupError(`plan scenario '${id}' cpf must be an object`);
+      if (typeof raw.cpf.interestBp !== 'number') throw new BackupError(`plan scenario '${id}' cpf interestBp must be a number`);
+      cpf = {
+        startBalance: moneyFromBackup(raw.cpf.startBalance, `plan scenario '${id}' cpf startBalance`),
+        monthlyContribution: moneyFromBackup(raw.cpf.monthlyContribution, `plan scenario '${id}' cpf monthlyContribution`),
+        interestBp: raw.cpf.interestBp,
+      };
+    }
     const bool = (value: unknown, what: string): boolean => {
       if (typeof value !== 'boolean') throw new BackupError(`plan scenario '${id}' ${what} must be true or false`);
       return value;
@@ -429,6 +498,8 @@ function planScenarioFromBackup(raw: unknown): PlanScenario {
       retirementMonth: raw.retirementMonth === undefined ? undefined : asString(raw.retirementMonth, `plan scenario '${id}' retirementMonth`),
       retirementIncome: moneyFromBackup(raw.retirementIncome, `plan scenario '${id}' retirementIncome`),
       withdrawalRateBp: num(raw.withdrawalRateBp, 'withdrawalRateBp'),
+      categoryChanges,
+      ...(cpf !== undefined ? { cpf } : {}),
       events: events.map((event) => {
         if (!isRecord(event)) throw new BackupError(`plan scenario '${id}' events must be objects`);
         const eventId = asString(event.id, `plan scenario '${id}' event id`);
@@ -439,6 +510,7 @@ function planScenarioFromBackup(raw: unknown): PlanScenario {
           amount: moneyFromBackup(event.amount, `plan event '${eventId}' amount`),
           recurrence: asString(event.recurrence, `plan event '${eventId}' recurrence`) as PlanScenario['events'][number]['recurrence'],
           ...(event.endMonth !== undefined ? { endMonth: asString(event.endMonth, `plan event '${eventId}' endMonth`) } : {}),
+          payFromCpfFirst: payFromCpfFirstOf(event, eventId, formatVersion),
         };
       }),
     });
@@ -448,9 +520,17 @@ function planScenarioFromBackup(raw: unknown): PlanScenario {
   }
 }
 
-/** Every scenario is valid, ids (scenario and event) are unique, and currencies match the backup. */
-function validatePlanScenarios(raw: unknown[] | undefined, currency: unknown): PlanScenario[] {
-  const scenarios = (raw ?? []).map(planScenarioFromBackup);
+/**
+ * Every scenario is valid, ids (scenario and event) are unique, currencies match
+ * the backup, and every category change refers to a category in the backup.
+ */
+function validatePlanScenarios(
+  raw: unknown[] | undefined,
+  currency: unknown,
+  formatVersion: number,
+  categoryIds: ReadonlySet<string>,
+): PlanScenario[] {
+  const scenarios = (raw ?? []).map((entry) => planScenarioFromBackup(entry, formatVersion));
   const ids = new Set<string>();
   const eventIds = new Set<string>();
   for (const scenario of scenarios) {
@@ -462,6 +542,11 @@ function validatePlanScenarios(raw: unknown[] | undefined, currency: unknown): P
     for (const event of scenario.events) {
       if (eventIds.has(event.id)) throw new BackupError(`duplicate plan event id '${event.id}'`);
       eventIds.add(event.id);
+    }
+    for (const entry of scenario.categoryChanges) {
+      if (!categoryIds.has(entry.categoryId)) {
+        throw new BackupError(`plan scenario '${scenario.id}' changes category '${entry.categoryId}', which is not in the backup`);
+      }
     }
   }
   return scenarios;
@@ -1034,7 +1119,7 @@ export function validateBackup(data: unknown): BackupData {
     accountCurrencies,
     data.formatVersion,
   );
-  validatePlanScenarios(data.planScenarios as unknown[] | undefined, data.currency);
+  validatePlanScenarios(data.planScenarios as unknown[] | undefined, data.currency, data.formatVersion, categoryIds);
   return data as unknown as BackupData;
 }
 
@@ -1260,7 +1345,12 @@ export async function restoreBackup(
   void transactions;
   void budgetAssignments;
   const backup = validateBackup(data);
-  const scenarioDomains = validatePlanScenarios(backup.planScenarios as unknown[] | undefined, backup.currency);
+  const scenarioDomains = validatePlanScenarios(
+    backup.planScenarios as unknown[] | undefined,
+    backup.currency,
+    backup.formatVersion,
+    new Set((backup.categories ?? []).map((c) => c.id)),
+  );
   const txnDomains = deserializeTransactions(backup);
   const assignmentDomains = deserializeAssignments(backup);
   const goalDomains = deserializeGoals(backup);
@@ -1346,8 +1436,12 @@ export async function restoreBackup(
     const categorizationProvenance = restoreCategorizationProvenance ? owned.categorizationProvenance : undefined;
     const holdings = restoreHoldings ? owned.holdings : undefined;
     const planScenarios = restorePlanScenarios ? owned.planScenarios : undefined;
-    // Roadmap Stage 15 planning assumptions reference nothing else; clear them
-    // (events cascade). Formats 1–3 carry none, so they become empty.
+    // Roadmap Stage 15 planning assumptions reference nothing in the ledger
+    // except (format 5) categories; clear them first, before categories are
+    // replaced below. Formats 1–3 carry none, so they become empty.
+    if (planScenarios !== undefined || categories !== undefined) {
+      await tx.run('DELETE FROM plan_category_changes');
+    }
     if (planScenarios !== undefined) {
       await tx.run('DELETE FROM plan_events');
       await tx.run('DELETE FROM plan_scenarios');

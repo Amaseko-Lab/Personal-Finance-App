@@ -286,9 +286,9 @@ describe('parseBackupText / readValidatedBackup', () => {
     message: string;
   }[] = [
     {
-      name: 'future format version 5',
-      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 5 })),
-      message: 'unsupported backup format version 5; this build supports 4',
+      name: 'future format version 6',
+      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 6 })),
+      message: 'unsupported backup format version 6; this build supports 5',
     },
     {
       name: 'a transaction referencing a missing account',
@@ -350,7 +350,7 @@ describe('parseBackupText / readValidatedBackup', () => {
     {
       name: 'an empty object {}',
       build: () => '{}',
-      message: 'unsupported backup format version undefined; this build supports 4',
+      message: 'unsupported backup format version undefined; this build supports 5',
     },
     {
       name: 'valid JSON that is not a backup payload',

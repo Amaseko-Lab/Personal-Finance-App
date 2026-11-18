@@ -25,6 +25,8 @@ export interface ProjectionPoint {
   readonly real: Money;
   readonly low: Money;
   readonly high: Money;
+  /** CPF Ordinary Account balance, already included in `base`; shown as an extra table/readout figure. */
+  readonly cpf?: Money;
 }
 
 export interface ProjectionChartProps {
@@ -54,6 +56,7 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
   const plotRef = useRef<HTMLDivElement>(null);
   const index = Math.min(Math.max(active ?? points.length - 1, 0), points.length - 1);
   const point = points[index];
+  const hasCpf = points.some((p) => p.cpf !== undefined);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const next = event.key === 'ArrowRight' ? index + 1 : event.key === 'ArrowLeft' ? index - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? points.length - 1 : null;
@@ -115,6 +118,7 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
           <strong>{point.label}</strong>
           <span><span className="meridian-flowchart__line-key meridian-projection__key--base-line" />Projected <b>{exactSignedCellText(point.base)}</b></span>
           {showReal && <span><span className="meridian-flowchart__line-key meridian-projection__key--real-line" />Today&apos;s money <b>{exactSignedCellText(point.real)}</b></span>}
+          {hasCpf && point.cpf !== undefined && <span>CPF OA (included) <b>{exactSignedCellText(point.cpf)}</b></span>}
           {showBand && <span>Range <b>{exactSignedCellText(point.low)}</b> to <b>{exactSignedCellText(point.high)}</b></span>}
         </div>}
       </div>
@@ -131,6 +135,7 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
               <th scope="col" className="meridian-chart__cell--numeric">Today&apos;s money</th>
               <th scope="col" className="meridian-chart__cell--numeric">Low return</th>
               <th scope="col" className="meridian-chart__cell--numeric">High return</th>
+              {hasCpf && <th scope="col" className="meridian-chart__cell--numeric">CPF OA (included)</th>}
             </tr>
           </thead>
           <tbody>
@@ -141,6 +146,7 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
                 <td className="meridian-chart__cell--numeric">{exactSignedCellText(p.real)}</td>
                 <td className="meridian-chart__cell--numeric">{exactSignedCellText(p.low)}</td>
                 <td className="meridian-chart__cell--numeric">{exactSignedCellText(p.high)}</td>
+                {hasCpf && <td className="meridian-chart__cell--numeric">{p.cpf === undefined ? '—' : exactSignedCellText(p.cpf)}</td>}
               </tr>
             ))}
           </tbody>

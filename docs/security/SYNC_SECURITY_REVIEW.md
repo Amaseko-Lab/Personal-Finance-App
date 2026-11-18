@@ -13,7 +13,7 @@ dependency or infrastructure implemented**. Inspection date: 2026-10-02
 | Starting working tree | Clean, including untracked files |
 | Release | `package.json` version `1.0.0`; local `v1.0.0` resolves to `7ac76d7d8f77d2eb96f669f847b2cf08d22fdb9d` |
 | Current HEAD | Post-release repository cleanup; HEAD is after the release tag |
-| Persistence | Schema 8; logical backup format 4; formats 1–4 accepted |
+| Persistence | Schema 9; logical backup format 5; formats 1–5 accepted |
 | Verification boundary | Source and documentation inspected here. Historical release checks are not newly executed or live deployment verification |
 
 Git printed a permission warning for the user's global ignore file; status itself

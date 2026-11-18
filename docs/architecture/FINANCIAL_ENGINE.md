@@ -177,6 +177,61 @@ never coupled (a budget category is never implicitly a goal).
 
 This is a persistence concern only and did not change `Money`'s `bigint` representation. Full evidence in `PERSISTENCE_SPIKE_REPORT.md`.
 
+## Plan scenarios — per-category spending changes (implemented, schema v9)
+
+A Plan scenario (`src/domain/planning/scenario.ts`) carries `categoryChanges`:
+a list of `{ categoryId, change }` where `change` is a signed monthly `Money`
+amount in today's money (negative = spend less, positive = spend more). Never
+zero, at most one per category, same currency as the scenario; the factory
+rejects a zero, a duplicate or a foreign-currency change. They are assumptions
+(class B above), never ledger facts, and never edit a budget or a transaction.
+
+- **Baseline spending** is `max(0, basis + Σ changes)` (`adjustedSpending`,
+  applied in `startFor`, `src/app/plan/query.ts`). The basis is whichever the
+  scenario uses (trailing average, budget total or manual figure). The
+  projection engine is unchanged: the adjusted figure then rises with inflation
+  like all other spending. When the sum would go below zero the projection holds
+  spending at zero and reports `spendingClamped`, which the page states.
+- **Per-category "now"** (`PlanBaseline.categorySpending`) is each category's
+  average monthly net spending over the same trailing months, with the same
+  partial-first-month rule, month-count divisor and `averageOf` rounding as
+  `trailingSpending`. It uses the ledger's category buckets, so it agrees with
+  Reports and Budget: splits count in their own categories, transfers are out,
+  refunds reduce a category. Spending with no category is shown read-only
+  (`uncategorizedSpending`) and cannot be changed. Non-archived categories are
+  listed even at zero; an archived one only with spending or a saved change.
+- **Editing:** the person types the amount they want per category "in this
+  plan"; the stored change is that amount minus the average now, and an amount
+  equal to the average removes the change.
+- Categories are archived, never deleted (no code path deletes one; the
+  database also refuses it while a plan changes the category).
+
+## Plan scenarios — CPF Ordinary Account (implemented, schema v9)
+
+A scenario may carry `cpf: { startBalance, monthlyContribution, interestBp }`
+(balance and contribution ≥ 0, interest 0–10 %, default 2.5 %). Absent means no
+CPF, and the projection is exactly what it was before CPF existed (every CPF
+figure is zero). A money-out `PlanEvent` may set `payFromCpfFirst` (the factory
+rejects it on money-in events).
+
+In the projection (`projection.ts`, "one month, in order"):
+
+- CPF is a separate pot. It earns `interestBp / 12` each month with the same
+  exact half-away-from-zero rounding as cash.
+- The monthly contribution goes straight into the pot. It is **not income and
+  not part of the surplus**. It is raised by `incomeGrowthBp` on each 12-month
+  anniversary like working income and stops from the retirement month.
+- Each `payFromCpfFirst` event takes `min(pot, amount)` from the pot; only the
+  remainder is an outflow in the surplus. `events` still shows the full amount;
+  `fromCpf` shows the CPF share. The first month a CPF-first event cannot be
+  fully covered records a `cpf-short` milestone (only when the scenario has CPF).
+- A deficit never draws on CPF.
+- CPF is included in `netWorth` (it is the person's money) and shown as its own
+  `cpf` line in months and yearly snapshots. It is **not** counted toward the
+  financial-independence test, which looks at investments only, because CPF can
+  usually only be used for housing and certain other purposes.
+- The low/high range runs change only the investment return, as before.
+
 ## Core invariants (the engine guarantees, tests lock)
 
 1. **Ledger consistency:** `sum(transaction_splits.amountCents) == transactions.amountCents` for every non-split txn (= its single split). Every txn has exactly one or more splits; splits cover the whole amount.

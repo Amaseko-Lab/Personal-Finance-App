@@ -67,7 +67,7 @@ describe('schema v7 → v8', () => {
     await conn.run('INSERT INTO accounts (id, name, type, currency, archived) VALUES (?, ?, ?, ?, ?)', ['inv', 'Brokerage', 'investment', 'USD', 0]);
     await conn.run('INSERT INTO holdings (id, account_id, name, symbol, quantity_scaled, currency) VALUES (?, ?, ?, ?, ?, ?)', ['h1', 'inv', 'Fund', 'VTI', 150000000n, 'USD']);
     await conn.run('INSERT INTO holding_prices (holding_id, price_date, price_scaled, currency) VALUES (?, ?, ?, ?)', ['h1', '2026-09-01', 100000000n, 'USD']);
-    expect(await runMigrations(conn)).toBe(8);
+    expect(await runMigrations(conn)).toBe(9); // v8, then the additive v9
     const row = await conn.get('SELECT * FROM holdings WHERE id = ?', ['h1']);
     expect(BigInt(row?.quantity_scaled as number | bigint)).toBe(150000000n);
     expect(row?.cost_basis_cents).toBeNull();
