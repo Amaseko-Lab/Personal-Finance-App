@@ -9,6 +9,11 @@
   gap: var(--space-4);
 }
 
+.goals-summary__title {
+  margin: 0;
+  font-size: var(--font-size-section);
+}
+
 .goals-summary > .meridian-readouts {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }

@@ -399,7 +399,7 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
   const signedTone = model.availableToBudget.isNegative() ? 'negative' : 'positive';
   const available = (
     <Readout
-      label={<span id="available-heading">Available to budget</span>}
+      label="Available to budget"
       value={<MoneyText value={model.availableToBudget} sign="signed" tone={signedTone} testId="available-to-budget" />}
     />
   );
@@ -409,11 +409,14 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
   const saved = <Readout label="Saved for goals" value={<MoneyText value={model.allocatedToGoals} sign="signed" />} />;
   return (
     <section className="goals-summary" aria-labelledby="available-heading">
+      <h2 id="available-heading" className="goals-summary__title">Availability</h2>
       {phone ? (
         <>
           <ReadoutRow minWidth="11rem">{available}{forGoals}</ReadoutRow>
-          <MoreFigures>
+          {/* One disclosure for the inputs and the calculation, so they never sit between the goals and Add. */}
+          <MoreFigures label="Inputs and how availability is calculated">
             <ReadoutRow minWidth="11rem">{liquid}{budgetLeft}{saved}</ReadoutRow>
+            <p>Cleared checking, savings and cash − budget left − saved for goals = available to budget.</p>
           </MoreFigures>
         </>
       ) : (
@@ -429,18 +432,18 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
             {!phone && 'Your budget and goals have set aside more than the cleared money in checking, savings and cash, so nothing is available for goals until that changes.'}
           </Callout>
         ))}
-      <details className="goals-summary__details calculation-details">
+      {!phone && <details className="goals-summary__details calculation-details">
         <summary>How availability is calculated</summary>
-        {!phone && <ul>
+        <ul>
           <li><strong>Available to budget:</strong> Cleared money in checking, savings and cash that is not yet set aside for this month’s budget or your goals.</li>
           <li><strong>Available for goals:</strong> Available to budget, or zero when that is negative. Goal suggestions use this.</li>
           <li><strong>Cleared checking, savings and cash:</strong> Active accounts only.</li>
           <li><strong>Budget remaining:</strong> Left in the selected month’s budget; overspending makes it negative.</li>
           <li><strong>Saved for goals:</strong> All recorded contributions, less withdrawals.</li>
-        </ul>}
+        </ul>
         <p>Cleared checking, savings and cash − budget left − saved for goals = available to budget.</p>
-        {!phone && <p>Pending transactions, archived accounts, credit cards, loans and other debts, and investments are not counted. Goals never create transactions.</p>}
-      </details>
+        <p>Pending transactions, archived accounts, credit cards, loans and other debts, and investments are not counted. Goals never create transactions.</p>
+      </details>}
     </section>
   );
 }
@@ -627,7 +630,6 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
         </section>
       ) : (
         <>
-          {model.goals.length > 0 && <Summary model={model} />}
           {goalForm !== null && (
             <GoalEditor
               key={goalForm.id ?? 'new'}
@@ -670,6 +672,8 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
               ))}
             </section>
           )}
+          {/* Goals lead; availability is one subordinate section after them. */}
+          {model.goals.length > 0 && <Summary model={model} />}
         </>
       )}
 

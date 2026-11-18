@@ -23,7 +23,7 @@ import type { PlanCategoryChange, PlanScenario } from '../../domain/planning';
 import { Badge, Button, Callout, EmptyState, ErrorNote, IconButton, InfoTip, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, Table, TBody, TD, TextField, TH, THead, TR } from '../../components/ui';
 import { PageHeader } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
-import { ActionButton, MoreFigures } from '../phone-ui/PhoneUi';
+import { ActionButton } from '../phone-ui/PhoneUi';
 import { ProjectionChart, type ProjectionPoint } from '../../components/charts';
 import { formatMonthLabel } from '../budget/month-label';
 import { basisPointsText } from '../../viz/format';
@@ -372,7 +372,7 @@ function Kpi({ label, children, sub, testId }: { readonly label: string; readonl
   );
 }
 
-function Results({ projection, baseline }: { readonly projection: PlanProjection; readonly baseline: PlanBaseline }): ReactElement {
+function Results({ projection, baseline, onEditAssumptions }: { readonly projection: PlanProjection; readonly baseline: PlanBaseline; readonly onEditAssumptions?: () => void }): ReactElement {
   const { result, scenario } = projection;
   const final = result.base.final;
   const fi = result.base.milestones.find((m) => m.kind === 'financial-independence');
@@ -399,74 +399,115 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
       <div><dt>Savings goals still to fund</dt><dd><MoneyText value={baseline.goalsRemaining} /> <small>{baseline.goals.filter((g) => g.remaining.isPositive()).length} goal(s)</small></dd></div>
     </dl>
   );
+  const lead = (
+    <ReadoutRow emphasis={true}>
+      <Kpi label={`In ${scenario.horizonYears} years · ${shortMonth(final.month)}`} testId="plan-final" sub={<>
+        <MoneyText value={final.realNetWorth} sign="auto" /> in today&apos;s money{!phone && <> · range <MoneyText value={result.low.final.netWorth} sign="auto" /> to <MoneyText value={result.high.final.netWorth} sign="auto" /></>}
+      </>}>
+        <MoneyText value={final.netWorth} sign="auto" testId="plan-final-net-worth" />
+      </Kpi>
+    </ReadoutRow>
+  );
+  const secondary = (
+    <ReadoutRow minWidth="10rem">
+      <Kpi label="Net worth today" testId="plan-start" {...(scenario.cpf !== undefined ? { sub: 'includes your CPF OA' } : {})}>
+        <MoneyText value={result.start.netWorth} sign="auto" />
+      </Kpi>
+      <Kpi label="Financial independence" testId="plan-fi" sub={phone ? undefined : <>target <MoneyText value={result.fiTarget} /> = yearly spending ÷ {basisPointsText(BigInt(scenario.withdrawalRateBp))}</>}>
+        {fi !== undefined ? <>{shortMonth(fi.month)} <span className="plan-kpi__aside">{yearsFrom(baseline.asOfMonth, fi.month)}</span></> : `Not within ${scenario.horizonYears} years`}
+      </Kpi>
+      {scenario.cpf !== undefined && (
+        <Kpi label={`CPF OA in ${scenario.horizonYears} years`} testId="plan-cpf-final" sub={phone ? undefined : 'in the net worth above, not counted toward independence'}>
+          <MoneyText value={final.cpf} sign="auto" />
+        </Kpi>
+      )}
+      {firstMonth !== undefined && (
+        <Kpi label="Monthly surplus now" testId="plan-surplus">
+          <MoneyText value={firstMonth.surplus} sign="signed" tone={firstMonth.surplus.isNegative() ? 'negative' : 'neutral'} />
+        </Kpi>
+      )}
+    </ReadoutRow>
+  );
+  const cpfNote = scenario.cpf !== undefined && (
+    <p className="plan-note">CPF can usually only be used for housing and certain other purposes, so it&apos;s shown separately and not counted toward financial independence. Check exact limits with HDB and CPF.</p>
+  );
+  const cpfCallout = cpfShort !== undefined && (
+    <Callout tone="attention" role="note" testId="plan-cpf-short">CPF OA runs short in {shortMonth(cpfShort.month)}; the rest comes from cash.</Callout>
+  );
+  const chart = <ProjectionChart points={points} currency={result.currency} title={`Projected net worth — ${scenario.name}`} tableId="plan-projection-table" tableHidden={phone} />;
+  // Section headings drop a level inside the phone's one details area.
+  const Heading = phone ? 'h3' : 'h2';
+  const milestones = (
+    <section className="plan-section" aria-labelledby="plan-milestones-title">
+      <Heading id="plan-milestones-title">Milestones</Heading>
+      {result.base.milestones.length === 0 ? <p className="plan-note">No milestones within the horizon.</p> : (
+        <ol className="plan-milestones" data-testid="plan-milestones">
+          {result.base.milestones.map((m) => (
+            <li key={`${m.kind}-${m.goalId ?? ''}`} data-kind={m.kind}>
+              <span className="plan-milestones__when">{shortMonth(m.month)}</span>
+              <span>{m.label}</span>
+              <small>{yearsFrom(baseline.asOfMonth, m.month)}</small>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+  const method = (
+    <p className="plan-how__text">Each month, investments earn the expected return ÷ 12 and positive cash earns the cash interest ÷ 12. Income (raised yearly), minus spending (raised yearly with inflation), plus planned events, gives the surplus. A surplus pays debt first and funds dated goals if you chose to, then the invested share moves to investments and the rest stays cash. A shortfall draws on cash, then investments, then becomes debt. If you include a CPF Ordinary Account, it earns its own interest and your monthly contribution goes straight into it (the contribution is not income, and it rises with your income growth and stops at retirement); events marked "pay from CPF OA first" take what the account holds and only the rest comes from cash. CPF is added to net worth but never counted toward financial independence. Every step is exact to the cent, rounded half away from zero. Today&apos;s money divides by the compounded inflation. The range re-runs the plan with the return lowered and raised by the range.</p>
+  );
+
+  if (phone) {
+    // Horizon, one lead estimate, the way into the assumptions and the plot come first; everything else is
+    // behind one named area, in the order a person would look for it.
+    return (
+      <div className="plan-results">
+        {lead}
+        {onEditAssumptions !== undefined && (
+          <div className="plan-edit">
+            <Button variant="secondary" aria-controls="plan-assumptions-panel" onClick={onEditAssumptions}>Edit assumptions</Button>
+          </div>
+        )}
+        {cpfCallout}
+        {chart}
+        <details className="plan-section plan-how plan-details">
+          <summary>More figures and how this is calculated</summary>
+          <div className="plan-details__body">
+            {secondary}
+            {cpfNote}
+            {milestones}
+            <section className="plan-section" aria-labelledby="plan-start-title">
+              <Heading id="plan-start-title">Where this starts</Heading>
+              {startRows}
+            </section>
+            <section className="plan-section" aria-labelledby="plan-how-title">
+              <Heading id="plan-how-title">How this is calculated</Heading>
+              {method}
+            </section>
+          </div>
+        </details>
+      </div>
+    );
+  }
   return (
     <div className="plan-results">
-      <ReadoutRow emphasis={true}>
-        <Kpi label={`In ${scenario.horizonYears} years · ${shortMonth(final.month)}`} testId="plan-final" sub={<>
-          <MoneyText value={final.realNetWorth} sign="auto" /> in today&apos;s money{!phone && <> · range <MoneyText value={result.low.final.netWorth} sign="auto" /> to <MoneyText value={result.high.final.netWorth} sign="auto" /></>}
-        </>}>
-          <MoneyText value={final.netWorth} sign="auto" testId="plan-final-net-worth" />
-        </Kpi>
-      </ReadoutRow>
-      <ReadoutRow minWidth="10rem">
-        <Kpi label="Net worth today" testId="plan-start" {...(scenario.cpf !== undefined ? { sub: 'includes your CPF OA' } : {})}>
-          <MoneyText value={result.start.netWorth} sign="auto" />
-        </Kpi>
-        <Kpi label="Financial independence" testId="plan-fi" sub={phone ? undefined : <>target <MoneyText value={result.fiTarget} /> = yearly spending ÷ {basisPointsText(BigInt(scenario.withdrawalRateBp))}</>}>
-          {fi !== undefined ? <>{shortMonth(fi.month)} <span className="plan-kpi__aside">{yearsFrom(baseline.asOfMonth, fi.month)}</span></> : `Not within ${scenario.horizonYears} years`}
-        </Kpi>
-        {scenario.cpf !== undefined && (
-          <Kpi label={`CPF OA in ${scenario.horizonYears} years`} testId="plan-cpf-final" sub={phone ? undefined : 'in the net worth above, not counted toward independence'}>
-            <MoneyText value={final.cpf} sign="auto" />
-          </Kpi>
-        )}
-        {firstMonth !== undefined && (
-          <Kpi label="Monthly surplus now" testId="plan-surplus">
-            <MoneyText value={firstMonth.surplus} sign="signed" tone={firstMonth.surplus.isNegative() ? 'negative' : 'neutral'} />
-          </Kpi>
-        )}
-      </ReadoutRow>
-
-      {cpfShort !== undefined && (
-        <Callout tone="attention" role="note" testId="plan-cpf-short">CPF OA runs short in {shortMonth(cpfShort.month)}; the rest comes from cash.</Callout>
-      )}
-      {scenario.cpf !== undefined && (
-        <p className="plan-note">CPF can usually only be used for housing and certain other purposes, so it&apos;s shown separately and not counted toward financial independence. Check exact limits with HDB and CPF.</p>
-      )}
-
-      <ProjectionChart points={points} currency={result.currency} title={`Projected net worth — ${scenario.name}`} tableId="plan-projection-table" tableHidden={phone} />
-
-      <section className="plan-section" aria-labelledby="plan-milestones-title">
-        <h2 id="plan-milestones-title">Milestones</h2>
-        {result.base.milestones.length === 0 ? <p className="plan-note">No milestones within the horizon.</p> : (
-          <ol className="plan-milestones" data-testid="plan-milestones">
-            {result.base.milestones.map((m) => (
-              <li key={`${m.kind}-${m.goalId ?? ''}`} data-kind={m.kind}>
-                <span className="plan-milestones__when">{shortMonth(m.month)}</span>
-                <span>{m.label}</span>
-                <small>{yearsFrom(baseline.asOfMonth, m.month)}</small>
-              </li>
-            ))}
-          </ol>
-        )}
+      {lead}
+      {secondary}
+      {cpfCallout}
+      {cpfNote}
+      {chart}
+      {milestones}
+      <section className="plan-section" aria-labelledby="plan-start-title">
+        <h2 id="plan-start-title">Where this starts</h2>
+        {startRows}
+        <p className="plan-note">
+          Figures come from your ledger as of {formatMonthLabel(baseline.asOfMonth)}.{' '}
+          <Link to="/investments" className="plan-link">Investments</Link> · <Link to="/goals" className="plan-link">Goals</Link> · <Link to="/budget" className="plan-link">Budget</Link>
+        </p>
       </section>
-
-      {phone ? (
-        <MoreFigures label="Where this starts" className="plan-section">{startRows}</MoreFigures>
-      ) : (
-        <section className="plan-section" aria-labelledby="plan-start-title">
-          <h2 id="plan-start-title">Where this starts</h2>
-          {startRows}
-          <p className="plan-note">
-            Figures come from your ledger as of {formatMonthLabel(baseline.asOfMonth)}.{' '}
-            <Link to="/investments" className="plan-link">Investments</Link> · <Link to="/goals" className="plan-link">Goals</Link> · <Link to="/budget" className="plan-link">Budget</Link>
-          </p>
-        </section>
-      )}
-
       <details className="plan-section plan-how">
         <summary>How this is calculated</summary>
-        <p>Each month, investments earn the expected return ÷ 12 and positive cash earns the cash interest ÷ 12. Income (raised yearly), minus spending (raised yearly with inflation), plus planned events, gives the surplus. A surplus pays debt first and funds dated goals if you chose to, then the invested share moves to investments and the rest stays cash. A shortfall draws on cash, then investments, then becomes debt. If you include a CPF Ordinary Account, it earns its own interest and your monthly contribution goes straight into it (the contribution is not income, and it rises with your income growth and stops at retirement); events marked "pay from CPF OA first" take what the account holds and only the rest comes from cash. CPF is added to net worth but never counted toward financial independence. Every step is exact to the cent, rounded half away from zero. Today&apos;s money divides by the compounded inflation. The range re-runs the plan with the return lowered and raised by the range.</p>
+        {method}
       </details>
     </div>
   );
@@ -550,6 +591,15 @@ function Workspace({ model, data, status, run, statusRef }: {
   const phone = useIsPhone();
   // On a phone the assumption fields open from a SlidersHorizontal button.
   const [showAssumptions, setShowAssumptions] = useState(false);
+  // "Edit assumptions" (beside the projection) opens the editor and moves focus to it.
+  const [focusPanel, setFocusPanel] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!focusPanel || panelRef.current === null) return;
+    setFocusPanel(false);
+    panelRef.current.focus();
+    if (typeof panelRef.current.scrollIntoView === 'function') panelRef.current.scrollIntoView({ block: 'start' });
+  }, [focusPanel, showAssumptions]);
 
   // A reload that changes the scenario's saved content resets the editor. A
   // reload that returns the same content (e.g. the second read after a save)
@@ -603,7 +653,7 @@ function Workspace({ model, data, status, run, statusRef }: {
       <div className="plan-layout">
         <div className="plan-layout__results">
           {draft.scenario === null && <p className="plan-note" role="status">{phone ? 'Fix the highlighted field.' : 'Showing the last valid assumptions — fix the highlighted field to update the projection.'}</p>}
-          <Results projection={preview} baseline={model.baseline} />
+          <Results projection={preview} baseline={model.baseline} {...(phone ? { onEditAssumptions: () => { setShowAssumptions(true); setFocusPanel(true); } } : {})} />
           <Compare model={model} />
         </div>
         <aside className="plan-layout__assumptions" aria-label="Assumptions">
@@ -621,7 +671,7 @@ function Workspace({ model, data, status, run, statusRef }: {
             </Callout>
           )}
           {(!phone || showAssumptions) && (
-            <div id="plan-assumptions-panel">
+            <div id="plan-assumptions-panel" ref={panelRef} tabIndex={-1} role="group" aria-label="Assumptions editor">
               <AssumptionsForm
                 form={form}
                 setForm={(next) => { setForm(next); setDirty(true); }}

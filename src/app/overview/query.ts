@@ -1,5 +1,6 @@
 import { Budget } from '../../domain/budget/budget';
 import { month, monthEndDate, monthStartDate, shiftMonth, type Month } from '../../domain/budget/month';
+import type { Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
 import { Ledger } from '../../domain/ledger/ledger';
 import { HistoricalBalances } from '../../domain/ledger/historical';
@@ -224,6 +225,25 @@ export const DEFAULT_RECENT_LIMIT = 5;
 export const DASHBOARD_FLOW_MONTHS = 6;
 export const UNCATEGORIZED_SPEND_ID = 'none';
 
+/** Shown for an id with no category record that is not a readable name (an opaque or malformed id). */
+export const UNKNOWN_CATEGORY_LABEL = 'Unknown category';
+
+/** A short name-like id ("dining", "eating-out"): readable as it is. A UUID or long opaque id is not. */
+const READABLE_ID = /^(?![0-9a-f]{8}-[0-9a-f]{4}-)[A-Za-z][A-Za-z0-9 _-]{0,31}$/i;
+
+/**
+ * The name Home shows for a category id, decided once at the model boundary so it agrees with Budget:
+ * a current category by its name; an archived one by its name plus "(archived)" (its history still
+ * resolves); an id with no category record (categories are archived, never deleted, so this is data that
+ * arrived without one, such as a fixture or an import) by the id itself when it reads as a name, else
+ * {@link UNKNOWN_CATEGORY_LABEL}.
+ */
+export function categoryLabel(id: string, categories: readonly Pick<Category, 'id' | 'name' | 'archived'>[]): string {
+  const found = categories.find((c) => c.id === id);
+  if (found === undefined) return READABLE_ID.test(id) ? id : UNKNOWN_CATEGORY_LABEL;
+  return found.archived ? `${found.name} (archived)` : found.name;
+}
+
 export interface OverviewOptions {
   readonly historyMonths?: number;
   readonly recentLimit?: number;
@@ -347,11 +367,12 @@ export async function loadOverview(
   const performance = market.performance;
   const investmentAccounts = accounts.filter((a) => a.type === 'investment');
   const categoryNames = new Map(categories.map((c) => [c.id, c.name] as const));
+  const labelOf = (id: string): string => categoryLabel(id, categories);
 
   const spendingByCategory: OverviewCategorySpend[] = [];
   for (const [categoryId, value] of ledger.categoryNetSpendingForMonth(asOfMonth)) {
     if (value.isZero()) continue;
-    spendingByCategory.push({ categoryId, label: categoryNames.get(categoryId) ?? 'Deleted category', value });
+    spendingByCategory.push({ categoryId, label: labelOf(categoryId), value });
   }
   const uncategorized = ledger.uncategorizedNetSpendingForMonth(asOfMonth);
   if (!uncategorized.isZero()) spendingByCategory.push({ categoryId: UNCATEGORIZED_SPEND_ID, label: 'Uncategorized', value: uncategorized });
@@ -365,7 +386,7 @@ export async function loadOverview(
     .filter((row) => !row.available.isZero() || !row.spent.isZero())
     .map((row) => ({
       categoryId: row.categoryId,
-      name: categoryNames.get(row.categoryId) ?? 'Deleted category',
+      name: labelOf(row.categoryId),
       available: row.available,
       spent: row.spent,
       remaining: row.remaining,
@@ -437,7 +458,7 @@ export async function loadOverview(
     rows: [...historyRows.entries()]
       .map(([categoryId, values]) => ({
         categoryId,
-        label: categoryId === UNCATEGORIZED_SPEND_ID ? 'Uncategorized' : categoryNames.get(categoryId) ?? 'Deleted category',
+        label: categoryId === UNCATEGORIZED_SPEND_ID ? 'Uncategorized' : labelOf(categoryId),
         values,
       }))
       .sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0)),

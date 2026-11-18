@@ -23,10 +23,10 @@ test('spending composition and Budget share stable category colours with visible
   const composition = page.getByTestId('dashboard-spending-composition');
   await expect(composition).toBeVisible();
   // History deliberately has no saved category records. Dining is first ($300),
-  // with Overview's existing "Deleted category" label and Budget's readable ID.
+  // with Overview naming it by the same readable ID that Budget shows.
   await expect(page.getByRole('list', { name: 'Top spending categories' }).getByRole('link').first()).toHaveAttribute('href', /category=dining/);
   const legend = composition.locator('li').first();
-  await expect(legend.locator('.meridian-composition__label')).toHaveText('Deleted category');
+  await expect(legend.locator('.meridian-composition__label')).toHaveText('dining');
   await expect(legend.locator('.meridian-composition__value')).toHaveText('$300.00');
   const color = await legend.locator('.meridian-composition__swatch').evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(color).not.toBe('rgba(0, 0, 0, 0)');
