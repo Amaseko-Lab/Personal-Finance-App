@@ -13,6 +13,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- The app is dark only. With edge-to-edge (Android 15+) the system bars are transparent
+             and this window background shows behind them; before that the bar colours apply. -->
+        <item name="android:windowBackground">@color/meridian_page</item>
+        <item name="android:statusBarColor">@color/meridian_page</item>
+        <item name="android:navigationBarColor">@color/meridian_page</item>
     </style>
 
 

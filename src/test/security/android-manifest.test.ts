@@ -15,3 +15,26 @@ describe('Android manifest', () => {
     expect(permissions.sort()).toEqual(['android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS']);
   });
 });
+
+describe('Android shell, keyboard and Back (design audit A01, A02, A09)', () => {
+  const main = readFileSync('android/app/src/main/java/app/meridian/finance/MainActivity.java', 'utf8');
+  const styles = readFileSync('android/app/src/main/res/values/styles.xml', 'utf8');
+
+  it('resizes the window for the keyboard so the tab bar, Save and Create account are not covered', () => {
+    expect(manifest).toMatch(/android:windowSoftInputMode="adjustResize"/);
+  });
+
+  it('asks the page to handle Back before going back in history or exiting', () => {
+    expect(main).toContain('OnBackPressedCallback');
+    expect(main).toContain('window.__meridianHandleBack');
+    expect(main).toContain('canGoBack()');
+  });
+
+  it('themes the system bars and the window behind them dark, like the page', () => {
+    expect(styles).toContain('android:windowBackground');
+    expect(styles).toContain('android:statusBarColor');
+    expect(styles).toContain('android:navigationBarColor');
+    expect(main).toContain('setAppearanceLightStatusBars(false)');
+    expect(main).toContain('setAppearanceLightNavigationBars(false)');
+  });
+});

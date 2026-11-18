@@ -16,7 +16,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { Check, Delete, ScanLine, X } from 'lucide-react';
 import { Money } from '../../domain/money/money';
 import type { TransactionKind } from '../../domain/ledger/transaction';
-import { Button, CategoryChip, ErrorNote, LoadingState, SelectField, TextField, formatMoney, useToast } from '../../components/ui';
+import { Button, CategoryChip, ConfirmDialog, ErrorNote, LoadingState, SelectField, TextField, formatMoney, useToast } from '../../components/ui';
+import { useBackGuard } from '../../components/ui/overlayBack';
 import { useStore } from '../store/StoreProvider';
 import { ADD_TRANSACTION_STATE } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
@@ -103,7 +104,9 @@ function AddScreen(): ReactElement {
   const [scanRequest, setScanRequest] = useState(0);
   const amountRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLInputElement>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const scanRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
 
   const active = data.accounts.filter((a) => !a.archived);
   const account = active.find((a) => a.id === accountId) ?? active[0];
@@ -123,6 +126,21 @@ function AddScreen(): ReactElement {
 
   useEffect(() => { if (!data.loading) amountRef.current?.focus(); }, [data.loading]);
   useEffect(() => { if (openField === 'note') noteRef.current?.focus(); }, [openField]);
+  // The note keyboard shrinks the window (adjustResize): keep Save reachable as it opens.
+  useEffect(() => {
+    if (openField !== 'note') return undefined;
+    const reveal = (): void => saveRef.current?.scrollIntoView?.({ block: 'nearest' });
+    window.addEventListener('resize', reveal);
+    return () => window.removeEventListener('resize', reveal);
+  }, [openField]);
+
+  // Android Back with something typed asks before the entry is lost (an open overlay, this
+  // question included, closes first: see overlayBack).
+  const dirty = amount !== '' || categoryId !== '' || memo.trim() !== '';
+  useBackGuard(dirty && !saving, () => {
+    setConfirmDiscard(true);
+    return true;
+  });
 
   if (data.loading) return <LoadingState title="Loading…" hideTitle={true} pageTitle="Add transaction" shape={true} />;
   if (data.error !== null) {
@@ -329,8 +347,12 @@ function AddScreen(): ReactElement {
       </div>
 
       {saveError !== null && <ErrorNote title="That didn't save" detail={saveError} />}
-      <Button type="submit" variant="primary" fullWidth={true} className="add-screen__save" disabled={saving}>{saveLabel}</Button>
+      <Button ref={saveRef} type="submit" variant="primary" fullWidth={true} className="add-screen__save" disabled={saving}>{saveLabel}</Button>
     </form>
+    <ConfirmDialog open={confirmDiscard} title="Discard this entry?" confirmLabel="Discard entry" cancelLabel="Keep editing"
+      onCancel={() => setConfirmDiscard(false)} onConfirm={() => { setConfirmDiscard(false); close(); }}>
+      What you typed has not been saved.
+    </ConfirmDialog>
     {/* Outside the form: the scanner's own form would otherwise submit this one too. Type just
         closes the scanner, since this screen is the typing form. */}
     <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}

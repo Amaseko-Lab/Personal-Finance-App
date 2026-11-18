@@ -30,6 +30,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { mainContent } from './focus';
+import { useOverlayBack } from './overlayBack';
 import './Dialog.css';
 
 interface DialogBaseProps {
@@ -105,6 +106,10 @@ export function Dialog({
   // Latest callbacks, read from effects/listeners without re-running them.
   const latest = useRef({ onDismiss, dismissible, finalFocus, open });
   latest.current = { onDismiss, dismissible, finalFocus, open };
+  // Android Back closes the topmost overlay (a no-op while it must not be dismissed).
+  useOverlayBack(open, () => {
+    if (latest.current.dismissible) latest.current.onDismiss();
+  });
 
   useEffect(() => {
     const dialog = ref.current;
