@@ -38,3 +38,19 @@ describe('Android shell, keyboard and Back (design audit A01, A02, A09)', () => 
     expect(main).toContain('setAppearanceLightNavigationBars(false)');
   });
 });
+
+describe('Android resource XML', () => {
+  // aapt rejects "--" inside an XML comment, which fails the Android build.
+  it('has no "--" inside any comment', () => {
+    for (const file of [
+      'android/app/src/main/AndroidManifest.xml',
+      'android/app/src/main/res/values/colors.xml',
+      'android/app/src/main/res/values/styles.xml',
+    ]) {
+      const xml = readFileSync(file, 'utf8');
+      for (const [, body] of xml.matchAll(/<!--([\s\S]*?)-->/g)) {
+        expect(body, `${file}: ${body.trim()}`).not.toContain('--');
+      }
+    }
+  });
+});
