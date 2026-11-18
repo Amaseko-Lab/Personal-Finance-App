@@ -301,6 +301,12 @@
     margin-left: auto;
   }
 
+  /* The month selector gets its own full-width row, so its arrows do not move with the month name. */
+  .meridian-page-header__actions:has(.meridian-month-nav) {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
   .meridian-tabbar {
     display: block;
     position: fixed;
@@ -312,6 +318,12 @@
     z-index: 20;
     /* safe-area aware (UX_RULES §7) */
     padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* While a text field has focus the on-screen keyboard is up: the fixed bar
+     steps aside so it cannot cover the field or its submit button. */
+  .meridian-shell[data-typing] .meridian-tabbar {
+    display: none;
   }
 
   .meridian-nav__list--mobile {
@@ -352,7 +364,7 @@
 @media (min-width: 768px) and (max-width: 1023px) {
   .meridian-sidebar,
   .meridian-shell[data-collapsed] .meridian-sidebar {
-    width: 88px;
+    width: 96px;
     padding-inline: var(--space-2);
   }
 
@@ -362,14 +374,27 @@
   }
 
   .meridian-sidebar__name,
-  .meridian-sidebar__collapse,
-  .meridian-sidebar .meridian-nav__label {
+  .meridian-sidebar__collapse {
     display: none;
   }
 
+  /* The rail keeps route names (a visible current-route cue and stable
+     names): each link is an icon over a short label. Labels wrap rather than
+     clip, and hold at 12px as page text scales so every name fits the rail. */
+  .meridian-shell .meridian-sidebar .meridian-nav__label {
+    display: block;
+    max-width: 100%;
+    font-size: min(var(--font-size-xs), 12px);
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
   .meridian-sidebar .meridian-nav__link {
+    flex-direction: column;
     justify-content: center;
-    padding-inline: 0;
+    gap: 2px;
+    padding: var(--space-1) 0;
   }
 
   .meridian-content {

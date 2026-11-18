@@ -133,6 +133,37 @@ function BrandMark(): ReactElement {
   );
 }
 
+/** Input types that do not open the on-screen keyboard. */
+const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'file', 'color', 'image', 'hidden']);
+
+function isTextEntry(element: Element | null): boolean {
+  if (element instanceof HTMLTextAreaElement) return !element.readOnly;
+  if (element instanceof HTMLInputElement) return !element.readOnly && !NON_TEXT_INPUTS.has(element.type);
+  return element instanceof HTMLElement && element.isContentEditable;
+}
+
+/**
+ * True while a text field has focus, which is when a phone's on-screen
+ * keyboard is up. The fixed tab bar is hidden meanwhile (see AppShell.css),
+ * so it never covers the field or its submit button above the keyboard.
+ */
+function useTextEntryFocus(): boolean {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const sync = (): void => setTyping(isTextEntry(document.activeElement));
+    // Moving between fields blurs one before focusing the next; read the settled focus.
+    const onFocusOut = (): void => { requestAnimationFrame(sync); };
+    document.addEventListener('focusin', sync);
+    document.addEventListener('focusout', onFocusOut);
+    sync();
+    return () => {
+      document.removeEventListener('focusin', sync);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
+  return typing;
+}
+
 export function AppShell({ children }: AppShellProps): ReactElement {
   // Local UI state only (navigation density) — no global state store yet.
   const [collapsed, setCollapsed] = useState(false);
@@ -141,6 +172,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   const tabbarRef = useRef<HTMLElement>(null);
   const fabRef = useRef<HTMLAnchorElement>(null);
   const phone = useIsPhone();
+  const typing = useTextEntryFocus();
   // The phone Add screen is full screen with its own Close.
   const capture = phone && location.pathname === '/add';
   // The phone has its Ask tab; the assistant page needs no link to itself.
@@ -180,7 +212,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   }, []);
 
   return (
-    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined} data-fab={fab || undefined}>
+    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined} data-fab={fab || undefined} data-typing={(phone && typing) || undefined}>
       <a href="#main-content" className="meridian-skip-link">
         Skip to content
       </a>

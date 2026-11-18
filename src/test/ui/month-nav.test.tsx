@@ -180,3 +180,18 @@ describe('MonthNav', () => {
     expect(screen.queryByRole('button', { name: /Choose month/ })).toBeNull();
   });
 });
+
+describe('MonthNav phone structure', () => {
+  it('lays the arrows in the stepper columns around the flexible month label', () => {
+    render(<MonthNavHarness />);
+    const stepper = document.querySelector('.meridian-month-nav__stepper')!;
+    expect(stepper.parentElement!.className).toContain('meridian-month-nav');
+    // Previous, month, next: MonthNav.css gives the two arrows 48px columns on a phone.
+    const [previous, label, next] = Array.from(stepper.children) as HTMLElement[];
+    expect(previous!.getAttribute('aria-label')).toBe('Previous month');
+    expect(previous!.className).toContain('meridian-btn--sm');
+    expect(label!.className).toContain('meridian-month-nav__trigger');
+    expect(next!.getAttribute('aria-label')).toBe('Next month');
+    expect(next!.className).toContain('meridian-btn--sm');
+  });
+});

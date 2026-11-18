@@ -92,13 +92,35 @@
   margin-top: var(--space-3);
 }
 
-@media (max-width: 720px) {
+/* Phone (<768px): the selector is one full-width row. Both arrows are 48px
+   targets in fixed columns and the month label takes the flexible middle, so
+   the arrows stay put as the month name changes length. */
+@media (max-width: 767px) {
   .meridian-month-nav {
     width: 100%;
   }
 
   .meridian-month-nav__stepper {
     flex: 1 1 100%;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    min-width: 0;
+    grid-template-columns: var(--tap-target) minmax(0, 1fr) var(--tap-target);
+    column-gap: var(--space-2);
+  }
+
+  .meridian-month-nav__stepper > .meridian-btn--sm {
+    min-width: var(--tap-target);
+    min-height: var(--tap-target);
+    height: auto;
+    padding: 0;
+  }
+
+  .meridian-month-nav__stepper > .meridian-month-nav__trigger {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .meridian-month-nav > .meridian-btn--sm {
+    min-height: var(--tap-target);
+    height: auto;
   }
 }
