@@ -1166,12 +1166,14 @@ export function validateBackup(data: unknown): BackupData {
     ) {
       throw new BackupError(`import row '${dedupeKey}' externalId must be a non-empty string`);
     }
+    // A category is NOT part of an import row's identity: people (and rules)
+    // categorize imported rows as normal use. Category existence is validated
+    // with the rest of the transaction references.
     if (
       transaction.accountId !== batch.accountId ||
       transaction.amount.currency !== batch.currency ||
       (transaction.status !== 'pending' && transaction.status !== 'cleared') ||
       (transaction.kind !== 'income' && transaction.kind !== 'expense') ||
-      transaction.categoryId !== undefined ||
       transaction.transferId !== undefined ||
       transaction.splitCount > 0 ||
       transaction.amount.isZero() ||
