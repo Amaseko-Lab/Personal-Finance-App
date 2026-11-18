@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Issue 138: the phone Add screen (`/add`).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { handleBack } from '../../components/ui/overlayBack';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { AddRoute, LAST_ADD_ACCOUNT_KEY, acceptAmount, currencyDecimals, dateButtonLabel } from '../../app/transactions/AddScreen';
@@ -418,6 +419,61 @@ describe('on a phone', () => {
     // The receipt review form's submit bubbles; it must not reach the capture form.
     fireEvent.submit(within(scanner).getByRole('button', { name: 'Type instead' }));
     expect(await store.transactions.list()).toEqual([]);
+  });
+});
+
+describe('Android Back on the Add screen (audit A01)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+  });
+  const back = (): boolean => { let handled = false; act(() => { handled = handleBack(); }); return handled; };
+
+  it('closes the scan sheet first and keeps the typed entry', async () => {
+    const user = userEvent.setup();
+    await mount();
+    await screen.findByLabelText('Amount in SGD');
+    await press(user, '7');
+    await user.click(screen.getByRole('button', { name: 'Scan a receipt instead' }));
+    expect(screen.getByRole('dialog', { name: 'Scan a receipt' })).toBeDefined();
+    expect(back()).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'Scan a receipt' })).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByLabelText('Amount in SGD')).toHaveProperty('value', '7');
+  });
+
+  it('with nothing typed, Back is left to the shell (route history)', async () => {
+    await mount();
+    await screen.findByLabelText('Amount in SGD');
+    expect(handleBack()).toBe(false);
+  });
+
+  it('with an entry typed, Back asks first; Keep editing keeps it, Discard leaves', async () => {
+    const user = userEvent.setup();
+    await mount(undefined, ['/transactions', '/add']);
+    await screen.findByLabelText('Amount in SGD');
+    await press(user, '7');
+    expect(back()).toBe(true);
+    expect(screen.getByRole('alertdialog', { name: 'Discard this entry?' })).toBeDefined();
+    // Back again answers the question with "keep".
+    expect(back()).toBe(true);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByLabelText('Amount in SGD')).toHaveProperty('value', '7');
+    expect(back()).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Amount in SGD')).toHaveProperty('value', '7');
+    expect(back()).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Discard entry' }));
+    expect(screen.getByTestId('where').textContent).toBe('/transactions:null');
+  });
+
+  it('no longer guards once the entry is saved', async () => {
+    const user = userEvent.setup();
+    await mount();
+    await screen.findByLabelText('Amount in SGD');
+    await press(user, '4');
+    await user.click(screen.getByRole('button', { name: 'Save expense' }));
+    await screen.findByText('Added SGD 4.00');
+    expect(handleBack()).toBe(false);
   });
 });
 
