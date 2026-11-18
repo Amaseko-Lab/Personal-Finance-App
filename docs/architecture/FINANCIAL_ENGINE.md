@@ -189,6 +189,9 @@ and `dayOfMonth`. It is never a ledger fact.
   the same write that moves the bill on. Nothing is ever posted automatically,
   and the existing import dedupe treats a confirmed bill like any other
   transaction.
+- **Storage:** schema v10 adds the `recurring_items` table and backup format 6
+  carries `recurringItems` (see `DATABASE.md`); Drive sync carries them with the
+  backup snapshot. Formats 1–5 restore with no repeating bills.
 
 ### Persistence boundary — BigInt vs SQLite signed 64-bit (resolved by the Stage 1G spike)
 

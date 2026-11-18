@@ -45,7 +45,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 8, up: SCHEMA_V8_ADDITIONS },
   // V9: per-category spending changes in plan scenarios (additive).
   { version: 9, up: SCHEMA_V9_ADDITIONS },
-  // V10: repeating bills (issue #130, additive).
+  // V10: repeating bills (issue 130, additive).
   { version: 10, up: SCHEMA_V10_ADDITIONS },
 ];
 

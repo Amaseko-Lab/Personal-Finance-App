@@ -7,7 +7,7 @@
  * transactions — including transfer legs and split children — and budget
  * assignments), CSV import provenance, Stage 15 investment holdings and dated
  * manual prices, roadmap Stage 16 holding cost basis / asset class, roadmap
- * Stage 15 planning scenarios, repeating bills (issue #130), and exact Money
+ * Stage 15 planning scenarios, repeating bills (issue 130), and exact Money
  * as integer minor-unit strings.
  * Legacy format v1 backups are accepted and restore with empty import
  * provenance; formats v1 and v2 restore with empty holdings and prices;
@@ -295,7 +295,7 @@ export interface BackupData {
   readonly holdingPrices?: readonly BackupHoldingPrice[];
   /** Roadmap Stage 15 planning scenarios. Required in format 4; absent before. */
   readonly planScenarios?: readonly BackupPlanScenario[];
-  /** Repeating bills (issue #130). Required in format 6; absent before. */
+  /** Repeating bills (issue 130). Required in format 6; absent before. */
   readonly recurringItems?: readonly BackupRecurringItem[];
 }
 

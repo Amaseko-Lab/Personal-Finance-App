@@ -82,7 +82,7 @@ export interface Store {
   readonly holdingPrices: HoldingPriceRepository;
   /** Roadmap Stage 15 planning scenarios (assumptions, never ledger facts). */
   readonly planScenarios: PlanScenarioRepository;
-  /** Repeating bills (issue #130): schedules, never ledger facts. */
+  /** Repeating bills (issue 130): schedules, never ledger facts. */
   readonly recurringItems: RecurringItemRepository;
 
   /**

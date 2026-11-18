@@ -1,5 +1,5 @@
 /**
- * Repeating bills (issue #130): rent, a subscription, a loan payment.
+ * Repeating bills (issue 130): rent, a subscription, a loan payment.
  *
  * A repeating item is a schedule, never a ledger fact. Nothing reaches the
  * ledger until the person confirms a due date, which adds an ordinary expense

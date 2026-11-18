@@ -351,7 +351,7 @@ describe('parseBackupText / readValidatedBackup', () => {
     {
       name: 'an empty object {}',
       build: () => '{}',
-      message: 'unsupported backup format version undefined; this build supports 5',
+      message: 'unsupported backup format version undefined; this build supports 6',
     },
     {
       name: 'valid JSON that is not a backup payload',

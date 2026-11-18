@@ -4,7 +4,7 @@ import { waitForReadyState } from './helpers';
 import { FakeGoogle } from './fake-google';
 
 /**
- * Repeating bills (issue #130) against the production build and OPFS store:
+ * Repeating bills (issue 130) against the production build and OPFS store:
  * a bill is only ever added to the ledger when the person confirms it, and
  * bills survive a reload. "Today" is fixed so this month's bills are known.
  */

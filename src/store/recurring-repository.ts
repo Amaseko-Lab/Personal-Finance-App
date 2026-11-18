@@ -1,5 +1,5 @@
 /**
- * Repeating bills persistence (issue #130, schema v9).
+ * Repeating bills persistence (issue 130, schema v10).
  *
  * A row is a schedule, never a ledger fact. Values are revalidated through
  * the domain factory on write and on read, so a corrupted row surfaces as an

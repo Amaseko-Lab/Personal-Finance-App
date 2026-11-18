@@ -545,9 +545,9 @@ function GoalSection({ model, selected }: { readonly model: OverviewModel; reado
 function BillsSection({ model }: { readonly model: OverviewModel }): ReactElement | null {
   if (model.upcomingBills === null) return null;
   return (
-    <Section id="upcoming-bills" title="Upcoming bills" intro={`Repeating bills still to pay in ${monthLabel(model.month)}. Nothing is added to your transactions until you confirm it.`} wide={true}>
+    <DashboardCard id="upcoming-bills" title="Upcoming bills" intro={`Repeating bills still to pay in ${monthLabel(model.month)}. Nothing is added to your transactions until you confirm it.`}>
       <UpcomingBillsList bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
-    </Section>
+    </DashboardCard>
   );
 }
 

@@ -70,7 +70,7 @@ describe('backup format 3 — export', () => {
   it('exports holdings and prices as exact canonical strings in deterministic order', async () => {
     const s = await populated();
     const b = await s.backup.export();
-    // Roadmap Stage 15/16 bumped the format to 4; plan category changes made it 5 and repeating bills (issue #130) 6 (additive).
+    // Roadmap Stage 15/16 bumped the format to 4; plan category changes made it 5 and repeating bills (issue 130) 6 (additive).
     expect(BACKUP_FORMAT_VERSION).toBe(6);
     expect(b.formatVersion).toBe(6);
     expect(b.schemaVersion).toBe(10);

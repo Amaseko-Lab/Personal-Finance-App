@@ -1,5 +1,5 @@
 /**
- * Add or edit a repeating bill (issue #130): payee, amount, account,
+ * Add or edit a repeating bill (issue 130): payee, amount, account,
  * category, how often and next date. Editing also offers "Stop repeating",
  * which removes the schedule after a confirmation; transactions already added
  * stay in the ledger. Saving never adds a transaction.
@@ -30,6 +30,7 @@ import {
   type RecurringFrequency,
   type RecurringItem,
 } from '../../domain/recurring';
+import { useIsPhone } from '../shell/useIsPhone';
 import { useStore } from '../store/StoreProvider';
 import { newTransactionId } from '../transactions/commands';
 import './UpcomingBills.css';
@@ -102,6 +103,8 @@ export function RecurringItemDialog({ seed, accounts, categories, onClose }: Rec
   const formRef = useRef<HTMLFormElement>(null);
   const focusInvalid = useFocusInvalidOnFailure(formRef);
   const set = (patch: Partial<RecurringSeed>): void => setValues((current) => ({ ...current, ...patch }));
+  // Phone (under 768px): no helper lines, as on the transaction form.
+  const phone = useIsPhone();
   const editing = seed.id !== undefined;
   const fieldProps = (name: FieldName) =>
     errors[name] !== undefined ? { validation: 'invalid' as const, error: errors[name] } : {};
@@ -189,17 +192,17 @@ export function RecurringItemDialog({ seed, accounts, categories, onClose }: Rec
           autoComplete="off"
           value={values.amount}
           onChange={(e) => set({ amount: e.target.value })}
-          helper="Enter the amount without a sign. A bill is money going out."
+          {...(phone ? {} : { helper: 'Enter the amount without a sign. A bill is money going out.' })}
           {...fieldProps('amount')}
         />
         <SelectField label="Paid from" value={values.accountId} onChange={(e) => set({ accountId: e.target.value })} options={[{ value: '', label: 'Choose an account' }, ...accountOptions]} {...fieldProps('account')} />
-        <SelectField label="Category" value={values.categoryId} onChange={(e) => set({ categoryId: e.target.value })} options={categoryOptions} helper="Optional." />
+        <SelectField label="Category" value={values.categoryId} onChange={(e) => set({ categoryId: e.target.value })} options={categoryOptions} {...(phone ? {} : { helper: 'Optional.' })} />
         <SelectField
           label="How often"
           value={values.frequency}
           onChange={(e) => set({ frequency: e.target.value as RecurringFrequency })}
           options={RECURRING_FREQUENCIES.map((f) => ({ value: f, label: FREQUENCY_LABELS[f] }))}
-          helper="Monthly and yearly bills on the 29th–31st fall on the last day of shorter months."
+          {...(phone ? {} : { helper: 'Monthly and yearly bills on the 29th–31st fall on the last day of shorter months.' })}
         />
         <TextField label="Next date" type="date" value={values.nextDate} onChange={(e) => set({ nextDate: e.target.value })} {...fieldProps('nextDate')} />
         {saveError !== null && <p className="meridian-dialog__error" role="alert">{saveError}</p>}

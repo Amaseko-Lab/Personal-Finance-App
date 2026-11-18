@@ -18,7 +18,6 @@ import { ratioBasisPoints } from '../../domain/money/ratio';
 import type { AllocationSlice } from '../../domain/investments';
 import { marketNetWorth } from '../investments/market-value';
 import { buildBaseline, projectScenario } from '../plan/query';
-import type { Category } from '../../domain/categorization/category';
 import { upcomingBills, type UpcomingBills } from '../../domain/recurring';
 import { localDate } from '../../capture/alerts';
 import {
@@ -221,7 +220,7 @@ export interface OverviewModel {
   readonly plan: OverviewPlanSnapshot | null;
   /** The last {@link DASHBOARD_FLOW_MONTHS} months of spending by category (roadmap Stage 18 assistant). */
   readonly categoryHistory: OverviewCategoryHistory;
-  /** Repeating bills still to pay this month (issue #130); null when another month is selected. */
+  /** Repeating bills still to pay this month (issue 130); null when another month is selected. */
   readonly upcomingBills: UpcomingBills | null;
   /** Every category, for the repeating bill form. */
   readonly categories: readonly Category[];

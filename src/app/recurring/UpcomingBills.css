@@ -1,60 +1,82 @@
 .upcoming-bills {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
+}
+
+/* The month's total, as one row: the label left, the exact amount right. */
+.upcoming-bills__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.upcoming-bills__total > .num {
+  color: var(--c-text);
+  font-size: var(--font-size-md);
+  font-weight: 600;
 }
 
 .upcoming-bills__list {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--c-border);
 }
 
 .upcoming-bills__list > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  min-height: var(--row-height);
+  display: grid;
+  gap: var(--space-1);
+  min-height: 62px;
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--c-border);
 }
 
+/* Row: 17px semibold payee and amount, one faint detail line under the payee. */
 .upcoming-bills__facts {
   display: flex;
-  flex: 1 1 16rem;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.upcoming-bills__facts > .num {
+  flex: none;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.upcoming-bills__main {
+  display: grid;
   min-width: 0;
 }
 
 .upcoming-bills__payee {
-  min-height: 44px;
+  justify-self: start;
+  min-height: 28px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--c-text);
   font: inherit;
-  font-weight: 500;
+  font-size: var(--font-size-md);
+  font-weight: 600;
   text-align: left;
-  text-decoration: underline;
-  text-decoration-color: var(--c-border);
-  text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .upcoming-bills__payee:hover {
-  text-decoration-color: currentColor;
+  text-decoration: underline;
 }
 
-.upcoming-bills__when {
-  flex: 1 1 auto;
-  color: var(--c-text-muted);
-  font-size: var(--font-size-xs);
+.upcoming-bills__detail {
+  color: var(--c-text-faint);
+  font-size: var(--font-size-sm);
 }
 
 .upcoming-bills__actions {
@@ -64,16 +86,17 @@
 
 .upcoming-bills__empty {
   margin: 0;
+  padding: var(--space-3) 0;
   color: var(--c-text-muted);
-  font-size: var(--font-size-sm);
 }
 
 .upcoming-bills__later summary {
-  min-height: 44px;
-  align-content: center;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-target);
   color: var(--c-accent-text);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -85,10 +108,16 @@
 
 .upcoming-bills > .meridian-btn {
   justify-self: start;
+  color: var(--c-accent-text);
+  font-weight: 600;
 }
 
-/* The phone home's tap targets are 48px tall. */
-.mobile-home .upcoming-bills .meridian-btn {
+/* Tap targets: 44px, 48px under 768px (the --tap-target token). */
+.upcoming-bills .meridian-btn {
   height: auto;
-  min-height: 48px;
+  min-height: var(--tap-target);
+}
+
+.mobile-home .upcoming-bills__payee {
+  min-height: 32px;
 }

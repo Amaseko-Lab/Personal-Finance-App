@@ -345,7 +345,7 @@ CREATE TABLE plan_category_changes (
 `;
 
 /**
- * Version 10 — repeating bills (issue #130). Entirely additive.
+ * Version 10 — repeating bills (issue 130). Entirely additive.
  *
  * `recurring_items` holds schedules, never ledger facts: a row only says when
  * a bill is next due. `amount_cents` is money going out (negative integer

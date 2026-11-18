@@ -138,7 +138,7 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
       <p className="mobile-home__caption"><span><MoneyText value={spent} /> spent</span><span>of <MoneyText value={budgeted} /></span></p>
     </section></div>
     {model.upcomingBills !== null && <Section title="Upcoming bills">
-      <UpcomingBillsList bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
+      <UpcomingBillsList compact={true} bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
     </Section>}
     {(latest !== undefined || watch.length > 0) && <section className="mobile-home__attention-list" aria-label="Needs attention">
       <AttentionSummary count={(latest === undefined ? 0 : 1) + watch.length}

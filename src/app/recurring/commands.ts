@@ -1,5 +1,5 @@
 /**
- * Repeating bills (issue #130) — the commands that move a bill on.
+ * Repeating bills (issue 130) — the commands that move a bill on.
  *
  * Confirming a due bill is the only path from a repeating item to the
  * ledger: one write adds the expense (with a manual category decision, as

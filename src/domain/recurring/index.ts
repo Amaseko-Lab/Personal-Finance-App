@@ -1,4 +1,4 @@
-/** Repeating bills (issue #130). Pure TypeScript: schedules, never ledger facts. */
+/** Repeating bills (issue 130). Pure TypeScript: schedules, never ledger facts. */
 export {
   InvalidRecurringItemError,
   RECURRING_FREQUENCIES,

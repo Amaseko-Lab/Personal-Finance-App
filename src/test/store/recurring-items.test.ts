@@ -25,14 +25,14 @@ const bill = (over: Partial<CreateRecurringItemInput> = {}): RecurringItem => cr
   id: 'rent', accountId: 'chk', payee: 'Rent', amount: usd('-1500.25'), categoryId: 'housing', frequency: 'monthly', nextDate: '2026-11-30', dayOfMonth: 31, ...over,
 });
 
-describe('schema v8 → v9', () => {
-  it('adds an empty recurring_items table to a v8 database and keeps its data', async () => {
+describe('schema v9 → v10', () => {
+  it('adds an empty recurring_items table to a v9 database and keeps its data', async () => {
     const conn = await openNodeConnection();
     await conn.exec('PRAGMA foreign_keys = ON');
-    for (const m of MIGRATIONS.filter((m) => m.version <= 8)) await conn.exec(m.up);
-    await conn.setUserVersion(8);
+    for (const m of MIGRATIONS.filter((m) => m.version <= 9)) await conn.exec(m.up);
+    await conn.setUserVersion(9);
     await conn.run('INSERT INTO accounts (id, name, type, currency, archived) VALUES (?, ?, ?, ?, ?)', ['chk', 'Checking', 'checking', 'USD', 0]);
-    expect(await runMigrations(conn)).toBe(9);
+    expect(await runMigrations(conn)).toBe(10);
     expect(await conn.all('SELECT * FROM recurring_items')).toEqual([]);
     const insert = (amount: bigint, frequency: string, day: number): Promise<unknown> => conn.run(
       'INSERT INTO recurring_items (id, account_id, payee, amount_cents, currency, frequency, next_date, day_of_month) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -93,7 +93,7 @@ describe(`backup format ${BACKUP_FORMAT_VERSION}`, () => {
   it('round-trips repeating items exactly through export → restore', async () => {
     const source = await populated();
     const backup = await source.backup.export({ created: '2026-11-03T00:00:00.000Z' });
-    expect(backup.formatVersion).toBe(5);
+    expect(backup.formatVersion).toBe(6);
     expect(backup.recurringItems).toEqual([
       { id: 'gym', accountId: 'chk', payee: 'Gym', amount: { minorUnits: '-1000', currency: 'USD' }, frequency: 'fortnightly', nextDate: '2026-11-04', dayOfMonth: 4 },
       { id: 'rent', accountId: 'chk', payee: 'Rent', amount: { minorUnits: '-150025', currency: 'USD' }, categoryId: 'housing', frequency: 'monthly', nextDate: '2026-11-30', dayOfMonth: 31 },
@@ -110,7 +110,7 @@ describe(`backup format ${BACKUP_FORMAT_VERSION}`, () => {
     const [gym, rent] = backup.recurringItems as Record<string, unknown>[];
     const withItems = (items: unknown): Record<string, unknown> => ({ ...backup, recurringItems: items });
     expect(() => validateBackup({ ...backup, recurringItems: undefined })).toThrow(/recurringItems array/);
-    expect(() => validateBackup({ ...backup, formatVersion: 4 })).toThrow(/cannot carry recurringItems/);
+    expect(() => validateBackup({ ...backup, formatVersion: 5 })).toThrow(/cannot carry recurringItems/);
     expect(() => validateBackup(withItems([rent, rent]))).toThrow(/duplicate repeating item/);
     expect(() => validateBackup(withItems([{ ...rent, accountId: 'gone' }]))).toThrow(/unknown account/);
     expect(() => validateBackup(withItems([{ ...rent, categoryId: 'gone' }]))).toThrow(/unknown category/);
@@ -123,8 +123,9 @@ describe(`backup format ${BACKUP_FORMAT_VERSION}`, () => {
     expect((await source.recurringItems.list()).length).toBe(2);
   });
 
-  // Formats 1–4 predate repeating bills: each restores (REPLACE) with none.
+  // Formats 1–5 predate repeating bills: each restores (REPLACE) with none.
   const legacyShapes: Record<number, readonly string[]> = {
+    5: ['recurringItems'],
     4: ['recurringItems'],
     3: ['recurringItems', 'planScenarios'],
     2: ['recurringItems', 'planScenarios', 'holdings', 'holdingPrices'],
