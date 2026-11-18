@@ -131,7 +131,7 @@ function PeriodControl({ data }: { readonly data: ReportsData }): ReactElement |
   );
 }
 
-function Header({ data, intro }: { readonly data: ReportsData; readonly intro?: string }): ReactElement {
+function Header({ data, intro, showViews = false }: { readonly data: ReportsData; readonly intro?: string; readonly showViews?: boolean }): ReactElement {
   const phone = useIsPhone();
   return (
     <div className="reports-header">
@@ -139,9 +139,12 @@ function Header({ data, intro }: { readonly data: ReportsData; readonly intro?: 
         title="Reports"
         {...(intro !== undefined && !phone ? { description: intro } : {})}
       />
-      <div className="reports-page__controls">
-        <MonthControl data={data} />
-        <PeriodControl data={data} />
+      <div className="reports-controls" role="group" aria-label="Report month, period and view">
+        <div className="reports-page__controls">
+          <MonthControl data={data} />
+          <PeriodControl data={data} />
+        </div>
+        {showViews && <ViewTabs data={data} />}
       </div>
     </div>
   );
@@ -547,6 +550,7 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
             <CompositionBar
               title={`Share of spending, ${name}`}
               testId="spending-composition"
+              legendDisclosure="View share of each category"
               items={mix.items.map((item) => ({ id: item.id, label: names.get(item.id) ?? item.label, value: item.value, color: mixColor(item.categoryId), shareText: shares.get(item.id) ?? null }))}
             />
             <CategoryBreakdown series={mix} openId={openItem?.id ?? null} onToggle={toggle} />
@@ -650,6 +654,8 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
           selected={model.month}
           onSelect={data.gotoMonth}
           tableHidden={phone}
+          plotInteractive={!phone}
+          monthList={phone}
         />
       </Section>
 
@@ -662,6 +668,7 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
             <CompositionBar
               title={`Share of income, ${name}`}
               testId="income-composition"
+              legendDisclosure="View share of each source"
               items={model.incomeMix.items.map((item) => ({ id: item.id, label: item.label, value: item.value, color: mixColor(item.categoryId), shareText: incomeShares.get(item.id) ?? null }))}
             />
             <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
@@ -792,6 +799,7 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
     <Header
       data={data}
       intro="Where cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded."
+      showViews={model.hasAnyTransaction}
     />
     <div className="reports-page">
 
@@ -803,7 +811,6 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
         />
       ) : (
         <>
-          <ViewTabs data={data} />
           <div
             id="reports-panel"
             className="reports-panel"
