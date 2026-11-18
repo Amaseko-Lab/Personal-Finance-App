@@ -30,8 +30,7 @@
 .upcoming-bills__list > li {
   display: grid;
   gap: var(--space-1);
-  min-height: 62px;
-  padding: var(--space-2) 0;
+  padding: 0 0 var(--space-2);
   border-bottom: 1px solid var(--c-border);
 }
 
@@ -57,7 +56,8 @@
 
 .upcoming-bills__payee {
   justify-self: start;
-  min-height: 28px;
+  margin-bottom: calc(-1 * var(--space-2));
+  min-height: var(--tap-target);
   padding: 0;
   border: 0;
   background: none;
@@ -108,6 +108,7 @@
 
 .upcoming-bills > .meridian-btn {
   justify-self: start;
+  padding-inline: 0;
   color: var(--c-accent-text);
   font-weight: 600;
 }
@@ -116,8 +117,4 @@
 .upcoming-bills .meridian-btn {
   height: auto;
   min-height: var(--tap-target);
-}
-
-.mobile-home .upcoming-bills__payee {
-  min-height: 32px;
 }
