@@ -257,3 +257,102 @@ describe('re-importing the same statement after a detaching edit', () => {
     expect(again.groups.accepted).toHaveLength(1);
   });
 });
+
+describe('deleting imported transactions keeps their batch consistent', () => {
+  async function withSecondBatch(): Promise<Store> {
+    const store = await seeded();
+    const r = (id: string, cents: bigint, n: number) => ({
+      transaction: createTransaction({
+        id,
+        accountId: 'b',
+        date: '2026-09-03',
+        amount: Money.fromMinorUnits(cents, 'USD'),
+        kind: cents > 0n ? 'income' : 'expense',
+        status: 'cleared',
+      }),
+      provenance: { sourceRecord: n, sourceLine: n + 1, dedupeKey: `k2-${n}` },
+    });
+    await store.importBatches.commit({
+      batch: {
+        id: 'b2', accountId: 'b', sourceName: 'other.csv', adapterVersion: 'bank-v1',
+        importedAt: 2, acceptedCount: 2, acceptedTotalCents: 2000n, currency: 'USD',
+      },
+      rows: [r('j1', 3000n, 1), r('j2', -1000n, 2)],
+    });
+    return store;
+  }
+
+  const batchState = async (store: Store, id: string) => {
+    const b = await store.importBatches.get(id);
+    return b === undefined ? undefined : [b.acceptedCount, b.acceptedTotalCents];
+  };
+
+  it('delete one row: count and total drop exactly, backup restores, import undo removes the rest', async () => {
+    const store = await seeded();
+    await store.transactions.deleteEntries({ ids: ['i2'] });
+    expect(await batchState(store, 'b1')).toEqual([2, 7500n]);
+    expect(await ownedIds(store)).toEqual(['i1', 'i3']);
+    const copy = await roundTrip(store);
+    expect(await batchState(copy, 'b1')).toEqual([2, 7500n]);
+    await undoImport(store, 'b1');
+    expect(await store.transactions.list()).toEqual([]);
+    expect(await store.importBatches.get('b1')).toBeUndefined();
+  });
+
+  it('removeTransaction (single delete) keeps the batch consistent too', async () => {
+    const store = await seeded();
+    await store.transactions.delete('i1');
+    expect(await batchState(store, 'b1')).toEqual([2, -7500n]);
+    await roundTrip(store);
+    await undoImport(store, 'b1');
+    expect(await store.transactions.list()).toEqual([]);
+  });
+
+  it('delete then undo-delete puts count, total and ownership back exactly, without double counting', async () => {
+    const store = await seeded();
+    const before = [await batchState(store, 'b1'), await store.importBatches.listRows('b1')];
+    const snapshot = await store.transactions.deleteEntries({ ids: ['i1', 'i3'] });
+    expect(await batchState(store, 'b1')).toEqual([1, -5000n]);
+    await store.transactions.restoreEntries(snapshot);
+    expect([await batchState(store, 'b1'), await store.importBatches.listRows('b1')]).toEqual(before);
+    await roundTrip(store);
+    await undoImport(store, 'b1');
+    expect(await store.transactions.list()).toEqual([]);
+  });
+
+  it('deleting the last row leaves an empty batch (0/0) that restores and undoes; undo-delete refills it', async () => {
+    const store = await seeded();
+    const snapshot = await store.transactions.deleteEntries({ ids: ['i1', 'i2', 'i3'] });
+    expect(await batchState(store, 'b1')).toEqual([0, 0n]);
+    const copy = await roundTrip(store);
+    expect(await batchState(copy, 'b1')).toEqual([0, 0n]);
+    await store.transactions.restoreEntries(snapshot);
+    expect(await batchState(store, 'b1')).toEqual([3, 2500n]);
+    await roundTrip(store);
+    await undoImport(store, 'b1');
+    expect(await store.importBatches.get('b1')).toBeUndefined();
+  });
+
+  it('deletes rows from two batches in one selection, each batch adjusted on its own', async () => {
+    const store = await withSecondBatch();
+    const snapshot = await store.transactions.deleteEntries({ ids: ['i1', 'j2', 'i2'] });
+    expect(await batchState(store, 'b1')).toEqual([1, -2500n]);
+    expect(await batchState(store, 'b2')).toEqual([1, 3000n]);
+    await roundTrip(store);
+    await store.transactions.restoreEntries(snapshot);
+    expect(await batchState(store, 'b1')).toEqual([3, 2500n]);
+    expect(await batchState(store, 'b2')).toEqual([2, 2000n]);
+    await roundTrip(store);
+    await undoImport(store, 'b2');
+    await undoImport(store, 'b1');
+    expect(await store.transactions.list()).toEqual([]);
+  });
+
+  it('an edit-detached row that is later deleted does not touch the batch again', async () => {
+    const store = await seeded();
+    await store.transactions.update({ ...(await store.transactions.get('i2'))!, accountId: 'b' });
+    await store.transactions.deleteEntries({ ids: ['i2'] });
+    expect(await batchState(store, 'b1')).toEqual([2, 7500n]);
+    await roundTrip(store);
+  });
+});

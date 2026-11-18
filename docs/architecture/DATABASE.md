@@ -213,6 +213,12 @@ the detached row's dedupe key is gone, so the same statement row is no longer
 recognised as "already imported". If the date and amount are unchanged (for example
 after adding splits) the ledger match still flags it as a possible duplicate; if the
 amount changed it is offered as a new row. Categorization provenance is untouched.
+**Deleting** an import-owned transaction (`delete`, `deleteEntries`) does the same
+counter update in the same write, before the row and its `import_rows` entry
+cascade away, so the batch always equals the rows it owns (an emptied batch stays at
+0/0). `restoreEntries` (undo of a delete) re-inserts the `import_rows` entry and adds
+the row's count and amount back, so delete followed by undo-delete round-trips the
+batch exactly.
 
 Repository contract: `ImportBatchRepository` in `src/store/import-repository.ts`
 (`get` / `list` / `listRows` / `findExistingDedupeKeys` / `commit` / `undo`), reached

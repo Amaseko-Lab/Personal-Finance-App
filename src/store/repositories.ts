@@ -659,6 +659,23 @@ async function detachFromImport(conn: SqliteConnection, before: Transaction): Pr
   ]);
 }
 
+/** The inverse of {@link detachFromImport}'s counters: put one row back into its batch's count and total. */
+async function reattachToImport(conn: SqliteConnection, batchId: string, minorUnits: bigint): Promise<void> {
+  const batch = await conn.get(
+    'SELECT accepted_count, accepted_total_cents FROM import_batches WHERE id = ?',
+    [batchId],
+  );
+  if (batch === undefined) throw new InvalidStoreStateError(`import batch '${batchId}' is missing`);
+  const total = assertStorableMinorUnits(
+    BigInt(batch.accepted_total_cents as string | number | bigint) + minorUnits,
+  );
+  await conn.run('UPDATE import_batches SET accepted_count = ?, accepted_total_cents = ? WHERE id = ?', [
+    Number(batch.accepted_count) + 1,
+    total,
+    batchId,
+  ]);
+}
+
 class SqliteTransactionRepository implements TransactionRepository {
   constructor(private readonly conn: SqliteConnection) {}
 
@@ -742,7 +759,12 @@ class SqliteTransactionRepository implements TransactionRepository {
         `transaction '${id}' is a transfer leg; use deleteTransfer() so both legs are removed atomically`,
       );
     }
-    await this.conn.run('DELETE FROM transactions WHERE id = ?', [id]);
+    await this.conn.transaction(async (tx) => {
+      const existing = await new SqliteTransactionRepository(tx).get(id);
+      // An import-owned row leaves its batch's count and total with it.
+      if (existing !== undefined) await detachFromImport(tx, existing);
+      await tx.run('DELETE FROM transactions WHERE id = ?', [id]);
+    });
   }
 
   async createTransfer(pair: readonly [Transaction, Transaction]): Promise<void> {
@@ -837,6 +859,11 @@ class SqliteTransactionRepository implements TransactionRepository {
         };
       });
 
+      // Take each import-owned row out of its batch's count and total first
+      // (reads import_rows), so the batch keeps describing the rows it owns.
+      for (const entry of entries) {
+        if (entry.importRow !== undefined) await detachFromImport(tx, entry.transaction);
+      }
       // Splits, provenance and import ownership cascade with the row (FK).
       for (const chunk of chunks(rowIds)) {
         await tx.run(`DELETE FROM transactions WHERE id IN (${placeholders(chunk)})`, chunk);
@@ -923,6 +950,7 @@ class SqliteTransactionRepository implements TransactionRepository {
             importRow.dedupeKey,
             importRow.externalId ?? null,
           ]);
+          await reattachToImport(tx, importRow.batchId, transaction.amount.minorUnits);
         }
       }
     });
