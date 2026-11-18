@@ -220,6 +220,16 @@ cascade away, so the batch always equals the rows it owns (an emptied batch stay
 the row's count and amount back, so delete followed by undo-delete round-trips the
 batch exactly.
 
+**Batch counters are derived.** `accepted_count` and `accepted_total_cents` always
+equal the count and the sum of the amounts of the rows the batch owns in
+`import_rows`. Versions before the delete fix could leave them stale, so they are
+recomputed rather than trusted: backup restore (`validateBackup`) recomputes each
+batch's values from the import rows present in the payload (the per-row ownership
+checks all still apply, and a batch with no rows restores at 0/0), and
+`createStore` runs `repairImportBatchCounters` once on open, one aggregate
+`UPDATE` that touches only batches whose stored values differ (idempotent, no schema
+change). `commit` at import time stays strict.
+
 Repository contract: `ImportBatchRepository` in `src/store/import-repository.ts`
 (`get` / `list` / `listRows` / `findExistingDedupeKeys` / `commit` / `undo`), reached
 as `store.importBatches`. `commit` and `undo` own their SQLite transactions so the

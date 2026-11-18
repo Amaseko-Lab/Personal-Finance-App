@@ -1186,14 +1186,24 @@ export function validateBackup(data: unknown): BackupData {
     counts.set(batchId, (counts.get(batchId) ?? 0) + 1);
     totals.set(batchId, (totals.get(batchId) ?? 0n) + transaction.amount.minorUnits);
   }
-  for (const [id, batch] of batchesById) {
-    if (
-      (counts.get(id) ?? 0) !== batch.acceptedCount ||
-      (totals.get(id) ?? 0n) !== batch.acceptedTotalCents
-    ) {
-      throw new BackupError(`import batch '${id}' count or total mismatch`);
+  // A batch's count and total are DERIVED from the rows it owns. Older versions
+  // let a deleted imported row leave them stale, so the recorded values are not
+  // trusted: recompute them from the rows present (every per-row check above
+  // still applies) and restore the batch with the exact recomputed values.
+  for (const id of batchesById.keys()) {
+    const total = totals.get(id) ?? 0n;
+    if (total < INT64_MIN || total > INT64_MAX) {
+      throw new BackupError(`import batch '${id}' accepted total is outside signed i64`);
     }
   }
+  const recomputedBatches = rawBatches.map((rawBatch) => {
+    const id = (rawBatch as { id: string }).id;
+    return {
+      ...(rawBatch as Record<string, unknown>),
+      acceptedCount: counts.get(id) ?? 0,
+      acceptedTotalCents: String(totals.get(id) ?? 0n),
+    };
+  });
   validateHoldingSections(
     data.holdings as unknown[] | undefined,
     data.holdingPrices as unknown[] | undefined,
@@ -1203,7 +1213,9 @@ export function validateBackup(data: unknown): BackupData {
   );
   validatePlanScenarios(data.planScenarios as unknown[] | undefined, data.currency, data.formatVersion, categoryIds);
   validateRecurringItems(data.recurringItems as unknown[] | undefined, accountCurrencies, categoryIds);
-  return data as unknown as BackupData;
+  return (data.importBatches === undefined
+    ? data
+    : { ...data, importBatches: recomputedBatches }) as unknown as BackupData;
 }
 
 const CANONICAL_QUANTITY_RE = /^\d+\.\d{8}$/;

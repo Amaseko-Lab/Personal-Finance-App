@@ -274,6 +274,7 @@ export async function createStore(options: StoreOptions): Promise<Store> {
   }
   const schemaVersion = await runMigrations(conn);
   await repairTransactionCurrencies(conn);
+  await repairImportBatchCounters(conn);
   return new SqliteStore(conn, schemaVersion, onClosed);
 }
 
@@ -291,6 +292,26 @@ export async function repairTransactionCurrencies(conn: SqliteConnection): Promi
      SET currency = (SELECT a.currency FROM accounts a WHERE a.id = transactions.account_id)
      WHERE currency <> (SELECT a.currency FROM accounts a WHERE a.id = transactions.account_id)`,
   );
+}
+
+/**
+ * An import batch's `accepted_count` / `accepted_total_cents` describe the rows
+ * it owns, so they are derived: recompute them from `import_rows` joined to
+ * `transactions`. Versions before this one let deleting an imported
+ * transaction leave them stale, which made backups, sync snapshots and import
+ * undo refuse the batch. One write; only batches whose stored values differ are
+ * touched, so a correct database is left alone and re-running it is a no-op.
+ */
+export async function repairImportBatchCounters(conn: SqliteConnection): Promise<void> {
+  const count = '(SELECT COUNT(*) FROM import_rows r WHERE r.batch_id = import_batches.id)';
+  const total =
+    '(SELECT COALESCE(SUM(t.amount_cents), 0) FROM import_rows r JOIN transactions t ON t.id = r.transaction_id WHERE r.batch_id = import_batches.id)';
+  await conn.transaction(async (tx) => {
+    await tx.run(
+      `UPDATE import_batches SET accepted_count = ${count}, accepted_total_cents = ${total}
+       WHERE accepted_count <> ${count} OR accepted_total_cents <> ${total}`,
+    );
+  });
 }
 
 function normalizeBackend(raw: string): StorageBackend {
