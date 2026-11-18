@@ -22,6 +22,11 @@ async function dataFor(): Promise<OverviewData> {
     gotoMonth: vi.fn(), gotoNextMonth: vi.fn(), gotoPreviousMonth: vi.fn(), reload: async () => {} };
 }
 const usd = (s: string) => Money.fromDecimalString(s, 'USD');
+/** With budgets to watch as well, a card purchase folds into the one summary row: open it. */
+async function openCapture(pattern: RegExp): Promise<void> {
+  const summary = await screen.findByRole('button', { name: pattern });
+  if (summary.getAttribute('aria-expanded') === 'false') await userEvent.click(summary);
+}
 const show = (data: OverviewData, queue?: Pick<native.CaptureQueue, 'list'>) => render(<MemoryRouter><MobileHome data={data} {...(queue ? { queue } : {})} /></MemoryRouter>);
 
 it('allocates exact daily amounts, counting today and using the smallest uneven part', () => {
@@ -80,6 +85,7 @@ it('filters budgets at 90%, includes overspent without a ratio, and caps the lis
   const rows = [null, 9000n, 10000n, 9500n, 8999n].map((usedBp, i) => ({ ...row, categoryId: `c${i}`, name: `Category ${i}`, isOverspent: i === 0, usedBp }));
   show({ ...data, model: { ...data.model!, budgetRows: rows } });
   const attention = screen.getByRole('region', { name: 'Needs attention' });
+  await userEvent.click(within(attention).getByRole('button', { name: /3 budgets to watch/ }));
   expect(within(attention).getAllByRole('listitem')).toHaveLength(3);
   expect(within(attention).queryByText(/Category 3/)).toBeNull();
   expect(within(attention).queryByText(/Category 4/)).toBeNull();
@@ -97,6 +103,7 @@ it('says each budget to watch in a sentence: the amount in the attention colour 
   ];
   show({ ...data, model: { ...data.model!, budgetRows: rows } });
   const attention = screen.getByRole('region', { name: 'Needs attention' });
+  await userEvent.click(within(attention).getByRole('button', { name: /2 budgets to watch/ }));
   const [over, left] = within(attention).getAllByRole('listitem');
   expect(over!.textContent).toBe('Dining is $50.00 over');
   expect(left!.textContent).toBe('Groceries has $50.00 left');
@@ -124,6 +131,56 @@ it('names a recent row\'s category from the model even when it has no budget or 
     recentTransactions: { ...data.model!.recentTransactions, items: [{ ...item, transaction: { ...tx, kind: 'expense' as const, splits: [], categoryId: gifts } }] } } });
   const [row] = within(screen.getByRole('region', { name: 'Recent' })).getAllByRole('listitem');
   expect(row!.querySelector('.mobile-home__detail')!.textContent).toContain(' · Gifts');
+});
+
+it('folds two or more attention items into one summary row, closed by default, with every full item inside', async () => {
+  const data = await dataFor();
+  const row = data.model!.budgetRows[0]!;
+  const rows = [
+    { ...row, categoryId: 'dining', name: 'Dining out with a very long label', isOverspent: true, usedBp: 11000n, remaining: usd('-1234.56') },
+    { ...row, categoryId: 'groceries', name: 'Groceries', isOverspent: false, usedBp: 9500n, remaining: usd('50.00') },
+  ];
+  show({ ...data, model: { ...data.model!, budgetRows: rows } });
+  const attention = screen.getByRole('region', { name: 'Needs attention' });
+  const summary = within(attention).getByRole('button', { name: '2 budgets to watch' });
+  expect(summary.getAttribute('aria-expanded')).toBe('false');
+  // Closed: one row, no item links; Recent follows it directly.
+  expect(within(attention).queryAllByRole('listitem')).toHaveLength(0);
+  expect(within(attention).queryByRole('link')).toBeNull();
+  const recentHeading = screen.getByRole('heading', { level: 2, name: 'Recent' });
+  expect(attention.compareDocumentPosition(recentHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(screen.getByRole('region', { name: 'Recent' })).getByRole('link', { name: 'See all' })).toBeDefined();
+  await userEvent.click(summary);
+  expect(summary.getAttribute('aria-expanded')).toBe('true');
+  const [first] = within(attention).getAllByRole('listitem');
+  expect(first!.textContent).toBe('Dining out with a very long label is $1,234.56 over');
+  await userEvent.click(summary);
+  expect(within(attention).queryAllByRole('listitem')).toHaveLength(0);
+});
+
+it('shows a lone attention item as its own row, with no summary toggle', async () => {
+  const data = await dataFor();
+  const row = data.model!.budgetRows[0]!;
+  show({ ...data, model: { ...data.model!, budgetRows: [{ ...row, categoryId: 'dining', name: 'Dining', isOverspent: true, usedBp: 11000n, remaining: usd('-5.00') }] } });
+  const attention = screen.getByRole('region', { name: 'Needs attention' });
+  expect(within(attention).queryByRole('button')).toBeNull();
+  expect(within(attention).getByRole('listitem').textContent).toBe('Dining is $5.00 over');
+});
+
+it('shows an incoming transfer as a transfer with its route and a neutral exact signed amount, not as green income', async () => {
+  const data = await dataFor();
+  const item = data.model!.recentTransactions.items[0]!;
+  const { categoryId: _category, ...tx } = item.transaction;
+  const checking = item.account!;
+  const savings = { ...checking, id: 'savings', name: 'Savings' };
+  const incoming = { ...item, account: savings, counterpartyAccount: checking, isTransferSource: false,
+    transaction: { ...tx, id: 'tin', memo: 'Move to savings', kind: 'transfer' as const, transferId: 'tr-1', splits: [], amount: usd('250.00') } };
+  show({ ...data, model: { ...data.model!, recentTransactions: { ...data.model!.recentTransactions, items: [incoming] } } });
+  const [row] = within(screen.getByRole('region', { name: 'Recent' })).getAllByRole('listitem');
+  expect(row!.querySelector('.mobile-home__detail')!.textContent).toContain(`Transfer: ${checking.name} → Savings`);
+  const amount = within(row!).getByText('+$250.00');
+  expect(amount.style.color).not.toBe('var(--c-positive)');
+  expect(amount.style.color).toBe('var(--c-text-muted)');
 });
 
 it('does not draw the Needs attention section when nothing needs attention', async () => {
@@ -186,7 +243,7 @@ it('hides an empty native queue, then refreshes when visible and links to captur
   await waitFor(() => expect(queue.list).toHaveBeenCalledTimes(1));
   expect(screen.queryByText(/to confirm/)).toBeNull();
   fireEvent(document, new Event('visibilitychange'));
-  expect(await screen.findByText(/1 card purchase to confirm/)).toBeDefined();
+  await openCapture(/1 card purchase to confirm/);
   const capture = screen.getByRole('region', { name: 'Needs attention' });
   expect(within(capture).getByText(/Coffee shop/).textContent).toBe('Coffee shop · SGD 9.57');
   expect(within(capture).getByText(/9.57/)).toBeDefined();
@@ -273,7 +330,7 @@ it('filters and groups captured alerts, shows the latest purchase and passes the
   ]) };
   function Where() { const location = useLocation(); return <output data-testid="location">{location.pathname}:{JSON.stringify(location.state)}</output>; }
   render(<MemoryRouter><MobileHome data={await dataFor()} queue={queue} /><Where /></MemoryRouter>);
-  expect(await screen.findByText(/2 card purchases to confirm/)).toBeDefined();
+  await openCapture(/2 card purchases to confirm/);
   expect(screen.getByText(/Coffee shop/)).toBeDefined();
   expect(screen.queryByText('Earlier shop')).toBeNull();
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
@@ -290,7 +347,7 @@ it('says it could not refresh when a later read of the capture queue fails', asy
   const alert = { id: '1', source: 'wallet' as const, packageName: 'com.google.android.apps.walletnfcrel', title: 'Coffee shop', text: 'SGD9.57 with DBS Visa', postedAt: new Date(2026, 8, 28, 12).getTime() };
   const queue = { list: vi.fn< native.CaptureQueue['list'] >().mockResolvedValueOnce([alert]).mockRejectedValue(new Error('unreadable')) };
   show(await dataFor(), queue);
-  await screen.findByText(/1 card purchase to confirm/);
+  await openCapture(/1 card purchase to confirm/);
   fireEvent(document, new Event('visibilitychange'));
   expect((await screen.findByRole('status')).textContent).toBe("Couldn't refresh.");
 });

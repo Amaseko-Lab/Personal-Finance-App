@@ -38,6 +38,10 @@
 /* Hairline rows: attention, recent, net worth. */
 .mobile-home__attention-list { border-top: 1px solid var(--c-border); margin-top: calc(-1 * var(--space-2)); }
 .mobile-home .mobile-home__row { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding-block: var(--space-2); border-bottom: 1px solid var(--c-border); text-decoration: none; font-size: var(--font-size-md); }
+.mobile-home .mobile-home__summary { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--c-border); color: var(--c-text); font: inherit; text-align: left; cursor: pointer; }
+.mobile-home__summary:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; }
+.mobile-home__chevron--open { transform: rotate(180deg); }
+.mobile-home__transfer { color: var(--c-text-muted); }
 .mobile-home__grow { flex: 1 1 auto; min-width: 0; }
 .mobile-home__alert { flex: none; color: var(--c-attention); }
 .mobile-home__chevron { flex: none; color: var(--c-text-faint); }
