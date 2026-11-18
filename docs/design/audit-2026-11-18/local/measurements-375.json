@@ -1,0 +1,998 @@
+{
+  "home-375": {
+    "url": "/?seed=history&month=2026-08",
+    "heading": [
+      "August 2026",
+      "Recent",
+      "Goals"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "activity-375": {
+    "url": "/transactions?seed=history&month=2026-08",
+    "heading": [
+      "Activity",
+      "Monday 10 August",
+      "Saturday 8 August",
+      "Thursday 6 August",
+      "Wednesday 5 August",
+      "Monday 3 August",
+      "Saturday 1 August",
+      "Sunday 5 July",
+      "Wednesday 1 July",
+      "Friday 5 June",
+      "Monday 1 June",
+      "Tuesday 5 May"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Edit Seed history pending",
+        174,
+        25
+      ],
+      [
+        "Edit Seed history cc dining",
+        180,
+        25
+      ],
+      [
+        "Edit Seed history transfer",
+        163,
+        25
+      ],
+      [
+        "Edit Seed history transfer",
+        163,
+        25
+      ],
+      [
+        "Edit Seed history dining",
+        156,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history cc payment",
+        195,
+        25
+      ],
+      [
+        "Edit Seed history cc payment",
+        195,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/ReceiptScanPanel-qcvLClQ2.css",
+      "/assets/TransactionsRoute-BM3WQenJ.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "add-375": {
+    "url": "/add?seed=history&month=2026-08",
+    "heading": [
+      "Add transaction"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/ReceiptScanPanel-qcvLClQ2.css",
+      "/assets/AddScreen-CYtz01bX.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "budget-375": {
+    "url": "/budget?seed=history&month=2026-08",
+    "heading": [
+      "Budget"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/BudgetRoute-Mc2zhYf1.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "goals-375": {
+    "url": "/goals?seed=history&month=2026-08",
+    "heading": [
+      "Goals",
+      "Car fund"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/GoalsRoute-Q2oW7RT_.css",
+      "/assets/calculation-details-gw1BnZBP.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "plan-375": {
+    "url": "/plan?seed=history&month=2026-08",
+    "heading": [
+      "Plan",
+      "Milestones",
+      "Assumptions"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/PlanRoute-DEHHFh5D.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "net-worth-375": {
+    "url": "/net-worth?seed=history&month=2026-08",
+    "heading": [
+      "Net worth",
+      "Net worth history",
+      "Change by account"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/NetWorthRoute-CMpweeSW.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "reports-375": {
+    "url": "/reports?seed=history&month=2026-08",
+    "heading": [
+      "Reports",
+      "Spending by category",
+      "Biggest changes",
+      "Spending over time"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/ReportsRoute-Beb6eLXv.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "investments-375": {
+    "url": "/investments?seed=portfolio",
+    "heading": [
+      "Investments",
+      "Total holdings value",
+      "Portfolio",
+      "Brokerage"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/InvestmentsRoute-CpP2ChOt.css",
+      "/assets/calculation-details-gw1BnZBP.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "ask-375": {
+    "url": "/assistant?seed=history&month=2026-08",
+    "heading": [
+      "Ask about your money"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/AssistantRoute-6oLd7OY2.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "settings-375": {
+    "url": "/settings?seed=history&month=2026-08",
+    "heading": [
+      "Settings"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "accounts-375": {
+    "url": "/settings/accounts?seed=history&month=2026-08",
+    "heading": [
+      "Accounts",
+      "Accounts"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "categories-375": {
+    "url": "/settings/categories?seed=history&month=2026-08",
+    "heading": [
+      "Categories",
+      "Categories"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "rules-375": {
+    "url": "/settings/rules?seed=history&month=2026-08",
+    "heading": [
+      "Rules",
+      "Categorization rules"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Apply 0 changes",
+        154,
+        32
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "data-375": {
+    "url": "/settings/data?seed=history&month=2026-08",
+    "heading": [
+      "Data",
+      "Your data",
+      "Import history"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Download backup",
+        165,
+        32
+      ],
+      [
+        "Request durable storage",
+        211,
+        32
+      ],
+      [
+        "Run integrity check",
+        171,
+        32
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "sync-375": {
+    "url": "/settings/sync?seed=history&month=2026-08",
+    "heading": [
+      "Sync",
+      "Sync between devices"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Sign in with Google",
+        171,
+        32
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "ai-providers-375": {
+    "url": "/settings/ai-providers?seed=history&month=2026-08",
+    "heading": [
+      "AI providers",
+      "AI providers"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "appearance-375": {
+    "url": "/settings/appearance?seed=history&month=2026-08",
+    "heading": [
+      "Appearance",
+      "Appearance"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "design-system-375": {
+    "url": "/design-system?seed=history&month=2026-08",
+    "heading": [
+      "Design system",
+      "Typography",
+      "Color",
+      "Buttons",
+      "Financial values",
+      "Category chips",
+      "Badges & status",
+      "Inputs",
+      "Menus and sheets",
+      "Table treatment",
+      "States",
+      "No transactions yet"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Primary action",
+        137,
+        32
+      ],
+      [
+        "Secondary",
+        113,
+        32
+      ],
+      [
+        "Ghost",
+        78,
+        32
+      ],
+      [
+        "Delete",
+        82,
+        32
+      ],
+      [
+        "Disabled",
+        98,
+        32
+      ],
+      [
+        "Small",
+        65,
+        26
+      ],
+      [
+        "Small primary",
+        122,
+        26
+      ],
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ],
+      [
+        "Show a popover",
+        150,
+        32
+      ],
+      [
+        "More",
+        71,
+        32
+      ],
+      [
+        "Add a transaction",
+        50,
+        32
+      ],
+      [
+        "Open a bottom sheet",
+        187,
+        32
+      ],
+      [
+        "Every month",
+        343,
+        32
+      ],
+      [
+        "Import CSV",
+        109,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/DesignSystemPage-j5EHlFbe.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "month-picker-375": {
+    "url": "/budget?seed=history&month=2026-08",
+    "heading": [
+      "Budget"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/BudgetRoute-Mc2zhYf1.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": []
+  },
+  "more-375": {
+    "url": "/?seed=history&month=2026-08",
+    "heading": [
+      "August 2026",
+      "Recent",
+      "Goals"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": []
+  },
+  "scan-375": {
+    "url": "/add?seed=history&month=2026-08",
+    "heading": [
+      "Add transaction",
+      "Scan a receipt"
+    ],
+    "overflow": -10,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/ReceiptScanPanel-qcvLClQ2.css",
+      "/assets/AddScreen-CYtz01bX.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": []
+  },
+  "plan-assumptions-375": {
+    "url": "/plan?seed=history&month=2026-08",
+    "heading": [
+      "Plan",
+      "Milestones",
+      "Assumptions"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/PlanRoute-DEHHFh5D.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": []
+  },
+  "reports-cash-flow-375": {
+    "url": "/reports?seed=history&month=2026-08&view=cashflow",
+    "heading": [
+      "Reports"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/ReportsRoute-Beb6eLXv.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [
+      {
+        "id": "target-size",
+        "impact": "serious",
+        "targets": [
+          [
+            "button[data-testid=\"cashflow-2025-09\"]"
+          ],
+          [
+            "button[data-testid=\"cashflow-2025-10\"]"
+          ],
+          [
+            "button[data-testid=\"cashflow-2025-11\"]"
+          ],
+          [
+            "button[data-testid=\"cashflow-2025-12\"]"
+          ],
+          [
+            "button[data-testid=\"cashflow-2026-01\"]"
+          ],
+          [
+            "button[data-testid=\"cashflow-2026-02\"]"
+          ],
+          [
+            "button[data-testid=\"cashflow-2026-03\"]"
+          ],
+          [
+            "button[data-testid=\"cashflow-2026-04\"]"
+          ]
+        ]
+      }
+    ]
+  },
+  "activity-filters-375": {
+    "url": "/transactions?seed=history&month=2026-08",
+    "heading": [
+      "Activity",
+      "Monday 10 August",
+      "Saturday 8 August",
+      "Thursday 6 August",
+      "Wednesday 5 August",
+      "Monday 3 August",
+      "Saturday 1 August",
+      "Sunday 5 July",
+      "Wednesday 1 July",
+      "Friday 5 June",
+      "Monday 1 June",
+      "Tuesday 5 May"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Expense",
+        88,
+        26
+      ],
+      [
+        "Income",
+        80,
+        26
+      ],
+      [
+        "Transfer",
+        83,
+        26
+      ],
+      [
+        "Opening",
+        89,
+        26
+      ],
+      [
+        "More filters",
+        106,
+        26
+      ],
+      [
+        "Edit Seed history pending",
+        174,
+        25
+      ],
+      [
+        "Edit Seed history cc dining",
+        180,
+        25
+      ],
+      [
+        "Edit Seed history transfer",
+        163,
+        25
+      ],
+      [
+        "Edit Seed history transfer",
+        163,
+        25
+      ],
+      [
+        "Edit Seed history dining",
+        156,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ],
+      [
+        "Edit Seed history cc payment",
+        195,
+        25
+      ],
+      [
+        "Edit Seed history cc payment",
+        195,
+        25
+      ],
+      [
+        "Edit Seed history groceries",
+        184,
+        25
+      ],
+      [
+        "Edit Seed history salary",
+        154,
+        25
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/ReceiptScanPanel-qcvLClQ2.css",
+      "/assets/TransactionsRoute-BM3WQenJ.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": []
+  }
+}

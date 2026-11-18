@@ -1,0 +1,58 @@
+{
+  "deployed account to Add": "captured",
+  "import chooser and CSV review": "captured",
+  "built-in Ask": "captured",
+  "accountActionsXL": [
+    {
+      "label": "Add account",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "label": "Edit Checking",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "label": "Archive Checking",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "label": "Edit Credit Card",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "label": "Archive Credit Card",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "label": "View / edit Old Savings",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "label": "Restore Old Savings",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "label": "Edit Savings",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "label": "Archive Savings",
+      "width": 48,
+      "height": 48
+    }
+  ],
+  "caption": {
+    "width": 63.78125,
+    "height": 182.671875,
+    "copy": "Net spending by category, 2026-08-01 to 2026-08-31 (USD)"
+  },
+  "account sizes and caption": "captured"
+}
