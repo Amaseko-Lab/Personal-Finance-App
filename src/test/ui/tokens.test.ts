@@ -78,6 +78,7 @@ describe('accent options (the person chooses; mint is the default)', () => {
     { key: 'iris', hex: '#a99bff', soft: 'rgb(169 155 255 / 0.16)', line: 'rgb(169 155 255 / 0.45)' },
     { key: 'rose', hex: '#ff8ad0', soft: 'rgb(255 138 208 / 0.14)', line: 'rgb(255 138 208 / 0.45)' },
     { key: 'lime', hex: '#c6f36b', soft: 'rgb(198 243 107 / 0.14)', line: 'rgb(198 243 107 / 0.45)' },
+    { key: 'brass', hex: '#f5d389', soft: 'rgb(245 211 137 / 0.14)', line: 'rgb(245 211 137 / 0.45)' },
   ] as const;
 
   it('keeps every option as a named token, with mint as the :root default', () => {

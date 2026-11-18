@@ -9,7 +9,7 @@
  * nothing and removes the attribute.
  */
 
-export type AccentPreference = 'mint' | 'sky' | 'iris' | 'rose' | 'lime';
+export type AccentPreference = 'mint' | 'sky' | 'iris' | 'rose' | 'lime' | 'brass';
 export const ACCENT_KEY = 'meridian.accent.v1';
 export const DEFAULT_ACCENT: AccentPreference = 'mint';
 
@@ -20,10 +20,11 @@ export const ACCENT_OPTIONS: readonly { readonly value: AccentPreference; readon
   { value: 'iris', label: 'Iris' },
   { value: 'rose', label: 'Rose' },
   { value: 'lime', label: 'Lime' },
+  { value: 'brass', label: 'Brass' },
 ];
 
 export function isAccentPreference(value: unknown): value is AccentPreference {
-  return value === 'mint' || value === 'sky' || value === 'iris' || value === 'rose' || value === 'lime';
+  return value === 'mint' || value === 'sky' || value === 'iris' || value === 'rose' || value === 'lime' || value === 'brass';
 }
 
 export function readAccentPreference(): AccentPreference {

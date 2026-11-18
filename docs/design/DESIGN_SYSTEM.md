@@ -26,7 +26,7 @@
 >   (`--c-text-faint` is the floor, 8.1:1). Series colours and the budget meter colour are marks only.
 > - **Shape:** radii 8 / 10 / 14px; rows 52 / 64px; tap target 44px, 48px under
 >   768px; panels are flat with a 1px border and no shadow.
-> - **Accent:** the person picks Mint (default), Sky, Iris, Rose or Lime in
+> - **Accent:** the person picks Mint (default), Sky, Iris, Rose, Lime or Brass in
 >   Settings › Appearance (`data-accent` on `<html>`, tokens in `tokens.css`,
 >   `src/app/theme/accent.ts`). Accent is for the primary button, selected nav,
 >   focus rings, links, goal progress and the net worth line, never for money

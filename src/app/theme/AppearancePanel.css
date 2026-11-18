@@ -88,6 +88,7 @@
 .appearance__swatch--iris { --swatch: var(--c-accent-iris); }
 .appearance__swatch--rose { --swatch: var(--c-accent-rose); }
 .appearance__swatch--lime { --swatch: var(--c-accent-lime); }
+.appearance__swatch--brass { --swatch: var(--c-accent-brass); }
 
 .appearance__name {
   flex: 1;
