@@ -1167,8 +1167,7 @@ export function validateBackup(data: unknown): BackupData {
       throw new BackupError(`import row '${dedupeKey}' externalId must be a non-empty string`);
     }
     // A category is NOT part of an import row's identity: people (and rules)
-    // categorize imported rows as normal use. Category existence is validated
-    // with the rest of the transaction references.
+    // categorize imported rows as normal use, so an imported row may carry one.
     if (
       transaction.accountId !== batch.accountId ||
       transaction.amount.currency !== batch.currency ||
