@@ -1,0 +1,191 @@
+{
+  "home-375-xl": {
+    "url": "/?seed=history&month=2026-08",
+    "heading": [
+      "August 2026",
+      "Recent",
+      "Goals"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "xl",
+    "axe": [],
+    "status": 200
+  },
+  "add-375-xl": {
+    "url": "/add?seed=history&month=2026-08",
+    "heading": [
+      "Add transaction"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/ReceiptScanPanel-qcvLClQ2.css",
+      "/assets/AddScreen-CYtz01bX.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "xl",
+    "axe": [],
+    "status": 200
+  },
+  "budget-375-xl": {
+    "url": "/budget?seed=history&month=2026-08",
+    "heading": [
+      "Budget"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/BudgetRoute-Mc2zhYf1.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "xl",
+    "axe": [],
+    "status": 200
+  },
+  "goals-375-xl": {
+    "url": "/goals?seed=history&month=2026-08",
+    "heading": [
+      "Goals",
+      "Car fund"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/GoalsRoute-Q2oW7RT_.css",
+      "/assets/calculation-details-gw1BnZBP.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "xl",
+    "axe": [],
+    "status": 200
+  },
+  "plan-375-xl": {
+    "url": "/plan?seed=history&month=2026-08",
+    "heading": [
+      "Plan",
+      "Milestones",
+      "Assumptions"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/PlanRoute-DEHHFh5D.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "xl",
+    "axe": [],
+    "status": 200
+  },
+  "reports-375-xl": {
+    "url": "/reports?seed=history&month=2026-08",
+    "heading": [
+      "Reports",
+      "Spending by category",
+      "Biggest changes",
+      "Spending over time"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/ReportsRoute-Beb6eLXv.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "xl",
+    "axe": [],
+    "status": 200
+  },
+  "accounts-375-xl": {
+    "url": "/settings/accounts?seed=history&month=2026-08",
+    "heading": [
+      "Accounts",
+      "Accounts"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "xl",
+    "axe": [],
+    "status": 200
+  },
+  "appearance-375-xl": {
+    "url": "/settings/appearance?seed=history&month=2026-08",
+    "heading": [
+      "Appearance",
+      "Appearance"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "xl",
+    "axe": [],
+    "status": 200
+  }
+}

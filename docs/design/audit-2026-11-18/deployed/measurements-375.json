@@ -1,0 +1,620 @@
+{
+  "home-375": {
+    "url": "/",
+    "heading": [
+      "November 2026",
+      "Welcome to Meridian"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "activity-375": {
+    "url": "/transactions",
+    "heading": [
+      "Transactions",
+      "Welcome to Meridian"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/ReceiptScanPanel-qcvLClQ2.css",
+      "/assets/TransactionsRoute-BM3WQenJ.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "add-375": {
+    "url": "/transactions",
+    "heading": [
+      "Transactions",
+      "Welcome to Meridian"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/ReceiptScanPanel-qcvLClQ2.css",
+      "/assets/AddScreen-CYtz01bX.css",
+      "/assets/TransactionsRoute-BM3WQenJ.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "budget-375": {
+    "url": "/budget",
+    "heading": [
+      "Budget",
+      "Add categories to start."
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/BudgetRoute-Mc2zhYf1.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "goals-375": {
+    "url": "/goals",
+    "heading": [
+      "Goals",
+      "No savings goals yet"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ],
+      [
+        "Create your first goal",
+        183,
+        32
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/GoalsRoute-Q2oW7RT_.css",
+      "/assets/calculation-details-gw1BnZBP.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "plan-375": {
+    "url": "/plan",
+    "heading": [
+      "Plan",
+      "Nothing to project from yet"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/PlanRoute-DEHHFh5D.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "net-worth-375": {
+    "url": "/net-worth",
+    "heading": [
+      "Net worth",
+      "Add a transaction to see it over time."
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/NetWorthRoute-CMpweeSW.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "reports-375": {
+    "url": "/reports?month=2026-11",
+    "heading": [
+      "Reports",
+      "No spending to report yet"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/ReportsRoute-Beb6eLXv.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "investments-375": {
+    "url": "/investments",
+    "heading": [
+      "Investments",
+      "No investment accounts yet"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/InvestmentsRoute-CpP2ChOt.css",
+      "/assets/calculation-details-gw1BnZBP.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "ask-375": {
+    "url": "/assistant",
+    "heading": [
+      "Ask about your money"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/AssistantRoute-6oLd7OY2.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "settings-375": {
+    "url": "/settings",
+    "heading": [
+      "Settings"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "accounts-375": {
+    "url": "/settings/accounts",
+    "heading": [
+      "Accounts",
+      "Accounts"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "categories-375": {
+    "url": "/settings/categories",
+    "heading": [
+      "Categories",
+      "Categories"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "rules-375": {
+    "url": "/settings/rules",
+    "heading": [
+      "Rules",
+      "Categorization rules"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Apply 0 changes",
+        154,
+        32
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "data-375": {
+    "url": "/settings/data",
+    "heading": [
+      "Data",
+      "Your data",
+      "Import history"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Download backup",
+        165,
+        32
+      ],
+      [
+        "Request durable storage",
+        211,
+        32
+      ],
+      [
+        "Run integrity check",
+        171,
+        32
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "sync-375": {
+    "url": "/settings/sync",
+    "heading": [
+      "Sync",
+      "Sync between devices"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Sign in with Google",
+        171,
+        32
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "ai-providers-375": {
+    "url": "/settings/ai-providers",
+    "heading": [
+      "AI providers",
+      "AI providers"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "appearance-375": {
+    "url": "/settings/appearance",
+    "heading": [
+      "Appearance",
+      "Appearance"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/SettingsPage-3rupX5lF.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "design-system-375": {
+    "url": "/design-system",
+    "heading": [
+      "Design system",
+      "Typography",
+      "Color",
+      "Buttons",
+      "Financial values",
+      "Category chips",
+      "Badges & status",
+      "Inputs",
+      "Menus and sheets",
+      "Table treatment",
+      "States",
+      "No transactions yet"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Primary action",
+        137,
+        32
+      ],
+      [
+        "Secondary",
+        113,
+        32
+      ],
+      [
+        "Ghost",
+        78,
+        32
+      ],
+      [
+        "Delete",
+        82,
+        32
+      ],
+      [
+        "Disabled",
+        98,
+        32
+      ],
+      [
+        "Small",
+        65,
+        26
+      ],
+      [
+        "Small primary",
+        122,
+        26
+      ],
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ],
+      [
+        "Show a popover",
+        150,
+        32
+      ],
+      [
+        "More",
+        71,
+        32
+      ],
+      [
+        "Add a transaction",
+        50,
+        32
+      ],
+      [
+        "Open a bottom sheet",
+        187,
+        32
+      ],
+      [
+        "Every month",
+        343,
+        32
+      ],
+      [
+        "Import CSV",
+        109,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/DesignSystemPage-j5EHlFbe.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": [],
+    "status": 200
+  },
+  "month-picker-375": {
+    "url": "/budget",
+    "heading": [
+      "Budget",
+      "Add categories to start."
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Previous month",
+        44,
+        26
+      ],
+      [
+        "Next month",
+        44,
+        26
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/PhoneUi-Bxaa8fVB.css",
+      "/assets/BudgetRoute-Mc2zhYf1.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": []
+  },
+  "more-375": {
+    "url": "/",
+    "heading": [
+      "November 2026",
+      "Welcome to Meridian"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": []
+  },
+  "scan-375": {
+    "error": "TimeoutError: locator.click: Timeout 7500ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Scan a receipt instead', exact: true })\u001b[22m\n"
+  },
+  "account-setup-375": {
+    "url": "/transactions?setup=account",
+    "heading": [
+      "Transactions",
+      "Add your first account"
+    ],
+    "overflow": 0,
+    "internalScroll": [],
+    "smallButtons": [
+      [
+        "Create account",
+        146,
+        32
+      ]
+    ],
+    "stylesheet": [
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css",
+      "/assets/ReceiptScanPanel-qcvLClQ2.css",
+      "/assets/TransactionsRoute-BM3WQenJ.css"
+    ],
+    "cssViewport": 375,
+    "textSize": "m",
+    "axe": []
+  }
+}
