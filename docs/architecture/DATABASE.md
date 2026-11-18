@@ -195,6 +195,25 @@ atomic `undo`. The pure importer keeps every amount as exact `Money` and the
 repository revalidates count, total, currency, kind, sign, status, and ownership
 before a single row is written.
 
+**Detach on edit.** An import-owned row must still look like the bank row its
+batch counted (same account and currency, income/expense, unsplit, non-zero with a
+matching sign), because backup restore and `undo` check exactly that against
+`accepted_count` / `accepted_total_cents`. So when an edit changes an imported
+transaction's **amount, income/expense kind, account (or currency), or gives it
+splits**, `TransactionRepository.update` releases it from its import in the SAME
+write as the edit: it deletes the `import_rows` row, decrements the batch's
+`accepted_count` by 1 and subtracts the row's ORIGINAL amount (exact bigint minor
+units) from `accepted_total_cents`. Every edit path (form save, `editTransaction`,
+categorization and receipt commands) goes through `update`, so all are covered.
+Edits to category, memo, date or pending/cleared do not detach. A batch whose last
+row detaches stays as an empty batch (count 0, total 0) so import history keeps its
+record; `undo` then removes just the batch. `undo` removes only the rows still
+attached; a detached transaction stays in the ledger. Consequence for re-import:
+the detached row's dedupe key is gone, so the same statement row is no longer
+recognised as "already imported". If the date and amount are unchanged (for example
+after adding splits) the ledger match still flags it as a possible duplicate; if the
+amount changed it is offered as a new row. Categorization provenance is untouched.
+
 Repository contract: `ImportBatchRepository` in `src/store/import-repository.ts`
 (`get` / `list` / `listRows` / `findExistingDedupeKeys` / `commit` / `undo`), reached
 as `store.importBatches`. `commit` and `undo` own their SQLite transactions so the

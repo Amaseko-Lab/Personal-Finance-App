@@ -141,7 +141,7 @@ describe('import batch persistence', () => {
       accountId: 'a',
       date: '2026-09-01',
       amount: Money.fromMinorUnits(100n, 'USD'),
-      kind: 'openingBalance',
+      kind: 'income',
       status: 'pending',
       memo: 'edited after import',
     }));

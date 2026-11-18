@@ -613,6 +613,52 @@ function assertSameCurrency(actual: string, expected: string, what: string): voi
   }
 }
 
+/**
+ * Whether an edit changes what an imported row *is*: its amount, income/expense
+ * kind, account (or currency), or gives it splits. Backup restore and import
+ * undo both require an import-owned row to still look like the bank row its
+ * batch counted, so such an edit takes the row out of its import. Category,
+ * memo, date and pending/cleared do not.
+ */
+function changesImportedIdentity(before: Transaction, after: Transaction): boolean {
+  return (
+    !before.amount.equals(after.amount) ||
+    before.kind !== after.kind ||
+    before.accountId !== after.accountId ||
+    (after.splits.length > 0 && before.splits.length === 0)
+  );
+}
+
+/**
+ * Release `before` (the stored row, pre-edit) from its import, inside the
+ * caller's write: drop its `import_rows` entry and take its ORIGINAL amount out
+ * of the batch's count and total, so the batch still describes exactly the rows
+ * it owns. A batch that loses its last row stays as an empty batch (count 0,
+ * total 0) so the import history keeps its record; undoing it removes it.
+ * No-op for a transaction that is not import-owned.
+ */
+async function detachFromImport(conn: SqliteConnection, before: Transaction): Promise<void> {
+  const row = await conn.get('SELECT batch_id FROM import_rows WHERE transaction_id = ?', [before.id]);
+  if (row === undefined) return;
+  const batchId = String(row.batch_id);
+  const batch = await conn.get(
+    'SELECT accepted_count, accepted_total_cents FROM import_batches WHERE id = ?',
+    [batchId],
+  );
+  if (batch === undefined) throw new InvalidStoreStateError(`import batch '${batchId}' is missing`);
+  const count = Number(batch.accepted_count) - 1;
+  if (count < 0) throw new InvalidStoreStateError(`import batch '${batchId}' ownership is incomplete`);
+  const total = assertStorableMinorUnits(
+    BigInt(batch.accepted_total_cents as string | number | bigint) - before.amount.minorUnits,
+  );
+  await conn.run('DELETE FROM import_rows WHERE transaction_id = ?', [before.id]);
+  await conn.run('UPDATE import_batches SET accepted_count = ?, accepted_total_cents = ? WHERE id = ?', [
+    count,
+    total,
+    batchId,
+  ]);
+}
+
 class SqliteTransactionRepository implements TransactionRepository {
   constructor(private readonly conn: SqliteConnection) {}
 
@@ -680,6 +726,7 @@ class SqliteTransactionRepository implements TransactionRepository {
     const hasSplit = existing.splits.length > 0 || transaction.splits.length > 0;
     await this.conn.transaction(async (tx) => {
       await this.updateTransactionRow(tx, transaction, meta);
+      if (changesImportedIdentity(existing, transaction)) await detachFromImport(tx, existing);
       if (hasSplit) {
         await tx.run('DELETE FROM transaction_splits WHERE transaction_id = ?', [transaction.id]);
         await this.insertSplits(tx, transaction);
