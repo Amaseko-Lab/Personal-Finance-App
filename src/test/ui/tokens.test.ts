@@ -44,24 +44,24 @@ describe('tokens.css is dark only', () => {
     expect(tokensCss).not.toMatch(/color-scheme:\s*light/);
   });
 
-  it('uses the round 4 surface, border and accent values', () => {
-    expect(token('--c-page')).toBe('#0b0c0e');
-    expect(token('--c-surface-inset')).toBe('#0e0f12');
-    expect(token('--c-surface')).toBe('#111316');
-    expect(token('--c-surface-raised')).toBe('#17191e');
-    expect(token('--c-surface-hover')).toBe('#1c1f25');
-    expect(token('--c-border')).toBe('#1f2227');
-    expect(token('--c-border-strong')).toBe('#2a2e35');
+  it('uses the 2026-11-18 audit surface and border values with the round 4 accent', () => {
+    expect(token('--c-page')).toBe('#12171b');
+    expect(token('--c-surface-inset')).toBe('#0f1417');
+    expect(token('--c-surface')).toBe('#171e23');
+    expect(token('--c-surface-raised')).toBe('#1d252b');
+    expect(token('--c-surface-hover')).toBe('#232d34');
+    expect(token('--c-border')).toBe('#38444d');
+    expect(token('--c-border-strong')).toBe('#6c7a83');
     expect(token('--c-accent-mint')).toBe('#3ef0c4');
     expect(token('--c-on-accent')).toBe('#0b0c0e');
     expect(token('--c-on-negative')).toBe('#0b0c0e');
     expect(token('--c-surface-selected')).toBe('var(--c-accent-soft)');
-    expect(token('--c-focus')).toBe('var(--c-accent)');
+    expect(token('--c-focus')).toBe('#b9ddf5');
     expect(token('--c-accent-line')).toBe('rgb(62 240 196 / 0.45)');
   });
 
   it('keeps the five category colours in fixed order, with Other and the meter as marks', () => {
-    expect([1, 2, 3, 4, 5].map((n) => token(`--c-series-${n}`))).toEqual(['#8e9be0', '#c9a27a', '#6fb3c8', '#c98fb0', '#9db07a']);
+    expect([1, 2, 3, 4, 5].map((n) => token(`--c-series-${n}`))).toEqual(['#f7ebd2', '#a8d9f4', '#d0c3ff', '#91e7c1', '#9db07a']);
     expect(token('--c-series-other')).toBe('#66708a');
     expect(token('--c-meter')).toBe('#8e9bb8');
   });
@@ -121,17 +121,23 @@ describe('contrast for low vision (owner requirement: 8:1 for text)', () => {
 
   it('dark text on every accent fill is at least 8:1', () => {
     // The five accent options from the brief (the choice itself arrives with the accent preference).
-    for (const accent of ['#3ef0c4', '#5ccbff', '#a99bff', '#ff8ad0', '#c6f36b']) {
+    for (const accent of ['#3ef0c4', '#5ccbff', '#a99bff', '#ff8ad0', '#c6f36b', '#f5d389']) {
       expect(contrast(token('--c-on-accent'), accent)).toBeGreaterThanOrEqual(8);
     }
   });
 
-  it('records the one value that is below 8:1 as specified by the brief', () => {
-    // The brief fixes --c-negative at #FF7A85 and also asks for 8:1 on every text colour; the two
-    // disagree for this value (7.2:1 on a panel, AA but not the owner's 8:1). It is kept as
-    // specified, so this pins the actual floor until the owner picks a lighter red.
-    expect(contrast(token('--c-negative'), surface)).toBeGreaterThanOrEqual(7);
-    expect(contrast(token('--c-negative'), surface)).toBeLessThan(8);
+  it('--c-negative now meets 8:1 too (the audit palette lightened it)', () => {
+    expect(contrast(token('--c-negative'), surface)).toBeGreaterThanOrEqual(8);
+    expect(contrast(token('--c-negative'), page)).toBeGreaterThanOrEqual(8);
+    expect(contrast(token('--c-negative'), raised)).toBeGreaterThanOrEqual(8);
+  });
+
+  it('the focus ring is at least 3:1 against every surface', () => {
+    for (const bg of [page, surface, raised]) expect(contrast(token('--c-focus'), bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('the strong border (control edge) is at least 3:1 against a panel', () => {
+    expect(contrast(token('--c-border-strong'), surface)).toBeGreaterThanOrEqual(3);
   });
 
   it('marks (series, meter, strong border) are at least 3:1 against a panel, except borders', () => {

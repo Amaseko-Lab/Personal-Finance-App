@@ -64,7 +64,7 @@
 }
 
 .add-screen__segment[aria-pressed='true'] {
-  background: var(--c-border-strong);
+  background: var(--c-border);
   color: var(--c-text);
 }
 
@@ -171,7 +171,7 @@
 
 .add-screen__chip[aria-pressed='true'] {
   border-color: var(--c-accent);
-  background: var(--c-border-strong);
+  background: var(--c-border);
 }
 
 /* Date, account and note: three compact buttons on one row. */

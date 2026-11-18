@@ -19,18 +19,22 @@
 >   self-hosted from `public/fonts/` (`src/design-system/fonts.css`).
 >   Base 17px; scale 14/15/17/19, section 25, figure 32, title 36, lead 52;
 >   nothing renders under 14px.
-> - **Surfaces:** near-black neutral. Page `#0b0c0e`, inset `#0e0f12`, panel
->   `#111316`, raised `#17191e` (controls, menus, dialogs, active nav), hover
->   `#1c1f25`; borders `#1f2227` and `#2a2e35`.
+> - **Surfaces:** dark blue-grey (from the 2026-11-18 design audit). Page
+>   `#12171b`, inset `#0f1417`, panel `#171e23`, raised `#1d252b` (controls,
+>   menus, dialogs, active nav), hover `#232d34`; rule `#38444d`, control edge
+>   `#6c7a83` (3.8:1). Text is warm: `#f6f2e9`, `#c9c3b8`, `#c2bcb1`. Money and
+>   status colours are positive `#adebc3`, negative `#ffbcc2`, attention
+>   `#f5d389`, info `#b9ddf5`, all above 8:1.
 > - **Contrast:** every neutral text colour is at least 8:1 on the raised surface
->   (`--c-text-faint` is the floor, 8.1:1). Series colours and the budget meter colour are marks only.
+>   (`--c-text-faint` is the floor, 8.2:1). Series colours and the budget meter colour are marks only.
 > - **Shape:** radii 8 / 10 / 14px; rows 52 / 64px; tap target 44px, 48px under
 >   768px; panels are flat with a 1px border and no shadow.
 > - **Accent:** the person picks Mint (default), Sky, Iris, Rose, Lime or Brass in
 >   Settings › Appearance (`data-accent` on `<html>`, tokens in `tokens.css`,
 >   `src/app/theme/accent.ts`). Accent is for the primary button, selected nav,
->   focus rings, links, goal progress and the net worth line, never for money
->   direction, warnings or categories.
+>   links, goal progress and the net worth line, never for money direction,
+>   warnings or categories. The focus ring is one colour, `#b9ddf5`, whatever
+>   the accent.
 > - **Text size:** Small / Medium / Large / Extra large give a 15 / 17 / 19 / 21px
 >   body (`data-text-size`, `src/app/theme/text-size.ts`). One `--font-scale`
 >   (0.88 / 1 / 1.12 / 1.24) multiplies every `--font-size-*` token, floored at

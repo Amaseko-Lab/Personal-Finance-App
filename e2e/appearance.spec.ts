@@ -42,7 +42,7 @@ test('picking Sky changes the accent at once and survives a reload', async ({ pa
 test('the accent never recolours money: a positive amount stays green and an expense stays neutral', async ({ page }) => {
   await page.addInitScript(([key]) => localStorage.setItem(key!, 'rose'), [ACCENT_KEY]);
   await openSettings(page);
-  await expect(page.locator('[data-preview="amount"]')).toHaveCSS('color', 'rgb(126, 224, 143)');
+  await expect(page.locator('[data-preview="amount"]')).toHaveCSS('color', 'rgb(173, 235, 195)');
 });
 
 test('picking Extra large scales the text and survives a reload', async ({ page }) => {
