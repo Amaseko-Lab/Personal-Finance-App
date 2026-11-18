@@ -9,6 +9,10 @@ import { parseRecoveryCode } from '../../sync/recovery-code';
 import { MemorySyncStateStorage } from '../../sync/state';
 import { FakeDriveAccount } from './fake-drive';
 import { money } from '../store/fixtures';
+import { createCategory } from '../../domain/categorization/category';
+import { parseQif } from '../../import';
+import { categorizeTransaction } from '../../app/transactions/categorization-commands';
+import { commitImport, createQifImportPreview } from '../../app/transactions/import-commands';
 
 const HOUR = 3_600_000;
 const NOW = new Date('2026-10-08T09:00:00.000Z');
@@ -193,6 +197,25 @@ describe('sync engine — keeping devices in step', () => {
     expect(await names(b)).toEqual(['Checking', 'From A']);
     expect(phase(b)).toBe('synced');
     expect(account.conflictCopies()[0]!.appProperties).toMatchObject({ source: 'this-device' });
+  });
+
+  it('keeping the other device’s copy works when it holds a categorized imported transaction', async () => {
+    const { a, b } = await pair();
+    await a.store.categories.create(createCategory({ id: 'food', name: 'Food' }));
+    const preview = await createQifImportPreview(a.store, {
+      parsed: parseQif('!Type:Bank\nD01/05/2026\nT-12.50\nPGrocer\n^\n'),
+      accountId: 'acc-1',
+      dateOrder: 'month-first',
+    });
+    const batch = await commitImport(a.store, preview, 'r.qif', { id: () => 'imp-1', now: () => 1_700_000_000_000 });
+    const [row] = await a.store.importBatches.listRows(batch.id);
+    await categorizeTransaction(a.store, (await a.store.transactions.get(row!.transactionId))!, 'food');
+    await a.engine.sync();
+    await addAccount(b, 'from-b', 'From B');
+    await b.engine.sync();
+    await b.engine.resolveConflict('other-device');
+    expect(phase(b)).toBe('synced');
+    expect((await b.store.transactions.get(row!.transactionId))!.categoryId).toBe('food');
   });
 
   it.each(['this-device', 'other-device'] as const)(
