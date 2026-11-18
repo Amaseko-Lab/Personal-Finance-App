@@ -1,7 +1,7 @@
 # Security & Privacy Review (roadmap Stage 20)
 
-Scope: the production build of Meridian as of roadmap Stage 20 (schema v8,
-backup format 4). Method: code and configuration review, plus the automated
+Scope: the production build of Meridian as of roadmap Stage 20 (schema v9,
+backup format 5). Method: code and configuration review, plus the automated
 checks named below, which run in the E2E suite against the production build
 served with the production headers.
 

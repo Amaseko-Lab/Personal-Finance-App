@@ -237,7 +237,7 @@ collision suffix); no creation time, account/name/currency/version in filename.
 Filesystem/download times and ciphertext size remain visible.
 
 Maintain an explicitly labelled legacy plaintext restore path for valid JSON
-logical formats 1–4 with existing size policy/REPLACE warning. On encrypted mode,
+logical formats 1–5 with existing size policy/REPLACE warning. On encrypted mode,
 missing magic rejects; on auto detection exact magic routes encrypted and locks
 that route even if subsequent parsing/authentication fails. A partial magic prefix
 or `.meridian-backup` name also routes to reject-as-encrypted, never to JSON.

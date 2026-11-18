@@ -1,11 +1,11 @@
 import type { SqliteConnection } from './connection';
 import { DatabaseTooNewError, MigrationError } from './errors';
-import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS, SCHEMA_V5_ADDITIONS, SCHEMA_V6_ADDITIONS, SCHEMA_V7_ADDITIONS, SCHEMA_V8_ADDITIONS } from './schema';
+import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS, SCHEMA_V5_ADDITIONS, SCHEMA_V6_ADDITIONS, SCHEMA_V7_ADDITIONS, SCHEMA_V8_ADDITIONS, SCHEMA_V9_ADDITIONS } from './schema';
 
 /**
  * The latest schema version this build understands.
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 /**
  * Migration failure rule (spike brief §12/§13):
@@ -43,6 +43,8 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 7, up: SCHEMA_V7_ADDITIONS },
   // V8: holding cost basis + asset class, planning scenarios/events (roadmap Stages 15/16, additive).
   { version: 8, up: SCHEMA_V8_ADDITIONS },
+  // V9: per-category spending changes in plan scenarios (additive).
+  { version: 9, up: SCHEMA_V9_ADDITIONS },
 ];
 
 /**

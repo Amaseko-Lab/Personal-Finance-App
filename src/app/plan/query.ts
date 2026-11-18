@@ -24,6 +24,7 @@ import { monthEndDate, monthStartDate, shiftMonth, type Month } from '../../doma
 import type { BudgetAssignment } from '../../domain/budget/assignment';
 import type { Account, AccountType } from '../../domain/ledger/account';
 import type { Transaction } from '../../domain/ledger/transaction';
+import type { Category } from '../../domain/categorization/category';
 import type { Goal, GoalContribution } from '../../domain/goals';
 import type { Holding, HoldingPrice } from '../../domain/investments';
 import { HistoricalBalances } from '../../domain/ledger/historical';
@@ -32,6 +33,7 @@ import { Money } from '../../domain/money/money';
 import { averageOf } from '../../domain/money/ratio';
 import { calculateGoals } from '../../domain/goals';
 import {
+  adjustedSpending,
   createPlanScenario,
   defaultScenarioInput,
   project,
@@ -44,6 +46,15 @@ import type { Store } from '../../store';
 import { marketNetWorth, type MarketNetWorth } from '../investments/market-value';
 
 export const TRAILING_MONTHS = 12;
+
+/** One category's average monthly spending over the baseline's trailing months. */
+export interface CategorySpendingRow {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly archived: boolean;
+  /** Signed net spending per month (charges positive, refunds negative), like Reports and Budget. */
+  readonly monthly: Money;
+}
 
 export interface PlanBaseline {
   readonly asOfMonth: Month;
@@ -61,6 +72,15 @@ export interface PlanBaseline {
   readonly trailingIncome: Money;
   /** Average cleared ordinary spending magnitude per month over `trailingMonths`. */
   readonly trailingSpending: Money;
+  /**
+   * Average monthly net spending per category over the same `trailingMonths`
+   * (same months, same divisor, same rounding as `trailingSpending`). Includes
+   * every active category, and an archived one only if it has spending or is
+   * named in `keepCategoryIds`. Empty when `trailingMonths` is 0.
+   */
+  readonly categorySpending: readonly CategorySpendingRow[];
+  /** Average monthly net spending with no category (read-only; it cannot be changed in a plan). */
+  readonly uncategorizedSpending: Money;
   /** Complete months averaged (0 when there is no history yet). */
   readonly trailingMonths: number;
   readonly trailingFrom: Month | null;
@@ -80,6 +100,12 @@ export interface PlanProjection {
   readonly start: ProjectionStart;
   readonly incomeSource: 'trailing' | 'manual';
   readonly spendingSource: SpendingSource;
+  /** Monthly spending from the scenario's basis, before category changes. */
+  readonly basisSpending: Money;
+  /** Exact sum of the scenario's category changes. */
+  readonly categoryChangeTotal: Money;
+  /** True when the changes would have taken spending below zero, so it was held at zero. */
+  readonly spendingClamped: boolean;
   readonly result: ProjectionResult;
 }
 
@@ -111,6 +137,8 @@ export interface PlanFacts {
   readonly contributions: readonly GoalContribution[];
   readonly holdings: readonly Holding[];
   readonly prices: readonly HoldingPrice[];
+  /** Categories for the per-category baseline; omitted means no category rows. */
+  readonly categories?: readonly Category[];
 }
 
 /** Folds a caller already holds over exactly these facts, so they are not repeated. */
@@ -123,7 +151,7 @@ export interface PlanFolds {
 
 /** Build the baseline from one fact snapshot. */
 export async function loadBaseline(store: Store, asOfMonth: Month): Promise<{ baseline: PlanBaseline; scenarios: PlanScenario[] }> {
-  const [accounts, transactions, assignments, goals, contributions, holdings, prices, scenarios] = await Promise.all([
+  const [accounts, transactions, assignments, goals, contributions, holdings, prices, scenarios, categories] = await Promise.all([
     store.accounts.list(),
     store.transactions.list(),
     store.budgetAssignments.list(),
@@ -132,12 +160,18 @@ export async function loadBaseline(store: Store, asOfMonth: Month): Promise<{ ba
     store.holdings.list(),
     store.holdingPrices.list(),
     store.planScenarios.list(),
+    store.categories.list(),
   ]);
-  return { baseline: buildBaseline({ accounts, transactions, assignments, goals, contributions, holdings, prices }, asOfMonth), scenarios };
+  // An archived category stays listed while any scenario still changes it.
+  const keepCategoryIds = new Set(scenarios.flatMap((scenario) => scenario.categoryChanges.map((entry) => entry.categoryId)));
+  return {
+    baseline: buildBaseline({ accounts, transactions, assignments, goals, contributions, holdings, prices, categories }, asOfMonth, undefined, keepCategoryIds),
+    scenarios,
+  };
 }
 
 /** The baseline over already-read facts (pure). Pass `folds` to reuse a caller's ledger, history, budget and valuation. */
-export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFolds): PlanBaseline {
+export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFolds, keepCategoryIds: ReadonlySet<string> = new Set()): PlanBaseline {
   const { accounts, transactions, assignments, goals, contributions, holdings, prices } = facts;
   const ledger = folds?.ledger ?? Ledger.from(accounts, transactions);
   const currency = ledger.currency;
@@ -167,6 +201,8 @@ export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFo
   let incomeTotal = zero;
   let spendingTotal = zero;
   let trailingFrom: Month | null = null;
+  const categoryTotals = new Map<string, Money>();
+  let uncategorizedTotal = zero;
   if (earliest !== undefined) {
     const firstMonth = earliest.slice(0, 7);
     const firstIsPartial = earliest > monthStartDate(firstMonth as Month);
@@ -177,12 +213,24 @@ export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFo
       const flow = historical.flow(monthStartDate(m), monthEndDate(m));
       incomeTotal = incomeTotal.plus(flow.income);
       spendingTotal = spendingTotal.plus(flow.expense);
+      for (const [categoryId, value] of ledger.categoryNetSpendingForMonth(m)) {
+        categoryTotals.set(categoryId, (categoryTotals.get(categoryId) ?? zero).plus(value));
+      }
+      uncategorizedTotal = uncategorizedTotal.plus(ledger.uncategorizedNetSpendingForMonth(m));
       months += 1;
       trailingFrom ??= m;
     }
   }
   const trailingIncome = months === 0 ? zero : averageOf(incomeTotal, months);
   const trailingSpendingSigned = months === 0 ? zero : averageOf(spendingTotal, months);
+
+  const categorySpending: CategorySpendingRow[] = months === 0 ? [] : (facts.categories ?? [])
+    .map((category) => {
+      const total = categoryTotals.get(category.id);
+      return { categoryId: category.id, name: category.name, archived: category.archived, monthly: total === undefined ? zero : averageOf(total, months) };
+    })
+    .filter((row) => !row.archived || !row.monthly.isZero() || keepCategoryIds.has(row.categoryId))
+    .sort((a, b) => (a.name === b.name ? (a.categoryId < b.categoryId ? -1 : 1) : a.name < b.name ? -1 : 1));
 
   const budget = folds?.budget ?? Budget.from(assignments, ledger);
   const rows = budget.monthResults(asOfMonth);
@@ -208,6 +256,8 @@ export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFo
     ledgerNetWorth: market.ledgerNetWorth,
     trailingIncome: trailingIncome.isNegative() ? zero : trailingIncome,
     trailingSpending: trailingSpendingSigned.abs(),
+    categorySpending,
+    uncategorizedSpending: months === 0 ? zero : averageOf(uncategorizedTotal, months),
     trailingMonths: months,
     trailingFrom,
     trailingTo: months === 0 ? null : lastComplete,
@@ -219,7 +269,14 @@ export function buildBaseline(facts: PlanFacts, asOfMonth: Month, folds?: PlanFo
 }
 
 /** The projection start for a scenario over a baseline (income and spending per the scenario's basis). */
-export function startFor(baseline: PlanBaseline, scenario: PlanScenario): { start: ProjectionStart; incomeSource: 'trailing' | 'manual'; spendingSource: SpendingSource } {
+export function startFor(baseline: PlanBaseline, scenario: PlanScenario): {
+  start: ProjectionStart;
+  incomeSource: 'trailing' | 'manual';
+  spendingSource: SpendingSource;
+  basisSpending: Money;
+  categoryChangeTotal: Money;
+  spendingClamped: boolean;
+} {
   const incomeSource = scenario.monthlyIncome !== undefined ? 'manual' : 'trailing';
   let spendingSource: SpendingSource;
   let monthlySpending: Money;
@@ -233,16 +290,21 @@ export function startFor(baseline: PlanBaseline, scenario: PlanScenario): { star
     spendingSource = scenario.spendingBasis === 'budget' ? 'trailing-fallback' : 'trailing';
     monthlySpending = baseline.trailingSpending;
   }
+  // Category changes sit on top of whichever basis was used, never below zero.
+  const adjusted = adjustedSpending(monthlySpending, scenario.categoryChanges);
   return {
     incomeSource,
     spendingSource,
+    basisSpending: monthlySpending,
+    categoryChangeTotal: adjusted.changeTotal,
+    spendingClamped: adjusted.clamped,
     start: {
       asOfMonth: baseline.asOfMonth,
       cash: baseline.cash,
       investments: baseline.investments,
       debt: baseline.debt,
       monthlyIncome: scenario.monthlyIncome ?? baseline.trailingIncome,
-      monthlySpending,
+      monthlySpending: adjusted.spending,
       goals: baseline.goals,
     },
   };
@@ -250,8 +312,8 @@ export function startFor(baseline: PlanBaseline, scenario: PlanScenario): { star
 
 /** Project a scenario over a baseline. Pure — safe for live previews while editing. */
 export function projectScenario(baseline: PlanBaseline, scenario: PlanScenario): PlanProjection {
-  const { start, incomeSource, spendingSource } = startFor(baseline, scenario);
-  return { scenario, start, incomeSource, spendingSource, result: project(scenario, start) };
+  const { start, incomeSource, spendingSource, basisSpending, categoryChangeTotal, spendingClamped } = startFor(baseline, scenario);
+  return { scenario, start, incomeSource, spendingSource, basisSpending, categoryChangeTotal, spendingClamped, result: project(scenario, start) };
 }
 
 /** An unsaved scenario with the default assumptions, for a first visit. */

@@ -40,9 +40,22 @@
 .plan-events__label { font-weight: 600; }
 .plan-events__when { grid-column: 1; color: var(--c-text-muted); font-size: var(--font-size-xs); }
 .plan-events__form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: end; }
-.plan-events__form > :first-child { grid-column: 1 / -1; }
+.plan-events__form > :first-child, .plan-events__cpf { grid-column: 1 / -1; }
 
 .plan-kpi__aside { color: var(--c-text-muted); font-size: var(--font-size-sm); font-weight: 400; }
+
+/* Spending by category: a table where it fits, stacked rows in the narrow
+   assumptions column (desktop) and on a phone. */
+.plan-cat { display: grid; gap: var(--space-2); min-width: 0; }
+.plan-cat__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.plan-cat h3 { margin: 0; color: var(--c-text-muted); font-size: var(--font-size-sm); font-weight: 600; }
+.plan-cat__table { table-layout: auto; }
+.plan-cat__table .meridian-table__th--numeric { white-space: normal; }
+.plan-cat__table .meridian-table__td { height: auto; padding-block: var(--space-2); }
+.plan-cat__name.meridian-table__th { height: auto; padding-block: var(--space-2); color: var(--c-text); font-size: var(--font-size-sm); font-weight: 600; white-space: normal; border-bottom: 1px solid var(--c-border); }
+.plan-cat__input { width: 100%; min-width: 6rem; text-align: right; }
+.plan-cat__error { display: block; margin-top: var(--space-1); color: var(--c-negative); font-size: var(--font-size-xs); text-align: left; }
+.plan-cat__summary { margin: 0; padding-top: var(--space-2); font-size: var(--font-size-sm); }
 
 /* Round 4 sections: a 25px title over a hairline, then content. No panel. */
 .plan-section { display: grid; gap: var(--space-4); }
@@ -82,3 +95,16 @@
 
 /* WCAG 2.2 target size: 18px controls with 3px margin give a 24px target. */
 .plan-form__radios input[type='radio'], .plan-form__check input[type='checkbox'] { width: 18px; height: 18px; margin: 3px; flex-shrink: 0; }
+
+/* Stack each category: name, then Now, the input and Change, each labelled. */
+@media (max-width: 767px), (min-width: 1024px) {
+  .plan-cat__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); }
+  .plan-cat__table, .plan-cat__table tbody, .plan-cat__table tr, .plan-cat__table th, .plan-cat__table td { display: block; width: 100%; }
+  .plan-cat__table caption { display: block; width: 100%; text-align: left; }
+  .plan-cat__table tr { padding: var(--space-2) 0; border-bottom: 1px solid var(--c-border); }
+  .plan-cat__table th, .plan-cat__table td { padding: var(--space-1) 0; border-bottom: 0 !important; text-align: left; }
+  .plan-cat__table td[data-label] { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+  .plan-cat__table td[data-label]::before { content: attr(data-label); flex: none; color: var(--c-text-muted); font-size: var(--font-size-xs); }
+  .plan-cat__table td[data-label="In this plan"] { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .plan-cat__input { text-align: right; }
+}
