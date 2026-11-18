@@ -224,7 +224,8 @@
 .meridian-flowchart__grid .meridian-flowchart__zero { background: var(--c-border-strong); }
 .meridian-flowchart__group { position: relative; flex: 1 1 0; min-width: 0; }
 .meridian-flowchart__hit { position: absolute; inset: 0 0 calc(-1 * var(--space-5)); display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; font: inherit; }
-.meridian-flowchart__hit:hover, .meridian-flowchart__hit:focus-visible { background: var(--c-surface-hover); }
+.meridian-flowchart__hit:focus-visible { background: var(--c-surface-hover); }
+@media (hover: hover) and (pointer: fine) { .meridian-flowchart__hit:hover { background: var(--c-surface-hover); } }
 .meridian-flowchart__hit[aria-pressed='true'] { background: var(--c-surface-selected); }
 .meridian-flowchart__bars { position: absolute; inset: 0 0 var(--space-5); display: flex; justify-content: center; gap: 2px; }
 .meridian-flowchart__bars .meridian-flowchart__bar { position: absolute; width: min(12px, 40%); background: var(--series); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }

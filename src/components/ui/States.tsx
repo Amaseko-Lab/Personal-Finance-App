@@ -98,7 +98,7 @@ export interface LoadingStateProps {
    * real heading never appears before the page does.
    */
   readonly pageTitle?: string;
-  /** Show the page-shaped placeholder: three figures and one panel. */
+  /** Show the page-shaped placeholder: one lead figure and three rows. */
   readonly shape?: boolean;
   readonly children?: ReactNode;
 }
@@ -115,12 +115,10 @@ export function LoadingState({ title, hideTitle = false, pageTitle, shape = fals
       <h1 className={hideTitle ? 'meridian-visually-hidden' : 'meridian-store-state__title'}>{title}</h1>
       {shape && (
         <div className="meridian-loading-shape">
-          <div className="meridian-loading-shape__figures">
-            <Skeleton height={64} />
-            <Skeleton height={64} />
-            <Skeleton height={64} />
-          </div>
-          <Skeleton height={220} />
+          <Skeleton width="45%" height={52} />
+          <Skeleton height={28} />
+          <Skeleton height={28} />
+          <Skeleton height={28} />
         </div>
       )}
       {children}

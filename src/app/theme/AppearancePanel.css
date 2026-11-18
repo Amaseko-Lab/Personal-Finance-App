@@ -45,11 +45,12 @@
   background: var(--c-surface);
   color: var(--c-text);
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 
-.appearance__option:hover {
-  background: var(--c-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .appearance__option:hover {
+    background: var(--c-surface-hover);
+  }
 }
 
 /* The input fills the label so the whole option is one target, but draws nothing. */

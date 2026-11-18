@@ -9,7 +9,6 @@
   overflow-x: clip;
 }
 
-.reports-section__intro,
 .reports-note,
 .reports-drill__note {
   margin: var(--space-2) 0 0;
@@ -20,12 +19,22 @@
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--c-border);
 }
 
-.reports-section__head h2 {
+/* Round 4 section: a 25px title over a hairline, then content. No panel. */
+.reports-section__head {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--c-border-strong);
+}
+
+.reports-section__head h2,
+.reports-collapse > summary h2 {
   margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-section);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 /* ---- Category mix table -------------------------------------------------- */
@@ -130,9 +139,10 @@
   cursor: pointer;
 }
 
-.reports-trend__month:hover {
-  background: var(--c-surface-hover);
-}
+@media (hover: hover) and (pointer: fine) {
+  .reports-trend__month:hover { background: var(--c-surface-hover); }
+  .reports-link:hover { text-decoration: underline; }
+    }
 
 .reports-trend__month[aria-pressed='true'] {
   border-color: var(--c-accent);
@@ -167,10 +177,6 @@
   text-decoration: none;
 }
 
-.reports-link:hover {
-  text-decoration: underline;
-}
-
 .reports-visually-hidden {
   position: absolute;
   width: 1px;
@@ -197,6 +203,7 @@
      budget-table precedent) so the table never exceeds a 360px viewport.
      Semantic table roles are retained; the bar column is visual only. */
   .reports-mix,
+  .reports-mix caption,
   .reports-mix tbody,
   .reports-mix tfoot {
     display: block;
@@ -254,14 +261,12 @@
 .reports-page__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--space-3); }
 .reports-period { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface-inset); }
 .reports-period__option { min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--c-text-muted); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
-.reports-period__option:hover { color: var(--c-text); background: var(--c-surface-hover); }
 .reports-period__option[aria-pressed='true'] { background: var(--c-surface); color: var(--c-text); font-weight: 600; box-shadow: var(--elev-1); }
 .reports-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--c-border); overflow-x: auto; }
 .reports-tabs__tab { position: relative; min-height: 40px; padding: 0 var(--space-4); border: 0; background: transparent; color: var(--c-text-muted); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
-.reports-tabs__tab:hover { color: var(--c-text); }
 .reports-tabs__tab[aria-selected='true'] { color: var(--c-text); font-weight: 600; }
 .reports-tabs__tab[aria-selected='true']::after { content: ''; position: absolute; left: var(--space-3); right: var(--space-3); bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--c-accent); }
-.reports-panel { display: grid; gap: var(--space-6); min-width: 0; }
+.reports-panel { display: grid; gap: var(--space-12); min-width: 0; }
 .reports-links, .reports-drill__links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
 .reports-table-wrap { position: relative; max-width: 100%; overflow-x: auto; }
 .reports-trends caption { font-size: var(--font-size-sm); }
@@ -278,9 +283,8 @@
   .reports-period__option { flex: 1 1 auto; }
 }
 /* Phone (issue 139): a collapsed section opens from its heading; the account link is an icon. */
-.reports-collapse > summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap-target); cursor: pointer; list-style: none; }
+.reports-collapse > summary { padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-border-strong); display: flex; align-items: center; justify-content: space-between; min-height: var(--tap-target); cursor: pointer; list-style: none; }
 .reports-collapse > summary::-webkit-details-marker { display: none; }
-.reports-collapse > summary h2 { margin: 0; }
 .reports-collapse[open] > summary svg { transform: rotate(180deg); }
 .reports-collapse[open] > summary { margin-bottom: var(--space-3); }
 .reports-section__head.meridian-with-info h2 { flex: 1 1 0; }

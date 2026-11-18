@@ -1,23 +1,24 @@
 /* Settings page layout (roadmap Stage 13/19). Tokens only. */
 /* /settings: one row per section, each opening its own page (issue 104). */
-.settings-list { max-width: 40rem; margin: 0; padding: 0; list-style: none; border: 1px solid var(--c-border); border-radius: var(--radius-md); background: var(--c-surface); overflow: hidden; }
-.settings-list li + li { border-top: 1px solid var(--c-border); }
+/* Design round 4: the list leads, plain rows on hairlines, no panel. */
+.settings-list { max-width: 40rem; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--c-border-strong); }
+.settings-list li { border-bottom: 1px solid var(--c-border); }
 .settings-list a { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-3) var(--space-4); color: var(--c-text); text-decoration: none; }
-.settings-list a:hover { background: var(--c-surface-hover); }
+@media (hover: hover) and (pointer: fine) { .settings-list a:hover { background: var(--c-surface-hover); } }
 .settings-list a:focus-visible { outline-offset: -3px; }
 .settings-list a > svg { flex-shrink: 0; margin-left: auto; color: var(--c-text-faint); }
 .settings-list__text { display: grid; gap: 2px; min-width: 0; }
-.settings-list__label { font-weight: 600; }
+.settings-list__label { font-size: var(--font-size-md); font-weight: 600; }
 .settings-list__summary { color: var(--c-text-muted); font-size: var(--font-size-sm); }
 /* A section page: back to the list, then the section under its own title. */
 .settings-back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap-target); margin-left: calc(-1 * var(--space-1)); color: var(--c-accent-text); font-weight: 600; text-decoration: none; }
-.settings-back:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .settings-back:hover { text-decoration: underline; } }
 /* The page title already names a lone panel, so its own heading is kept for screen readers only. */
 .settings-group > .settings-section:only-child > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.settings-group + .settings-group, .settings-section + .settings-section { border-top: 1px solid var(--c-border); }
-.settings-section { padding-block: var(--space-6); }
-.settings-group > .settings-section:first-child { padding-top: 0; }
-.settings-section > h2 { margin: 0 0 var(--space-3); font-size: var(--font-size-lg); }
+.settings-group { display: grid; gap: var(--space-12); }
+.settings-section { display: grid; gap: var(--space-3); min-width: 0; align-content: start; }
+.settings-section > h2 { margin: 0; padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-border-strong); font-family: var(--font-display); font-size: var(--font-size-section); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.settings-section > h2 ~ * { margin-block: 0; }
 .settings-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
 .settings-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-block: var(--space-3); }
 .settings-section .meridian-table-wrap { margin-block: var(--space-3); }
@@ -60,4 +61,3 @@
 .settings-icon-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap-target); min-height: var(--tap-target); vertical-align: middle; }
 .settings-details { margin-block: var(--space-2); }
 .settings-details > summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; color: var(--c-text-muted); }
-.data-management-panel.settings-first { margin-top: 0; }

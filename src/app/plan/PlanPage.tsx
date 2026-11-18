@@ -277,14 +277,14 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
         </Kpi>
       </ReadoutRow>
       <ReadoutRow minWidth="10rem">
-        <Kpi label="Net worth today" sub={phone ? undefined : 'cash + investments at market value + debt'} testId="plan-start">
+        <Kpi label="Net worth today" testId="plan-start">
           <MoneyText value={baseline.netWorth} sign="auto" />
         </Kpi>
         <Kpi label="Financial independence" testId="plan-fi" sub={phone ? undefined : <>target <MoneyText value={result.fiTarget} /> = yearly spending ÷ {basisPointsText(BigInt(scenario.withdrawalRateBp))}</>}>
           {fi !== undefined ? <>{shortMonth(fi.month)} <span className="plan-kpi__aside">{yearsFrom(baseline.asOfMonth, fi.month)}</span></> : `Not within ${scenario.horizonYears} years`}
         </Kpi>
         {firstMonth !== undefined && (
-          <Kpi label="Monthly surplus now" testId="plan-surplus" sub={phone ? undefined : <>income <MoneyText value={firstMonth.income} /> − spending <MoneyText value={firstMonth.spending} /></>}>
+          <Kpi label="Monthly surplus now" testId="plan-surplus">
             <MoneyText value={firstMonth.surplus} sign="signed" tone={firstMonth.surplus.isNegative() ? 'negative' : 'neutral'} />
           </Kpi>
         )}
