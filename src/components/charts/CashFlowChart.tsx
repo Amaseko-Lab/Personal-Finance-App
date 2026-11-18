@@ -30,6 +30,16 @@ export interface CashFlowChartProps {
   readonly height?: number;
   /** Hide the exact table visually (it stays in the accessibility tree). */
   readonly tableHidden?: boolean;
+  /**
+   * Make each month's column a button (default). Turn it off where the columns
+   * are narrower than a touch target (a phone); pair it with `monthList`.
+   */
+  readonly plotInteractive?: boolean;
+  /**
+   * Also list the months as full-size buttons under the plot. They select the
+   * same month as the plot's columns and carry the same pressed state.
+   */
+  readonly monthList?: boolean;
 }
 
 const pct = (fraction: number): string => `${(fraction * 100).toFixed(3)}%`;
@@ -46,6 +56,8 @@ export function CashFlowChart({
   onSelect,
   height = 180,
   tableHidden = false,
+  plotInteractive = true,
+  monthList = false,
 }: CashFlowChartProps): ReactElement {
   const geometry = useMemo(
     () => groupedBarGeometry(series.periods.map((p) => ({ id: p.id, values: [p.income, p.spending] })), series.currency),
@@ -77,7 +89,11 @@ export function CashFlowChart({
             {geometry.zero > 0.08 && geometry.zero < 0.92 && <span style={{ bottom: pct(geometry.zero) }}>$0</span>}
             {geometry.minValue.isNegative() && <span style={{ bottom: '0%' }}>{shortAxisMoneyLabel(geometry.minValue)}</span>}
           </div>
-          <ol className="meridian-flowchart__plot" style={{ height }} aria-label={`${title} — select a month`}>
+          <ol
+            className="meridian-flowchart__plot"
+            style={{ height }}
+            {...(plotInteractive ? { 'aria-label': `${title} — select a month` } : { 'aria-hidden': true })}
+          >
             <li className="meridian-flowchart__grid" aria-hidden="true">
               <span style={{ bottom: '100%' }} />
               <span className="meridian-flowchart__zero" style={{ bottom: pct(geometry.zero) }} />
@@ -86,36 +102,47 @@ export function CashFlowChart({
               const group = geometry.groups[index]!;
               const isSelected = selected !== undefined && period.month === selected;
               const label = `${period.label}: income ${exactSignedCellText(period.income)}, spending ${exactSignedCellText(period.spending)}, net ${exactSignedCellText(period.net, { showPlus: true })}`;
+              const columns = (
+                <>
+                  <span className="meridian-flowchart__bars" aria-hidden="true">
+                    {group.bars.map((bar) => {
+                      const style: CSSProperties = { bottom: pct(bar.start), height: pct(bar.end - bar.start) };
+                      const below = bar.value.isNegative();
+                      return (
+                        <span
+                          key={bar.seriesIndex}
+                          className={`meridian-flowchart__bar ${SERIES[bar.seriesIndex]!.className}${below ? ' meridian-flowchart__bar--below' : ''}`}
+                          style={style}
+                        />
+                      );
+                    })}
+                  </span>
+                  <span className="meridian-flowchart__label" aria-hidden="true">{period.label.slice(0, 3)}</span>
+                </>
+              );
               return (
                 <li key={period.id} className="meridian-flowchart__group">
-                  <button
-                    type="button"
-                    className="meridian-flowchart__hit"
-                    aria-label={label}
-                    aria-pressed={onSelect !== undefined ? isSelected : undefined}
-                    data-testid={`cashflow-${period.month}`}
-                    onPointerEnter={() => setActive(period.id)}
-                    onPointerLeave={() => setActive((current) => (current === period.id ? null : current))}
-                    onFocus={() => setActive(period.id)}
-                    onBlur={() => setActive((current) => (current === period.id ? null : current))}
-                    onClick={() => onSelect?.(period.month)}
-                  >
-                    <span className="meridian-flowchart__bars" aria-hidden="true">
-                      {group.bars.map((bar) => {
-                        const style: CSSProperties = { bottom: pct(bar.start), height: pct(bar.end - bar.start) };
-                        const below = bar.value.isNegative();
-                        return (
-                          <span
-                            key={bar.seriesIndex}
-                            className={`meridian-flowchart__bar ${SERIES[bar.seriesIndex]!.className}${below ? ' meridian-flowchart__bar--below' : ''}`}
-                            style={style}
-                          />
-                        );
-                      })}
+                  {plotInteractive ? (
+                    <button
+                      type="button"
+                      className="meridian-flowchart__hit"
+                      aria-label={label}
+                      aria-pressed={onSelect !== undefined ? isSelected : undefined}
+                      data-testid={`cashflow-${period.month}`}
+                      onPointerEnter={() => setActive(period.id)}
+                      onPointerLeave={() => setActive((current) => (current === period.id ? null : current))}
+                      onFocus={() => setActive(period.id)}
+                      onBlur={() => setActive((current) => (current === period.id ? null : current))}
+                      onClick={() => onSelect?.(period.month)}
+                    >
+                      {columns}
+                    </button>
+                  ) : (
+                    <span className={`meridian-flowchart__hit meridian-flowchart__hit--static${isSelected ? ' is-selected' : ''}`}>
+                      {columns}
                     </span>
-                    <span className="meridian-flowchart__label" aria-hidden="true">{period.label.slice(0, 3)}</span>
-                  </button>
-                  {active === period.id && (
+                  )}
+                  {plotInteractive && active === period.id && (
                     <span role="tooltip" className={`meridian-flowchart__tooltip${index > series.periods.length / 2 ? ' meridian-flowchart__tooltip--left' : ''}`}>
                       <strong className="meridian-flowchart__tooltip-title">{period.label}</strong>
                       <span><span className="meridian-flowchart__line-key meridian-flowchart__bar--income" />Income <b>{exactSignedCellText(period.income)}</b></span>
@@ -127,6 +154,24 @@ export function CashFlowChart({
               );
             })}
           </ol>
+        </div>
+      )}
+      {hasData && monthList && (
+        <div className="meridian-flowchart__months" role="group" aria-label="Choose a month">
+          {series.periods.map((period) => (
+            <button
+              key={period.id}
+              type="button"
+              className="meridian-flowchart__month"
+              aria-label={period.label}
+              aria-pressed={onSelect !== undefined ? selected !== undefined && period.month === selected : undefined}
+              data-testid={`cashflow-month-${period.month}`}
+              onClick={() => onSelect?.(period.month)}
+            >
+              <span aria-hidden="true">{period.label.slice(0, 3)}</span>
+              <span className="meridian-flowchart__month-year" aria-hidden="true">{period.label.slice(-4)}</span>
+            </button>
+          ))}
         </div>
       )}
       <div
