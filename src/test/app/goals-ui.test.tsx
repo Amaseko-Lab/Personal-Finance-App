@@ -67,6 +67,21 @@ describe('Goals screen', () => {
     expect(details.open).toBe(true);
   });
 
+  it('leads with the goals and Add, then one availability section holding both amounts and the calculation', async () => {
+    await renderGoals(async (store) => {
+      await store.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+    });
+    const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const goal = screen.getByRole('article', { name: 'Reserve' });
+    const section = screen.getByRole('region', { name: 'Availability' });
+    expect(after(screen.getByRole('button', { name: 'New goal' }), goal)).toBe(true);
+    expect(after(goal, section)).toBe(true);
+    // Both amounts keep their own labels, and the calculation lives in the same section.
+    expect(within(section).getByText('Available to budget')).toBeDefined();
+    expect(within(section).getByText('Available for goals')).toBeDefined();
+    expect(within(section).getByText('How availability is calculated')).toBeDefined();
+  });
+
   it.each([
     ['120.00', '24.00% saved', '24'],
     ['166.65', '33.33% saved', '33'],

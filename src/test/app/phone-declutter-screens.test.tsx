@@ -118,8 +118,17 @@ describe('Goals on a phone', () => {
     expect(screen.queryByText('Progress')).toBeNull();
     expect(screen.queryByText('Money you set aside for this goal. Recording a contribution does not add a transaction.')).toBeNull();
     expect(screen.queryByText('No deadline')).toBeNull();
-    const more = screen.getByText('More figures').closest('details')!;
+    // One disclosure holds the inputs and the calculation; the goal and Add come first in the page order.
+    expect(screen.queryByText('More figures')).toBeNull();
+    expect(screen.getAllByText(/How availability is calculated|Inputs and how availability is calculated/)).toHaveLength(1);
+    const more = screen.getByText('Inputs and how availability is calculated').closest('details')!;
+    expect(more.open).toBe(false);
     expect(within(more).getByText('Saved for goals')).toBeTruthy();
+    expect(within(more).getByText(/− budget left − saved for goals = available to budget/)).toBeTruthy();
+    const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(screen.getByRole('button', { name: 'New goal' }), screen.getByRole('article', { name: 'Reserve' }))).toBe(true);
+    expect(after(screen.getByRole('article', { name: 'Reserve' }), screen.getByText('Available to budget'))).toBe(true);
+    expect(after(screen.getByRole('article', { name: 'Reserve' }), screen.getByText('Available for goals'))).toBe(true);
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'New goal' }));
     expect(screen.getByLabelText('Target month (optional)')).toBeTruthy();
