@@ -38,3 +38,13 @@ it.each(['pointermove', 'pointerdown'])('opens the exact readout on %s without n
   fireEvent(plot, new MouseEvent(eventType, { bubbles: true, clientX: 100 }));
   expect(screen.getByTestId('projection-readout').textContent).toContain('$100.00');
 });
+
+it('draws the plot straight under the title, with the legend after it so a wrapping legend never pushes the plot down', () => {
+  const point = { id: '0', label: 'Year 0', base: Money.fromDecimalString('1.00', 'USD'), real: Money.fromDecimalString('1.00', 'USD'), low: Money.fromDecimalString('1.00', 'USD'), high: Money.fromDecimalString('1.00', 'USD') };
+  const { container } = render(<ProjectionChart points={[point, { ...point, id: '1', label: 'Year 1' }]} currency="USD" title="Projection" tableId="projection" />);
+  const plot = screen.getByRole('group', { name: /Use the arrow keys/ });
+  const legend = container.querySelector('.meridian-projection__legend')!;
+  expect(container.querySelector('.meridian-flowchart__head .meridian-flowchart__legend')).toBeNull();
+  expect(Boolean(plot.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  expect(legend.textContent).toContain('Low–high return range');
+});

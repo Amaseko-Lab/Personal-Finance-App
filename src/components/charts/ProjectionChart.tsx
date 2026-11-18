@@ -85,11 +85,6 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
     <figure className="meridian-projection" aria-labelledby={`${tableId}-title`}>
       <figcaption className="meridian-flowchart__head">
         <span id={`${tableId}-title`} className="meridian-flowchart__title">{title}</span>
-        <span className="meridian-flowchart__legend" aria-hidden="true">
-          <span className="meridian-flowchart__key"><span className="meridian-projection__key meridian-projection__key--base" />Projected</span>
-          {showReal && <span className="meridian-flowchart__key"><span className="meridian-projection__key meridian-projection__key--real" />Today&apos;s money</span>}
-          {showBand && <span className="meridian-flowchart__key"><span className="meridian-projection__key meridian-projection__key--band" />Low–high return range</span>}
-        </span>
       </figcaption>
       <div
         ref={plotRef}
@@ -122,6 +117,11 @@ export function ProjectionChart({ points, currency, title, tableId, showReal = t
           {showBand && <span>Range <b>{exactSignedCellText(point.low)}</b> to <b>{exactSignedCellText(point.high)}</b></span>}
         </div>}
       </div>
+      <span className="meridian-flowchart__legend meridian-projection__legend" aria-hidden="true">
+        <span className="meridian-flowchart__key"><span className="meridian-projection__key meridian-projection__key--base" />Projected</span>
+        {showReal && <span className="meridian-flowchart__key"><span className="meridian-projection__key meridian-projection__key--real" />Today&apos;s money</span>}
+        {showBand && <span className="meridian-flowchart__key"><span className="meridian-projection__key meridian-projection__key--band" />Low–high return range</span>}
+      </span>
       <div
         className={tableHidden ? 'meridian-chart__sr-only' : 'meridian-flowchart__table'}
         {...(tableHidden ? {} : { role: 'region', 'aria-label': `${title}, by year (exact values)`, tabIndex: 0 })}
