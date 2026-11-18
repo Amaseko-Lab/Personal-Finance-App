@@ -48,7 +48,7 @@ describe('Android resource XML', () => {
       'android/app/src/main/res/values/styles.xml',
     ]) {
       const xml = readFileSync(file, 'utf8');
-      for (const [, body] of xml.matchAll(/<!--([\s\S]*?)-->/g)) {
+      for (const [, body = ''] of xml.matchAll(/<!--([\s\S]*?)-->/g)) {
         expect(body, `${file}: ${body.trim()}`).not.toContain('--');
       }
     }
