@@ -31,6 +31,7 @@ export interface BackupSummaryCounts {
   readonly holdings: number;
   readonly holdingPrices: number;
   readonly planScenarios: number;
+  readonly recurringItems: number;
 }
 
 export interface BackupSummary {
@@ -57,6 +58,7 @@ const OPTIONAL_COLLECTIONS: readonly { readonly key: keyof BackupData; readonly 
   { key: 'holdings', label: 'investment holdings' },
   { key: 'holdingPrices', label: 'holding prices' },
   { key: 'planScenarios', label: 'planning scenarios' },
+  { key: 'recurringItems', label: 'repeating bills' },
 ];
 
 /**
@@ -93,6 +95,7 @@ export function describeBackup(backup: BackupData): BackupSummary {
       holdings: backup.holdings?.length ?? 0,
       holdingPrices: backup.holdingPrices?.length ?? 0,
       planScenarios: backup.planScenarios?.length ?? 0,
+      recurringItems: backup.recurringItems?.length ?? 0,
     },
     absentCollections: absent,
   };

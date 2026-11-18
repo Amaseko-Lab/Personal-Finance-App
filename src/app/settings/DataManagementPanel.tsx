@@ -300,6 +300,7 @@ export function DataManagementPanel({
                   ['Investment holdings', c.holdings, false],
                   ['Holding prices', c.holdingPrices, false],
                   ['Planning scenarios', c.planScenarios, false],
+                  ['Repeating bills', c.recurringItems, false],
                   ['Format version', data.summary.formatVersion, false],
                   ['Source schema version', data.summary.schemaVersion, false],
                   ['Currency', data.summary.currency, false],

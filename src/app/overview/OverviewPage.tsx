@@ -59,6 +59,7 @@ import { DateText } from '../format/DateText';
 import { monthStatusLine } from '../format/dates';
 import './OverviewPage.css';
 import { FirstRunWelcome, NoTransactionsState } from '../transactions/FirstRunWelcome';
+import { UpcomingBillsList } from '../recurring/UpcomingBills';
 
 const MONTH_NAMES: readonly string[] = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -541,6 +542,15 @@ function GoalSection({ model, selected }: { readonly model: OverviewModel; reado
   );
 }
 
+function BillsSection({ model }: { readonly model: OverviewModel }): ReactElement | null {
+  if (model.upcomingBills === null) return null;
+  return (
+    <DashboardCard id="upcoming-bills" title="Upcoming bills" intro={`Repeating bills still to pay in ${monthLabel(model.month)}. Nothing is added to your transactions until you confirm it.`}>
+      <UpcomingBillsList bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
+    </DashboardCard>
+  );
+}
+
 export function OverviewPage({ data }: { readonly data: OverviewData }): ReactElement {
   if (data.error !== null) {
     return (
@@ -593,6 +603,11 @@ export function OverviewPage({ data }: { readonly data: OverviewData }): ReactEl
             <BudgetSection model={model} selected={data.selected} />
             <RecentSection model={model} />
           </div>
+          {model.upcomingBills !== null && (
+            <div className="overview-row">
+              <BillsSection model={model} />
+            </div>
+          )}
           <div className="overview-row">
             <SpendingSection model={model} />
             <FlowSection model={model} onSelectMonth={data.gotoMonth} />

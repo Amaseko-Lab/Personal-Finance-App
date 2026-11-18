@@ -2,18 +2,20 @@
  * Production backup/export/restore.
  *
  * ## Format
- * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 5`) carrying the
+ * A versioned logical JSON backup (`BACKUP_FORMAT_VERSION = 6`) carrying the
  * app schema version at export, the authoritative fact tables (accounts,
  * transactions — including transfer legs and split children — and budget
  * assignments), CSV import provenance, Stage 15 investment holdings and dated
  * manual prices, roadmap Stage 16 holding cost basis / asset class, roadmap
- * Stage 15 planning scenarios, and exact Money as integer minor-unit strings.
+ * Stage 15 planning scenarios, repeating bills (issue 130), and exact Money
+ * as integer minor-unit strings.
  * Legacy format v1 backups are accepted and restore with empty import
  * provenance; formats v1 and v2 restore with empty holdings and prices;
  * formats v1–v3 restore with no planning scenarios; format 5 adds each
  * scenario's per-category spending changes (`categoryChanges`), an optional CPF
  * Ordinary Account (`cpf`) and each event's `payFromCpfFirst`; format 4
- * backups restore with no changes, no CPF and `payFromCpfFirst` false. **No derived
+ * backups restore with no changes, no CPF and `payFromCpfFirst` false; formats v1–v5
+ * restore with no repeating bills (format 6). **No derived
  * values are stored** (balances, net worth, budget remaining are recomputed
  * after restore); IDs, dates, statuses, transfer links and split children are
  * all preserved.
@@ -61,6 +63,8 @@ import type { ImportBatchRepository, ImportProvenance } from './import-repositor
 import { createRepositorySet, type HoldingRepository, type HoldingPriceRepository } from './repositories';
 import type { PlanScenarioRepository } from './plan-repository';
 import { createPlanScenario, type PlanScenario } from '../domain/planning/scenario';
+import type { RecurringItemRepository } from './recurring-repository';
+import { createRecurringItem, type RecurringFrequency, type RecurringItem } from '../domain/recurring';
 import { isAssetClass } from '../domain/investments';
 import {
   Quantity,
@@ -83,13 +87,14 @@ export type BackupImportBatch = Omit<
   'acceptedTotalCents'
 > & { readonly acceptedTotalCents: string };
 
-export const BACKUP_FORMAT_VERSION = 5;
+export const BACKUP_FORMAT_VERSION = 6;
 
 /**
  * Formats this build restores: legacy 1, 2 (import provenance), 3 (holdings),
- * 4 (cost basis, asset class, planning scenarios) and current 5 (plan category changes).
+ * 4 (cost basis, asset class, planning scenarios), 5 (plan category changes) and
+ * current 6 (repeating bills).
  */
-export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3, 4, 5];
+export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 export interface BackupMoney {
   readonly minorUnits: string;
@@ -231,6 +236,19 @@ export interface BackupPlanScenario {
   readonly cpf?: BackupPlanCpf;
 }
 
+/** Backup shape of a repeating bill (format 6): a schedule, never a ledger fact. */
+export interface BackupRecurringItem {
+  readonly id: string;
+  readonly accountId: string;
+  readonly payee: string;
+  /** Money going out each time (negative). */
+  readonly amount: BackupMoney;
+  readonly categoryId?: string;
+  readonly frequency: string;
+  readonly nextDate: string;
+  readonly dayOfMonth: number;
+}
+
 /**
  * Backup shape of a Stage 15 dated manual price observation. `price` is the
  * canonical fixed 6-decimal unit price string (e.g. `"412.300000"`).
@@ -277,6 +295,8 @@ export interface BackupData {
   readonly holdingPrices?: readonly BackupHoldingPrice[];
   /** Roadmap Stage 15 planning scenarios. Required in format 4; absent before. */
   readonly planScenarios?: readonly BackupPlanScenario[];
+  /** Repeating bills (issue 130). Required in format 6; absent before. */
+  readonly recurringItems?: readonly BackupRecurringItem[];
 }
 
 // --- Export -----------------------------------------------------------------
@@ -329,8 +349,9 @@ export async function exportBackup(
   holdings?: HoldingRepository,
   holdingPrices?: HoldingPriceRepository,
   planScenarios?: PlanScenarioRepository,
+  recurringItems?: RecurringItemRepository,
 ): Promise<BackupData> {
-  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows, holdingRows, priceRows, scenarioRows] = await Promise.all([
+  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows, holdingRows, priceRows, scenarioRows, recurringRows] = await Promise.all([
     accounts.list(),
     transactions.list(),
     budgetAssignments.list(),
@@ -343,6 +364,7 @@ export async function exportBackup(
     holdings !== undefined ? holdings.list() : Promise.resolve([]),
     holdingPrices !== undefined ? holdingPrices.list() : Promise.resolve([]),
     planScenarios !== undefined ? planScenarios.list() : Promise.resolve([]),
+    recurringItems !== undefined ? recurringItems.list() : Promise.resolve([]),
   ]);
   const importRows = importBatches
     ? (await Promise.all(batches.map((batch) => importBatches.listRows(batch.id)))).flat()
@@ -384,7 +406,64 @@ export async function exportBackup(
     holdings: holdingRows.map(serializeHolding),
     holdingPrices: priceRows.map(serializeHoldingPrice),
     planScenarios: scenarioRows.map(serializePlanScenario),
+    recurringItems: recurringRows.map(serializeRecurringItem),
   };
+}
+
+function serializeRecurringItem(r: RecurringItem): BackupRecurringItem {
+  return {
+    id: r.id,
+    accountId: r.accountId,
+    payee: r.payee,
+    amount: serializeMoney(r.amount),
+    ...(r.categoryId !== undefined ? { categoryId: r.categoryId } : {}),
+    frequency: r.frequency,
+    nextDate: String(r.nextDate),
+    dayOfMonth: r.dayOfMonth,
+  };
+}
+
+/**
+ * Every repeating bill is valid, ids are unique, and each one's account exists
+ * in the backup in the bill's currency, as does its category (if any).
+ */
+function validateRecurringItems(
+  raw: unknown[] | undefined,
+  accountCurrencies: ReadonlyMap<string, string>,
+  categoryIds: ReadonlySet<string>,
+): RecurringItem[] {
+  const ids = new Set<string>();
+  return (raw ?? []).map((value) => {
+    if (!isRecord(value)) throw new BackupError('each repeating item must be an object');
+    const id = asString(value.id, 'repeating item id');
+    if (ids.has(id)) throw new BackupError(`duplicate repeating item id '${id}'`);
+    ids.add(id);
+    const accountId = asString(value.accountId, `repeating item '${id}' accountId`);
+    const amount = moneyFromBackup(value.amount, `repeating item '${id}' amount`);
+    if (!accountCurrencies.has(accountId)) throw new BackupError(`repeating item '${id}' references unknown account '${accountId}'`);
+    if (accountCurrencies.get(accountId) !== amount.currency) {
+      throw new BackupError(`repeating item '${id}' currency ${amount.currency} differs from its account's`);
+    }
+    const categoryId = value.categoryId === undefined ? undefined : asString(value.categoryId, `repeating item '${id}' categoryId`);
+    if (categoryId !== undefined && !categoryIds.has(categoryId)) {
+      throw new BackupError(`repeating item '${id}' references unknown category '${categoryId}'`);
+    }
+    if (typeof value.dayOfMonth !== 'number') throw new BackupError(`repeating item '${id}' dayOfMonth must be a number`);
+    try {
+      return createRecurringItem({
+        id,
+        accountId,
+        payee: asString(value.payee, `repeating item '${id}' payee`),
+        amount,
+        categoryId,
+        frequency: asString(value.frequency, `repeating item '${id}' frequency`) as RecurringFrequency,
+        nextDate: asString(value.nextDate, `repeating item '${id}' nextDate`),
+        dayOfMonth: value.dayOfMonth,
+      });
+    } catch (err) {
+      throw new BackupError(`repeating item '${id}' is invalid: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  });
 }
 
 function serializePlanScenario(p: PlanScenario): BackupPlanScenario {
@@ -619,8 +698,9 @@ export async function exportBackupJSON(
   holdings?: HoldingRepository,
   holdingPrices?: HoldingPriceRepository,
   planScenarios?: PlanScenarioRepository,
+  recurringItems?: RecurringItemRepository,
 ): Promise<string> {
-  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, holdingPrices, planScenarios);
+  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, holdingPrices, planScenarios, recurringItems);
   return JSON.stringify(backup);
 }
 
@@ -674,6 +754,8 @@ export function validateBackup(data: unknown): BackupData {
   if (data.formatVersion < 3 && (data.holdings !== undefined || data.holdingPrices !== undefined)) throw new BackupError(`format ${data.formatVersion} backup cannot carry holdings or holdingPrices (introduced in format 3)`);
   if (data.formatVersion >= 4 && !Array.isArray(data.planScenarios)) throw new BackupError('format 4 backup requires a planScenarios array');
   if (data.formatVersion < 4 && data.planScenarios !== undefined) throw new BackupError(`format ${data.formatVersion} backup cannot carry planScenarios (introduced in format 4)`);
+  if (data.formatVersion >= 6 && !Array.isArray(data.recurringItems)) throw new BackupError('format 6 backup requires a recurringItems array');
+  if (data.formatVersion < 6 && data.recurringItems !== undefined) throw new BackupError(`format ${data.formatVersion} backup cannot carry recurringItems (introduced in format 6)`);
 
   const accounts = data.accounts as unknown[];
   const transactions = data.transactions as unknown[];
@@ -1120,6 +1202,7 @@ export function validateBackup(data: unknown): BackupData {
     data.formatVersion,
   );
   validatePlanScenarios(data.planScenarios as unknown[] | undefined, data.currency, data.formatVersion, categoryIds);
+  validateRecurringItems(data.recurringItems as unknown[] | undefined, accountCurrencies, categoryIds);
   return data as unknown as BackupData;
 }
 
@@ -1337,6 +1420,7 @@ export async function restoreBackup(
   categorizationProvenance?: CategorizationProvenanceRepository,
   holdings?: HoldingRepository,
   planScenarios?: PlanScenarioRepository,
+  recurringItems?: RecurringItemRepository,
 ): Promise<void> {
   void importBatches;
   // Always-restored sections are written through repositories bound to the
@@ -1349,6 +1433,11 @@ export async function restoreBackup(
     backup.planScenarios as unknown[] | undefined,
     backup.currency,
     backup.formatVersion,
+    new Set((backup.categories ?? []).map((c) => c.id)),
+  );
+  const recurringDomains = validateRecurringItems(
+    backup.recurringItems as unknown[] | undefined,
+    new Map(backup.accounts.map((a) => [a.id, a.currency])),
     new Set((backup.categories ?? []).map((c) => c.id)),
   );
   const txnDomains = deserializeTransactions(backup);
@@ -1421,6 +1510,7 @@ export async function restoreBackup(
   const restoreCategorizationProvenance = categorizationProvenance !== undefined;
   const restoreHoldings = holdings !== undefined;
   const restorePlanScenarios = planScenarios !== undefined;
+  const restoreRecurringItems = recurringItems !== undefined;
   await conn.transaction(async (tx) => {
     // Every write below belongs to this restore's transaction, so it goes
     // through repositories bound to `tx` (finding B2); the caller's optional
@@ -1436,6 +1526,10 @@ export async function restoreBackup(
     const categorizationProvenance = restoreCategorizationProvenance ? owned.categorizationProvenance : undefined;
     const holdings = restoreHoldings ? owned.holdings : undefined;
     const planScenarios = restorePlanScenarios ? owned.planScenarios : undefined;
+    const recurringItems = restoreRecurringItems ? owned.recurringItems : undefined;
+    // Repeating bills reference accounts and categories, so they are cleared
+    // first and written last. Formats 1–5 carry none, so they become empty.
+    if (recurringItems !== undefined) await tx.run('DELETE FROM recurring_items');
     // Roadmap Stage 15 planning assumptions reference nothing in the ledger
     // except (format 5) categories; clear them first, before categories are
     // replaced below. Formats 1–3 carry none, so they become empty.
@@ -1553,6 +1647,9 @@ export async function restoreBackup(
     if (planScenarios !== undefined) {
       for (const scenario of scenarioDomains) await planScenarios.save(scenario);
     }
+    if (recurringItems !== undefined) {
+      for (const item of recurringDomains) await recurringItems.save(item);
+    }
   });
 }
 
@@ -1571,6 +1668,7 @@ export async function restoreBackupJSON(
   categorizationProvenance?: CategorizationProvenanceRepository,
   holdings?: HoldingRepository,
   planScenarios?: PlanScenarioRepository,
+  recurringItems?: RecurringItemRepository,
 ): Promise<void> {
   let parsed: unknown;
   try {
@@ -1578,5 +1676,5 @@ export async function restoreBackupJSON(
   } catch {
     throw new BackupError('backup JSON is not valid JSON');
   }
-  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, planScenarios);
+  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, planScenarios, recurringItems);
 }

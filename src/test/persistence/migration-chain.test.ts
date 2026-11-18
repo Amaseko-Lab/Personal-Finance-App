@@ -9,6 +9,7 @@ import { createHolding, Quantity } from '../../domain/investments';
 import { createAccount } from '../../domain/ledger/account';
 import { Money } from '../../domain/money/money';
 import { createPlanScenario, defaultScenarioInput } from '../../domain/planning';
+import { createRecurringItem } from '../../domain/recurring';
 import { acceptanceSeed } from '../store/fixtures';
 import { seedLegacyDatabase, legacyFacts } from './legacy-fixtures';
 
@@ -50,6 +51,7 @@ async function everything(store: Store): Promise<unknown> {
     holdings: await store.holdings.list(),
     prices: await store.holdingPrices.list(),
     scenarios: await store.planScenarios.list(),
+    recurringItems: await store.recurringItems.list(),
   };
 }
 
@@ -99,6 +101,11 @@ describe('migration chain (roadmap Stage 20)', () => {
         categoryChanges: [{ categoryId: 'cat-plan-chain', change: Money.fromDecimalString('-25', 'USD') }],
       }));
       expect((await store.planScenarios.get('plan-new'))?.categoryChanges).toHaveLength(1);
+      expect(await store.recurringItems.list()).toEqual([]);
+      await store.recurringItems.save(createRecurringItem({
+        id: 'bill-new', accountId: seed.accounts[0]!.id, payee: 'Rent', amount: Money.fromDecimalString('-1500', seed.accounts[0]!.currency),
+        frequency: 'monthly', nextDate: '2026-11-30', dayOfMonth: 31,
+      }));
 
       // And a backup of it restores into a fresh database identically.
       const backup = await store.backup.export({ created: '2026-09-23T00:00:00.000Z' });

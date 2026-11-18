@@ -53,6 +53,8 @@ export interface TransactionFormProps {
   readonly onCancel: () => void;
   /** Editing only: delete this entry (the page's row delete, with Undo). */
   readonly onDelete?: (() => void) | undefined;
+  /** Editing an unsplit expense only: open a repeating bill like this one. */
+  readonly onMakeRepeating?: (() => void) | undefined;
   /** `addAnother` is true when "Save and add another" submitted the form. */
   readonly onSubmit: (values: TransactionFormValues, options: { readonly addAnother: boolean }) => Promise<void>;
 }
@@ -196,6 +198,7 @@ export function TransactionForm({
   carryOver,
   onCancel,
   onDelete,
+  onMakeRepeating,
   onSubmit,
 }: TransactionFormProps): ReactElement {
   // Phone (under 768px): no helper lines, short button words, icons for Cancel, Delete and Remove (issue 139).
@@ -568,6 +571,11 @@ export function TransactionForm({
         {phone
           ? <IconButton label="Cancel" icon={X} onClick={onCancel} disabled={submitting} />
           : <Button type="button" onClick={onCancel} disabled={submitting}>Cancel</Button>}
+        {editing?.kind === 'expense' && editing.splits.length === 0 && onMakeRepeating !== undefined && (
+          <Button type="button" aria-haspopup="dialog" onClick={onMakeRepeating} disabled={submitting}>
+            Make repeating
+          </Button>
+        )}
         {editing !== undefined && onDelete !== undefined && (phone
           ? <IconButton label="Delete" icon={Trash2} variant="destructive" onClick={onDelete} disabled={submitting} />
           : <Button type="button" variant="destructive" onClick={onDelete} disabled={submitting}>Delete</Button>)}
