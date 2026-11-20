@@ -155,12 +155,34 @@ export function parseWalletAlert(title: string, text: string): ParsedAlert | und
   };
 }
 
+const MARI_PAYNOW_SENT = /you['’]ve sent\s+(?:([A-Z]{3})\s*|(S\$|\$))([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+from\s+.+?\s+to\s+(.+?)\s+(?:\(UEN\b[^)]*\)\s+)?via PayNow\b/is;
+
+/**
+ * MariBank outgoing PayNow: "You have an outgoing PayNow transfer: You've sent
+ * S$3.80 from A/C ending 1705 to FIFTY YEARS TRADITION BREAD PL (UEN ending
+ * 562C) via PayNow on 19 Nov 2026 18:51." Other MariBank wording is not parsed.
+ */
+export function parseMariAlert(text: string): ParsedAlert | undefined {
+  const match = MARI_PAYNOW_SENT.exec(text);
+  if (match === null) return undefined;
+  const [, code, symbol, amount, payee] = match as unknown as [string, string | undefined, string | undefined, string, string];
+  const total = exactTotal(amount);
+  if (total === undefined) return undefined;
+  // "S$" is Singapore dollars; a bare "$" could be any dollar, so it is left for the account's currency.
+  const currency = code !== undefined ? code.toUpperCase() : symbol === 'S$' ? 'SGD' : undefined;
+  const merchant = payee.trim();
+  return {
+    total,
+    ...(currency !== undefined ? { currency } : {}),
+    ...(merchant !== '' ? { merchant } : {}),
+  };
+}
+
 export function parseAlert(alert: CapturedAlert): ParsedAlert | undefined {
   switch (alert.source) {
     case 'dbs': return parseDbsAlert(`${alert.title}\n${alert.text}`);
     case 'wallet': return parseWalletAlert(alert.title, alert.text);
-    // shortcut: no MariBank parser, so its alerts are shown as-is to fill in; add one from a real masked alert (#129).
-    case 'mari': return undefined;
+    case 'mari': return parseMariAlert(`${alert.title}\n${alert.text}`);
   }
 }
 
