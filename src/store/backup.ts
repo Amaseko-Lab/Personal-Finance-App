@@ -1137,8 +1137,6 @@ export function validateBackup(data: unknown): BackupData {
   const ownedTransactions = new Set<string>();
   const dedupeKeys = new Set<string>();
   const sourceRecords = new Set<string>();
-  const counts = new Map<string, number>();
-  const totals = new Map<string, bigint>();
   for (const rawRow of rawRows) {
     if (!isRecord(rawRow)) throw new BackupError('each import row must be an object');
     const batchId = asString(rawRow.batchId, 'import row batchId');
@@ -1184,17 +1182,12 @@ export function validateBackup(data: unknown): BackupData {
     ownedTransactions.add(transactionId);
     dedupeKeys.add(dedupeKey);
     sourceRecords.add(sourceRecordKey);
-    counts.set(batchId, (counts.get(batchId) ?? 0) + 1);
-    totals.set(batchId, (totals.get(batchId) ?? 0n) + transaction.amount.minorUnits);
   }
-  for (const [id, batch] of batchesById) {
-    if (
-      (counts.get(id) ?? 0) !== batch.acceptedCount ||
-      (totals.get(id) ?? 0n) !== batch.acceptedTotalCents
-    ) {
-      throw new BackupError(`import batch '${id}' count or total mismatch`);
-    }
-  }
+  // A batch's saved count/total is only the import-time record: deleting or
+  // re-amounting an imported transaction leaves it stale, and backups already
+  // written (including sync snapshots) carry such values. Nothing reads them
+  // (the store derives both from the rows a batch still owns), so they are not
+  // compared with the rows here.
   validateHoldingSections(
     data.holdings as unknown[] | undefined,
     data.holdingPrices as unknown[] | undefined,

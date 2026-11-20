@@ -48,18 +48,29 @@ function required(value: string, name: string): void {
   if (!value) throw new InvalidInputError(`${name} must be non-empty`);
 }
 
+/**
+ * A batch's count and net total are derived from the rows it still owns, never
+ * read from the columns written at import time. Deleting or re-amounting an
+ * imported transaction is normal use; the columns would go stale and every
+ * backup or sync snapshot built from them would then fail validation. (The
+ * stored columns are still written at commit, but only as the import-time
+ * record.)
+ */
+const BATCH_SELECT = `SELECT b.id, b.account_id, b.source_name, b.adapter_version, b.imported_at, b.currency,
+  (SELECT COUNT(*) FROM import_rows r WHERE r.batch_id = b.id) AS accepted_count,
+  COALESCE((SELECT SUM(t.amount_cents) FROM import_rows r JOIN transactions t ON t.id = r.transaction_id WHERE r.batch_id = b.id), 0) AS accepted_total_cents
+  FROM import_batches b`;
+
 export class SqliteImportBatchRepository implements ImportBatchRepository {
   constructor(private readonly connection: SqliteConnection) {}
 
   async get(id: string): Promise<ImportBatch | undefined> {
-    const row = await this.connection.get('SELECT * FROM import_batches WHERE id = ?', [id]);
+    const row = await this.connection.get(`${BATCH_SELECT} WHERE b.id = ?`, [id]);
     return row === undefined ? undefined : this.toBatch(row);
   }
 
   async list(): Promise<ImportBatch[]> {
-    const rows = await this.connection.all(
-      'SELECT * FROM import_batches ORDER BY imported_at, id',
-    );
+    const rows = await this.connection.all(`${BATCH_SELECT} ORDER BY b.imported_at, b.id`);
     return rows.map((row) => this.toBatch(row));
   }
 

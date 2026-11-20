@@ -302,6 +302,21 @@ describe('backup v2 import provenance validation', () => {
     }
   });
 
+  it('accepts a batch whose saved count and total are stale (rows deleted or re-amounted later)', async () => {
+    const backup = validImportBackup() as any;
+    backup.importBatches[0].acceptedCount = 3;
+    backup.importBatches[0].acceptedTotalCents = '-9999';
+    expect(() => validateBackup(backup)).not.toThrow();
+
+    const s = await freshStore();
+    try {
+      await s.backup.restore(backup);
+      expect(await s.importBatches.get('batch')).toMatchObject({ acceptedCount: 1, acceptedTotalCents: -50n });
+    } finally {
+      await s.close();
+    }
+  });
+
   it.each([
     ['batch account mismatch', (backup: any) => { backup.importBatches[0].accountId = 'other'; }],
     ['batch currency mismatch', (backup: any) => { backup.importBatches[0].currency = 'EUR'; }],

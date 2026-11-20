@@ -154,6 +154,38 @@ describe('import batch persistence', () => {
     await s.close();
   });
 
+  it('derives a batch count and total from the rows it still owns', async () => {
+    const s = await createMemoryStore();
+    await s.accounts.create(createAccount({ id: 'a', name: 'A', type: 'checking', currency: 'USD' }));
+    await s.importBatches.commit(input());
+
+    // Re-amount one imported row: the total follows it.
+    await s.transactions.update(tx('i1', 400n));
+    expect(await s.importBatches.get('b1')).toMatchObject({ acceptedCount: 2, acceptedTotalCents: 350n });
+
+    // Delete one: the count and total follow, and the batch can still be exported,
+    // restored and undone.
+    await s.transactions.delete('i2');
+    expect(await s.importBatches.get('b1')).toMatchObject({ acceptedCount: 1, acceptedTotalCents: 400n });
+    const json = await s.backup.exportJSON();
+
+    const r = await createMemoryStore();
+    await r.backup.restoreJSON(json);
+    expect(await r.importBatches.get('b1')).toMatchObject({ acceptedCount: 1, acceptedTotalCents: 400n });
+    await r.importBatches.undo('b1');
+    expect(await r.transactions.list()).toEqual([]);
+
+    // Deleting every row leaves an empty batch that is still valid to export.
+    await s.transactions.delete('i1');
+    expect(await s.importBatches.list()).toEqual([
+      expect.objectContaining({ id: 'b1', acceptedCount: 0, acceptedTotalCents: 0n }),
+    ]);
+    await s.backup.restoreJSON(await s.backup.exportJSON());
+    await s.importBatches.undo('b1');
+    expect(await s.importBatches.get('b1')).toBeUndefined();
+    await s.close();
+  });
+
   it('guards import repository calls after the store closes', async () => {
     const s = await createMemoryStore();
     await s.close();
