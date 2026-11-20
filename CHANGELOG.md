@@ -47,6 +47,16 @@
 - Phone Reports: the caption above "Spending by category" was squeezed
   into a narrow column.
 
+### Fixed
+- Editing an imported transaction's amount, income/expense type, account or
+  splits now takes it out of its import, and deleting an imported
+  transaction updates its import's count and total. Backups and Google Drive
+  sync of such ledgers restore correctly, and undoing an import keeps edited
+  transactions and removes the rest.
+- Import counts and totals that older versions left wrong after a delete are
+  repaired when the app opens and when a backup or synced copy is restored.
+  Editing a category, note, date or status does not change import membership.
+
 ### Added
 - Android: MariBank alerts are captured as purchases to confirm, alongside
   DBS and Google Wallet. Their details are not read yet, so you fill in the

@@ -124,6 +124,20 @@ and combined by the lead session. No schema or backup-format change, no new
 dependency, no new network host. S-08 (the open security leftover) is filed as
 #84.
 
+## 2026-11-18: Import ownership stays consistent (PR #160)
+
+- `TransactionRepository.update` releases an import-owned row from its batch
+  when an edit changes amount, kind, account or adds splits;
+  `delete`/`deleteEntries` release it too and `restoreEntries` puts it back.
+- A batch's `accepted_count` / `accepted_total_cents` are derived from its
+  rows: `validateBackup` recomputes them on restore and `createStore` runs
+  `repairImportBatchCounters` on open (one aggregate UPDATE, only differing
+  batches). An emptied batch stays at 0/0. This addresses the "import batch …
+  count or total mismatch" sync conflict seen on the phone (2026-11-20); not
+  yet confirmed on a released Android build.
+- A detached row no longer matches by dedupe key on re-import; with unchanged
+  date and amount it still shows as a possible duplicate.
+
 ## Design round 4, steps 1–5 (2026-11-16)
 
 Brief: [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md); all five steps are on
