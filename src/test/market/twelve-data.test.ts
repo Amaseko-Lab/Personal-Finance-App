@@ -4,6 +4,7 @@ import { fakeFetch, jsonResponse, series } from './fixtures';
 
 const ANT = { symbol: 'ANT' };
 
+
 describe('fetchDailyCloses', () => {
   it('parses a single-symbol response and keeps closes as exact text', async () => {
     const { impl, calls } = fakeFetch(() => jsonResponse(series('USD', [['2026-11-19', '5.23000'], ['2026-11-18', '5.1']])));
@@ -17,7 +18,7 @@ describe('fetchDailyCloses', () => {
     expect(url.searchParams.get('interval')).toBe('1day');
     expect(url.searchParams.get('outputsize')).toBe('30');
     expect(url.search).not.toContain('k-1');
-    expect(init?.headers).toEqual({ Authorization: 'apikey k-1' });
+    expect(new Headers(init?.headers).get('Authorization')).toBe('apikey k-1');
   });
 
   it('parses a batch response and reports an unknown symbol on its own', async () => {
@@ -90,5 +91,23 @@ describe('fetchDailyCloses', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('sends country for a US ticker and keeps the exchange group apart', async () => {
+    const { impl, calls } = fakeFetch(() => jsonResponse({}));
+    await fetchDailyCloses([{ symbol: 'ANT', country: 'United States' }, { symbol: 'D05', exchange: 'SGX' }], 'k', impl);
+    expect(calls.map((c) => [c.url.searchParams.get('country'), c.url.searchParams.get('exchange')])).toEqual([['United States', null], [null, 'SGX']]);
+  });
+
+  it('keeps only the newest bars when more than asked for come back', async () => {
+    const { impl } = fakeFetch(() => jsonResponse(series('USD', [['2026-11-17', '1'], ['2026-11-19', '3'], ['2026-11-18', '2']])));
+    const r = (await fetchDailyCloses([ANT], 'k', impl, 2)).get('ANT')!;
+    expect(r.ok && r.data.bars.map((b) => b.date)).toEqual(['2026-11-19', '2026-11-18']);
+  });
+
+  it('treats a key that cannot be a header value as a bad key, not offline', async () => {
+    const { impl, calls } = fakeFetch(() => jsonResponse({}));
+    expect((await fetchDailyCloses([ANT], 'bad\nkey', impl)).get('ANT')).toEqual({ ok: false, failure: 'bad-key' });
+    expect(calls).toHaveLength(0);
   });
 });

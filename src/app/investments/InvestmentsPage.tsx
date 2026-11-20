@@ -681,31 +681,28 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
   );
 }
 
-/** Where prices come from: the automatic fetch's status, per-holding problems and the Refresh button's state. */
+/**
+ * Where prices come from: the automatic fetch's status and per-holding
+ * problems. One callout, always the same live region, so a change in its
+ * content is announced rather than the region being replaced.
+ */
 function PricesStatus({ prices }: { readonly prices: PriceSyncState }): ReactElement {
-  if (prices.running) return <Callout tone="info" role="status" title="Prices">Updating prices…</Callout>;
-  if (!prices.hasKey) {
-    return (
-      <Callout tone="info" role="note" title="Prices">
+  const flagged = prices.hasKey && !prices.running && prices.flagged.length > 0;
+  let body: ReactElement | string;
+  if (prices.running) body = 'Updating prices…';
+  else if (!prices.hasKey) {
+    body = (
+      <>
         Prices are entered by you. To fetch daily closing prices automatically, add a free Twelve Data key in{' '}
         <Link className="investments-link" to="/settings/ai-providers">Settings</Link>.
-      </Callout>
+      </>
     );
-  }
-  if (prices.flagged.length > 0) {
-    return (
-      <Callout tone="attention" role="status" title="Prices">
-        <ul className="investments-price-flags">
-          {prices.flagged.map((f) => <li key={f.holdingId}>{f.name}: {f.message}</li>)}
-        </ul>
-      </Callout>
-    );
-  }
-  return (
-    <Callout tone="info" role="status" title="Prices">
-      {prices.coolingDown ? 'Prices were just updated.' : prices.lastFetch === null ? 'Prices have not been fetched yet.' : `Prices updated ${formatDate(prices.lastFetch.date)}`}
-    </Callout>
-  );
+  } else if (flagged) {
+    body = <ul className="investments-price-flags">{prices.flagged.map((f) => <li key={f.holdingId}>{f.name}: {f.message}</li>)}</ul>;
+  } else if (prices.coolingDown) body = 'Prices were just updated.';
+  else if (prices.lastFetch === null) body = 'Prices have not been fetched yet.';
+  else body = `Prices updated ${formatDate(prices.lastFetch.date)}. These are closing prices, so the latest can be a day behind.`;
+  return <Callout tone={flagged ? 'attention' : 'info'} role="status" title="Prices">{body}</Callout>;
 }
 
 export function InvestmentsPage({ data, prices }: { readonly data: InvestmentsData; readonly prices?: PriceSyncState }): ReactElement {
@@ -718,7 +715,7 @@ export function InvestmentsPage({ data, prices }: { readonly data: InvestmentsDa
     <PageHeader
       title="Investments"
       {...(prices !== undefined && prices.hasKey
-        ? { actions: <Button onClick={prices.refresh} disabled={prices.running}><RefreshCw size={16} aria-hidden={true} /> {prices.running ? 'Refreshing…' : 'Refresh prices'}</Button> }
+        ? { actions: <Button onClick={() => { if (!prices.running) prices.refresh(); }} aria-disabled={prices.running || undefined}><RefreshCw size={16} aria-hidden={true} /> {prices.running ? 'Refreshing…' : 'Refresh prices'}</Button> }
         : {})}
     />
     <div className="investments-page">

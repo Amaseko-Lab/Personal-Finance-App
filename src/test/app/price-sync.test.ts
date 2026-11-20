@@ -68,10 +68,11 @@ describe('syncPrices', () => {
     const result = await syncPrices(store, s, NOW, { fetchImpl: fakeFetch(() => jsonResponse(series('SGD', bars))).impl });
     expect(result).toMatchObject({ status: 'done', allOk: false, outcomes: [{ status: 'flagged', reason: 'currency-mismatch' }] });
     expect(await store.holdingPrices.list()).toEqual([]);
-    expect(s.getSnapshot().lastFetch).toBeNull();
+    // Permanent: a retry would not help, so the day counts as fetched.
+    expect(s.getSnapshot().lastFetch).not.toBeNull();
   });
 
-  it('lets one bad symbol fail without blocking the others, and does not mark the day fetched', async () => {
+  it('lets one bad symbol fail without blocking the others, and still marks the day fetched', async () => {
     const store = await seed([{ id: 'h1', symbol: 'ANT' }, { id: 'h2', symbol: 'ZZZZ' }, { id: 'h3', symbol: 'Apple Inc' }, { id: 'h4' }]);
     const s = settings();
     const { impl } = fakeFetch(() => jsonResponse({ ANT: series('USD', bars), ZZZZ: { code: 400, message: 'not found', status: 'error' } }));
@@ -86,7 +87,7 @@ describe('syncPrices', () => {
     expect(result.outcomes.find((o) => o.holdingId === 'h2')).toMatchObject({ message: 'Twelve Data does not know ZZZZ.' });
     expect((await store.holdingPrices.list('h1')).length).toBe(2);
     expect(await store.holdingPrices.list('h2')).toEqual([]);
-    expect(s.getSnapshot().lastFetch).toBeNull();
+    expect(s.getSnapshot().lastFetch).toEqual({ date: localDay(NOW), at: NOW.getTime() });
   });
 
   it('writes nothing for a holding with a malformed bar (all or nothing)', async () => {
@@ -106,7 +107,7 @@ describe('syncPrices', () => {
     const result = await syncPrices(store, s, NOW, { fetchImpl: (async () => answer()) as never });
     expect(result).toMatchObject({ allOk: false, outcomes: [{ status: 'flagged', message }] });
     expect(await store.holdingPrices.list()).toEqual([]);
-    expect(s.getSnapshot().lastFetch).toBeNull();
+    expect(s.getSnapshot().lastFetch).toBeNull(); // transient: allow a retry
   });
 
   it('skips archived accounts and holdings without a symbol', async () => {
@@ -144,7 +145,7 @@ describe('syncPrices', () => {
     const { impl, calls } = fakeFetch(() => jsonResponse(series('USD', bars)));
     await syncPrices(store, settings('secret-key'), NOW, { fetchImpl: impl });
     const { url, init } = calls[0]!;
-    expect([...url.searchParams.keys()].sort()).toEqual(['interval', 'outputsize', 'symbol']);
+    expect([...url.searchParams.keys()].sort()).toEqual(['country', 'interval', 'outputsize', 'symbol']);
     expect(init?.body).toBeUndefined();
   });
 

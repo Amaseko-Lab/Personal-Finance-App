@@ -36,6 +36,7 @@ export type SymbolResult =
 export interface PriceRequest {
   readonly symbol: string;
   readonly exchange?: string | undefined;
+  readonly country?: string | undefined;
 }
 
 export type FetchImpl = (input: string, init?: RequestInit) => Promise<Response>;
@@ -68,7 +69,7 @@ function isErrorBody(body: Record<string, unknown>): boolean {
   return body.status === 'error' || (typeof body.code === 'number' && body.values === undefined && body.meta === undefined);
 }
 
-function parseSeries(body: unknown): SymbolResult {
+function parseSeries(body: unknown, outputsize: number): SymbolResult {
   if (!isRecord(body)) return { ok: false, failure: 'bad-response' };
   if (isErrorBody(body)) return { ok: false, failure: failureForCode(body.code) };
   const meta = body.meta;
@@ -86,11 +87,13 @@ function parseSeries(body: unknown): SymbolResult {
     }
     bars.push({ date: datetime, closeText: close });
   }
-  return { ok: true, data: { currency: meta.currency.toUpperCase(), exchangeTz: meta.exchange_timezone, bars } };
+  // Newest first, and never more than were asked for.
+  bars.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return { ok: true, data: { currency: meta.currency.toUpperCase(), exchangeTz: meta.exchange_timezone, bars: bars.slice(0, outputsize) } };
 }
 
 /** Split one chunk's response body into a result per requested symbol. */
-function parseChunk(body: unknown, chunk: readonly PriceRequest[]): Map<string, SymbolResult> {
+function parseChunk(body: unknown, chunk: readonly PriceRequest[], outputsize: number): Map<string, SymbolResult> {
   const out = new Map<string, SymbolResult>();
   const keyOf = (r: PriceRequest): string => requestKey(r);
   if (!isRecord(body)) {
@@ -99,14 +102,14 @@ function parseChunk(body: unknown, chunk: readonly PriceRequest[]): Map<string, 
   }
   // A single symbol, or a whole-request error: one body for the whole chunk.
   if (chunk.length === 1 || body.values !== undefined || body.meta !== undefined || isErrorBody(body)) {
-    const result = parseSeries(body);
+    const result = parseSeries(body, outputsize);
     for (const r of chunk) out.set(keyOf(r), result);
     return out;
   }
   const byUpper = new Map<string, unknown>();
   for (const [name, value] of Object.entries(body)) byUpper.set(name.toUpperCase(), value);
   for (const r of chunk) {
-    out.set(keyOf(r), byUpper.has(r.symbol) ? parseSeries(byUpper.get(r.symbol)) : { ok: false, failure: 'unknown-symbol' });
+    out.set(keyOf(r), byUpper.has(r.symbol) ? parseSeries(byUpper.get(r.symbol), outputsize) : { ok: false, failure: 'unknown-symbol' });
   }
   return out;
 }
@@ -116,13 +119,22 @@ async function fetchChunk(chunk: readonly PriceRequest[], key: string, fetchImpl
   const params = new URLSearchParams({ symbol: chunk.map((r) => r.symbol).join(','), interval: '1day', outputsize: String(outputsize) });
   const exchange = chunk[0]?.exchange;
   if (exchange !== undefined) params.set('exchange', exchange);
+  const country = chunk[0]?.country;
+  if (country !== undefined) params.set('country', country);
+  // Building the header throws a TypeError for a key with characters a header cannot hold: that is the key's fault, not the network's.
+  let headers: Headers;
+  try {
+    headers = new Headers({ Authorization: `apikey ${key}` });
+  } catch {
+    return failAll('bad-key');
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetchImpl(`${TWELVE_DATA_URL}?${params.toString()}`, {
       method: 'GET',
-      headers: { Authorization: `apikey ${key}` },
+      headers,
       signal: controller.signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -140,7 +152,7 @@ async function fetchChunk(chunk: readonly PriceRequest[], key: string, fetchImpl
     } catch (caught) {
       return failAll(caught instanceof DOMException && caught.name === 'AbortError' ? 'offline' : 'bad-response');
     }
-    return parseChunk(body, chunk);
+    return parseChunk(body, chunk, outputsize);
   } finally {
     clearTimeout(timer);
   }
@@ -149,7 +161,7 @@ async function fetchChunk(chunk: readonly PriceRequest[], key: string, fetchImpl
 /**
  * Fetch the last `outputsize` daily bars for each symbol. Symbols are batched
  * (comma-joined) up to {@link MAX_SYMBOLS_PER_REQUEST} per request, grouped by
- * exchange. Never throws: every requested symbol gets a result, keyed by
+ * exchange and country. Never throws: every requested symbol gets a result, keyed by
  * {@link requestKey}.
  */
 export async function fetchDailyCloses(
@@ -163,9 +175,10 @@ export async function fetchDailyCloses(
   for (const request of requests) {
     if (seen.has(requestKey(request))) continue;
     seen.add(requestKey(request));
-    const group = groups.get(request.exchange ?? '') ?? [];
+    const groupKey = `${request.exchange ?? ''}|${request.country ?? ''}`;
+    const group = groups.get(groupKey) ?? [];
     group.push(request);
-    groups.set(request.exchange ?? '', group);
+    groups.set(groupKey, group);
   }
   const results = new Map<string, SymbolResult>();
   for (const group of groups.values()) {

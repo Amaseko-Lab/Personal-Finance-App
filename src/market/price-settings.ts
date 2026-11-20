@@ -60,8 +60,13 @@ function writeJson(storage: () => Storage, key: string, value: Record<string, un
   }
 }
 
+/** A key is printable ASCII with no spaces: anything else cannot go in a request header. */
+export function isValidKey(key: string): boolean {
+  return /^[!-~]+$/.test(key);
+}
+
 function readKey(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+  return typeof value === 'string' && isValidKey(value) ? value : undefined;
 }
 
 function readLastFetch(value: unknown): LastPriceFetch | null {
@@ -75,8 +80,8 @@ function readLastFetch(value: unknown): LastPriceFetch | null {
 export interface PriceSettingsStore {
   getSnapshot(): PriceSettings;
   subscribe(listener: () => void): () => void;
-  /** Store a key for the session, or on this device when `remember` is true. */
-  setKey(key: string, remember: boolean): void;
+  /** Store a key for the session, or on this device when `remember` is true. Returns false (storing nothing) when the key has characters a key cannot have. */
+  setKey(key: string, remember: boolean): boolean;
   forgetKey(): void;
   setLastFetch(lastFetch: LastPriceFetch): void;
 }
@@ -120,9 +125,11 @@ export function createPriceSettingsStore(storage: PriceStorageAccess = browserSt
       const trimmed = key.trim();
       if (trimmed === '') {
         forgetKey();
-        return;
+        return true;
       }
+      if (!isValidKey(trimmed)) return false;
       update({ ...snapshot, key: trimmed, remembered: remember });
+      return true;
     },
     forgetKey,
     setLastFetch(lastFetch) {

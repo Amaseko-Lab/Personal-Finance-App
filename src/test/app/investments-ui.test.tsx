@@ -105,8 +105,8 @@ describe('Investments screen', () => {
     await user.type(within(add).getByLabelText('Quantity'), '1.5');
     await user.click(within(add).getByRole('button', { name: 'Add holding' }));
 
-    await screen.findByRole('status');
-    expect(screen.getByRole('status').textContent).toBe('Holding added.');
+    await screen.findByText('Holding added.');
+    expect(screen.getByText('Holding added.').getAttribute('role')).toBe('status');
     const table = within(account).getByRole('table', { name: 'Holdings in Brokerage' });
     const row = within(table).getByRole('row', { name: /Total market/ });
     expect(within(row).getByText('VTI')).toBeDefined();

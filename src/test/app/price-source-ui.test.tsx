@@ -60,6 +60,16 @@ describe('Settings: price source', () => {
     expect(screen.getByLabelText('Twelve Data API key')).toBeDefined();
   });
 
+  it('explains a key with unusable characters and saves nothing', async () => {
+    const user = userEvent.setup();
+    const { store } = settingsStore();
+    render(<PriceSourcePanel settingsStore={store} />);
+    await user.type(screen.getByLabelText('Twelve Data API key'), 'not a key');
+    await user.click(screen.getByRole('button', { name: 'Save key' }));
+    expect(screen.getByRole('alert').textContent).toMatch(/does not look like a Twelve Data key/);
+    expect(store.getSnapshot().key).toBeUndefined();
+  });
+
   it('keeps an unremembered key for the session', async () => {
     const user = userEvent.setup();
     const { store, local } = settingsStore();
@@ -116,6 +126,7 @@ describe('Investments: fetched prices', () => {
     await waitFor(async () => expect((await store.holdingPrices.list('h1')).length).toBe(2));
     await waitFor(() => expect(screen.getAllByText(/5.23/).length).toBeGreaterThan(0));
     const refresh = screen.getByRole('button', { name: 'Refresh prices' });
+    expect(refresh.getAttribute('aria-disabled')).toBeNull();
     await user.click(refresh);
     expect(await screen.findByText('Prices were just updated.')).toBeDefined();
     expect(calls).toHaveLength(1);
@@ -126,6 +137,8 @@ describe('Investments: fetched prices', () => {
     const { impl } = fakeFetch(() => jsonResponse({ code: 400, message: 'not found', status: 'error' }));
     await openInvestments(settings, impl, 'ZZZZ');
     expect(await screen.findByText('Antero: Twelve Data does not know ZZZZ.')).toBeDefined();
+    // One live region throughout, so changes are announced.
+    expect(screen.getAllByRole('status').filter((n) => n.textContent?.includes('Antero'))).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Refresh prices' })).toBeDefined();
   });
 
@@ -135,5 +148,18 @@ describe('Investments: fetched prices', () => {
     const store = await openInvestments(settings, impl);
     expect(await screen.findByText('Antero: No internet. Prices not changed.')).toBeDefined();
     expect(await store.holdingPrices.list()).toEqual([]);
+  });
+});
+
+describe('Investments: flags persist across visits', () => {
+  it('still shows an earlier problem when the page reopens and the fetch skips itself', async () => {
+    const { store: settings } = settingsStore('k');
+    const { impl, calls } = fakeFetch(() => jsonResponse({ code: 400, message: 'not found', status: 'error' }));
+    await openInvestments(settings, impl, 'ZZZZ');
+    expect(await screen.findByText('Antero: Twelve Data does not know ZZZZ.')).toBeDefined();
+    cleanup();
+    await openInvestments(settings, impl, 'ZZZZ');
+    expect(await screen.findByText('Antero: Twelve Data does not know ZZZZ.')).toBeDefined();
+    expect(calls).toHaveLength(1);
   });
 });

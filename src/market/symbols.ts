@@ -11,6 +11,8 @@
 export interface PriceSymbol {
   readonly symbol: string;
   readonly exchange?: string;
+  /** Set for a bare US ticker, so a non-US listing with the same ticker is not picked. */
+  readonly country?: string;
 }
 
 export type SymbolMapping =
@@ -26,6 +28,6 @@ export function mapSymbol(text: string): SymbolMapping {
   if (sgxSuffix !== null && SGX_CODE.test(sgxSuffix[1]!)) return { ok: true, value: { symbol: sgxSuffix[1]!, exchange: 'SGX' } };
   const sgxPrefix = /^SGX:([A-Z0-9]+)$/.exec(raw);
   if (sgxPrefix !== null && SGX_CODE.test(sgxPrefix[1]!)) return { ok: true, value: { symbol: sgxPrefix[1]!, exchange: 'SGX' } };
-  if (US_TICKER.test(raw)) return { ok: true, value: { symbol: raw } };
+  if (US_TICKER.test(raw)) return { ok: true, value: { symbol: raw, country: 'United States' } };
   return { ok: false, reason: 'ambiguous' };
 }

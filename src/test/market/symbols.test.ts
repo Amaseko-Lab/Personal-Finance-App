@@ -3,8 +3,8 @@ import { mapSymbol } from '../../market/symbols';
 
 describe('mapSymbol', () => {
   it('passes US tickers as they are', () => {
-    expect(mapSymbol('ANT')).toEqual({ ok: true, value: { symbol: 'ANT' } });
-    expect(mapSymbol(' brk.b ')).toEqual({ ok: true, value: { symbol: 'BRK.B' } });
+    expect(mapSymbol('ANT')).toEqual({ ok: true, value: { symbol: 'ANT', country: 'United States' } });
+    expect(mapSymbol(' brk.b ')).toEqual({ ok: true, value: { symbol: 'BRK.B', country: 'United States' } });
   });
 
   it('maps Singapore forms to the SGX exchange', () => {

@@ -10,7 +10,11 @@
  *   - a bar dated today in the exchange's time zone is skipped (not final);
  *   - each holding is all-or-nothing, and one failing symbol never blocks the
  *     others;
- *   - the "last fetched" day is recorded only when every holding succeeded.
+ *   - the "last fetched" day is recorded once the request got through, unless a
+ *     problem that a retry could fix (no internet, key, limit, unreadable
+ *     reply) occurred. Permanent per-holding problems (unknown or ambiguous
+ *     symbol, currency mismatch) do not count, or one bad holding would refetch
+ *     everything on every visit and burn the daily quota.
  * Only symbols and the person's own key leave the device.
  */
 
@@ -54,6 +58,8 @@ export function failureMessage(reason: FlagReason, symbol: string): string {
     case 'currency-mismatch': return `Currency mismatch for ${symbol}: the quote is in a different currency than this holding. No price saved.`;
   }
 }
+
+const PERMANENT: ReadonlySet<FlagReason> = new Set<FlagReason>(['unknown-symbol', 'ambiguous-symbol', 'currency-mismatch']);
 
 const lastAttempt = new WeakMap<PriceSettingsStore, number>();
 
@@ -155,7 +161,8 @@ export async function syncPrices(store: Store, settings: PriceSettingsStore, now
   }
 
   const allOk = outcomes.every((o) => o.status !== 'flagged');
-  if (allOk) settings.setLastFetch({ date: localDay(now), at: now.getTime() });
+  const retryable = outcomes.some((o) => o.status === 'flagged' && !PERMANENT.has(o.reason));
+  if (!retryable) settings.setLastFetch({ date: localDay(now), at: now.getTime() });
   const added = outcomes.reduce((sum, o) => sum + (o.status === 'updated' ? o.added : 0), 0);
   return { status: 'done', allOk, added, outcomes };
 }

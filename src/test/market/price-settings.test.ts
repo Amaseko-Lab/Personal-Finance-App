@@ -67,4 +67,12 @@ describe('price settings', () => {
       await db.close();
     }
   });
+
+  it('refuses a key with spaces, control or non-ASCII characters', () => {
+    const { storage } = access();
+    const store = createPriceSettingsStore(storage);
+    for (const bad of ['two words', 'tab\tkey', 'caf\u00e9', 'line\nbreak']) expect(store.setKey(bad, false)).toBe(false);
+    expect(store.getSnapshot().key).toBeUndefined();
+    expect(store.setKey('abc-123_XYZ', false)).toBe(true);
+  });
 });

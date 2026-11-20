@@ -27,6 +27,7 @@ export function PriceSourcePanel({ settingsStore }: { readonly settingsStore?: P
   const phone = useIsPhone();
   const [draft, setDraft] = useState('');
   const [remember, setRemember] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <section className="settings-section" aria-labelledby="price-source-title">
@@ -43,9 +44,12 @@ export function PriceSourcePanel({ settingsStore }: { readonly settingsStore?: P
           aria-label="Twelve Data key"
           onSubmit={(e) => {
             e.preventDefault();
-            if (draft.trim() !== '') {
-              store.setKey(draft, remember);
+            if (draft.trim() === '') return;
+            if (store.setKey(draft, remember)) {
               setDraft('');
+              setError(null);
+            } else {
+              setError('That does not look like a Twelve Data key. Copy it again from twelvedata.com; it has no spaces or special characters.');
             }
           }}
         >
@@ -57,7 +61,8 @@ export function PriceSourcePanel({ settingsStore }: { readonly settingsStore?: P
             autoComplete="current-password"
             spellCheck={false}
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => { setDraft(e.target.value); setError(null); }}
+            {...(error !== null ? { error, validation: 'invalid' as const } : {})}
             helper={<>Get a free key at <a href={KEY_URL} target="_blank" rel="noreferrer noopener">twelvedata.com</a>.</>}
           />
           <label className="settings-theme__option"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember on this device</label>
