@@ -9,6 +9,7 @@ import {
   MARI_PACKAGE,
   parseAlert,
   parseDbsAlert,
+  parseMariAlert,
   parseWalletAlert,
   purchaseReading,
   sourceForPackage,
@@ -49,8 +50,20 @@ describe('allowlist', () => {
     expect(/MARI_PACKAGE\s*=\s*"([^"]+)"/.exec(java)?.[1]).toBe(MARI_PACKAGE);
   });
 
-  it('shows a MariBank alert as-is, never merged with a Wallet alert', () => {
-    // Made-up wording: no real MariBank alert has been seen yet.
+  it('parses the real MariBank outgoing PayNow alert exactly (issue #163)', () => {
+    const text = "You have an outgoing PayNow transfer: You've sent S$3.80 from A/C ending 1705 to FIFTY YEARS TRADITION BREAD PL (UEN ending 562C) via PayNow on 19 Nov 2026 18:51.";
+    expect(parseMariAlert(text)).toEqual({ total: '3.80', currency: 'SGD', merchant: 'FIFTY YEARS TRADITION BREAD PL' });
+    const mari: CapturedAlert = { id: 'm2', source: 'mari', packageName: MARI_PACKAGE, title: 'MariBank', text, postedAt: at(18, 51) };
+    expect(parseAlert(mari)?.total).toBe('3.80');
+    // Payee without a UEN, thousands separator, and a non-matching amount.
+    expect(parseMariAlert("You've sent S$1,234.50 from A/C ending 1705 to JOHN TAN via PayNow on 1 Nov 2026."))
+      .toEqual({ total: '1234.50', currency: 'SGD', merchant: 'JOHN TAN' });
+    expect(parseMariAlert("You've sent S$0.00 from A/C ending 1705 to X via PayNow")).toBeUndefined();
+    expect(parseMariAlert('You received S$3.80 from JOHN via PayNow')).toBeUndefined();
+  });
+
+  it('shows an unrecognised MariBank alert as-is, never merged with a Wallet alert', () => {
+    // Made-up wording that no parser knows.
     const mari: CapturedAlert = { id: 'm1', source: 'mari', packageName: MARI_PACKAGE, title: 'MariBank', text: 'You spent S$9.57 at NTUC FAIRPRICE', postedAt: at(18, 24) };
     expect(parseAlert(mari)).toBeUndefined();
     const purchases = groupAlerts([mari, wallet('w1', 'NTUC FairPrice', 'SGD9.57 with Mari Debit Card', at(18, 25))]);
@@ -126,6 +139,17 @@ describe('grouping alerts into purchases', () => {
     expect(purchase!.alerts.map((a) => a.id)).toEqual(['w1', 'd1']);
     expect(purchase!.parsed).toEqual({ total: '9.57', currency: 'SGD', cardLast4: '1702', merchant: 'NTUC FAIRPRICE HYPER HOUGANG 1', cardLabel: 'DBS Visa Plat' });
     expect(purchase!.date).toBe('2026-10-11');
+  });
+
+  it('never merges a MariBank PayNow alert with a Wallet or DBS alert (Codex review, #164)', () => {
+    const mari = (postedAt: number): CapturedAlert => ({
+      id: 'm1', source: 'mari', packageName: MARI_PACKAGE, title: 'MariBank', postedAt,
+      text: "You've sent S$3.80 from A/C ending 1705 to SHOP PL via PayNow on 11 Oct 2026 18:51.",
+    });
+    const w = (postedAt: number): CapturedAlert => wallet('w1', 'Shop', 'SGD3.80 with DBS Visa Plat', postedAt);
+    expect(groupAlerts([w(at(18, 50)), mari(at(18, 51))])).toHaveLength(2);
+    expect(groupAlerts([mari(at(18, 50)), w(at(18, 51))])).toHaveLength(2);
+    expect(groupAlerts([dbs('d1', 'A card txn of SGD3.80 from DBS/POSB card ending 1702 to SHOP on 11 Oct 18:50 (SGT).', at(18, 50)), mari(at(18, 51))])).toHaveLength(2);
   });
 
   it('keeps two same-amount purchases from the same app apart', () => {
