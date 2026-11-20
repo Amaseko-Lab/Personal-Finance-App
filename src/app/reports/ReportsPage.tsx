@@ -131,7 +131,7 @@ function PeriodControl({ data }: { readonly data: ReportsData }): ReactElement |
   );
 }
 
-function Header({ data, intro }: { readonly data: ReportsData; readonly intro?: string }): ReactElement {
+function Header({ data, intro, showViews = false }: { readonly data: ReportsData; readonly intro?: string; readonly showViews?: boolean }): ReactElement {
   const phone = useIsPhone();
   return (
     <div className="reports-header">
@@ -139,30 +139,31 @@ function Header({ data, intro }: { readonly data: ReportsData; readonly intro?: 
         title="Reports"
         {...(intro !== undefined && !phone ? { description: intro } : {})}
       />
-      <div className="reports-page__controls">
-        <MonthControl data={data} />
-        <PeriodControl data={data} />
+      <div className="reports-controls" role="group" aria-label="Report month, period and view">
+        <div className="reports-page__controls">
+          <MonthControl data={data} />
+          <PeriodControl data={data} />
+        </div>
+        {showViews && <ViewTabs data={data} />}
       </div>
     </div>
   );
 }
 
 /**
- * On a phone the intro is cut, or (`info`) moves behind an Info button, and a
- * `collapsible` section opens from its heading.
+ * The intro sits behind an Info button (one short line at most on the page),
+ * and on a phone a `collapsible` section opens from its heading.
  */
 function Section({
   id,
   title,
   intro,
-  info = false,
   collapsible = false,
   children,
 }: {
   readonly id: string;
   readonly title: string;
   readonly intro?: ReactNode;
-  readonly info?: boolean;
   readonly collapsible?: boolean;
   readonly children: ReactNode;
 }): ReactElement {
@@ -177,10 +178,9 @@ function Section({
   }
   return (
     <section className="reports-section" aria-labelledby={id}>
-      <div className={phone && info && intro !== undefined ? 'reports-section__head meridian-with-info' : 'reports-section__head'}>
+      <div className={intro !== undefined ? 'reports-section__head meridian-with-info' : 'reports-section__head'}>
         <h2 id={id}>{title}</h2>
-        {!phone && intro !== undefined && <p className="reports-section__intro">{intro}</p>}
-        {phone && info && intro !== undefined && <InfoTip label={title}>{intro}</InfoTip>}
+        {intro !== undefined && <InfoTip label={title}>{intro}</InfoTip>}
       </div>
       {children}
     </section>
@@ -550,6 +550,7 @@ function SpendingView({ model, data }: { readonly model: ReportsModel; readonly 
             <CompositionBar
               title={`Share of spending, ${name}`}
               testId="spending-composition"
+              legendDisclosure="View share of each category"
               items={mix.items.map((item) => ({ id: item.id, label: names.get(item.id) ?? item.label, value: item.value, color: mixColor(item.categoryId), shareText: shares.get(item.id) ?? null }))}
             />
             <CategoryBreakdown series={mix} openId={openItem?.id ?? null} onToggle={toggle} />
@@ -626,16 +627,16 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
   const perMonth = summary.monthCount > 1 && !phone ? `average per month over ${summary.monthCount} months, rounded to the cent` : undefined;
   return (
     <>
-      <Section id="reports-cashflow-summary" title={withPeriod('Cash flow', model, phone)} info={true} intro="Cleared income and spending. Transfers between your accounts, opening balances and pending transactions are not counted.">
+      <Section id="reports-cashflow-summary" title={withPeriod('Cash flow', model, phone)} intro="Cleared income and spending. Transfers between your accounts, opening balances and pending transactions are not counted.">
         <ReadoutRow minWidth="10rem" emphasis={true}>
           <Kpi label="Income" value={summary.income} testId="cashflow-income" />
           <Kpi label="Spending" value={summary.spending} testId="cashflow-spending" />
-          <Kpi label="Net" value={summary.net} signed={true} tone={toneOfMoney(summary.net)} testId="cashflow-net" {...(phone ? {} : { hint: 'income − spending' })} />
+          <Kpi label="Net" value={summary.net} signed={true} tone={toneOfMoney(summary.net)} testId="cashflow-net" />
           <Kpi
             label="Savings rate"
             value={summary.savingsRateBp === null ? 'n/a' : basisPointsText(summary.savingsRateBp)}
             testId="cashflow-savings-rate"
-            {...(summary.savingsRateBp === null ? { hint: 'no income in this period' } : phone ? {} : { hint: 'net ÷ income' })}
+            {...(summary.savingsRateBp === null ? { hint: 'no income in this period' } : {})}
           />
           {summary.monthCount > 1 && <Kpi label="Avg. monthly spending" value={summary.averageSpending} testId="cashflow-avg-spending" {...(perMonth !== undefined ? { hint: perMonth } : {})} />}
         </ReadoutRow>
@@ -653,6 +654,8 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
           selected={model.month}
           onSelect={data.gotoMonth}
           tableHidden={phone}
+          plotInteractive={!phone}
+          monthList={phone}
         />
       </Section>
 
@@ -665,6 +668,7 @@ function CashFlowView({ model, data }: { readonly model: ReportsModel; readonly 
             <CompositionBar
               title={`Share of income, ${name}`}
               testId="income-composition"
+              legendDisclosure="View share of each source"
               items={model.incomeMix.items.map((item) => ({ id: item.id, label: item.label, value: item.value, color: mixColor(item.categoryId), shareText: incomeShares.get(item.id) ?? null }))}
             />
             <ScrollRegion className="reports-table-wrap" label="Report table, scrolls sideways">
@@ -704,7 +708,7 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
   const phone = useIsPhone();
   return (
     <>
-      <Section id="reports-networth" title={withPeriod('Net worth', model, phone, ' · end of ')} info={true} intro="Cleared balances of every account, including archived ones. Credit cards and liabilities are liabilities; every other type is an asset.">
+      <Section id="reports-networth" title={withPeriod('Net worth', model, phone, ' · end of ')} intro="Cleared balances of every account, including archived ones. Credit cards and liabilities are liabilities; every other type is an asset.">
         <ReadoutRow minWidth="10rem" emphasis={true}>
           <Kpi label="Assets" value={nw.assets} testId="networth-assets" />
           <Kpi label="Liabilities" value={nw.liabilities} tone={nw.liabilities.isNegative() ? 'negative' : 'neutral'} testId="networth-liabilities" />
@@ -728,7 +732,6 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr><th scope="row" colSpan={phone ? 1 : 3}>Net worth</th><td className="meridian-chart__cell--numeric">{exactSignedCellText(nw.netWorth)}</td></tr></tfoot>
           </table>
         </ScrollRegion>
       </Section>
@@ -796,6 +799,7 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
     <Header
       data={data}
       intro="Where cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded."
+      showViews={model.hasAnyTransaction}
     />
     <div className="reports-page">
 
@@ -807,7 +811,6 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
         />
       ) : (
         <>
-          <ViewTabs data={data} />
           <div
             id="reports-panel"
             className="reports-panel"

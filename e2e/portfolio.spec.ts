@@ -12,7 +12,8 @@ test('portfolio figures, market-value net worth and cost-basis gains persist acr
   const state = await waitForReadyState(page);
   expect(state.seeded).toBe(true);
   await expect(page.getByTestId('investments-total')).toHaveText('$40,350.00', { timeout: 45_000 });
-  await expect(page.getByTestId('portfolio-market-value')).toHaveText('$40,350.00');
+  // The same value is not repeated as a second "Market value".
+  await expect(page.getByTestId('portfolio-market-value')).toHaveCount(0);
   await expect(page.getByTestId('portfolio-net-contributions')).toHaveText('$32,000.00');
   await expect(page.getByTestId('portfolio-gain')).toHaveText('+$8,350.00');
   await expect(page.getByTestId('portfolio-gain-pct')).toContainText('+26.09%');

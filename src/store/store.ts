@@ -54,6 +54,7 @@ import {
 } from './capability';
 import type { ImportBatchRepository } from './import-repository';
 import type { PlanScenarioRepository } from './plan-repository';
+import type { RecurringItemRepository } from './recurring-repository';
 
 /** The repositories bound to one open Store transaction (see {@link Store.transaction}). */
 export type TransactionStore = ReturnType<typeof createRepositorySet>;
@@ -81,6 +82,8 @@ export interface Store {
   readonly holdingPrices: HoldingPriceRepository;
   /** Roadmap Stage 15 planning scenarios (assumptions, never ledger facts). */
   readonly planScenarios: PlanScenarioRepository;
+  /** Repeating bills (issue 130): schedules, never ledger facts. */
+  readonly recurringItems: RecurringItemRepository;
 
   /**
    * Run `fn` inside a single SQLite transaction (atomic multi-record writes).
@@ -144,6 +147,7 @@ class SqliteStore implements Store {
   readonly holdings: HoldingRepository;
   readonly holdingPrices: HoldingPriceRepository;
   readonly planScenarios: PlanScenarioRepository;
+  readonly recurringItems: RecurringItemRepository;
 
   private readonly conn: SqliteConnection;
   private closed = false;
@@ -183,6 +187,7 @@ class SqliteStore implements Store {
     this.holdings = repos.holdings;
     this.holdingPrices = repos.holdingPrices;
     this.planScenarios = repos.planScenarios;
+    this.recurringItems = repos.recurringItems;
   }
 
   private assertOpen(): void {
@@ -229,15 +234,15 @@ class SqliteStore implements Store {
   backup = {
     export: (meta?: { readonly created?: string }): Promise<BackupData> =>
       this.transaction((tx) =>
-        exportBackup(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios)),
+        exportBackup(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios, tx.recurringItems)),
     exportJSON: (meta?: { readonly created?: string }): Promise<string> =>
       this.transaction((tx) =>
-        exportBackupJSON(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios)),
+        exportBackupJSON(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios, tx.recurringItems)),
     validate: (data: unknown): BackupData => validateBackup(data),
     restore: (data: unknown): Promise<void> =>
-      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios),
+      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios, this.recurringItems),
     restoreJSON: (json: string): Promise<void> =>
-      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios),
+      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios, this.recurringItems),
   };
 
   async close(): Promise<void> {

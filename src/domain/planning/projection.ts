@@ -20,11 +20,18 @@
  * ## One month, in order
  *
  *  1. Growth: invested balances earn `expectedReturn / 12`; positive cash earns
- *     `cashReturn / 12`.
+ *     `cashReturn / 12`; a CPF Ordinary Account (when the scenario has one)
+ *     earns its own `cpf.interestBp / 12`.
  *  2. Flows: working income (raised by `incomeGrowth` every 12 months, zero from
  *     the retirement month) plus retirement income (indexed to inflation every
  *     12 months) minus spending (indexed to inflation every 12 months) plus any
  *     planned events that fall in the month. The result is the surplus.
+ *     The CPF contribution (raised by `incomeGrowth` every 12 months, zero from
+ *     the retirement month) goes straight into the CPF pot: it is NOT income and
+ *     NOT part of the surplus. Each money-out event marked "pay from CPF first"
+ *     takes `min(cpf, amount)` from the pot; only the remainder is an outflow in
+ *     the surplus (the full amount still shows in `events`, the CPF share in
+ *     `fromCpf`).
  *  3. A positive surplus pays debt first (optional), then reserves the monthly
  *     amount each dated savings goal still needs (optional, kept as cash), and
  *     the invested share of the remainder moves to investments; the rest stays
@@ -32,7 +39,15 @@
  *  4. A deficit is drawn from cash, then investments, then becomes new debt.
  *
  * Milestones (financial independence, debt-free, each goal funded, cash or
- * investments running out) are recorded the first month they occur.
+ * investments running out, CPF too small for a CPF-first event) are recorded
+ * the first month they occur.
+ *
+ * ## CPF and net worth
+ *
+ * CPF is the person's money, so it is part of `netWorth` (and its own `cpf`
+ * line). It is NOT spendable: the financial-independence test looks at
+ * investments only, never at CPF, and a deficit never draws on it. With no CPF
+ * in the scenario every CPF figure is zero and the run is unchanged.
  */
 
 import { shiftMonth, type Month } from '../budget/month';
@@ -82,6 +97,10 @@ export interface ProjectionMonth {
   /** Positive: drawn from investments to cover a deficit. */
   readonly withdrawn: Money;
   readonly growth: Money;
+  /** The part of CPF-first events paid from the CPF pot this month (≥ 0). */
+  readonly fromCpf: Money;
+  /** CPF Ordinary Account balance (zero without CPF). */
+  readonly cpf: Money;
   readonly cash: Money;
   readonly investments: Money;
   readonly debt: Money;
@@ -96,6 +115,7 @@ export type MilestoneKind =
   | 'goal-funded'
   | 'cash-depleted'
   | 'investments-depleted'
+  | 'cpf-short'
   | 'net-worth-positive';
 
 export interface Milestone {
@@ -113,6 +133,8 @@ export interface ProjectionSnapshot {
   readonly cash: Money;
   readonly investments: Money;
   readonly debt: Money;
+  /** CPF Ordinary Account balance (zero without CPF); included in `netWorth`. */
+  readonly cpf: Money;
   readonly netWorth: Money;
   readonly realNetWorth: Money;
 }
@@ -144,17 +166,20 @@ const monthlyShare = (amount: bigint, bp: bigint): bigint => divideRoundHalfAway
 const annualStep = (amount: bigint, bp: bigint): bigint => divideRoundHalfAway(amount * (10_000n + bp), 10_000n);
 const min = (a: bigint, b: bigint): bigint => (a < b ? a : b);
 
+/** The events that fall in `month`. */
+function activeEvents(events: readonly PlanEvent[], month: Month): PlanEvent[] {
+  return events.filter((event) => {
+    if (month < event.month) return false;
+    if (event.endMonth !== undefined && month > event.endMonth) return false;
+    if (event.recurrence === 'once' && month !== event.month) return false;
+    if (event.recurrence === 'yearly' && month.slice(5, 7) !== event.month.slice(5, 7)) return false;
+    return true;
+  });
+}
+
 /** Signed sum of the events that fall in `month`. */
 export function eventsInMonth(events: readonly PlanEvent[], month: Month): bigint {
-  let total = 0n;
-  for (const event of events) {
-    if (month < event.month) continue;
-    if (event.endMonth !== undefined && month > event.endMonth) continue;
-    if (event.recurrence === 'once' && month !== event.month) continue;
-    if (event.recurrence === 'yearly' && month.slice(5, 7) !== event.month.slice(5, 7)) continue;
-    total += event.amount.minorUnits;
-  }
-  return total;
+  return activeEvents(events, month).reduce((total, event) => total + event.amount.minorUnits, 0n);
 }
 
 /** Whole months from `from` to `to` (positive when `to` is later). */
@@ -177,6 +202,9 @@ function runOnce(scenario: PlanScenario, start: ProjectionStart, expectedReturnB
   let workIncome = start.monthlyIncome.minorUnits;
   let retirementIncome = scenario.retirementIncome.minorUnits;
   let spending = start.monthlySpending.minorUnits;
+  const cpfInterest = BigInt(scenario.cpf?.interestBp ?? 0);
+  let cpf = scenario.cpf?.startBalance.minorUnits ?? 0n;
+  let cpfContribution = scenario.cpf?.monthlyContribution.minorUnits ?? 0n;
   let priceIndex = PRICE_SCALE;
   const goals = [...start.goals]
     .filter((goal) => goal.targetMonth !== undefined && goal.remaining.isPositive())
@@ -193,15 +221,16 @@ function runOnce(scenario: PlanScenario, start: ProjectionStart, expectedReturnB
     milestones.push({ kind, month, label, ...(goalId !== undefined ? { goalId } : {}) });
   };
   const startedInDebt = debt < 0n;
-  const startedNegative = cash + investments + debt < 0n;
+  const startedNegative = cash + investments + debt + cpf < 0n;
   const snapshot = (month: Month, year: number): ProjectionSnapshot => {
-    const netWorth = cash + investments + debt;
+    const netWorth = cash + investments + debt + cpf;
     return {
       month,
       year,
       cash: money(cash),
       investments: money(investments),
       debt: money(debt),
+      cpf: money(cpf),
       netWorth: money(netWorth),
       realNetWorth: money(divideRoundHalfAway(netWorth * PRICE_SCALE, priceIndex)),
     };
@@ -215,20 +244,37 @@ function runOnce(scenario: PlanScenario, start: ProjectionStart, expectedReturnB
       workIncome = annualStep(workIncome, incomeGrowth);
       retirementIncome = annualStep(retirementIncome, infl);
       spending = annualStep(spending, infl);
+      cpfContribution = annualStep(cpfContribution, incomeGrowth);
     }
     priceIndex = divideRoundHalfAway(priceIndex * (120_000n + infl), 120_000n);
 
     // 1. Growth.
     const investGrowth = monthlyShare(investments, ret);
     const cashGrowth = cash > 0n ? monthlyShare(cash, cashRet) : 0n;
+    const cpfGrowth = monthlyShare(cpf, cpfInterest);
     investments += investGrowth;
     cash += cashGrowth;
+    cpf += cpfGrowth;
 
     // 2. Flows.
     const retired = scenario.retirementMonth !== undefined && month >= scenario.retirementMonth;
     const income = (retired ? 0n : workIncome) + (retired ? retirementIncome : 0n);
-    const events = eventsInMonth(scenario.events, month);
-    let surplus = income - spending + events;
+    const active = activeEvents(scenario.events, month);
+    const events = active.reduce((total, event) => total + event.amount.minorUnits, 0n);
+    // CPF: the contribution is separate money; CPF-first events draw on it.
+    if (!retired) cpf += cpfContribution;
+    let fromCpf = 0n;
+    for (const event of active) {
+      if (!event.payFromCpfFirst) continue;
+      const owed = -event.amount.minorUnits;
+      const taken = min(cpf, owed);
+      cpf -= taken;
+      fromCpf += taken;
+      if (taken < owed && scenario.cpf !== undefined) {
+        mark('cpf-short', month, 'CPF OA runs short; the rest of a planned payment comes from cash');
+      }
+    }
+    let surplus = income - spending + events + fromCpf;
     const surplusRecorded = surplus;
 
     let toDebt = 0n;
@@ -278,13 +324,14 @@ function runOnce(scenario: PlanScenario, start: ProjectionStart, expectedReturnB
     }
 
     if (startedInDebt && debt >= 0n) mark('debt-free', month, 'Debt paid off');
-    if (startedNegative && cash + investments + debt >= 0n) mark('net-worth-positive', month, 'Net worth turns positive');
+    if (startedNegative && cash + investments + debt + cpf >= 0n) mark('net-worth-positive', month, 'Net worth turns positive');
     const annualSpending = spending * 12n;
     if (annualSpending > 0n && investments * BigInt(scenario.withdrawalRateBp) >= annualSpending * 10_000n) {
       mark('financial-independence', month, `Investments could fund spending at a ${Number(scenario.withdrawalRateBp) / 100}% withdrawal rate`);
     }
 
-    const netWorth = cash + investments + debt;
+    // Financial independence counts investments only: CPF is not spendable.
+    const netWorth = cash + investments + debt + cpf;
     months.push({
       month,
       index,
@@ -296,7 +343,9 @@ function runOnce(scenario: PlanScenario, start: ProjectionStart, expectedReturnB
       toGoals: money(toGoals),
       invested: money(invested),
       withdrawn: money(withdrawn),
-      growth: money(investGrowth + cashGrowth),
+      growth: money(investGrowth + cashGrowth + cpfGrowth),
+      fromCpf: money(fromCpf),
+      cpf: money(cpf),
       cash: money(cash),
       investments: money(investments),
       debt: money(debt),

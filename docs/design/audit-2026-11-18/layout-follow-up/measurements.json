@@ -1,0 +1,2015 @@
+{
+  "budget": {
+    "May-m": {
+      "left": {
+        "x": 150.859375,
+        "y": 100.390625,
+        "width": 44,
+        "height": 26
+      },
+      "right": {
+        "x": 315,
+        "y": 100.390625,
+        "width": 44,
+        "height": 26
+      },
+      "label": {
+        "x": 202.859375,
+        "y": 89.390625,
+        "width": 104.140625,
+        "height": 48
+      },
+      "help": {
+        "x": 199.5,
+        "y": 233.03125,
+        "width": 48,
+        "height": 48
+      },
+      "heading": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 41.39
+      },
+      "computed": {
+        "justifySelf": "auto",
+        "width": 208.140625,
+        "contentWidth": 375
+      }
+    },
+    "September-m": {
+      "left": {
+        "x": 91.859375,
+        "y": 100.390625,
+        "width": 44,
+        "height": 26
+      },
+      "right": {
+        "x": 315,
+        "y": 100.390625,
+        "width": 44,
+        "height": 26
+      },
+      "label": {
+        "x": 143.859375,
+        "y": 89.390625,
+        "width": 163.140625,
+        "height": 48
+      },
+      "help": {
+        "x": 199.5,
+        "y": 233.03125,
+        "width": 48,
+        "height": 48
+      },
+      "heading": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 41.39
+      },
+      "computed": {
+        "justifySelf": "auto",
+        "width": 267.140625,
+        "contentWidth": 375
+      }
+    },
+    "May-xl": {
+      "left": {
+        "x": 132.109375,
+        "y": 110.328125,
+        "width": 44,
+        "height": 26
+      },
+      "right": {
+        "x": 315,
+        "y": 110.328125,
+        "width": 44,
+        "height": 26
+      },
+      "label": {
+        "x": 184.109375,
+        "y": 99.328125,
+        "width": 122.890625,
+        "height": 48
+      },
+      "help": {
+        "x": 199.5,
+        "y": 253.203125,
+        "width": 48,
+        "height": 48
+      },
+      "heading": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 51.33
+      },
+      "computed": {
+        "justifySelf": "auto",
+        "width": 226.890625,
+        "contentWidth": 375
+      }
+    },
+    "September-xl": {
+      "left": {
+        "x": 58.9375,
+        "y": 110.328125,
+        "width": 44,
+        "height": 26
+      },
+      "right": {
+        "x": 315,
+        "y": 110.328125,
+        "width": 44,
+        "height": 26
+      },
+      "label": {
+        "x": 110.9375,
+        "y": 99.328125,
+        "width": 196.0625,
+        "height": 48
+      },
+      "help": {
+        "x": 199.5,
+        "y": 253.203125,
+        "width": 48,
+        "height": 48
+      },
+      "heading": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 51.33
+      },
+      "computed": {
+        "justifySelf": "auto",
+        "width": 300.0625,
+        "contentWidth": 375
+      }
+    }
+  },
+  "density": {
+    "goals-m": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 41.39
+      },
+      "contentTop": null,
+      "addAction": {
+        "x": 70.97,
+        "y": 100.39,
+        "width": 44,
+        "height": 26
+      },
+      "back": null,
+      "headingFlow": [
+        [
+          "Goals",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 41.39
+          }
+        ],
+        [
+          "Car fund",
+          {
+            "x": 16,
+            "y": 529.67,
+            "width": 343,
+            "height": 30
+          }
+        ],
+        [
+          "Contribution history",
+          {
+            "x": 16,
+            "y": 752.06,
+            "width": 144.91,
+            "height": 21.75
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "Choose month, August 2026",
+          {
+            "x": 122.97,
+            "y": 89.39,
+            "width": 184.03,
+            "height": 48
+          }
+        ],
+        [
+          "More figures",
+          {
+            "x": 16,
+            "y": 384.67,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "How availability is calculated",
+          {
+            "x": 16,
+            "y": 461.67,
+            "width": 343,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "plan-m": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 41.39
+      },
+      "contentTop": null,
+      "addAction": null,
+      "back": null,
+      "headingFlow": [
+        [
+          "Plan",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 41.39
+          }
+        ],
+        [
+          "Milestones",
+          {
+            "x": 16,
+            "y": 940.03,
+            "width": 343,
+            "height": 24.64
+          }
+        ],
+        [
+          "Assumptions",
+          {
+            "x": 33,
+            "y": 1439.28,
+            "width": 107.84,
+            "height": 24.64
+          }
+        ],
+        [
+          "Planned events",
+          {
+            "x": 33,
+            "y": 1503.28,
+            "width": 126.11,
+            "height": 24.64
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "About this plan",
+          {
+            "x": 311,
+            "y": 93.39,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Where this starts",
+          {
+            "x": 16,
+            "y": 1256.97,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "How this is calculated",
+          {
+            "x": 16,
+            "y": 1349.97,
+            "width": 343,
+            "height": 24.64
+          }
+        ],
+        [
+          "Adjust assumptions",
+          {
+            "x": 294,
+            "y": 1427.61,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Add event",
+          {
+            "x": 294,
+            "y": 1491.61,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "reports-m": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 41.39
+      },
+      "contentTop": null,
+      "addAction": null,
+      "back": null,
+      "headingFlow": [
+        [
+          "Reports",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 41.39
+          }
+        ],
+        [
+          "Spending by category",
+          {
+            "x": 16,
+            "y": 333.39,
+            "width": 343,
+            "height": 36.97
+          }
+        ],
+        [
+          "Biggest changes",
+          {
+            "x": 16,
+            "y": 1056.77,
+            "width": 343,
+            "height": 36.97
+          }
+        ],
+        [
+          "Spending over time",
+          {
+            "x": 16,
+            "y": 1343.23,
+            "width": 343,
+            "height": 36.97
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "Choose month, August 2026",
+          {
+            "x": 72,
+            "y": 105.39,
+            "width": 231,
+            "height": 48
+          }
+        ],
+        [
+          "View transactions for dining",
+          {
+            "x": 311,
+            "y": 724.58,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "View transactions for groceries",
+          {
+            "x": 311,
+            "y": 809.88,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "View transactions for other",
+          {
+            "x": 311,
+            "y": 895.17,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "investments-m": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 41.39
+      },
+      "contentTop": null,
+      "addAction": null,
+      "back": null,
+      "headingFlow": [
+        [
+          "Investments",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 41.39
+          }
+        ],
+        [
+          "Total holdings value",
+          {
+            "x": 33,
+            "y": 216.52,
+            "width": 253,
+            "height": 21.75
+          }
+        ],
+        [
+          "Portfolio",
+          {
+            "x": 16,
+            "y": 369.58,
+            "width": 343,
+            "height": 27.55
+          }
+        ],
+        [
+          "Allocation by asset class",
+          {
+            "x": 16,
+            "y": 660,
+            "width": 343,
+            "height": 21.75
+          }
+        ],
+        [
+          "Brokerage",
+          {
+            "x": 33,
+            "y": 874.25,
+            "width": 97.17,
+            "height": 27.55
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "How this is calculated",
+          {
+            "x": 16,
+            "y": 118.39,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "About net worth",
+          {
+            "x": 294,
+            "y": 203.39,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "More figures",
+          {
+            "x": 16,
+            "y": 596,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "Add holding",
+          {
+            "x": 294,
+            "y": 860.25,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Contributions, withdrawals and gain",
+          {
+            "x": 33,
+            "y": 1050.13,
+            "width": 309,
+            "height": 49.28
+          }
+        ],
+        [
+          "Details for Total Bond Market",
+          {
+            "x": 199.41,
+            "y": 1311.3,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Details for Total Stock Market",
+          {
+            "x": 199.41,
+            "y": 1568.69,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "goals-xl": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 51.33
+      },
+      "contentTop": null,
+      "addAction": {
+        "x": 46.48,
+        "y": 110.33,
+        "width": 44,
+        "height": 26
+      },
+      "back": null,
+      "headingFlow": [
+        [
+          "Goals",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 51.33
+          }
+        ],
+        [
+          "Car fund",
+          {
+            "x": 16,
+            "y": 583.5,
+            "width": 343,
+            "height": 37.19
+          }
+        ],
+        [
+          "Contribution history",
+          {
+            "x": 16,
+            "y": 824.2,
+            "width": 179.69,
+            "height": 26.95
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "Choose month, August 2026",
+          {
+            "x": 98.48,
+            "y": 99.33,
+            "width": 208.52,
+            "height": 48
+          }
+        ],
+        [
+          "More figures",
+          {
+            "x": 16,
+            "y": 438.5,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "How availability is calculated",
+          {
+            "x": 16,
+            "y": 515.5,
+            "width": 343,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "plan-xl": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 51.33
+      },
+      "contentTop": null,
+      "addAction": null,
+      "back": null,
+      "headingFlow": [
+        [
+          "Plan",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 51.33
+          }
+        ],
+        [
+          "Milestones",
+          {
+            "x": 16,
+            "y": 1038.58,
+            "width": 343,
+            "height": 30.56
+          }
+        ],
+        [
+          "Assumptions",
+          {
+            "x": 33,
+            "y": 1586.14,
+            "width": 133.72,
+            "height": 30.56
+          }
+        ],
+        [
+          "Planned events",
+          {
+            "x": 33,
+            "y": 1650.14,
+            "width": 156.38,
+            "height": 30.56
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "About this plan",
+          {
+            "x": 311,
+            "y": 103.33,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Where this starts",
+          {
+            "x": 16,
+            "y": 1400.86,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "How this is calculated",
+          {
+            "x": 16,
+            "y": 1493.86,
+            "width": 343,
+            "height": 30.56
+          }
+        ],
+        [
+          "Adjust assumptions",
+          {
+            "x": 294,
+            "y": 1577.42,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Add event",
+          {
+            "x": 294,
+            "y": 1641.42,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "reports-xl": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 51.33
+      },
+      "contentTop": null,
+      "addAction": null,
+      "back": null,
+      "headingFlow": [
+        [
+          "Reports",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 51.33
+          }
+        ],
+        [
+          "Spending by category",
+          {
+            "x": 16,
+            "y": 343.33,
+            "width": 343,
+            "height": 45.84
+          }
+        ],
+        [
+          "Biggest changes",
+          {
+            "x": 16,
+            "y": 1159.22,
+            "width": 343,
+            "height": 45.84
+          }
+        ],
+        [
+          "Spending over time",
+          {
+            "x": 16,
+            "y": 1454.56,
+            "width": 343,
+            "height": 45.84
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "Choose month, August 2026",
+          {
+            "x": 72,
+            "y": 115.33,
+            "width": 231,
+            "height": 48
+          }
+        ],
+        [
+          "View transactions for dining",
+          {
+            "x": 311,
+            "y": 807.59,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "View transactions for groceries",
+          {
+            "x": 311,
+            "y": 897.75,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "View transactions for other",
+          {
+            "x": 311,
+            "y": 987.91,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "investments-xl": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 51.33
+      },
+      "contentTop": null,
+      "addAction": null,
+      "back": null,
+      "headingFlow": [
+        [
+          "Investments",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 51.33
+          }
+        ],
+        [
+          "Total holdings value",
+          {
+            "x": 33,
+            "y": 223.84,
+            "width": 253,
+            "height": 26.95
+          }
+        ],
+        [
+          "Portfolio",
+          {
+            "x": 16,
+            "y": 392.05,
+            "width": 343,
+            "height": 34.16
+          }
+        ],
+        [
+          "Allocation by asset class",
+          {
+            "x": 16,
+            "y": 714.25,
+            "width": 343,
+            "height": 26.95
+          }
+        ],
+        [
+          "Brokerage",
+          {
+            "x": 33,
+            "y": 939.11,
+            "width": 120.5,
+            "height": 34.16
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "How this is calculated",
+          {
+            "x": 16,
+            "y": 128.33,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "About net worth",
+          {
+            "x": 294,
+            "y": 213.33,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "More figures",
+          {
+            "x": 16,
+            "y": 650.25,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "Add holding",
+          {
+            "x": 294,
+            "y": 930.11,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Contributions, withdrawals and gain",
+          {
+            "x": 33,
+            "y": 1141.55,
+            "width": 309,
+            "height": 61.13
+          }
+        ],
+        [
+          "Details for Total Bond Market",
+          {
+            "x": 210.06,
+            "y": 1449.95,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Details for Total Stock Market",
+          {
+            "x": 210.06,
+            "y": 1742.53,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "home-large-m": {
+      "title": {
+        "x": 16,
+        "y": 38.75,
+        "width": 287,
+        "height": 34.5
+      },
+      "contentTop": null,
+      "addAction": {
+        "x": 311,
+        "y": 32,
+        "width": 48,
+        "height": 48
+      },
+      "back": null,
+      "headingFlow": [
+        [
+          "December 2025",
+          {
+            "x": 16,
+            "y": 38.75,
+            "width": 287,
+            "height": 34.5
+          }
+        ],
+        [
+          "Recent",
+          {
+            "x": 16,
+            "y": 516.03,
+            "width": 83.73,
+            "height": 30
+          }
+        ],
+        [
+          "Goals",
+          {
+            "x": 16,
+            "y": 846.59,
+            "width": 67.66,
+            "height": 30
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "Choose month, December 2025",
+          {
+            "x": 311,
+            "y": 32,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0,
+      "transactionCount": 10080,
+      "recentRows": 4,
+      "recentText": "Recent\nSee all\nSeed large 2025-12 #110\nDec 31, 2025\n−$6,999.13\nSeed large 2025-12 #122\nDec 31, 2025\n−$2,780.51\nSeed large 2025-12 #133\nDec 31, 2025\n+$18,170.36\nSeed large 2025-12 #152\nDec 31, 2025\n+$26,407.03",
+      "attentionRows": 3,
+      "goals": 846.6,
+      "summary": 960.3
+    },
+    "home-large-xl": {
+      "title": {
+        "x": 16,
+        "y": 38.17,
+        "width": 287,
+        "height": 35.64
+      },
+      "contentTop": null,
+      "addAction": {
+        "x": 311,
+        "y": 32,
+        "width": 48,
+        "height": 48
+      },
+      "back": null,
+      "headingFlow": [
+        [
+          "December 2025",
+          {
+            "x": 16,
+            "y": 38.17,
+            "width": 287,
+            "height": 35.64
+          }
+        ],
+        [
+          "Recent",
+          {
+            "x": 16,
+            "y": 553.17,
+            "width": 103.83,
+            "height": 37.19
+          }
+        ],
+        [
+          "Goals",
+          {
+            "x": 16,
+            "y": 1050.48,
+            "width": 83.89,
+            "height": 37.19
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "Choose month, December 2025",
+          {
+            "x": 311,
+            "y": 32,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0,
+      "transactionCount": 10080,
+      "recentRows": 4,
+      "recentText": "Recent\nSee all\nSeed large 2025-12 #110\nDec 31, 2025\n−$6,999.13\nSeed large 2025-12 #122\nDec 31, 2025\n−$2,780.51\nSeed large 2025-12 #133\nDec 31, 2025\n+$18,170.36\nSeed large 2025-12 #152\nDec 31, 2025\n+$26,407.03",
+      "attentionRows": 3,
+      "goals": 1050.5,
+      "summary": 1173
+    },
+    "home-large-wide": {
+      "title": {
+        "x": 296,
+        "y": 32,
+        "width": 630.09,
+        "height": 41.39
+      },
+      "contentTop": null,
+      "addAction": {
+        "x": 942.09,
+        "y": 69.03,
+        "width": 44,
+        "height": 26
+      },
+      "back": null,
+      "headingFlow": [
+        [
+          "Overview",
+          {
+            "x": 296,
+            "y": 32,
+            "width": 630.09,
+            "height": 41.39
+          }
+        ],
+        [
+          "Left to spend",
+          {
+            "x": 296,
+            "y": 171.16,
+            "width": 95.72,
+            "height": 21.75
+          }
+        ],
+        [
+          "Net worth",
+          {
+            "x": 296,
+            "y": 463.16,
+            "width": 70.84,
+            "height": 21.75
+          }
+        ],
+        [
+          "Budget",
+          {
+            "x": 296,
+            "y": 977.92,
+            "width": 87.83,
+            "height": 30
+          }
+        ],
+        [
+          "Recent",
+          {
+            "x": 864,
+            "y": 970.92,
+            "width": 83.73,
+            "height": 30
+          }
+        ],
+        [
+          "Where the money went",
+          {
+            "x": 296,
+            "y": 1465.88,
+            "width": 270.53,
+            "height": 30
+          }
+        ],
+        [
+          "Income and spending, last 6 months",
+          {
+            "x": 864,
+            "y": 1465.88,
+            "width": 417.25,
+            "height": 30
+          }
+        ],
+        [
+          "Goals",
+          {
+            "x": 296,
+            "y": 2126.77,
+            "width": 67.66,
+            "height": 30
+          }
+        ],
+        [
+          "Accounts",
+          {
+            "x": 864,
+            "y": 2126.77,
+            "width": 112.83,
+            "height": 30
+          }
+        ],
+        [
+          "Plan",
+          {
+            "x": 296,
+            "y": 2566.52,
+            "width": 49.83,
+            "height": 30
+          }
+        ],
+        [
+          "Investments",
+          {
+            "x": 864,
+            "y": 2566.52,
+            "width": 144.83,
+            "height": 30
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "Choose month, December 2025",
+          {
+            "x": 994.09,
+            "y": 69.03,
+            "width": 157.11,
+            "height": 26
+          }
+        ],
+        [
+          "About Dec 2025 figures",
+          {
+            "x": 399.72,
+            "y": 160.03,
+            "width": 44,
+            "height": 44
+          }
+        ],
+        [
+          "About net worth",
+          {
+            "x": 374.84,
+            "y": 452.03,
+            "width": 44,
+            "height": 44
+          }
+        ],
+        [
+          "About budget",
+          {
+            "x": 395.83,
+            "y": 970.92,
+            "width": 44,
+            "height": 44
+          }
+        ],
+        [
+          "About goals",
+          {
+            "x": 375.66,
+            "y": 2119.77,
+            "width": 44,
+            "height": 44
+          }
+        ],
+        [
+          "About accounts",
+          {
+            "x": 988.83,
+            "y": 2119.77,
+            "width": 44,
+            "height": 44
+          }
+        ],
+        [
+          "About plan",
+          {
+            "x": 357.83,
+            "y": 2559.52,
+            "width": 44,
+            "height": 44
+          }
+        ],
+        [
+          "About investments",
+          {
+            "x": 1020.83,
+            "y": 2559.52,
+            "width": 44,
+            "height": 44
+          }
+        ]
+      ],
+      "aboveBarText": 1000,
+      "horizontalOverflow": 0,
+      "transactionCount": 10080,
+      "recentRows": 5,
+      "recentText": "Recent\nAll transactions\nSeed large 2025-12 #110\nDec 31, 2025 · Investment\n−$6,999.13\n, view in transactions\nSeed large 2025-12 #122\nDec 31, 2025 · Investment\n−$2,780.51\n, view in transactions\nSeed large 2025-12 #133\nDec 31, 2025 · Investment\n$18,170.36\n, view in transactions\nSeed large 2025-12 #152\nDec 31, 2025 · Checking\n$26,407.03\n, view in transactions\nSeed large 2025-12 #204\nDec 31, 2025 · Investment\n$23,199.05\n, view in transactions",
+      "attentionRows": 0,
+      "goals": 2126.8,
+      "summary": null
+    }
+  },
+  "settings": {
+    "index-m": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 41.39
+      },
+      "contentTop": null,
+      "addAction": null,
+      "back": null,
+      "headingFlow": [
+        [
+          "Settings",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 41.39
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "accounts-m": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 41.39
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 153.39,
+        "width": 343,
+        "height": 244.5
+      },
+      "addAction": {
+        "x": 311,
+        "y": 89.39,
+        "width": 48,
+        "height": 48
+      },
+      "back": {
+        "x": 8,
+        "y": 56.69,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Accounts",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 41.39
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "categories-m": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 41.39
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 153.39,
+        "width": 343,
+        "height": 296.5
+      },
+      "addAction": {
+        "x": 311,
+        "y": 89.39,
+        "width": 48,
+        "height": 48
+      },
+      "back": {
+        "x": 8,
+        "y": 56.69,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Categories",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 41.39
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "rules-m": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 41.39
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 153.39,
+        "width": 343,
+        "height": 56
+      },
+      "addAction": {
+        "x": 311,
+        "y": 89.39,
+        "width": 48,
+        "height": 48
+      },
+      "back": {
+        "x": 8,
+        "y": 56.69,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Rules",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 41.39
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "data-m": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 41.39
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 89.39,
+        "width": 343,
+        "height": 427.47
+      },
+      "addAction": null,
+      "back": {
+        "x": 8,
+        "y": 24.69,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Data",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 41.39
+          }
+        ],
+        [
+          "Backup",
+          {
+            "x": 16,
+            "y": 101.06,
+            "width": 139.5,
+            "height": 24.64
+          }
+        ],
+        [
+          "Storage durability",
+          {
+            "x": 16,
+            "y": 365.67,
+            "width": 343,
+            "height": 24.64
+          }
+        ],
+        [
+          "Integrity",
+          {
+            "x": 16,
+            "y": 748.31,
+            "width": 343,
+            "height": 24.64
+          }
+        ],
+        [
+          "Import history",
+          {
+            "x": 16,
+            "y": 406.67,
+            "width": 343,
+            "height": 27.55
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "About backup status",
+          {
+            "x": 311,
+            "y": 89.39,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Storage and checks",
+          {
+            "x": 16,
+            "y": 301.67,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "Details",
+          {
+            "x": 16,
+            "y": 572.31,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "About storage details",
+          {
+            "x": 16,
+            "y": 640.31,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "sync-m": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 41.39
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 89.39,
+        "width": 343,
+        "height": 176.92
+      },
+      "addAction": null,
+      "back": {
+        "x": 8,
+        "y": 24.69,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Sync",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 41.39
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "About sync",
+          {
+            "x": 311,
+            "y": 161.67,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "ai-providers-m": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 41.39
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 89.39,
+        "width": 343,
+        "height": 179.67
+      },
+      "addAction": null,
+      "back": {
+        "x": 8,
+        "y": 24.69,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "AI providers",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 41.39
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "About AI providers",
+          {
+            "x": 311,
+            "y": 102.34,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "appearance-m": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 41.39
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 89.39,
+        "width": 343,
+        "height": 500.56
+      },
+      "addAction": null,
+      "back": {
+        "x": 8,
+        "y": 24.69,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Appearance",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 41.39
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "index-xl": {
+      "title": {
+        "x": 16,
+        "y": 32,
+        "width": 343,
+        "height": 51.33
+      },
+      "contentTop": null,
+      "addAction": null,
+      "back": null,
+      "headingFlow": [
+        [
+          "Settings",
+          {
+            "x": 16,
+            "y": 32,
+            "width": 343,
+            "height": 51.33
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "accounts-xl": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 51.33
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 163.33,
+        "width": 343,
+        "height": 248.44
+      },
+      "addAction": {
+        "x": 311,
+        "y": 99.33,
+        "width": 48,
+        "height": 48
+      },
+      "back": {
+        "x": 8,
+        "y": 61.66,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Accounts",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 51.33
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "categories-xl": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 51.33
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 163.33,
+        "width": 343,
+        "height": 296.5
+      },
+      "addAction": {
+        "x": 311,
+        "y": 99.33,
+        "width": 48,
+        "height": 48
+      },
+      "back": {
+        "x": 8,
+        "y": 61.66,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Categories",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 51.33
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "rules-xl": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 51.33
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 163.33,
+        "width": 343,
+        "height": 56.3
+      },
+      "addAction": {
+        "x": 311,
+        "y": 99.33,
+        "width": 48,
+        "height": 48
+      },
+      "back": {
+        "x": 8,
+        "y": 61.66,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Rules",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 51.33
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "data-xl": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 51.33
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 99.33,
+        "width": 343,
+        "height": 481.13
+      },
+      "addAction": null,
+      "back": {
+        "x": 8,
+        "y": 29.66,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Data",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 51.33
+          }
+        ],
+        [
+          "Backup",
+          {
+            "x": 16,
+            "y": 112.5,
+            "width": 139.5,
+            "height": 30.56
+          }
+        ],
+        [
+          "Storage durability",
+          {
+            "x": 16,
+            "y": 408.58,
+            "width": 343,
+            "height": 30.56
+          }
+        ],
+        [
+          "Integrity",
+          {
+            "x": 16,
+            "y": 817.95,
+            "width": 343,
+            "height": 30.56
+          }
+        ],
+        [
+          "Import history",
+          {
+            "x": 16,
+            "y": 449.58,
+            "width": 343,
+            "height": 34.16
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "About backup status",
+          {
+            "x": 311,
+            "y": 103.78,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        [
+          "Storage and checks",
+          {
+            "x": 16,
+            "y": 344.58,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "Details",
+          {
+            "x": 16,
+            "y": 641.95,
+            "width": 343,
+            "height": 48
+          }
+        ],
+        [
+          "About storage details",
+          {
+            "x": 16,
+            "y": 709.95,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "sync-xl": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 51.33
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 99.33,
+        "width": 343,
+        "height": 229.86
+      },
+      "addAction": null,
+      "back": {
+        "x": 8,
+        "y": 29.66,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Sync",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 51.33
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "About sync",
+          {
+            "x": 311,
+            "y": 203.05,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "ai-providers-xl": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 51.33
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 99.33,
+        "width": 343,
+        "height": 202.64
+      },
+      "addAction": null,
+      "back": {
+        "x": 8,
+        "y": 29.66,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "AI providers",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 51.33
+          }
+        ]
+      ],
+      "disclosures": [
+        [
+          "About AI providers",
+          {
+            "x": 311,
+            "y": 121.17,
+            "width": 48,
+            "height": 48
+          }
+        ]
+      ],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    },
+    "appearance-xl": {
+      "title": {
+        "x": 60,
+        "y": 32,
+        "width": 299,
+        "height": 51.33
+      },
+      "contentTop": {
+        "x": 16,
+        "y": 99.33,
+        "width": 343,
+        "height": 535.13
+      },
+      "addAction": null,
+      "back": {
+        "x": 8,
+        "y": 29.66,
+        "width": 48,
+        "height": 48
+      },
+      "headingFlow": [
+        [
+          "Appearance",
+          {
+            "x": 60,
+            "y": 32,
+            "width": 299,
+            "height": 51.33
+          }
+        ]
+      ],
+      "disclosures": [],
+      "aboveBarText": 740.703125,
+      "horizontalOverflow": 0
+    }
+  }
+}

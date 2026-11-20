@@ -45,11 +45,12 @@
   background: var(--c-surface);
   color: var(--c-text);
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 
-.appearance__option:hover {
-  background: var(--c-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .appearance__option:hover {
+    background: var(--c-surface-hover);
+  }
 }
 
 /* The input fills the label so the whole option is one target, but draws nothing. */
@@ -87,6 +88,7 @@
 .appearance__swatch--iris { --swatch: var(--c-accent-iris); }
 .appearance__swatch--rose { --swatch: var(--c-accent-rose); }
 .appearance__swatch--lime { --swatch: var(--c-accent-lime); }
+.appearance__swatch--brass { --swatch: var(--c-accent-brass); }
 
 .appearance__name {
   flex: 1;

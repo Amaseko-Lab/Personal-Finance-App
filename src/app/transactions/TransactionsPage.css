@@ -75,8 +75,10 @@
   cursor: pointer;
 }
 
-.txn-chip:hover {
-  background: var(--c-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .txn-chip:hover {
+    background: var(--c-surface-hover);
+  }
 }
 
 .txn-chip__x {
@@ -393,9 +395,11 @@
   border-radius: var(--radius-sm);
 }
 
-.txn-cell__link:hover {
-  color: var(--c-accent-text);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .txn-cell__link:hover {
+    color: var(--c-accent-text);
+    text-decoration: underline;
+  }
 }
 
 .txn-skeleton {

@@ -18,18 +18,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { Link } from 'react-router';
 import { Copy, Plus, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
 import type { Month } from '../../domain/budget/month';
-import type { PlanScenario } from '../../domain/planning';
-import { Badge, Button, Callout, EmptyState, ErrorNote, IconButton, InfoTip, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
+import type { Money } from '../../domain/money/money';
+import type { PlanCategoryChange, PlanScenario } from '../../domain/planning';
+import { Badge, Button, Callout, EmptyState, ErrorNote, IconButton, InfoTip, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, Table, TBody, TD, TextField, TH, THead, TR } from '../../components/ui';
 import { PageHeader } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
-import { ActionButton, MoreFigures } from '../phone-ui/PhoneUi';
+import { ActionButton } from '../phone-ui/PhoneUi';
 import { ProjectionChart, type ProjectionPoint } from '../../components/charts';
 import { formatMonthLabel } from '../budget/month-label';
 import { basisPointsText } from '../../viz/format';
 import {
+  categoryChangeTotal,
+  categoryPlanAmountText,
   formFromScenario,
   PlanInputError,
   scenarioFromForm,
+  withCategoryAmount,
   withEvent,
   withoutEvent,
   type EventForm,
@@ -131,8 +135,8 @@ function ScenarioBar({ model, data, busy, onRun }: {
   );
 }
 
-function EventsEditor({ scenario, onChange }: { readonly scenario: PlanScenario; readonly onChange: (next: PlanScenario) => void }): ReactElement {
-  const empty: EventForm = { label: '', month: '', direction: 'out', amount: '', recurrence: 'once', endMonth: '' };
+function EventsEditor({ scenario, onChange, cpfOn }: { readonly scenario: PlanScenario; readonly onChange: (next: PlanScenario) => void; readonly cpfOn: boolean }): ReactElement {
+  const empty: EventForm = { label: '', month: '', direction: 'out', amount: '', recurrence: 'once', endMonth: '', payFromCpfFirst: false };
   const [form, setForm] = useState<EventForm>(empty);
   const [errors, setErrors] = useState<Errors>({});
   const phone = useIsPhone();
@@ -162,7 +166,7 @@ function EventsEditor({ scenario, onChange }: { readonly scenario: PlanScenario;
           {scenario.events.map((e) => (
             <li key={e.id}>
               <span className="plan-events__label">{e.label}</span>
-              <span className="plan-events__when">{shortMonth(e.month)}{e.recurrence !== 'once' && ` · ${e.recurrence}${e.endMonth !== undefined ? ` until ${shortMonth(e.endMonth)}` : ''}`}</span>
+              <span className="plan-events__when">{shortMonth(e.month)}{e.recurrence !== 'once' && ` · ${e.recurrence}${e.endMonth !== undefined ? ` until ${shortMonth(e.endMonth)}` : ''}`}{e.payFromCpfFirst && ' · CPF OA first'}</span>
               <MoneyText value={e.amount} sign="signed" />
               <ActionButton icon={X} label={`Remove ${e.label}`} size="sm" variant="ghost" onClick={() => onChange(withoutEvent(scenario, e.id))}>Remove</ActionButton>
             </li>
@@ -176,17 +180,24 @@ function EventsEditor({ scenario, onChange }: { readonly scenario: PlanScenario;
         <TextField label="Amount" inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} {...errorProps(errors, 'eventAmount')} />
         <SelectField label="Repeats" value={form.recurrence} onChange={(e) => setForm({ ...form, recurrence: e.target.value as EventForm['recurrence'] })} options={[{ value: 'once', label: 'Once' }, { value: 'monthly', label: 'Every month' }, { value: 'yearly', label: 'Every year' }]} />
         {form.recurrence !== 'once' && <TextField label="Until (optional)" type="month" value={form.endMonth} onChange={(e) => setForm({ ...form, endMonth: e.target.value })} {...errorProps(errors, 'eventEndMonth')} />}
+        {cpfOn && form.direction === 'out' && (
+          <label className="plan-form__check plan-events__cpf">
+            <input type="checkbox" checked={form.payFromCpfFirst === true} onChange={(e) => setForm({ ...form, payFromCpfFirst: e.target.checked })} /> Pay from CPF OA first
+          </label>
+        )}
         <Button type="submit">Add event</Button>
       </form>}
     </section>
   );
 }
 
-function AssumptionsForm({ form, setForm, errors, baseline }: {
+function AssumptionsForm({ form, setForm, errors, baseline, afterSpending }: {
   readonly form: PlanForm;
   readonly setForm: (next: PlanForm) => void;
   readonly errors: Errors;
   readonly baseline: PlanBaseline;
+  /** Rendered directly below the spending basis (the per-category changes). */
+  readonly afterSpending?: ReactNode;
 }): ReactElement {
   const phone = useIsPhone();
   const set = <K extends keyof PlanForm>(key: K, value: PlanForm[K]): void => setForm({ ...form, [key]: value });
@@ -218,6 +229,18 @@ function AssumptionsForm({ form, setForm, errors, baseline }: {
         </div>
         {form.spendingBasis === 'manual' && <TextField label="Monthly spending" inputMode="decimal" value={form.monthlySpending} onChange={(e) => set('monthlySpending', e.target.value)} {...errorProps(errors, 'monthlySpending')} />}
       </Field>
+      {afterSpending}
+      <Field label="CPF Ordinary Account">
+        <label className="plan-form__check"><input type="checkbox" checked={form.cpfOn} onChange={(e) => setForm({ ...form, cpfOn: e.target.checked, cpfStart: form.cpfStart === '' ? '0' : form.cpfStart, cpfContribution: form.cpfContribution === '' ? '0' : form.cpfContribution })} /> Include CPF OA</label>
+        {form.cpfOn && (
+          <>
+            <TextField label="OA balance now" inputMode="decimal" value={form.cpfStart} onChange={(e) => set('cpfStart', e.target.value)} {...errorProps(errors, 'cpfStart')} />
+            <TextField label="Monthly OA contribution" inputMode="decimal" value={form.cpfContribution} onChange={(e) => set('cpfContribution', e.target.value)}
+              {...(phone ? {} : { helper: 'From your payslip or CPF statement. Rises with your income growth and stops at retirement.' })} {...errorProps(errors, 'cpfContribution')} />
+            <TextField label="OA interest (% a year)" inputMode="decimal" value={form.cpfInterest} onChange={(e) => set('cpfInterest', e.target.value)} {...errorProps(errors, 'cpfInterest')} />
+          </>
+        )}
+      </Field>
       <Field label="What happens to each month's surplus">
         <label className="plan-form__check"><input type="checkbox" checked={form.payDebtFirst} onChange={(e) => set('payDebtFirst', e.target.checked)} /> Pay off debt first</label>
         <label className="plan-form__check"><input type="checkbox" checked={form.fundGoals} onChange={(e) => set('fundGoals', e.target.checked)} /> Fund savings goals with a target month</label>
@@ -232,6 +255,112 @@ function AssumptionsForm({ form, setForm, errors, baseline }: {
   );
 }
 
+function CategorySpendingEditor({ baseline, changes, onChange, projection, withoutChanges }: {
+  readonly baseline: PlanBaseline;
+  readonly changes: readonly PlanCategoryChange[];
+  readonly onChange: (next: readonly PlanCategoryChange[]) => void;
+  /** The projection with the changes, and the same plan without them. */
+  readonly projection: PlanProjection;
+  readonly withoutChanges: PlanProjection;
+}): ReactElement {
+  // Text being typed per category; a row not in here shows its saved value.
+  const [texts, setTexts] = useState<Readonly<Record<string, string>>>({});
+  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const changeFor = (categoryId: string): Money | undefined => changes.find((entry) => entry.categoryId === categoryId)?.change;
+  const total = categoryChangeTotal(changes, baseline.currency);
+  const final = projection.result.base.final;
+  const difference = final.netWorth.minus(withoutChanges.result.base.final.netWorth);
+  const finalYear = final.month.slice(0, 4);
+
+  const edit = (categoryId: string, name: string, now: Money, text: string): void => {
+    setTexts((current) => ({ ...current, [categoryId]: text }));
+    try {
+      onChange(withCategoryAmount(changes, categoryId, name, now, text));
+      setErrors((current) => { const { [categoryId]: _gone, ...rest } = current; return rest; });
+    } catch (err) {
+      if (!(err instanceof PlanInputError)) throw err;
+      setErrors((current) => ({ ...current, [categoryId]: err.message }));
+    }
+  };
+  const reset = (): void => {
+    setTexts({});
+    setErrors({});
+    onChange([]);
+    headingRef.current?.focus();
+  };
+
+  return (
+    <section className="plan-cat" aria-labelledby="plan-cat-title">
+      <div className="plan-cat__head">
+        <h3 id="plan-cat-title" ref={headingRef} tabIndex={-1}>Spending by category</h3>
+        {changes.length > 0 && <Button size="sm" variant="ghost" onClick={reset}>Reset all</Button>}
+      </div>
+      <p className="plan-note">Try spending more or less in a category. Changes stay in today&apos;s money and rise with inflation.</p>
+      {baseline.trailingMonths === 0 ? (
+        <p className="plan-note" role="note">
+          Categories appear here once you have a full month of spending to compare against.
+          {changes.length > 0 && ' Your saved category changes are kept.'}
+        </p>
+      ) : (
+        <Table className="plan-cat__table" caption={`Average monthly spending over the last ${baseline.trailingMonths} month${baseline.trailingMonths === 1 ? '' : 's'}`}>
+          <THead>
+            <TR>
+              <TH scope="col">Category</TH>
+              <TH scope="col" numeric>Now ({baseline.trailingMonths}-month average)</TH>
+              <TH scope="col" numeric>In this plan</TH>
+              <TH scope="col" numeric>Change</TH>
+            </TR>
+          </THead>
+          <TBody>
+            {baseline.categorySpending.map((row) => {
+              const change = changeFor(row.categoryId);
+              const error = errors[row.categoryId];
+              const inputId = `plan-cat-${row.categoryId}`;
+              return (
+                <TR key={row.categoryId}>
+                  <TH scope="row" className="plan-cat__name">{row.name}{row.archived && ' (archived)'}</TH>
+                  <TD numeric data-label="Now"><MoneyText value={row.monthly} sign="auto" /></TD>
+                  <TD numeric data-label="In this plan">
+                    <input
+                      id={inputId}
+                      className="meridian-input plan-cat__input"
+                      inputMode="decimal"
+                      aria-label={`${row.name}: monthly amount in this plan`}
+                      aria-invalid={error !== undefined || undefined}
+                      aria-describedby={error !== undefined ? `${inputId}-error` : undefined}
+                      value={texts[row.categoryId] ?? categoryPlanAmountText(row.monthly, change)}
+                      onChange={(event) => edit(row.categoryId, row.name, row.monthly, event.target.value)}
+                    />
+                    {error !== undefined && <small id={`${inputId}-error`} className="plan-cat__error" role="alert">{error}</small>}
+                  </TD>
+                  <TD numeric data-label="Change">
+                    {change === undefined ? '—' : <span><MoneyText value={change} sign="signed" /> a month</span>}
+                  </TD>
+                </TR>
+              );
+            })}
+            {!baseline.uncategorizedSpending.isZero() && (
+              <TR>
+                <TH scope="row" className="plan-cat__name">Uncategorized</TH>
+                <TD numeric data-label="Now"><MoneyText value={baseline.uncategorizedSpending} sign="auto" /></TD>
+                <TD numeric data-label="In this plan"><span className="plan-note">Give these a category to plan them</span></TD>
+                <TD numeric data-label="Change">—</TD>
+              </TR>
+            )}
+          </TBody>
+        </Table>
+      )}
+      {changes.length > 0 && (
+        <p className="plan-cat__summary" data-testid="plan-cat-summary" role="status">
+          Category changes: <MoneyText value={total} sign="signed" /> a month → <MoneyText value={difference} sign="signed" /> by {finalYear} (net worth).
+          {projection.spendingClamped && ' Your changes would take monthly spending below zero, so it is held at zero.'}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Kpi({ label, children, sub, testId }: { readonly label: string; readonly children: ReactNode; readonly sub?: ReactNode; readonly testId?: string }): ReactElement {
   return (
     <Readout
@@ -243,7 +372,7 @@ function Kpi({ label, children, sub, testId }: { readonly label: string; readonl
   );
 }
 
-function Results({ projection, baseline }: { readonly projection: PlanProjection; readonly baseline: PlanBaseline }): ReactElement {
+function Results({ projection, baseline, onEditAssumptions, assumptionsOpen = false }: { readonly projection: PlanProjection; readonly baseline: PlanBaseline; readonly onEditAssumptions?: () => void; readonly assumptionsOpen?: boolean }): ReactElement {
   const { result, scenario } = projection;
   const final = result.base.final;
   const fi = result.base.milestones.find((m) => m.kind === 'financial-independence');
@@ -255,7 +384,9 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
     real: snap.realNetWorth,
     low: result.low.yearly[i]!.netWorth,
     high: result.high.yearly[i]!.netWorth,
-  })), [result]);
+    ...(scenario.cpf !== undefined ? { cpf: snap.cpf } : {}),
+  })), [result, scenario.cpf]);
+  const cpfShort = result.base.milestones.find((m) => m.kind === 'cpf-short');
   const phone = useIsPhone();
   const startRows = (
     <dl className="plan-start">
@@ -264,65 +395,119 @@ function Results({ projection, baseline }: { readonly projection: PlanProjection
       <div><dt>Debt (cards, loans)</dt><dd><MoneyText value={baseline.debt} sign="auto" /></dd></div>
       <div><dt>Monthly income</dt><dd><MoneyText value={projection.start.monthlyIncome} /> <small>{projection.incomeSource === 'manual' ? 'your figure' : baseline.trailingMonths > 0 ? (phone ? `${baseline.trailingMonths}-month average` : `average of ${baseline.trailingMonths} month${baseline.trailingMonths === 1 ? '' : 's'}`) : (phone ? 'no history' : 'no history yet')}</small></dd></div>
       <div><dt>Monthly spending</dt><dd><MoneyText value={projection.start.monthlySpending} /> <small>{phone ? PHONE_SPENDING_SOURCE_TEXT[projection.spendingSource] : SPENDING_SOURCE_TEXT[projection.spendingSource]}</small></dd></div>
+      {scenario.cpf !== undefined && <div><dt>CPF OA balance</dt><dd><MoneyText value={scenario.cpf.startBalance} /> <small>not counted toward independence</small></dd></div>}
       <div><dt>Savings goals still to fund</dt><dd><MoneyText value={baseline.goalsRemaining} /> <small>{baseline.goals.filter((g) => g.remaining.isPositive()).length} goal(s)</small></dd></div>
     </dl>
   );
+  const lead = (
+    <ReadoutRow emphasis={true}>
+      <Kpi label={`In ${scenario.horizonYears} years · ${shortMonth(final.month)}`} testId="plan-final" sub={<>
+        <MoneyText value={final.realNetWorth} sign="auto" /> in today&apos;s money{!phone && <> · range <MoneyText value={result.low.final.netWorth} sign="auto" /> to <MoneyText value={result.high.final.netWorth} sign="auto" /></>}
+      </>}>
+        <MoneyText value={final.netWorth} sign="auto" testId="plan-final-net-worth" />
+      </Kpi>
+    </ReadoutRow>
+  );
+  const secondary = (
+    <ReadoutRow minWidth="10rem">
+      <Kpi label="Net worth today" testId="plan-start" {...(scenario.cpf !== undefined ? { sub: 'includes your CPF OA' } : {})}>
+        <MoneyText value={result.start.netWorth} sign="auto" />
+      </Kpi>
+      <Kpi label="Financial independence" testId="plan-fi" sub={phone ? undefined : <>target <MoneyText value={result.fiTarget} /> = yearly spending ÷ {basisPointsText(BigInt(scenario.withdrawalRateBp))}</>}>
+        {fi !== undefined ? <>{shortMonth(fi.month)} <span className="plan-kpi__aside">{yearsFrom(baseline.asOfMonth, fi.month)}</span></> : `Not within ${scenario.horizonYears} years`}
+      </Kpi>
+      {scenario.cpf !== undefined && (
+        <Kpi label={`CPF OA in ${scenario.horizonYears} years`} testId="plan-cpf-final" sub={phone ? undefined : 'in the net worth above, not counted toward independence'}>
+          <MoneyText value={final.cpf} sign="auto" />
+        </Kpi>
+      )}
+      {firstMonth !== undefined && (
+        <Kpi label="Monthly surplus now" testId="plan-surplus">
+          <MoneyText value={firstMonth.surplus} sign="signed" tone={firstMonth.surplus.isNegative() ? 'negative' : 'neutral'} />
+        </Kpi>
+      )}
+    </ReadoutRow>
+  );
+  const cpfNote = scenario.cpf !== undefined && (
+    <p className="plan-note">CPF can usually only be used for housing and certain other purposes, so it&apos;s shown separately and not counted toward financial independence. Check exact limits with HDB and CPF.</p>
+  );
+  const cpfCallout = cpfShort !== undefined && (
+    <Callout tone="attention" role="note" testId="plan-cpf-short">CPF OA runs short in {shortMonth(cpfShort.month)}; the rest comes from cash.</Callout>
+  );
+  const chart = <ProjectionChart points={points} currency={result.currency} title={`Projected net worth — ${scenario.name}`} tableId="plan-projection-table" tableHidden={phone} />;
+  // Section headings drop a level inside the phone's one details area.
+  const Heading = phone ? 'h3' : 'h2';
+  const milestones = (
+    <section className="plan-section" aria-labelledby="plan-milestones-title">
+      <Heading id="plan-milestones-title">Milestones</Heading>
+      {result.base.milestones.length === 0 ? <p className="plan-note">No milestones within the horizon.</p> : (
+        <ol className="plan-milestones" data-testid="plan-milestones">
+          {result.base.milestones.map((m) => (
+            <li key={`${m.kind}-${m.goalId ?? ''}`} data-kind={m.kind}>
+              <span className="plan-milestones__when">{shortMonth(m.month)}</span>
+              <span>{m.label}</span>
+              <small>{yearsFrom(baseline.asOfMonth, m.month)}</small>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+  const method = (
+    <p className="plan-how__text">Each month, investments earn the expected return ÷ 12 and positive cash earns the cash interest ÷ 12. Income (raised yearly), minus spending (raised yearly with inflation), plus planned events, gives the surplus. A surplus pays debt first and funds dated goals if you chose to, then the invested share moves to investments and the rest stays cash. A shortfall draws on cash, then investments, then becomes debt. If you include a CPF Ordinary Account, it earns its own interest and your monthly contribution goes straight into it (the contribution is not income, and it rises with your income growth and stops at retirement); events marked "pay from CPF OA first" take what the account holds and only the rest comes from cash. CPF is added to net worth but never counted toward financial independence. Every step is exact to the cent, rounded half away from zero. Today&apos;s money divides by the compounded inflation. The range re-runs the plan with the return lowered and raised by the range.</p>
+  );
+
+  if (phone) {
+    // Horizon, one lead estimate, the way into the assumptions and the plot come first; everything else is
+    // behind one named area, in the order a person would look for it.
+    return (
+      <div className="plan-results">
+        {lead}
+        {onEditAssumptions !== undefined && (
+          <div className="plan-edit">
+            <Button variant="secondary" aria-expanded={assumptionsOpen} aria-controls="plan-assumptions-panel" onClick={onEditAssumptions}>Edit assumptions</Button>
+          </div>
+        )}
+        {cpfCallout}
+        {chart}
+        <details className="plan-section plan-how plan-details">
+          <summary>More figures and how this is calculated</summary>
+          <div className="plan-details__body">
+            {secondary}
+            {cpfNote}
+            {milestones}
+            <section className="plan-section" aria-labelledby="plan-start-title">
+              <Heading id="plan-start-title">Where this starts</Heading>
+              {startRows}
+            </section>
+            <section className="plan-section" aria-labelledby="plan-how-title">
+              <Heading id="plan-how-title">How this is calculated</Heading>
+              {method}
+            </section>
+          </div>
+        </details>
+      </div>
+    );
+  }
   return (
     <div className="plan-results">
-      <ReadoutRow emphasis={true}>
-        <Kpi label={`In ${scenario.horizonYears} years · ${shortMonth(final.month)}`} testId="plan-final" sub={<>
-          <MoneyText value={final.realNetWorth} sign="auto" /> in today&apos;s money{!phone && <> · range <MoneyText value={result.low.final.netWorth} sign="auto" /> to <MoneyText value={result.high.final.netWorth} sign="auto" /></>}
-        </>}>
-          <MoneyText value={final.netWorth} sign="auto" testId="plan-final-net-worth" />
-        </Kpi>
-      </ReadoutRow>
-      <ReadoutRow minWidth="10rem">
-        <Kpi label="Net worth today" sub={phone ? undefined : 'cash + investments at market value + debt'} testId="plan-start">
-          <MoneyText value={baseline.netWorth} sign="auto" />
-        </Kpi>
-        <Kpi label="Financial independence" testId="plan-fi" sub={phone ? undefined : <>target <MoneyText value={result.fiTarget} /> = yearly spending ÷ {basisPointsText(BigInt(scenario.withdrawalRateBp))}</>}>
-          {fi !== undefined ? <>{shortMonth(fi.month)} <span className="plan-kpi__aside">{yearsFrom(baseline.asOfMonth, fi.month)}</span></> : `Not within ${scenario.horizonYears} years`}
-        </Kpi>
-        {firstMonth !== undefined && (
-          <Kpi label="Monthly surplus now" testId="plan-surplus" sub={phone ? undefined : <>income <MoneyText value={firstMonth.income} /> − spending <MoneyText value={firstMonth.spending} /></>}>
-            <MoneyText value={firstMonth.surplus} sign="signed" tone={firstMonth.surplus.isNegative() ? 'negative' : 'neutral'} />
-          </Kpi>
-        )}
-      </ReadoutRow>
-
-      <ProjectionChart points={points} currency={result.currency} title={`Projected net worth — ${scenario.name}`} tableId="plan-projection-table" tableHidden={phone} />
-
-      <section className="plan-section" aria-labelledby="plan-milestones-title">
-        <h2 id="plan-milestones-title">Milestones</h2>
-        {result.base.milestones.length === 0 ? <p className="plan-note">No milestones within the horizon.</p> : (
-          <ol className="plan-milestones" data-testid="plan-milestones">
-            {result.base.milestones.map((m) => (
-              <li key={`${m.kind}-${m.goalId ?? ''}`} data-kind={m.kind}>
-                <span className="plan-milestones__when">{shortMonth(m.month)}</span>
-                <span>{m.label}</span>
-                <small>{yearsFrom(baseline.asOfMonth, m.month)}</small>
-              </li>
-            ))}
-          </ol>
-        )}
+      {lead}
+      {secondary}
+      {cpfCallout}
+      {cpfNote}
+      {chart}
+      {milestones}
+      <section className="plan-section" aria-labelledby="plan-start-title">
+        <h2 id="plan-start-title">Where this starts</h2>
+        {startRows}
+        <p className="plan-note">
+          Figures come from your ledger as of {formatMonthLabel(baseline.asOfMonth)}.{' '}
+          <Link to="/investments" className="plan-link">Investments</Link> · <Link to="/goals" className="plan-link">Goals</Link> · <Link to="/budget" className="plan-link">Budget</Link>
+        </p>
       </section>
-
-      {phone ? (
-        <MoreFigures label="Where this starts" className="plan-section">{startRows}</MoreFigures>
-      ) : (
-        <section className="plan-section" aria-labelledby="plan-start-title">
-          <h2 id="plan-start-title">Where this starts</h2>
-          {startRows}
-          <p className="plan-note">
-            Figures come from your ledger as of {formatMonthLabel(baseline.asOfMonth)}.{' '}
-            <Link to="/investments" className="plan-link">Investments</Link> · <Link to="/goals" className="plan-link">Goals</Link> · <Link to="/budget" className="plan-link">Budget</Link>
-          </p>
-        </section>
-      )}
-
       <details className="plan-section plan-how">
         <summary>How this is calculated</summary>
-        <p>Each month, investments earn the expected return ÷ 12 and positive cash earns the cash interest ÷ 12. Income (raised yearly), minus spending (raised yearly with inflation), plus planned events, gives the surplus. A surplus pays debt first and funds dated goals if you chose to, then the invested share moves to investments and the rest stays cash. A shortfall draws on cash, then investments, then becomes debt. Every step is exact to the cent, rounded half away from zero. Today&apos;s money divides by the compounded inflation. The range re-runs the plan with the return lowered and raised by the range.</p>
+        {method}
       </details>
     </div>
   );
@@ -337,7 +522,7 @@ function Compare({ model }: { readonly model: PlanModel }): ReactElement | null 
       <ScrollRegion className="plan-table-wrap" label="Plan table, scrolls sideways">
         <table className="meridian-chart__table" data-testid="plan-compare" {...(phone ? { 'aria-labelledby': 'plan-compare-title' } : {})}>
           {!phone && <caption>Every saved scenario at the end of its own horizon</caption>}
-          <thead><tr><th scope="col">Scenario</th>{!phone && <th scope="col" className="meridian-chart__cell--numeric">Years</th>}<th scope="col" className="meridian-chart__cell--numeric">Final net worth</th>{!phone && <th scope="col" className="meridian-chart__cell--numeric">Today&apos;s money</th>}<th scope="col">Financial independence</th></tr></thead>
+          <thead><tr><th scope="col">Scenario</th>{!phone && <th scope="col" className="meridian-chart__cell--numeric">Years</th>}<th scope="col" className="meridian-chart__cell--numeric">Final net worth</th>{!phone && <th scope="col" className="meridian-chart__cell--numeric">Today&apos;s money</th>}{!phone && <th scope="col" className="meridian-chart__cell--numeric">Category changes</th>}<th scope="col">Financial independence</th></tr></thead>
           <tbody>
             {model.comparisons.map((row) => (
               <tr key={row.scenario.id} aria-current={row.scenario.id === model.active.scenario.id ? 'true' : undefined}>
@@ -345,6 +530,7 @@ function Compare({ model }: { readonly model: PlanModel }): ReactElement | null 
                 {!phone && <td className="meridian-chart__cell--numeric">{row.scenario.horizonYears}</td>}
                 <td className="meridian-chart__cell--numeric"><MoneyText value={row.finalNetWorth} sign="auto" /></td>
                 {!phone && <td className="meridian-chart__cell--numeric"><MoneyText value={row.finalRealNetWorth} sign="auto" /></td>}
+                {!phone && <td className="meridian-chart__cell--numeric">{row.scenario.categoryChanges.length === 0 ? '—' : <><MoneyText value={categoryChangeTotal(row.scenario.categoryChanges, row.scenario.currency)} sign="signed" /> a month</>}</td>}
                 <td>{row.fiMonth === null ? '—' : shortMonth(row.fiMonth)}</td>
               </tr>
             ))}
@@ -358,7 +544,8 @@ function Compare({ model }: { readonly model: PlanModel }): ReactElement | null 
 function scenarioSignature(scenario: PlanScenario): string {
   return JSON.stringify({
     form: formFromScenario(scenario),
-    events: scenario.events.map((e) => [e.id, e.label, e.month, e.amount.toDecimalString(), e.recurrence, e.endMonth ?? null]),
+    events: scenario.events.map((e) => [e.id, e.label, e.month, e.amount.toDecimalString(), e.recurrence, e.endMonth ?? null, e.payFromCpfFirst]),
+    categoryChanges: scenario.categoryChanges.map((c) => [c.categoryId, c.change.toDecimalString()]),
   });
 }
 
@@ -396,11 +583,23 @@ function Workspace({ model, data, status, run, statusRef }: {
   const active = model.active.scenario;
   const [form, setForm] = useState<PlanForm>(() => formFromScenario(active));
   const [events, setEvents] = useState(active.events);
+  const [categoryChanges, setCategoryChanges] = useState(active.categoryChanges);
+  // Bumped when the editor is reset from outside, so typed text is dropped.
+  const [editorKey, setEditorKey] = useState(0);
   const [dirty, setDirty] = useState(model.isDraft);
   const { busy, message, failure } = status;
   const phone = useIsPhone();
   // On a phone the assumption fields open from a SlidersHorizontal button.
   const [showAssumptions, setShowAssumptions] = useState(false);
+  // "Edit assumptions" (beside the projection) opens the editor and moves focus to it.
+  const [focusPanel, setFocusPanel] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!focusPanel || panelRef.current === null) return;
+    setFocusPanel(false);
+    panelRef.current.focus();
+    if (typeof panelRef.current.scrollIntoView === 'function') panelRef.current.scrollIntoView({ block: 'start' });
+  }, [focusPanel, showAssumptions]);
 
   // A reload that changes the scenario's saved content resets the editor. A
   // reload that returns the same content (e.g. the second read after a save)
@@ -412,20 +611,33 @@ function Workspace({ model, data, status, run, statusRef }: {
     applied.current = signature;
     setForm(formFromScenario(active));
     setEvents(active.events);
+    setCategoryChanges(active.categoryChanges);
+    setEditorKey((n) => n + 1);
     setDirty(model.isDraft);
   }, [signature, active, model.isDraft]);
 
   const draft = useMemo<{ scenario: PlanScenario | null; errors: Errors; general: string | null }>(() => {
     try {
-      return { scenario: scenarioFromForm(form, { id: active.id, currency: active.currency, events }), errors: {}, general: null };
+      return { scenario: scenarioFromForm(form, { id: active.id, currency: active.currency, events, categoryChanges }), errors: {}, general: null };
     } catch (err) {
       if (err instanceof PlanInputError) {
         return { scenario: null, errors: err.field === undefined ? {} : { [err.field]: err.message }, general: err.field === undefined ? err.message : null };
       }
       throw err;
     }
-  }, [form, events, active.id, active.currency]);
+  }, [form, events, categoryChanges, active.id, active.currency]);
   const preview = useMemo(() => (draft.scenario === null ? model.active : projectScenario(model.baseline, draft.scenario)), [draft.scenario, model]);
+
+  // The same plan with and without its category changes, for the summary line.
+  const scenarioNow = draft.scenario ?? { ...active, events, categoryChanges };
+  const withChanges = useMemo(
+    () => (draft.scenario === null ? projectScenario(model.baseline, scenarioNow) : preview),
+    [draft.scenario, preview, model.baseline, scenarioNow],
+  );
+  const withoutChanges = useMemo(
+    () => (categoryChanges.length === 0 ? withChanges : projectScenario(model.baseline, { ...scenarioNow, categoryChanges: [] })),
+    [categoryChanges.length, withChanges, model.baseline, scenarioNow],
+  );
 
   const save = (): void => {
     if (draft.scenario === null) return;
@@ -441,7 +653,7 @@ function Workspace({ model, data, status, run, statusRef }: {
       <div className="plan-layout">
         <div className="plan-layout__results">
           {draft.scenario === null && <p className="plan-note" role="status">{phone ? 'Fix the highlighted field.' : 'Showing the last valid assumptions — fix the highlighted field to update the projection.'}</p>}
-          <Results projection={preview} baseline={model.baseline} />
+          <Results projection={preview} baseline={model.baseline} {...(phone ? { onEditAssumptions: () => { setShowAssumptions(true); setFocusPanel(true); }, assumptionsOpen: showAssumptions } : {})} />
           <Compare model={model} />
         </div>
         <aside className="plan-layout__assumptions" aria-label="Assumptions">
@@ -459,18 +671,34 @@ function Workspace({ model, data, status, run, statusRef }: {
             </Callout>
           )}
           {(!phone || showAssumptions) && (
-            <div id="plan-assumptions-panel">
-              <AssumptionsForm form={form} setForm={(next) => { setForm(next); setDirty(true); }} errors={draft.errors} baseline={model.baseline} />
+            <div id="plan-assumptions-panel" ref={panelRef} tabIndex={-1} role="group" aria-label="Assumptions editor">
+              <AssumptionsForm
+                form={form}
+                setForm={(next) => { setForm(next); setDirty(true); }}
+                errors={draft.errors}
+                baseline={model.baseline}
+                afterSpending={(
+                  <CategorySpendingEditor
+                    key={editorKey}
+                    baseline={model.baseline}
+                    changes={categoryChanges}
+                    onChange={(next) => { setCategoryChanges(next); setDirty(true); }}
+                    projection={withChanges}
+                    withoutChanges={withoutChanges}
+                  />
+                )}
+              />
             </div>
           )}
           {draft.general !== null && <Callout tone="negative" role="alert">{draft.general}</Callout>}
           <EventsEditor
             scenario={draft.scenario ?? { ...active, events }}
+            cpfOn={form.cpfOn}
             onChange={(next) => { setEvents(next.events); setDirty(true); }}
           />
           <div className="plan-layout__actions">
             <Button variant="primary" disabled={busy || draft.scenario === null || !dirty} onClick={save}>{phone ? 'Save' : model.isDraft ? 'Save as my plan' : 'Save plan'}</Button>
-            {dirty && !model.isDraft && <ActionButton icon={Undo2} label="Discard changes" variant="ghost" disabled={busy} onClick={() => { setForm(formFromScenario(active)); setEvents(active.events); setDirty(false); }} />}
+            {dirty && !model.isDraft && <ActionButton icon={Undo2} label="Discard changes" variant="ghost" disabled={busy} onClick={() => { setForm(formFromScenario(active)); setEvents(active.events); setCategoryChanges(active.categoryChanges); setEditorKey((n) => n + 1); setDirty(false); }} />}
           </div>
         </aside>
       </div>

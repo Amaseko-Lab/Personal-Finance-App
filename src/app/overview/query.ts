@@ -1,9 +1,10 @@
 import { Budget } from '../../domain/budget/budget';
 import { month, monthEndDate, monthStartDate, shiftMonth, type Month } from '../../domain/budget/month';
+import type { Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
 import { Ledger } from '../../domain/ledger/ledger';
 import { HistoricalBalances } from '../../domain/ledger/historical';
-import type { CalendarDate } from '../../domain/ledger/calendar-date';
+import { calendarDate, type CalendarDate } from '../../domain/ledger/calendar-date';
 import { Money } from '../../domain/money/money';
 import type { Store } from '../../store';
 import {
@@ -17,6 +18,8 @@ import { ratioBasisPoints } from '../../domain/money/ratio';
 import type { AllocationSlice } from '../../domain/investments';
 import { marketNetWorth } from '../investments/market-value';
 import { buildBaseline, projectScenario } from '../plan/query';
+import { upcomingBills, type UpcomingBills } from '../../domain/recurring';
+import { localDate } from '../../capture/alerts';
 import {
   toneOf,
   type MoneyTimeSeries,
@@ -217,12 +220,35 @@ export interface OverviewModel {
   readonly plan: OverviewPlanSnapshot | null;
   /** The last {@link DASHBOARD_FLOW_MONTHS} months of spending by category (roadmap Stage 18 assistant). */
   readonly categoryHistory: OverviewCategoryHistory;
+  /** Repeating bills still to pay this month (issue 130); null when another month is selected. */
+  readonly upcomingBills: UpcomingBills | null;
+  /** Every category, for the repeating bill form. */
+  readonly categories: readonly Category[];
 }
 
 export const DEFAULT_HISTORY_MONTHS = 24;
 export const DEFAULT_RECENT_LIMIT = 5;
 export const DASHBOARD_FLOW_MONTHS = 6;
 export const UNCATEGORIZED_SPEND_ID = 'none';
+
+/** Shown for an id with no category record that is not a readable name (an opaque or malformed id). */
+export const UNKNOWN_CATEGORY_LABEL = 'Unknown category';
+
+/** A short name-like id ("dining", "eating-out"): readable as it is. A UUID or long opaque id is not. */
+const READABLE_ID = /^(?![0-9a-f]{8}-[0-9a-f]{4}-)[A-Za-z][A-Za-z0-9 _-]{0,31}$/i;
+
+/**
+ * The name Home shows for a category id, decided once at the model boundary so it agrees with Budget:
+ * a current category by its name; an archived one by its name plus "(archived)" (its history still
+ * resolves); an id with no category record (categories are archived, never deleted, so this is data that
+ * arrived without one, such as a fixture or an import) by the id itself when it reads as a name, else
+ * {@link UNKNOWN_CATEGORY_LABEL}.
+ */
+export function categoryLabel(id: string, categories: readonly Pick<Category, 'id' | 'name' | 'archived'>[]): string {
+  const found = categories.find((c) => c.id === id);
+  if (found === undefined) return READABLE_ID.test(id) ? id : UNKNOWN_CATEGORY_LABEL;
+  return found.archived ? `${found.name} (archived)` : found.name;
+}
 
 export interface OverviewOptions {
   readonly historyMonths?: number;
@@ -234,6 +260,8 @@ export interface OverviewOptions {
    * on. Defaults to the selected month.
    */
   readonly planMonth?: string | Month;
+  /** Today's date, for the bills due this month. Defaults to the device's local date. */
+  readonly today?: string;
 }
 
 /**
@@ -256,7 +284,7 @@ export async function loadOverview(
   const historyMonths = Math.max(1, Math.floor(options?.historyMonths ?? DEFAULT_HISTORY_MONTHS));
   const recentLimit = Math.max(1, Math.floor(options?.recentLimit ?? DEFAULT_RECENT_LIMIT));
 
-  const [accounts, transactions, assignments, goals, contributions, categories, holdings, prices, scenarios] = await Promise.all([
+  const [accounts, transactions, assignments, goals, contributions, categories, holdings, prices, scenarios, recurringItems] = await Promise.all([
     store.accounts.list(),
     store.transactions.list(),
     store.budgetAssignments.list(),
@@ -266,6 +294,7 @@ export async function loadOverview(
     store.holdings.list(),
     store.holdingPrices.list(),
     store.planScenarios.list(),
+    store.recurringItems.list(),
   ]);
 
   const ledger = Ledger.from(accounts, transactions);
@@ -274,6 +303,7 @@ export async function loadOverview(
   // fold reuses it instead of folding the transaction set a second time.
   const historical = HistoricalBalances.fromValidated(ledger, accounts, transactions);
   const currency = ledger.currency;
+  const today = options?.today === undefined ? localDate(Date.now()) : calendarDate(options.today);
 
   const sequence = monthSequence(asOfMonth, historyMonths);
   const netWorthPoints: MoneyTimeSeriesPoint[] = [];
@@ -347,11 +377,12 @@ export async function loadOverview(
   const performance = market.performance;
   const investmentAccounts = accounts.filter((a) => a.type === 'investment');
   const categoryNames = new Map(categories.map((c) => [c.id, c.name] as const));
+  const labelOf = (id: string): string => categoryLabel(id, categories);
 
   const spendingByCategory: OverviewCategorySpend[] = [];
   for (const [categoryId, value] of ledger.categoryNetSpendingForMonth(asOfMonth)) {
     if (value.isZero()) continue;
-    spendingByCategory.push({ categoryId, label: categoryNames.get(categoryId) ?? 'Deleted category', value });
+    spendingByCategory.push({ categoryId, label: labelOf(categoryId), value });
   }
   const uncategorized = ledger.uncategorizedNetSpendingForMonth(asOfMonth);
   if (!uncategorized.isZero()) spendingByCategory.push({ categoryId: UNCATEGORIZED_SPEND_ID, label: 'Uncategorized', value: uncategorized });
@@ -365,7 +396,7 @@ export async function loadOverview(
     .filter((row) => !row.available.isZero() || !row.spent.isZero())
     .map((row) => ({
       categoryId: row.categoryId,
-      name: categoryNames.get(row.categoryId) ?? 'Deleted category',
+      name: labelOf(row.categoryId),
       available: row.available,
       spent: row.spent,
       remaining: row.remaining,
@@ -437,7 +468,7 @@ export async function loadOverview(
     rows: [...historyRows.entries()]
       .map(([categoryId, values]) => ({
         categoryId,
-        label: categoryId === UNCATEGORIZED_SPEND_ID ? 'Uncategorized' : categoryNames.get(categoryId) ?? 'Deleted category',
+        label: categoryId === UNCATEGORIZED_SPEND_ID ? 'Uncategorized' : labelOf(categoryId),
         values,
       }))
       .sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0)),
@@ -504,5 +535,7 @@ export async function loadOverview(
     goalRows,
     plan,
     categoryHistory,
+    upcomingBills: today.startsWith(asOfMonth) ? upcomingBills(recurringItems, today, currency) : null,
+    categories,
   };
 }

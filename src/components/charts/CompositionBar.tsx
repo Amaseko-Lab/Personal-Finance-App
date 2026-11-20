@@ -35,11 +35,17 @@ export interface CompositionBarProps {
   readonly maxSegments?: number;
   readonly otherLabel?: string;
   readonly testId?: string;
+  /**
+   * When set, the legend (label, exact value, share for every item) sits in a
+   * closed disclosure with this summary, for pages that already list the same
+   * rows visibly. It stays in the page for assistive technology and search.
+   */
+  readonly legendDisclosure?: string;
 }
 
 const SLOTS = 6;
 
-export function CompositionBar({ items, title, maxSegments = SLOTS, otherLabel = 'Other', testId }: CompositionBarProps): ReactElement {
+export function CompositionBar({ items, title, maxSegments = SLOTS, otherLabel = 'Other', testId, legendDisclosure }: CompositionBarProps): ReactElement {
   const cap = Math.min(maxSegments, SLOTS);
   const slotOf = useMemo(() => {
     const map = new Map<string, number>();
@@ -71,6 +77,23 @@ export function CompositionBar({ items, title, maxSegments = SLOTS, otherLabel =
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i] as const)), [items]);
   const excluded = geometry.excluded.map((id) => byId.get(id)!).filter((i) => i !== undefined);
 
+  const legend = (
+    <ul className="meridian-composition__legend">
+      {items.map((item) => {
+        const slot = slotOf.get(item.id);
+        const swatch = slot === undefined ? 'none' : slot === -1 ? 'other' : String(slot + 1);
+        return (
+          <li key={item.id} className={active === item.id || (slot === -1 && active === 'other') ? 'is-active' : undefined}>
+            <span className={`meridian-composition__swatch meridian-series-${swatch}`} style={{ backgroundColor: slot === undefined || slot === -1 ? undefined : item.color }} aria-hidden="true" />
+            <span className="meridian-composition__label">{item.label}</span>
+            <span className="meridian-composition__value">{exactSignedCellText(item.value)}</span>
+            <span className="meridian-composition__share">{item.shareText ?? '—'}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <div className="meridian-composition" data-testid={testId}>
       <div className="meridian-composition__bar" role="img" aria-label={`${title}: ${items.filter((i) => i.shareText !== null).map((i) => `${i.label} ${i.shareText}`).join(', ')}`}>
@@ -90,20 +113,12 @@ export function CompositionBar({ items, title, maxSegments = SLOTS, otherLabel =
           );
         })}
       </div>
-      <ul className="meridian-composition__legend">
-        {items.map((item) => {
-          const slot = slotOf.get(item.id);
-          const swatch = slot === undefined ? 'none' : slot === -1 ? 'other' : String(slot + 1);
-          return (
-            <li key={item.id} className={active === item.id || (slot === -1 && active === 'other') ? 'is-active' : undefined}>
-              <span className={`meridian-composition__swatch meridian-series-${swatch}`} style={{ backgroundColor: slot === undefined || slot === -1 ? undefined : item.color }} aria-hidden="true" />
-              <span className="meridian-composition__label">{item.label}</span>
-              <span className="meridian-composition__value">{exactSignedCellText(item.value)}</span>
-              <span className="meridian-composition__share">{item.shareText ?? '—'}</span>
-            </li>
-          );
-        })}
-      </ul>
+      {legendDisclosure === undefined ? legend : (
+        <details className="meridian-composition__disclosure">
+          <summary>{legendDisclosure}</summary>
+          {legend}
+        </details>
+      )}
       {excluded.length > 0 && (
         <p className="meridian-composition__note">
           Not drawn as a share (zero or a net refund): {excluded.map((i) => i.label).join(', ')}.

@@ -12,7 +12,9 @@
  * its `dd` value, note and action, grouped in a `div` as HTML allows.
  */
 
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { Info } from 'lucide-react';
+import { IconButton } from './IconButton';
 import './Readout.css';
 
 export interface ReadoutRowProps {
@@ -46,13 +48,28 @@ export interface ReadoutProps {
   /** A drill link to the rows behind the figure. */
   readonly action?: ReactNode;
   readonly testId?: string;
+  /**
+   * Help for the figure, behind an Info button on the label line (a 48px
+   * target). `name` completes the button's name ("About <name>"); `note`
+   * opens under the figure.
+   */
+  readonly help?: { readonly name: string; readonly note: ReactNode };
 }
 
-export function Readout({ label, value, note, action, testId }: ReadoutProps): ReactElement {
+export function Readout({ label, value, note, action, testId, help }: ReadoutProps): ReactElement {
+  const noteId = useId();
+  const [helpOpen, setHelpOpen] = useState(false);
   return (
     <div className="meridian-readout" data-testid={testId}>
-      <dt className="meridian-readout__label">{label}</dt>
+      <dt className={help === undefined ? 'meridian-readout__label' : 'meridian-readout__label meridian-readout__label--help'}>
+        {label}
+        {help !== undefined && (
+          <IconButton icon={Info} label={`About ${help.name}`} aria-expanded={helpOpen}
+            {...(helpOpen ? { 'aria-controls': noteId } : {})} onClick={() => setHelpOpen((open) => !open)} />
+        )}
+      </dt>
       <dd className="meridian-readout__value">{value}</dd>
+      {help !== undefined && helpOpen && <dd id={noteId} role="note" className="meridian-readout__note">{help.note}</dd>}
       {note !== undefined && <dd className="meridian-readout__note">{note}</dd>}
       {action !== undefined && <dd className="meridian-readout__action">{action}</dd>}
     </div>

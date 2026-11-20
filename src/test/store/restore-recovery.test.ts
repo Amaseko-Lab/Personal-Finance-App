@@ -339,6 +339,7 @@ describe('Stage 11: a restore that fails MID-WRITE is atomic', () => {
         holdings: [],
         holdingPrices: [],
         planScenarios: [],
+        recurringItems: [],
       };
 
       // Validation passes (this is a *write*-time failure, not a validation one).

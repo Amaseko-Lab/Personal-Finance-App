@@ -168,6 +168,31 @@ never coupled (a budget category is never implicitly a goal).
   balance. Older prices are never applied to past dates (no historical
   portfolio valuation).
 
+## Repeating bills and bills still to pay (issue #130, implemented)
+
+`src/domain/recurring` (pure TS). A `RecurringItem` is a schedule — payee,
+account, optional category, an exact negative `Money` amount (bills are money
+going out), a frequency (weekly, every 2 weeks, monthly, yearly), `nextDate`
+and `dayOfMonth`. It is never a ledger fact.
+
+- **Schedule:** `followingDate` steps weekly/fortnightly by 7/14 days and
+  monthly/yearly to `dayOfMonth`, or the month's last day when shorter (31 →
+  30 Apr → 31 May; 29 Feb → 28 Feb in other years). `scheduleDay` keeps the
+  old day while an edited next date still falls on it.
+- **Still to pay (`upcomingBills`):** for today's month, every unconfirmed date
+  from `nextDate` through the month's end (missed earlier dates included) times
+  the bill's amount, summed exactly in the ledger currency. A bill whose
+  `nextDate` is today or earlier is due. The Overview model carries it only for
+  the current month; forecasting beyond it is out of scope.
+- **Ledger boundary:** a bill reaches the ledger only when the person confirms a
+  due date (an ordinary cleared expense, dated the due date, memo = payee), in
+  the same write that moves the bill on. Nothing is ever posted automatically,
+  and the existing import dedupe treats a confirmed bill like any other
+  transaction.
+- **Storage:** schema v10 adds the `recurring_items` table and backup format 6
+  carries `recurringItems` (see `DATABASE.md`); Drive sync carries them with the
+  backup snapshot. Formats 1–5 restore with no repeating bills.
+
 ### Persistence boundary — BigInt vs SQLite signed 64-bit (resolved by the Stage 1G spike)
 
 `Money` is backed by JavaScript **`bigint`**, which is **unbounded**. SQLite `INTEGER` is **signed 64-bit** (`-9,223,372,036,854,775,808 … 9,223,372,036,854,775,807`). These are not automatically the same range, and a `bigint` outside the SQLite range must **never silently truncate or be mis-stored**. The Stage 1G spike resolved this at the repository boundary using Option A:
@@ -176,6 +201,61 @@ never coupled (a budget category is never implicitly a goal).
 - For values outside that range (long-horizon projections, exotic aggregates) the documented fallback is to store exact minor units as a **lossless textual representation** (Option B) — not needed for MVP.
 
 This is a persistence concern only and did not change `Money`'s `bigint` representation. Full evidence in `PERSISTENCE_SPIKE_REPORT.md`.
+
+## Plan scenarios — per-category spending changes (implemented, schema v9)
+
+A Plan scenario (`src/domain/planning/scenario.ts`) carries `categoryChanges`:
+a list of `{ categoryId, change }` where `change` is a signed monthly `Money`
+amount in today's money (negative = spend less, positive = spend more). Never
+zero, at most one per category, same currency as the scenario; the factory
+rejects a zero, a duplicate or a foreign-currency change. They are assumptions
+(class B above), never ledger facts, and never edit a budget or a transaction.
+
+- **Baseline spending** is `max(0, basis + Σ changes)` (`adjustedSpending`,
+  applied in `startFor`, `src/app/plan/query.ts`). The basis is whichever the
+  scenario uses (trailing average, budget total or manual figure). The
+  projection engine is unchanged: the adjusted figure then rises with inflation
+  like all other spending. When the sum would go below zero the projection holds
+  spending at zero and reports `spendingClamped`, which the page states.
+- **Per-category "now"** (`PlanBaseline.categorySpending`) is each category's
+  average monthly net spending over the same trailing months, with the same
+  partial-first-month rule, month-count divisor and `averageOf` rounding as
+  `trailingSpending`. It uses the ledger's category buckets, so it agrees with
+  Reports and Budget: splits count in their own categories, transfers are out,
+  refunds reduce a category. Spending with no category is shown read-only
+  (`uncategorizedSpending`) and cannot be changed. Non-archived categories are
+  listed even at zero; an archived one only with spending or a saved change.
+- **Editing:** the person types the amount they want per category "in this
+  plan"; the stored change is that amount minus the average now, and an amount
+  equal to the average removes the change.
+- Categories are archived, never deleted (no code path deletes one; the
+  database also refuses it while a plan changes the category).
+
+## Plan scenarios — CPF Ordinary Account (implemented, schema v9)
+
+A scenario may carry `cpf: { startBalance, monthlyContribution, interestBp }`
+(balance and contribution ≥ 0, interest 0–10 %, default 2.5 %). Absent means no
+CPF, and the projection is exactly what it was before CPF existed (every CPF
+figure is zero). A money-out `PlanEvent` may set `payFromCpfFirst` (the factory
+rejects it on money-in events).
+
+In the projection (`projection.ts`, "one month, in order"):
+
+- CPF is a separate pot. It earns `interestBp / 12` each month with the same
+  exact half-away-from-zero rounding as cash.
+- The monthly contribution goes straight into the pot. It is **not income and
+  not part of the surplus**. It is raised by `incomeGrowthBp` on each 12-month
+  anniversary like working income and stops from the retirement month.
+- Each `payFromCpfFirst` event takes `min(pot, amount)` from the pot; only the
+  remainder is an outflow in the surplus. `events` still shows the full amount;
+  `fromCpf` shows the CPF share. The first month a CPF-first event cannot be
+  fully covered records a `cpf-short` milestone (only when the scenario has CPF).
+- A deficit never draws on CPF.
+- CPF is included in `netWorth` (it is the person's money) and shown as its own
+  `cpf` line in months and yearly snapshots. It is **not** counted toward the
+  financial-independence test, which looks at investments only, because CPF can
+  usually only be used for housing and certain other purposes.
+- The low/high range runs change only the investment return, as before.
 
 ## Core invariants (the engine guarantees, tests lock)
 

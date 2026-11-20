@@ -10,10 +10,12 @@
 import { Money } from '../../domain/money/money';
 import {
   createPlanScenario,
+  DEFAULT_CPF_INTEREST_BP,
   defaultScenarioInput,
   InvalidScenarioError,
   type CreatePlanEventInput,
   type EventRecurrence,
+  type PlanCategoryChange,
   type PlanScenario,
   type SpendingBasis,
 } from '../../domain/planning';
@@ -22,7 +24,7 @@ import type { Store } from '../../store';
 export type PlanField =
   | 'name' | 'horizonYears' | 'expectedReturn' | 'returnBand' | 'cashReturn' | 'inflation' | 'incomeGrowth'
   | 'monthlyIncome' | 'monthlySpending' | 'investShare' | 'retirementMonth' | 'retirementIncome' | 'withdrawalRate'
-  | 'eventLabel' | 'eventMonth' | 'eventAmount' | 'eventEndMonth';
+  | 'eventLabel' | 'eventMonth' | 'eventAmount' | 'eventEndMonth' | 'categoryAmount' | 'cpfStart' | 'cpfContribution' | 'cpfInterest';
 
 export class PlanInputError extends Error {
   readonly field: PlanField | undefined;
@@ -53,6 +55,11 @@ export interface PlanForm {
   readonly retirementMonth: string;
   readonly retirementIncome: string;
   readonly withdrawalRate: string;
+  /** Include a CPF Ordinary Account. */
+  readonly cpfOn: boolean;
+  readonly cpfStart: string;
+  readonly cpfContribution: string;
+  readonly cpfInterest: string;
 }
 
 const PERCENT_RE = /^-?\d{1,3}(\.\d{1,2})?$/;
@@ -111,11 +118,15 @@ export function formFromScenario(scenario: PlanScenario): PlanForm {
     retirementMonth: scenario.retirementMonth ?? '',
     retirementIncome: scenario.retirementIncome.isZero() ? '' : scenario.retirementIncome.toDecimalString(),
     withdrawalRate: formatPercentInput(scenario.withdrawalRateBp),
+    cpfOn: scenario.cpf !== undefined,
+    cpfStart: scenario.cpf?.startBalance.toDecimalString() ?? '',
+    cpfContribution: scenario.cpf?.monthlyContribution.toDecimalString() ?? '',
+    cpfInterest: formatPercentInput(scenario.cpf?.interestBp ?? DEFAULT_CPF_INTEREST_BP),
   };
 }
 
-/** Validate the form into a scenario that keeps `base`'s id, currency and events. */
-export function scenarioFromForm(form: PlanForm, base: Pick<PlanScenario, 'id' | 'currency' | 'events'>): PlanScenario {
+/** Validate the form into a scenario that keeps `base`'s id, currency, events and category changes. */
+export function scenarioFromForm(form: PlanForm, base: Pick<PlanScenario, 'id' | 'currency' | 'events'> & { readonly categoryChanges?: readonly PlanCategoryChange[] }): PlanScenario {
   const currency = base.currency;
   const input = {
     id: base.id,
@@ -137,6 +148,16 @@ export function scenarioFromForm(form: PlanForm, base: Pick<PlanScenario, 'id' |
     retirementIncome: form.retirementIncome.trim() === '' ? Money.zero(currency) : parseAmount(form.retirementIncome, currency, 'retirementIncome', 'Retirement income'),
     withdrawalRateBp: parsePercent(form.withdrawalRate, 'withdrawalRate', 'Withdrawal rate'),
     events: base.events.map((event) => ({ ...event, month: String(event.month), ...(event.endMonth !== undefined ? { endMonth: String(event.endMonth) } : {}) })),
+    categoryChanges: base.categoryChanges ?? [],
+    ...(form.cpfOn
+      ? {
+          cpf: {
+            startBalance: parseAmount(form.cpfStart, currency, 'cpfStart', 'OA balance'),
+            monthlyContribution: parseAmount(form.cpfContribution, currency, 'cpfContribution', 'Monthly OA contribution'),
+            interestBp: parsePercent(form.cpfInterest, 'cpfInterest', 'OA interest'),
+          },
+        }
+      : {}),
   };
   try {
     return createPlanScenario(input);
@@ -164,6 +185,9 @@ function fieldFor(message: string): PlanField | undefined {
   if (/retirement month/.test(message)) return 'retirementMonth';
   if (/retirement income/.test(message)) return 'retirementIncome';
   if (/withdrawal/.test(message)) return 'withdrawalRate';
+  if (/CPF balance/.test(message)) return 'cpfStart';
+  if (/CPF contribution/.test(message)) return 'cpfContribution';
+  if (/CPF interest/.test(message)) return 'cpfInterest';
   return undefined;
 }
 
@@ -210,6 +234,8 @@ export interface EventForm {
   readonly amount: string;
   readonly recurrence: EventRecurrence;
   readonly endMonth: string;
+  /** Pay from the CPF OA first (money-out events only). */
+  readonly payFromCpfFirst?: boolean;
 }
 
 /** A scenario with one more planned event (validated), ready to save. */
@@ -225,6 +251,7 @@ export function withEvent(scenario: PlanScenario, form: EventForm): PlanScenario
     amount: form.direction === 'out' ? magnitude.negated() : magnitude,
     recurrence: form.recurrence,
     ...(form.recurrence !== 'once' && form.endMonth.trim() !== '' ? { endMonth: form.endMonth.trim() } : {}),
+    payFromCpfFirst: form.direction === 'out' && form.payFromCpfFirst === true,
   };
   try {
     return createPlanScenario({
@@ -245,4 +272,34 @@ export function withEvent(scenario: PlanScenario, form: EventForm): PlanScenario
 
 export function withoutEvent(scenario: PlanScenario, eventId: string): PlanScenario {
   return { ...scenario, events: scenario.events.filter((e) => e.id !== eventId) };
+}
+
+/** Amount text for a category's "In this plan" field: its average now plus any saved change. */
+export function categoryPlanAmountText(now: Money, change: Money | undefined): string {
+  return (change === undefined ? now : now.plus(change)).toDecimalString();
+}
+
+/**
+ * The changes after setting one category's monthly amount "in this plan" to
+ * `text`. The change is the amount minus what the category averages now; an
+ * amount equal to the average removes the change. Throws {@link PlanInputError}
+ * (field `categoryAmount`) for text that is not an amount of zero or more.
+ */
+export function withCategoryAmount(
+  changes: readonly PlanCategoryChange[],
+  categoryId: string,
+  categoryName: string,
+  now: Money,
+  text: string,
+): readonly PlanCategoryChange[] {
+  const planned = parseAmount(text, now.currency, 'categoryAmount', categoryName);
+  if (planned.isNegative()) throw new PlanInputError('categoryAmount', `${categoryName}: enter an amount of zero or more.`);
+  const change = planned.minus(now);
+  const others = changes.filter((entry) => entry.categoryId !== categoryId);
+  return change.isZero() ? others : [...others, { categoryId, change }];
+}
+
+/** The signed sum of category changes (zero in `currency` when there are none). */
+export function categoryChangeTotal(changes: readonly PlanCategoryChange[], currency: string): Money {
+  return changes.reduce((sum, entry) => sum.plus(entry.change), Money.zero(currency));
 }

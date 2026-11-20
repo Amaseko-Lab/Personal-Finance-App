@@ -340,7 +340,7 @@
 }
 
 .overview-toggle .meridian-btn[aria-pressed='true'] {
-  background: var(--c-border-strong);
+  background: var(--c-border);
   color: var(--c-text);
 }
 

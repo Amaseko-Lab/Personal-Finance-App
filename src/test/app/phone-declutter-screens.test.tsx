@@ -118,8 +118,17 @@ describe('Goals on a phone', () => {
     expect(screen.queryByText('Progress')).toBeNull();
     expect(screen.queryByText('Money you set aside for this goal. Recording a contribution does not add a transaction.')).toBeNull();
     expect(screen.queryByText('No deadline')).toBeNull();
-    const more = screen.getByText('More figures').closest('details')!;
+    // One disclosure holds the inputs and the calculation; the goal and Add come first in the page order.
+    expect(screen.queryByText('More figures')).toBeNull();
+    expect(screen.getAllByText(/How availability is calculated|Inputs and how availability is calculated/)).toHaveLength(1);
+    const more = screen.getByText('Inputs and how availability is calculated').closest('details')!;
+    expect(more.open).toBe(false);
     expect(within(more).getByText('Saved for goals')).toBeTruthy();
+    expect(within(more).getByText(/− budget left − saved for goals = available to budget/)).toBeTruthy();
+    const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(screen.getByRole('button', { name: 'New goal' }), screen.getByRole('article', { name: 'Reserve' }))).toBe(true);
+    expect(after(screen.getByRole('article', { name: 'Reserve' }), screen.getByText('Available to budget'))).toBe(true);
+    expect(after(screen.getByRole('article', { name: 'Reserve' }), screen.getByText('Available for goals'))).toBe(true);
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'New goal' }));
     expect(screen.getByLabelText('Target month (optional)')).toBeTruthy();
@@ -153,10 +162,49 @@ describe('Plan on a phone', () => {
     expect(screen.getByRole('form', { name: 'Add a planned event' })).toBeTruthy();
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
-    // "Where this starts" is collapsed.
+    // "Where this starts" is inside the one collapsed details area.
     expect(screen.getByText('Where this starts').closest('details')!.open).toBe(false);
     // The exact projection table is screen-reader-only.
     expect(document.querySelector('.meridian-chart__sr-only #plan-projection-table')).not.toBeNull();
+  });
+});
+
+describe('Plan page order on a phone', () => {
+  function Harness(): ReactElement {
+    return <PlanPage data={usePlan(useStore(), month('2026-10'))} />;
+  }
+
+  it('shows the horizon, one lead estimate, Edit assumptions and the plot before one named details area, all before the editor', async () => {
+    const store = await newStore();
+    await seedPortfolio(store);
+    mount(store, '/plan', <Harness />);
+    const lead = await screen.findByTestId('plan-final');
+    const user = userEvent.setup();
+    const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(lead.textContent).toMatch(/In \d+ years/);
+    const edit = screen.getByRole('button', { name: 'Edit assumptions' });
+    const plot = screen.getByRole('group', { name: /Projected net worth.*arrow keys/ });
+    const details = screen.getByText('More figures and how this is calculated').closest('details')!;
+    const editor = screen.getByRole('complementary', { name: 'Assumptions' });
+    expect(follows(lead, edit)).toBe(true);
+    expect(follows(edit, plot)).toBe(true);
+    expect(follows(plot, details)).toBe(true);
+    expect(follows(details, editor)).toBe(true);
+    // The secondary values and the method are behind the one named area, closed, and still exact.
+    expect(details.open).toBe(false);
+    for (const id of ['plan-start', 'plan-fi', 'plan-surplus', 'plan-milestones']) expect(details.contains(screen.getByTestId(id))).toBe(true);
+    expect(within(details).getByText('How this is calculated')).toBeTruthy();
+    // The disclaimer stays reachable.
+    expect(screen.getByRole('button', { name: 'About this plan' })).toBeTruthy();
+    // Edit assumptions opens the editor and moves focus to it.
+    expect(screen.queryByLabelText('Scenario name')).toBeNull();
+    // While the editor is closed the button says so (aria-controls points at a panel that is not rendered yet).
+    expect(edit.getAttribute('aria-expanded')).toBe('false');
+    await user.click(edit);
+    expect(edit.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByLabelText('Scenario name')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Assumptions editor' }));
   });
 });
 

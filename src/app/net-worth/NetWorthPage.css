@@ -105,8 +105,10 @@
   text-decoration: none;
 }
 
-.networth-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .networth-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .networth-link-button {

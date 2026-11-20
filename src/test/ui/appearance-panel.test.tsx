@@ -22,12 +22,12 @@ describe('Settings › Appearance', () => {
   });
 
   describe('accent colour', () => {
-    it('is a radio group of Mint (selected), Sky, Iris, Rose and Lime', () => {
+    it('is a radio group of Mint (selected), Sky, Iris, Rose, Lime and Brass', () => {
       render(<AppearancePanel />);
       const group = screen.getByRole('group', { name: 'Accent colour' });
       const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
-      expect(radios.map((radio) => radio.labels?.[0]?.textContent?.trim())).toEqual(['Mint', 'Sky', 'Iris', 'Rose', 'Lime']);
-      expect(radios.map((radio) => radio.checked)).toEqual([true, false, false, false, false]);
+      expect(radios.map((radio) => radio.labels?.[0]?.textContent?.trim())).toEqual(['Mint', 'Sky', 'Iris', 'Rose', 'Lime', 'Brass']);
+      expect(radios.map((radio) => radio.checked)).toEqual([true, false, false, false, false, false]);
     });
 
     it('shows a check icon on the selected option only', () => {

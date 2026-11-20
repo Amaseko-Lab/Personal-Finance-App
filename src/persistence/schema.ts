@@ -306,3 +306,63 @@ CREATE TABLE plan_events (
 );
 CREATE INDEX idx_plan_events_scenario ON plan_events(scenario_id, month, id);
 `;
+
+/**
+ * Version 9 — per-category spending changes in Plan scenarios. Entirely
+ * additive: existing tables and rows are untouched.
+ *
+ * - `plan_category_changes` — one signed monthly change (integer minor units,
+ *   never zero, in today's money) to a category's spending inside a scenario.
+ *   At most one row per scenario and category. They are assumptions, never
+ *   ledger facts. Deleting a scenario cascades its changes; a category that has
+ *   a change cannot be deleted (categories are archived, never deleted).
+ * - `plan_scenarios.cpf_*` — an optional CPF Ordinary Account (balance now,
+ *   monthly contribution, annual interest in basis points). The three columns
+ *   are NULL together (no CPF) or all set. SQLite cannot add a table-level
+ *   CHECK with ALTER TABLE, so "all or none" is enforced by the plan
+ *   repository and the scenario factory; each column carries its own range
+ *   CHECK. Existing scenarios get NULL (no CPF).
+ * - `plan_events.pay_from_cpf_first` — 0/1, default 0 (existing events); the
+ *   factory only allows 1 on money-out events.
+ */
+export const SCHEMA_V9_ADDITIONS = `
+ALTER TABLE plan_scenarios ADD COLUMN cpf_start_cents INTEGER
+  CHECK(cpf_start_cents IS NULL OR (typeof(cpf_start_cents) = 'integer' AND cpf_start_cents >= 0));
+ALTER TABLE plan_scenarios ADD COLUMN cpf_contribution_cents INTEGER
+  CHECK(cpf_contribution_cents IS NULL OR (typeof(cpf_contribution_cents) = 'integer' AND cpf_contribution_cents >= 0));
+ALTER TABLE plan_scenarios ADD COLUMN cpf_interest_bp INTEGER
+  CHECK(cpf_interest_bp IS NULL OR cpf_interest_bp BETWEEN 0 AND 1000);
+ALTER TABLE plan_events ADD COLUMN pay_from_cpf_first INTEGER NOT NULL DEFAULT 0
+  CHECK(pay_from_cpf_first IN (0, 1));
+
+CREATE TABLE plan_category_changes (
+  scenario_id  TEXT NOT NULL REFERENCES plan_scenarios(id) ON DELETE CASCADE,
+  category_id  TEXT NOT NULL REFERENCES categories(id),
+  change_cents INTEGER NOT NULL CHECK(typeof(change_cents) = 'integer' AND change_cents <> 0),
+  currency     TEXT NOT NULL CHECK(length(currency) = 3),
+  PRIMARY KEY (scenario_id, category_id)
+);
+`;
+
+/**
+ * Version 10 — repeating bills (issue 130). Entirely additive.
+ *
+ * `recurring_items` holds schedules, never ledger facts: a row only says when
+ * a bill is next due. `amount_cents` is money going out (negative integer
+ * minor units); `day_of_month` is the day monthly and yearly items fall on
+ * (the month's last day when shorter). Deleting an account removes its
+ * repeating items; a category with repeating items cannot be deleted.
+ */
+export const SCHEMA_V10_ADDITIONS = `
+CREATE TABLE recurring_items (
+  id           TEXT PRIMARY KEY CHECK(length(id) > 0),
+  account_id   TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  payee        TEXT NOT NULL CHECK(length(payee) > 0),
+  amount_cents INTEGER NOT NULL CHECK(typeof(amount_cents) = 'integer' AND amount_cents < 0),
+  currency     TEXT NOT NULL CHECK(length(currency) = 3),
+  category_id  TEXT REFERENCES categories(id),
+  frequency    TEXT NOT NULL CHECK(frequency IN ('weekly','fortnightly','monthly','yearly')),
+  next_date    TEXT NOT NULL CHECK(length(next_date) = 10),
+  day_of_month INTEGER NOT NULL CHECK(day_of_month BETWEEN 1 AND 31)
+);
+`;

@@ -56,7 +56,9 @@
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
-.assistant-chip:hover:not(:disabled) { border-color: var(--c-accent); color: var(--c-accent-text); }
+@media (hover: hover) and (pointer: fine) {
+  .assistant-chip:hover:not(:disabled) { border-color: var(--c-accent); color: var(--c-accent-text); }
+}
 .assistant-chip:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 .assistant-chip:disabled { opacity: 0.55; cursor: default; }
 

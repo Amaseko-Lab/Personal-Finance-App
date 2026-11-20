@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { CalendarDays, ChevronRight, CircleAlert } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight, CircleAlert } from 'lucide-react';
 import { ErrorNote, Meter, MoneyText, Skeleton, formatMoney } from '../../components/ui';
 import { MonthPicker } from '../../components/ui/MonthNav';
 import { filterQueuedAlerts, groupAlerts, type CapturedPurchase } from '../../capture/alerts';
@@ -12,10 +12,12 @@ import { formatMonth } from '../format/dates';
 import { budgetTone } from './DashboardSections';
 import type { OverviewData } from './OverviewProvider';
 import type { OverviewModel } from './query';
+import type { TransactionListItem } from '../transactions/query';
 import { transactionsDrillLink } from './links';
 import { dailyAllowance } from './daily-allowance';
 import './MobileHome.css';
 import { FirstRunWelcome, NoTransactionsState } from '../transactions/FirstRunWelcome';
+import { UpcomingBillsList } from '../recurring/UpcomingBills';
 
 /** A titled section: a section-size heading, an optional quiet link on the right, then rows. No panel. */
 function Section({ title, link, children }: { title: string; link?: { to: string; label: string }; children?: ReactNode }): ReactElement {
@@ -27,6 +29,14 @@ function Section({ title, link, children }: { title: string; link?: { to: string
     </div>
     {children}
   </section>;
+}
+
+/** "Checking → Savings", in the direction the money moved; undefined when the other account is unknown. */
+function transferRoute(item: TransactionListItem): string | undefined {
+  if (item.counterpartyAccount === undefined) return undefined;
+  const here = item.account?.name ?? 'This account';
+  const there = item.counterpartyAccount.name;
+  return item.isTransferSource ? `${here} → ${there}` : `${there} → ${here}`;
 }
 
 /** Card purchases read from the native capture queue (empty and unread on the web). */
@@ -60,6 +70,32 @@ function AttentionRow({ to, state, children }: { to: string; state?: unknown; ch
     <span className="mobile-home__grow">{children}</span>
     <ChevronRight size={20} aria-hidden={true} className="mobile-home__chevron" />
   </Link></li>;
+}
+
+/** "2 budgets to watch and 1 card purchase to confirm": what the single attention row says when closed. */
+function attentionLabel(budgets: number, purchases: number): string {
+  const parts: string[] = [];
+  if (budgets > 0) parts.push(`${budgets} ${budgets === 1 ? 'budget' : 'budgets'} to watch`);
+  if (purchases > 0) parts.push(`${purchases} card ${purchases === 1 ? 'purchase' : 'purchases'} to confirm`);
+  return parts.join(' and ');
+}
+
+/**
+ * One item reads as its own row. Two or more fold into one summary row that opens the list in place, so
+ * Recent stays near the top at large text sizes. Every item keeps its full name and exact amount when opened.
+ */
+function AttentionSummary({ count, label, children }: { count: number; label: string; children: ReactNode }): ReactElement {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  if (count <= 1) return <>{children}</>;
+  return <>
+    <button type="button" className="mobile-home__row mobile-home__attention mobile-home__summary" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)}>
+      <CircleAlert size={22} aria-hidden={true} className="mobile-home__alert" />
+      <span className="mobile-home__grow">{label}</span>
+      <ChevronDown size={20} aria-hidden={true} className={open ? 'mobile-home__chevron mobile-home__chevron--open' : 'mobile-home__chevron'} />
+    </button>
+    <div id={listId} hidden={!open}>{children}</div>
+  </>;
 }
 
 function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; selected: OverviewData['selected']; queue: Pick<CaptureQueue, 'list'>; daily: ReturnType<typeof dailyAllowance> }): ReactElement {
@@ -101,38 +137,47 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
         valueText={model.budgetPulse.usedBp === null ? 'Nothing available to spend' : `${basisPointsText(model.budgetPulse.usedBp)} used`} />
       <p className="mobile-home__caption"><span><MoneyText value={spent} /> spent</span><span>of <MoneyText value={budgeted} /></span></p>
     </section></div>
+    {model.upcomingBills !== null && <Section title="Upcoming bills">
+      <UpcomingBillsList compact={true} bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
+    </Section>}
     {(latest !== undefined || watch.length > 0) && <section className="mobile-home__attention-list" aria-label="Needs attention">
-      <ul>
-        {latest !== undefined && <AttentionRow to="/transactions" state={{ openCapturedSpending: true }}>
-          {purchases.length} card {purchases.length === 1 ? 'purchase' : 'purchases'} to confirm
-          <span className="mobile-home__detail">{latest.parsed?.merchant ?? 'Purchase details to check'}
-            {/* Alert text, not ledger money: shown as read, so an unusual currency can never break the home. */}
-            {' · '}{latest.parsed === undefined ? 'Amount to check' : latest.parsed.currency === undefined
-              ? `${latest.parsed.total} (currency to check)`
-              : <span className="num">{latest.parsed.currency} {latest.parsed.total}</span>}</span>
-          {failed && <span className="mobile-home__detail" role="status">Couldn't refresh.</span>}
-        </AttentionRow>}
-        {watch.map((row) => <AttentionRow key={row.categoryId} to={budgetLink}>
-          {row.remaining.isZero()
-            ? <>{row.name} is <span className="mobile-home__amount">all used</span></>
-            : <>{row.name} {row.isOverspent ? 'is' : 'has'} <span className="mobile-home__amount"><MoneyText value={row.remaining.abs()} tone="attention" /> {row.isOverspent ? 'over' : 'left'}</span></>}
-        </AttentionRow>)}
-      </ul>
-      {watch.length > 0 && model.budgetRows.length > watch.length && <Link className="mobile-home__quiet mobile-home__all" to={budgetLink}>All {model.budgetRows.length} budgets</Link>}
+      <AttentionSummary count={(latest === undefined ? 0 : 1) + watch.length}
+        label={attentionLabel(watch.length, purchases.length)}>
+        <ul>
+          {latest !== undefined && <AttentionRow to="/transactions" state={{ openCapturedSpending: true }}>
+            {purchases.length} card {purchases.length === 1 ? 'purchase' : 'purchases'} to confirm
+            <span className="mobile-home__detail">{latest.parsed?.merchant ?? 'Purchase details to check'}
+              {/* Alert text, not ledger money: shown as read, so an unusual currency can never break the home. */}
+              {' · '}{latest.parsed === undefined ? 'Amount to check' : latest.parsed.currency === undefined
+                ? `${latest.parsed.total} (currency to check)`
+                : <span className="num">{latest.parsed.currency} {latest.parsed.total}</span>}</span>
+            {failed && <span className="mobile-home__detail" role="status">Couldn't refresh.</span>}
+          </AttentionRow>}
+          {watch.map((row) => <AttentionRow key={row.categoryId} to={budgetLink}>
+            {row.remaining.isZero()
+              ? <>{row.name} is <span className="mobile-home__amount">all used</span></>
+              : <>{row.name} {row.isOverspent ? 'is' : 'has'} <span className="mobile-home__amount"><MoneyText value={row.remaining.abs()} tone="attention" /> {row.isOverspent ? 'over' : 'left'}</span></>}
+          </AttentionRow>)}
+        </ul>
+        {watch.length > 0 && model.budgetRows.length > watch.length && <Link className="mobile-home__quiet mobile-home__all" to={budgetLink}>All {model.budgetRows.length} budgets</Link>}
+      </AttentionSummary>
     </section>}
     <Section title="Recent" link={{ to: '/transactions', label: 'See all' }}>
-      {model.recentTransactions.items.length === 0 ? <p className="mobile-home__muted">No transactions yet.</p> : <ul>{model.recentTransactions.items.slice(0, 4).map(({ transaction: tx }) => {
+      {model.recentTransactions.items.length === 0 ? <p className="mobile-home__muted">No transactions yet.</p> : <ul>{model.recentTransactions.items.slice(0, 4).map((item) => {
+        const tx = item.transaction;
         const needsCategory = (tx.kind === 'expense' || tx.kind === 'income') && tx.splits.length === 0 && tx.categoryId === undefined;
         const category = tx.categoryId === undefined ? undefined : names.get(tx.categoryId);
+        const route = tx.kind === 'transfer' ? transferRoute(item) : undefined;
         return <li key={tx.id}>
           <Link className="mobile-home__row mobile-home__recent" to={transactionsDrillLink({ accountId: tx.accountId, status: tx.status, from: String(tx.date), to: String(tx.date) })}>
             <span className="mobile-home__grow">
               <span className="mobile-home__payee">{tx.memo || 'No description'}</span>
               <span className="mobile-home__detail"><DateText value={String(tx.date)} />
-                {needsCategory ? <>{' · '}<span className="mobile-home__needs">Needs a category</span></>
+                {tx.kind === 'transfer' ? <>{' · '}<span className="mobile-home__transfer">Transfer{route === undefined ? '' : `: ${route}`}</span></>
+                  : needsCategory ? <>{' · '}<span className="mobile-home__needs">Needs a category</span></>
                   : category !== undefined && <>{' · '}{category}</>}</span>
             </span>
-            <span className="mobile-home__amount"><MoneyText value={tx.amount} sign="signed" tone={tx.amount.isNegative() ? 'spending' : 'positive'} /></span>
+            <span className="mobile-home__amount"><MoneyText value={tx.amount} sign="signed" tone={tx.kind === 'transfer' ? 'muted' : tx.amount.isNegative() ? 'spending' : 'positive'} /></span>
           </Link>
         </li>;
       })}</ul>}

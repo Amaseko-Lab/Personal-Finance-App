@@ -4,10 +4,12 @@ import { MIGRATIONS, SCHEMA_VERSION } from '../../persistence/migrations';
 import type { SqliteConnection } from '../../persistence/connection';
 import { createStore, type Store } from '../../store/store';
 import { createMemoryStore } from '../../store';
+import { createCategory } from '../../domain/categorization/category';
 import { createHolding, Quantity } from '../../domain/investments';
 import { createAccount } from '../../domain/ledger/account';
 import { Money } from '../../domain/money/money';
 import { createPlanScenario, defaultScenarioInput } from '../../domain/planning';
+import { createRecurringItem } from '../../domain/recurring';
 import { acceptanceSeed } from '../store/fixtures';
 import { seedLegacyDatabase, legacyFacts } from './legacy-fixtures';
 
@@ -49,6 +51,7 @@ async function everything(store: Store): Promise<unknown> {
     holdings: await store.holdings.list(),
     prices: await store.holdingPrices.list(),
     scenarios: await store.planScenarios.list(),
+    recurringItems: await store.recurringItems.list(),
   };
 }
 
@@ -90,7 +93,19 @@ describe('migration chain (roadmap Stage 20)', () => {
         id: 'h-new', accountId: 'acc-brokerage', name: 'Index fund', quantity: Quantity.fromDecimalString('2'),
         currency: 'USD', costBasis: Money.fromDecimalString('100', 'USD'), assetClass: 'stocks',
       }));
-      await store.planScenarios.save(createPlanScenario(defaultScenarioInput('plan-new', 'USD')));
+      // Category changes (v9) start empty on a migrated database, and can then be written.
+      expect(await conn.all('SELECT * FROM plan_category_changes')).toEqual([]);
+      await store.categories.create(createCategory({ id: 'cat-plan-chain', name: 'Plan chain category' }));
+      await store.planScenarios.save(createPlanScenario({
+        ...defaultScenarioInput('plan-new', 'USD'),
+        categoryChanges: [{ categoryId: 'cat-plan-chain', change: Money.fromDecimalString('-25', 'USD') }],
+      }));
+      expect((await store.planScenarios.get('plan-new'))?.categoryChanges).toHaveLength(1);
+      expect(await store.recurringItems.list()).toEqual([]);
+      await store.recurringItems.save(createRecurringItem({
+        id: 'bill-new', accountId: seed.accounts[0]!.id, payee: 'Rent', amount: Money.fromDecimalString('-1500', seed.accounts[0]!.currency),
+        frequency: 'monthly', nextDate: '2026-11-30', dayOfMonth: 31,
+      }));
 
       // And a backup of it restores into a fresh database identically.
       const backup = await store.backup.export({ created: '2026-09-23T00:00:00.000Z' });
