@@ -182,10 +182,10 @@ describe('restoreEntries', () => {
     const before = await fullState(store);
 
     const snapshot = await store.transactions.deleteEntries({ ids: ['i1'] });
-    // Deleting an imported row breaks batch undo…
+    // Deleting an imported row takes it out of the batch's count and total…
     expect(await store.importBatches.listRows('b1')).toHaveLength(1);
     await store.transactions.restoreEntries(snapshot);
-    // …and restoring it repairs it.
+    // …and restoring it puts both back.
     expect(await fullState(store)).toEqual(before);
     await store.importBatches.undo('b1');
     expect((await store.transactions.list()).map((t) => t.id)).not.toContain('i1');
