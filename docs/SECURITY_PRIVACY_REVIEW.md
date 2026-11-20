@@ -14,6 +14,7 @@ served with the production headers.
 | AI provider keys (optional, Anthropic or OpenRouter), used by receipt scanning, category suggestions and the assistant | `sessionStorage` by default; `localStorage`, unencrypted, only when the person ticks "Remember on this device". One entry in Settings → AI providers serves both features; the assistant has no key entry of its own. Never in the database, backups, sync or logs | Only to the provider it belongs to, as the request credential |
 | Receipt photo or PDF being scanned | Memory, while the scan dialog is open; never stored. Photos are re-encoded on the device first, which drops EXIF metadata including location. PDFs are sent as chosen (contents and metadata are not removed) under the fixed file name `receipt.pdf`; the real file name is never sent. The consent text says so | Only after per-session consent naming the provider and model, to `api.anthropic.com` or `openrouter.ai` (which passes it to the model's company) |
 | Transaction descriptions for category suggestions | The ledger; only the slice below leaves the device | Only when the person asks for suggestions and ticks this feature's own per-session consent naming the provider and model: each chosen row's description (memo) and whether it is money in or out, plus the active category names, numbered 1..n. No amounts, dates, balances, account names, notes or ids. The dialog previews exactly what is sent. Same two hosts as receipts; no new destination |
+| Twelve Data key (optional, for automatic daily closing prices of holdings that have a symbol) | `sessionStorage` by default; `localStorage`, unencrypted, only when the person ticks "Remember on this device" (`meridian.prices.*`). Never in the database, backups, sync or logs. Sent as an `Authorization: apikey` header, never in the URL | Only to `api.twelvedata.com`, together with the holding symbols (e.g. `ANT`) being priced. Never amounts, quantities, names, accounts or cost basis. Fetched at most once a day on opening Investments, or when the person presses Refresh. Returned prices are saved only for dates with no price yet, so manual prices always win |
 | Preferences (theme, CSV column mappings, AI provider and model choice, whether the assistant uses AI or the built-in answers) | `localStorage` | Never |
 | When a backup was last downloaded on this device (`meridian.backup.lastDownloadedAt.v1`): one ISO timestamp, never the file, its name or any ledger data. Drives the Settings status row and the 30-day reminder | `localStorage` | Never |
 | Captured bank alerts waiting for review (Android app only) | Plain JSON in the app-private native SharedPreferences (`meridian_capture`, key `alerts`): title and text (merchant, amount, card last four), package and time, up to 500 alerts, until the person saves or dismisses them. Not encrypted (S-08, accepted 2026-10-25, see §7). Excluded from backup and device transfer | Never |
@@ -99,13 +100,14 @@ long-lived grant or refresh token, or if the sync threat model (T1) changes.
 The Content Security Policy (`src/security/headers.ts`, served by
 `vercel.json` in production and by `vite preview` in every E2E run) allows
 connections only to the app's own origin, the optional AI providers
-(`https://api.anthropic.com`, `https://openrouter.ai`) and the optional Drive
+(`https://api.anthropic.com`, `https://openrouter.ai`), the optional price
+source (`https://api.twelvedata.com`) and the optional Drive
 sync (`https://www.googleapis.com`):
 
 ```
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self';
 img-src 'self' data: blob:; font-src 'self';
-connect-src 'self' https://api.anthropic.com https://openrouter.ai https://www.googleapis.com;
+connect-src 'self' https://api.anthropic.com https://openrouter.ai https://api.twelvedata.com https://www.googleapis.com;
 worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self';
 form-action 'self'; frame-ancestors 'none'
 ```

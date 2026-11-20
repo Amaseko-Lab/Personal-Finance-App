@@ -64,3 +64,5 @@
 .settings-icon-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap-target); min-height: var(--tap-target); vertical-align: middle; }
 .settings-details { margin-block: var(--space-2); }
 .settings-details > summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; color: var(--c-text-muted); }
+
+.settings-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }

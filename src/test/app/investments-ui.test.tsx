@@ -63,7 +63,7 @@ describe('Investments screen', () => {
     const details = screen.getByText('How this is calculated').closest('details')!;
     expect(details.open).toBe(false);
     expect(within(details).getAllByText(/./, { selector: 'p' }).map((p) => p.textContent)).toEqual([
-      "Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. No market data feed: prices are yours.",
+      "Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. Prices are yours, or fetched once a day from Twelve Data if you add a key in Settings; a price you enter for a date is never replaced by a fetched one.",
       'The market-value view beside it swaps in holdings value for accounts whose holdings are all priced, and shows the difference.',
     ]);
     const exclusion = screen.getByTestId('investments-net-worth-note');
