@@ -141,6 +141,17 @@ describe('grouping alerts into purchases', () => {
     expect(purchase!.date).toBe('2026-10-11');
   });
 
+  it('never merges a MariBank PayNow alert with a Wallet or DBS alert (Codex review, #164)', () => {
+    const mari = (postedAt: number): CapturedAlert => ({
+      id: 'm1', source: 'mari', packageName: MARI_PACKAGE, title: 'MariBank', postedAt,
+      text: "You've sent S$3.80 from A/C ending 1705 to SHOP PL via PayNow on 11 Oct 2026 18:51.",
+    });
+    const w = (postedAt: number): CapturedAlert => wallet('w1', 'Shop', 'SGD3.80 with DBS Visa Plat', postedAt);
+    expect(groupAlerts([w(at(18, 50)), mari(at(18, 51))])).toHaveLength(2);
+    expect(groupAlerts([mari(at(18, 50)), w(at(18, 51))])).toHaveLength(2);
+    expect(groupAlerts([dbs('d1', 'A card txn of SGD3.80 from DBS/POSB card ending 1702 to SHOP on 11 Oct 18:50 (SGT).', at(18, 50)), mari(at(18, 51))])).toHaveLength(2);
+  });
+
   it('keeps two same-amount purchases from the same app apart', () => {
     expect(groupAlerts([dbs('a', DBS_TEXT, at(12, 0)), dbs('b', DBS_TEXT, at(12, 1))])).toHaveLength(2);
   });

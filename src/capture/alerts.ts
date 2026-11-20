@@ -229,6 +229,9 @@ function samePurchase(a: Entry, b: Entry): boolean {
   if (a.parsed.total !== b.parsed.total) return false;
   if (a.parsed.currency === undefined || a.parsed.currency !== b.parsed.currency) return false;
   if (Math.abs(a.alert.postedAt - b.alert.postedAt) > SAME_PURCHASE_WINDOW_MS) return false;
+  // Only a DBS alert and a Wallet alert describe one card purchase; a MariBank PayNow transfer never does.
+  const pair = [a.alert.source, b.alert.source];
+  if (!pair.includes('dbs') || !pair.includes('wallet')) return false;
   const [bank, wallet] = a.alert.source === 'dbs' ? [a.parsed, b.parsed] : [b.parsed, a.parsed];
   return sameCard(bank, wallet);
 }
