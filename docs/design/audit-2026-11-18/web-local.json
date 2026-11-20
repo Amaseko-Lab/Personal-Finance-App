@@ -1,0 +1,3389 @@
+[
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/",
+    "status": 200,
+    "file": "local/phone/home.png",
+    "heading": "September 2026",
+    "excerpt": "September 2026\nLeft to spend\n$0.00\n\n$3,000.00 spent\nof $3,000.00\n\nDining is $50.00 over\nRent is all used\nGroceries has $50.00 left\nAll 4 budgets\nRecent\nSee all\nSeed portfolio savings transfer\nSep 22, 2026\n+$500.00\nSeed portfolio savings transfer\nSep 22, 2026\n−$500.00\nSeed portfolio monthly investment\nSep 21, 2026\n+$1,000.00\nSeed",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Choose month, September 2026",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false,
+    "assets": [
+      "/assets/main-B7Eopxm2.js",
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ]
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/",
+    "status": 200,
+    "file": "local/tablet/home.png",
+    "heading": "Overview",
+    "excerpt": "Overview\n\nA closed month. Figures are final.\n\nSeptember 2026\nAdd transaction\nLeft to spend\n$0.00\n\n$3,000.00 spent\nof $3,000.00 available\n\nDining is $50.00 over budget\nSee the purchases\n\nIncome\n$6,000.00\n, view the transactions\nSpending\n$3,000.00\n, view the transactions\nCash flow\n$3,000.00\n, view the transactions\nSavings rate\n50.",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "About Sep 2026 figures",
+        44
+      ],
+      [
+        "About net worth",
+        44
+      ],
+      [
+        "Chart",
+        38
+      ],
+      [
+        "Table",
+        38
+      ]
+    ],
+    "dialogs": [],
+    "rail": false,
+    "assets": [
+      "/assets/main-B7Eopxm2.js",
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ]
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/",
+    "status": 200,
+    "file": "local/desktop/home.png",
+    "heading": "Overview",
+    "excerpt": "Overview\n\nA closed month. Figures are final.\n\nSeptember 2026\nAdd transaction\nLeft to spend\n$0.00\n\n$3,000.00 spent\nof $3,000.00 available\n\nDining is $50.00 over budget\nSee the purchases\n\nIncome\n$6,000.00\n, view the transactions\nSpending\n$3,000.00\n, view the transactions\nCash flow\n$3,000.00\n, view the transactions\nSavings rate\n50.",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "About Sep 2026 figures",
+        44
+      ],
+      [
+        "About net worth",
+        44
+      ],
+      [
+        "Chart",
+        38
+      ],
+      [
+        "Table",
+        38
+      ]
+    ],
+    "dialogs": [],
+    "rail": false,
+    "assets": [
+      "/assets/main-B7Eopxm2.js",
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ]
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions",
+    "status": 200,
+    "file": "local/phone/transactions.png",
+    "heading": "Activity",
+    "excerpt": "Activity\nSearch\nPayee / memo\tAmount\nTuesday 22 September\nEveryday Checking → High-Yield Savings\nTransfer · High-Yield Savings\n+$500.00\nEveryday Checking → High-Yield Savings\nTransfer · Everyday Checking\n−$500.00\nMonday 21 September\nEveryday Checking → Brokerage\nTransfer · Brokerage\n+$1,000.00\nEveryday Checking → Brokerage\nTransf",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "More",
+        48
+      ],
+      [
+        "search",
+        48
+      ],
+      [
+        "Filters",
+        48
+      ],
+      [
+        "Select",
+        48
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        25
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        25
+      ],
+      [
+        "Edit Seed portfolio monthly investment",
+        25
+      ],
+      [
+        "Edit Seed portfolio monthly investment",
+        25
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/transactions",
+    "status": 200,
+    "file": "local/desktop/transactions.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nSearch\nFilters\n\tDate\tPayee / memo\tCategory\tAccount\tAmount\t\nActions\n\n\tSep 22, 2026\tSeed portfolio savings transferEveryday Checking → High-Yield Savings\tTransfer\tHigh-Yield Savings\t+$500.00\tDelete\n\tSep 22, 2026\tSeed portfolio savings transferEveryday Checking → H",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "search",
+        32
+      ],
+      [
+        "Filters",
+        32
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        25
+      ],
+      [
+        "Delete Seed portfolio savings transfer Sep 22, 2026",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/transactions",
+    "status": 200,
+    "file": "local/tablet/transactions.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nSearch\nFilters\n\tDate\tPayee / memo\tAmount\t\nActions\n\n\tSep 22, 2026\tSeed portfolio savings transferEveryday Checking → High-Yield Savings\nTransfer · High-Yield Savings\n\t+$500.00\tDelete\n\tSep 22, 2026\tSeed portfolio savings transferEveryday Checking → High-Yield Savi",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "search",
+        32
+      ],
+      [
+        "Filters",
+        32
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        25
+      ],
+      [
+        "Delete Seed portfolio savings transfer Sep 22, 2026",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/add",
+    "status": 200,
+    "file": "local/phone/add.png",
+    "heading": "Add transaction",
+    "excerpt": "Add transaction\nExpense\nIncome\nTransfer\nUSD\nDining\nGroceries\nRent\nUtilities\nSalary\nSplit…\nToday\nBrokerage\nAdd a note\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\nSave expense",
+    "documentWidth": 375,
+    "clippedRegions": [
+      [
+        "add-screen__chips",
+        375,
+        660
+      ]
+    ],
+    "topAction": [
+      [
+        "Close",
+        48
+      ],
+      [
+        "Scan a receipt instead",
+        48
+      ],
+      [
+        "Expense",
+        48
+      ],
+      [
+        "Income",
+        48
+      ],
+      [
+        "Transfer",
+        48
+      ],
+      [
+        "Amount in USD",
+        54
+      ],
+      [
+        "Dining",
+        48
+      ],
+      [
+        "Groceries",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/add",
+    "status": 200,
+    "file": "local/tablet/add.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nAdd transaction\nScan a receipt instead\nSingle\nTransfer\nAccount\nBrokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card\nDate\nAmount\n$\nEnter the amount without a sign. The type sets whether money comes in or goes out.\nType\nExpense\nIncome\nOpening balance\nCatego",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "Scan a receipt instead",
+        48
+      ],
+      [
+        "Single",
+        26
+      ],
+      [
+        "Transfer",
+        26
+      ],
+      [
+        "Brokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/add",
+    "status": 200,
+    "file": "local/desktop/add.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nAdd transaction\nScan a receipt instead\nSingle\nTransfer\nAccount\nBrokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card\nDate\nAmount\n$\nEnter the amount without a sign. The type sets whether money comes in or goes out.\nType\nExpense\nIncome\nOpening balance\nCatego",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "Scan a receipt instead",
+        48
+      ],
+      [
+        "Single",
+        26
+      ],
+      [
+        "Transfer",
+        26
+      ],
+      [
+        "Brokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/budget",
+    "status": 200,
+    "file": "local/phone/budget.png",
+    "heading": "Budget",
+    "excerpt": "Budget\nSeptember 2026\nLeft to spend\n$0.00\nReady to assign\n+$28,500.00\nMore figures\nDining is $50.00 over\nCover $50.00\nDining\n$50.00 over of $200.00\nGroceries\n$50.00 left of $650.00\nRent\n$0.00 left of $2,000.00\nSalary\nNo budget yet\nUtilities\n$0.00 left of $150.00",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        48
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "About Ready to assign",
+        48
+      ],
+      [
+        "Cover $50.00",
+        48
+      ],
+      [
+        "Dining\n$50.00 over of $200.00",
+        63
+      ],
+      [
+        "Groceries\n$50.00 left of $650.00",
+        63
+      ],
+      [
+        "Rent\n$0.00 left of $2,000.00",
+        63
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/goals",
+    "status": 200,
+    "file": "local/phone/goals.png",
+    "heading": "Goals",
+    "excerpt": "Goals\nSeptember 2026\nAvailable to budget\n+$28,500.00\nAvailable for goals\n$28,500.00\nMore figures\nHow availability is calculated\nEmergency fund\nAccount: High-Yield Savings\nDeadline: December 2027\n\n$10,000.00 saved of $20,000.00\n\n$10,000.00 to go · needs $666.67 a month for 15 months\n\nAdd\nContribution history\nOct 1, 2025\n+$10,000.",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        48
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "New goal",
+        48
+      ],
+      [
+        "Edit Emergency fund",
+        48
+      ],
+      [
+        "Add contribution to Emergency fund",
+        48
+      ],
+      [
+        "Delete Emergency fund",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/budget",
+    "status": 200,
+    "file": "local/tablet/budget.png",
+    "heading": "Budget",
+    "excerpt": "Budget\n\nA closed month. Figures are final.\n\nSeptember 2026\nThis month\nAssigned\n$3,000.00\nCarry in\n$0.00\nSpent\n$3,000.00\nLeft to spend\n$0.00\nReady to assign\n+$28,500.00\nCleared cash not yet set aside for budgets or goals.\nDining is $50.00 over\nCover $50.00 from Ready to assign\nCategory\nAssigned\nCarry in\nSpent\nLeft\nUsed\nUnspent mo",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "This month",
+        26
+      ],
+      [
+        "Cover $50.00 from Ready to assign",
+        26
+      ],
+      [
+        "Assigned for Dining",
+        48
+      ],
+      [
+        "View 250.00 spent on Dining",
+        48
+      ],
+      [
+        "Unspent money for Dining: Start fresh",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/budget",
+    "status": 200,
+    "file": "local/desktop/budget.png",
+    "heading": "Budget",
+    "excerpt": "Budget\n\nA closed month. Figures are final.\n\nSeptember 2026\nThis month\nAssigned\n$3,000.00\nCarry in\n$0.00\nSpent\n$3,000.00\nLeft to spend\n$0.00\nReady to assign\n+$28,500.00\nCleared cash not yet set aside for budgets or goals.\nDining is $50.00 over\nCover $50.00 from Ready to assign\nCategory\tAssigned\tCarry in\tSpent\tLeft\tUsed\tUnspent mo",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "This month",
+        26
+      ],
+      [
+        "Cover $50.00 from Ready to assign",
+        26
+      ],
+      [
+        "Assigned for Dining",
+        32
+      ],
+      [
+        "View 250.00 spent on Dining",
+        22
+      ],
+      [
+        "Unspent money for Dining: Start fresh",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/goals",
+    "status": 200,
+    "file": "local/tablet/goals.png",
+    "heading": "Goals",
+    "excerpt": "Goals\n\nSet savings targets and record what you put toward them. Goals don’t change your transactions.\n\nSeptember 2026\nNew goal\nAvailable to budget\n+$28,500.00\nAvailable for goals\n$28,500.00\nCleared checking, savings and cash\n$39,000.00\nBudget remaining\n+$0.00\nSaved for goals\n+$10,500.00\nHow availability is calculated\nEmergency f",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "New goal",
+        32
+      ],
+      [
+        "Edit Emergency fund",
+        26
+      ],
+      [
+        "Add contribution to Emergency fund",
+        26
+      ],
+      [
+        "Delete Emergency fund",
+        26
+      ],
+      [
+        "Edit contribution from Oct 1, 2025",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/plan",
+    "status": 200,
+    "file": "local/phone/plan.png",
+    "heading": "Plan",
+    "excerpt": "Plan\n\nNot financial advice.\n\nDefault assumptions (not saved)\nIn 30 years · Nov 2056\n$3,727,928.98\n$1,762,323.33 in today's money\nNet worth today\n$79,050.00\nFinancial independence\nJul 2047 in 20 years 8 months\nMonthly surplus now\n+$2,750.00\nProjected net worth — Base plan\nProjected\nToday's money\nLow–high return range\n$5.1M\nProjec",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About this plan",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/goals",
+    "status": 200,
+    "file": "local/desktop/goals.png",
+    "heading": "Goals",
+    "excerpt": "Goals\n\nSet savings targets and record what you put toward them. Goals don’t change your transactions.\n\nSeptember 2026\nNew goal\nAvailable to budget\n+$28,500.00\nAvailable for goals\n$28,500.00\nCleared checking, savings and cash\n$39,000.00\nBudget remaining\n+$0.00\nSaved for goals\n+$10,500.00\nHow availability is calculated\nEmergency f",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "New goal",
+        32
+      ],
+      [
+        "Edit Emergency fund",
+        26
+      ],
+      [
+        "Add contribution to Emergency fund",
+        26
+      ],
+      [
+        "Delete Emergency fund",
+        26
+      ],
+      [
+        "Edit contribution from Oct 1, 2025",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/plan",
+    "status": 200,
+    "file": "local/tablet/plan.png",
+    "heading": "Plan",
+    "excerpt": "Plan\n\nLong-term projections from your real starting point. A projection is arithmetic on the assumptions you choose — not a prediction, and not financial advice.\n\nDefault assumptions (not saved)\nIn 30 years · Nov 2056\n$3,727,928.98\n$1,762,323.33 in today's money · range $2,859,680.44 to $5,075,059.94\nNet worth today\n$79,050.00\nc",
+    "documentWidth": 768,
+    "clippedRegions": [
+      [
+        "meridian-flowchart__table",
+        648,
+        657
+      ]
+    ],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/net-worth",
+    "status": 200,
+    "file": "local/phone/net-worth.png",
+    "heading": "Net worth",
+    "excerpt": "Net worth\nNovember 2026\nNet worth history\n$70,700.00\nAs of Nov 30\nRecords start Oct 1, 2025.\nDec 2024: $0.00Jan 2025: $0.00Feb 2025: $0.00Mar 2025: $0.00Apr 2025: $0.00May 2025: $0.00Jun 2025: $0.00Jul 2025: $0.00Aug 2025: $0.00Sep 2025: $0.00Oct 2025: $37,700.00Nov 2025: $40,700.00Dec 2025: $43,700.00Jan 2026: $46,700.00Feb 202",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "More figures",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/plan",
+    "status": 200,
+    "file": "local/desktop/plan.png",
+    "heading": "Plan",
+    "excerpt": "Plan\n\nLong-term projections from your real starting point. A projection is arithmetic on the assumptions you choose — not a prediction, and not financial advice.\n\nDefault assumptions (not saved)\nIn 30 years · Nov 2056\n$3,727,928.98\n$1,762,323.33 in today's money · range $2,859,680.44 to $5,075,059.94\nNet worth today\n$79,050.00\nc",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "radio",
+        18
+      ],
+      [
+        "radio",
+        18
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/net-worth",
+    "status": 200,
+    "file": "local/tablet/net-worth.png",
+    "heading": "Net worth",
+    "excerpt": "Net worth\n\nMonth-by-month cleared net worth across every account, including liabilities and archived accounts.\n\nNovember 2026\nNet worth history\n\n24 months ending November 2026.\n\nNet worth\n$70,700.00\nAs of Nov 30, 2026 · USD\nYour records start on Oct 1, 2025, your first cleared transaction. Earlier months in this range show zero ",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/reports",
+    "status": 200,
+    "file": "local/phone/reports.png",
+    "heading": "Reports",
+    "excerpt": "Reports\nSeptember 2026\nMonth\n3M\nYTD\n12M\nSpending\nCash flow\nNet worth\nSpending by category\nRent\n$2,000.00\n66.67%\nGroceries\n$600.00\n20.00%\nDining\n$250.00\n8.33%\nUtilities\n$150.00\n5.00%\nNet spending by category, 2026-09-01 to 2026-09-30 (USD)\nCategory\nNet spending\nType\nTransactions\nRent\n$2,000.00\nGroceries\n$600.00\nDining\n$250.00\nUti",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        48
+      ],
+      [
+        "Choose month, September 2026",
+        48
+      ],
+      [
+        "Next month",
+        48
+      ],
+      [
+        "Month",
+        48
+      ],
+      [
+        "3M",
+        48
+      ],
+      [
+        "YTD",
+        48
+      ],
+      [
+        "12M",
+        48
+      ],
+      [
+        "Spending",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/net-worth",
+    "status": 200,
+    "file": "local/desktop/net-worth.png",
+    "heading": "Net worth",
+    "excerpt": "Net worth\n\nMonth-by-month cleared net worth across every account, including liabilities and archived accounts.\n\nNovember 2026\nNet worth history\n\n24 months ending November 2026.\n\nNet worth\n$70,700.00\nAs of Nov 30, 2026 · USD\nYour records start on Oct 1, 2025, your first cleared transaction. Earlier months in this range show zero ",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/reports",
+    "status": 200,
+    "file": "local/tablet/reports.png",
+    "heading": "Reports",
+    "excerpt": "Reports\n\nWhere cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded.\n\nSeptember 2026\nMonth\n3 months\nYear to date\n12 months\nSpending\nIncome & cash flow\nNet worth\nSpending by category · September 2026\n\nNet spending is cleared expenses less refunds recorded against",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "Month",
+        32
+      ],
+      [
+        "3 months",
+        32
+      ],
+      [
+        "Year to date",
+        32
+      ],
+      [
+        "12 months",
+        32
+      ],
+      [
+        "Spending",
+        40
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/investments",
+    "status": 200,
+    "file": "local/phone/investments.png",
+    "heading": "Investments",
+    "excerpt": "Investments\nHow this is calculated\nTotal holdings value\n$40,350.00\nPortfolio\nMarket value\n$40,350.00\nTotal gain\n+$8,350.00\n+26.09% on net contributions\nMore figures\nAllocation by asset class\nStocks\n$36,750.00\n91.08%\nBonds\n$3,600.00\n8.92%\nBrokerage\nLedger balance\n$32,000.00\nHoldings value\n$40,350.00\nMarket value\n$40,350.00\nContri",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About net worth",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/reports",
+    "status": 200,
+    "file": "local/desktop/reports.png",
+    "heading": "Reports",
+    "excerpt": "Reports\n\nWhere cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded.\n\nSeptember 2026\nMonth\n3 months\nYear to date\n12 months\nSpending\nIncome & cash flow\nNet worth\nSpending by category · September 2026\n\nNet spending is cleared expenses less refunds recorded against",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "Month",
+        32
+      ],
+      [
+        "3 months",
+        32
+      ],
+      [
+        "Year to date",
+        32
+      ],
+      [
+        "12 months",
+        32
+      ],
+      [
+        "Spending",
+        40
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/assistant",
+    "status": 200,
+    "file": "local/phone/assistant.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nNothing is sent until you set one up.\n\nNo AI provider yet.\nSet up an AI provider\nUse the built-in assistant",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Use the built-in assistant",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/investments",
+    "status": 200,
+    "file": "local/tablet/investments.png",
+    "heading": "Investments",
+    "excerpt": "Investments\nHow this is calculated\nTotal holdings value\n$40,350.00\n\n2 holdings valued at the latest manual price.\n\nHoldings value is entered by you and is not included in net worth (the ledger's book figure, which counts each account's ledger balance, shown with every account below).\n\nPortfolio\nMarket value\n$40,350.00\nholdings v",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/investments",
+    "status": 200,
+    "file": "local/desktop/investments.png",
+    "heading": "Investments",
+    "excerpt": "Investments\nHow this is calculated\nTotal holdings value\n$40,350.00\n\n2 holdings valued at the latest manual price.\n\nHoldings value is entered by you and is not included in net worth (the ledger's book figure, which counts each account's ledger balance, shown with every account below).\n\nPortfolio\nMarket value\n$40,350.00\nholdings v",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/assistant",
+    "status": 200,
+    "file": "local/tablet/assistant.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nQuestions about your own numbers, answered from your ledger. Information, not financial advice.",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings",
+    "status": 200,
+    "file": "local/phone/settings.png",
+    "heading": "Settings",
+    "excerpt": "Settings\nAccounts\nCategories\nRules\nData\n!\nNeeds attention:\nNo backup yet\nSync\nAI providers\nAppearance",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/assistant",
+    "status": 200,
+    "file": "local/desktop/assistant.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nQuestions about your own numbers, answered from your ledger for Nov 2026. Information, not financial advice.\n\nTry one of these, or ask your own:\n\nHow am I doing this month?\nWhere did my money go this month?\nAm I on budget?\nHow are my goals doing?\nCan I afford $500?\nWhen could I reach financial independence?",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "How am I doing this month?",
+        32
+      ],
+      [
+        "Where did my money go this month?",
+        32
+      ],
+      [
+        "Am I on budget?",
+        32
+      ],
+      [
+        "How are my goals doing?",
+        32
+      ],
+      [
+        "Can I afford $500?",
+        32
+      ],
+      [
+        "When could I reach financial independence?",
+        32
+      ],
+      [
+        "Which month did I spend the most?",
+        32
+      ],
+      [
+        "Ask",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings",
+    "status": 200,
+    "file": "local/tablet/settings.png",
+    "heading": "Settings",
+    "excerpt": "Settings\nAccounts\nAdd, rename and archive accounts\nCategories\nThe categories you sort spending into\nRules\nSort payees into categories automatically\nData\n!\nNeeds attention:\nNo backup yet\nSync\nKeep your devices in step through Google Drive\nAI providers\nKeys and models for receipts and the assistant\nAppearance\nTheme, accent colour ",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/accounts",
+    "status": 200,
+    "file": "local/phone/settings-accounts.png",
+    "heading": "Accounts",
+    "excerpt": "Accounts\nAccounts\nAccounts\nName\tActions\nBrokerage\nInvestment\n\t\n\nEveryday Checking\nChecking\n\t\n\nHigh-Yield Savings\nSavings\n\t\n\nRewards Card\nCredit card\n\t",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Add account",
+        48
+      ],
+      [
+        "Edit Brokerage",
+        48
+      ],
+      [
+        "Archive Brokerage",
+        48
+      ],
+      [
+        "Edit Everyday Checking",
+        48
+      ],
+      [
+        "Archive Everyday Checking",
+        48
+      ],
+      [
+        "Edit High-Yield Savings",
+        48
+      ],
+      [
+        "Archive High-Yield Savings",
+        48
+      ],
+      [
+        "Edit Rewards Card",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings",
+    "status": 200,
+    "file": "local/desktop/settings.png",
+    "heading": "Settings",
+    "excerpt": "Settings\nAccounts\nAdd, rename and archive accounts\nCategories\nThe categories you sort spending into\nRules\nSort payees into categories automatically\nData\n!\nNeeds attention:\nNo backup yet\nSync\nKeep your devices in step through Google Drive\nAI providers\nKeys and models for receipts and the assistant\nAppearance\nTheme, accent colour ",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/categories",
+    "status": 200,
+    "file": "local/phone/settings-categories.png",
+    "heading": "Categories",
+    "excerpt": "Categories\nCategories\nCategories\nName\tActions\nDining\n\t\n\n\nGroceries\n\t\n\n\nRent\n\t\n\n\nSalary\n\t\n\n\nUtilities\n\t",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Add category",
+        48
+      ],
+      [
+        "Edit Dining",
+        48
+      ],
+      [
+        "Archive Dining",
+        48
+      ],
+      [
+        "Edit Groceries",
+        48
+      ],
+      [
+        "Archive Groceries",
+        48
+      ],
+      [
+        "Edit Rent",
+        48
+      ],
+      [
+        "Archive Rent",
+        48
+      ],
+      [
+        "Edit Salary",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/accounts",
+    "status": 200,
+    "file": "local/tablet/settings-accounts.png",
+    "heading": "Accounts",
+    "excerpt": "Settings\nAccounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCreate account\nAccounts\nName\tType\tActions\nBrokerage\tInvestment\t\nEdit\nArchive\n\nEveryday Checking\tChecking\t\nEdit\nArchive\n\nHigh-Yield Savings\tSavings\t\nEdit\nArchive\n\nRewards Card\tCredit card\t\nEdit\nArchive",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Create account",
+        32
+      ],
+      [
+        "Edit Brokerage",
+        26
+      ],
+      [
+        "Archive Brokerage",
+        26
+      ],
+      [
+        "Edit Everyday Checking",
+        26
+      ],
+      [
+        "Archive Everyday Checking",
+        26
+      ],
+      [
+        "Edit High-Yield Savings",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/accounts",
+    "status": 200,
+    "file": "local/desktop/settings-accounts.png",
+    "heading": "Accounts",
+    "excerpt": "Settings\nAccounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCreate account\nAccounts\nName\tType\tActions\nBrokerage\tInvestment\t\nEdit\nArchive\n\nEveryday Checking\tChecking\t\nEdit\nArchive\n\nHigh-Yield Savings\tSavings\t\nEdit\nArchive\n\nRewards Card\tCredit card\t\nEdit\nArchive",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Create account",
+        32
+      ],
+      [
+        "Edit Brokerage",
+        26
+      ],
+      [
+        "Archive Brokerage",
+        26
+      ],
+      [
+        "Edit Everyday Checking",
+        26
+      ],
+      [
+        "Archive Everyday Checking",
+        26
+      ],
+      [
+        "Edit High-Yield Savings",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/rules",
+    "status": 200,
+    "file": "local/phone/settings-rules.png",
+    "heading": "Rules",
+    "excerpt": "Rules\nCategorization rules\nApply 0 changes",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Add rule",
+        48
+      ],
+      [
+        "Apply 0 changes",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/categories",
+    "status": 200,
+    "file": "local/tablet/settings-categories.png",
+    "heading": "Categories",
+    "excerpt": "Settings\nCategories\nCategories\nCategory name\nCreate category\nCategories\nName\tActions\n\nDining\n\t\nEdit\nArchive\n\n\nGroceries\n\t\nEdit\nArchive\n\n\nRent\n\t\nEdit\nArchive\n\n\nSalary\n\t\nEdit\nArchive\n\n\nUtilities\n\t\nEdit\nArchive",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Create category",
+        32
+      ],
+      [
+        "Edit Dining",
+        26
+      ],
+      [
+        "Archive Dining",
+        26
+      ],
+      [
+        "Edit Groceries",
+        26
+      ],
+      [
+        "Archive Groceries",
+        26
+      ],
+      [
+        "Edit Rent",
+        26
+      ],
+      [
+        "Archive Rent",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/categories",
+    "status": 200,
+    "file": "local/desktop/settings-categories.png",
+    "heading": "Categories",
+    "excerpt": "Settings\nCategories\nCategories\nCategory name\nCreate category\nCategories\nName\tActions\n\nDining\n\t\nEdit\nArchive\n\n\nGroceries\n\t\nEdit\nArchive\n\n\nRent\n\t\nEdit\nArchive\n\n\nSalary\n\t\nEdit\nArchive\n\n\nUtilities\n\t\nEdit\nArchive",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Create category",
+        32
+      ],
+      [
+        "Edit Dining",
+        26
+      ],
+      [
+        "Archive Dining",
+        26
+      ],
+      [
+        "Edit Groceries",
+        26
+      ],
+      [
+        "Archive Groceries",
+        26
+      ],
+      [
+        "Edit Rent",
+        26
+      ],
+      [
+        "Archive Rent",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/rules",
+    "status": 200,
+    "file": "local/tablet/settings-rules.png",
+    "heading": "Rules",
+    "excerpt": "Settings\nRules\nCategorization rules\nPayee pattern\nCategory\nChoose category\nDining\nGroceries\nRent\nSalary\nUtilities\nCreate rule\n\n0 transactions would change if the current rules are applied.\n\nApply inspected changes",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Choose category\nDining\nGroceries\nRent\nSalary\nUtilities",
+        32
+      ],
+      [
+        "Create rule",
+        32
+      ],
+      [
+        "Apply inspected changes",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/data",
+    "status": 200,
+    "file": "local/phone/settings-data.png",
+    "heading": "Data",
+    "excerpt": "Data\nYour data\nBackup\n\n!\nNeeds attention:\nNo backup yet\n\nDownload backup\n\nReplaces your current data with a backup file.\n\nChoose a backup file\nStorage and checks\nImport history\n\nNo imports yet.",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About backup status",
+        48
+      ],
+      [
+        "Download backup",
+        32
+      ],
+      [
+        "file",
+        21
+      ],
+      [
+        "About storage details",
+        48
+      ],
+      [
+        "button",
+        32
+      ],
+      [
+        "button",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/rules",
+    "status": 200,
+    "file": "local/desktop/settings-rules.png",
+    "heading": "Rules",
+    "excerpt": "Settings\nRules\nCategorization rules\nPayee pattern\nCategory\nChoose category\nDining\nGroceries\nRent\nSalary\nUtilities\nCreate rule\n\n0 transactions would change if the current rules are applied.\n\nApply inspected changes",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Choose category\nDining\nGroceries\nRent\nSalary\nUtilities",
+        32
+      ],
+      [
+        "Create rule",
+        32
+      ],
+      [
+        "Apply inspected changes",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/data",
+    "status": 200,
+    "file": "local/tablet/settings-data.png",
+    "heading": "Data",
+    "excerpt": "Settings\nData\nImport history\n\nEach import is one batch. Undoing a batch removes exactly the transactions it created and nothing else.\n\nNo imports yet. Import a CSV, OFX, QFX or QIF file from the Transactions page.\n\nYour data\nBackup on this device\n!\nNeeds attention:\nNo backup yet\nThe app cannot tell whether the file was kept. Bac",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Download backup",
+        32
+      ],
+      [
+        "file",
+        21
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/sync",
+    "status": 200,
+    "file": "local/phone/settings-sync.png",
+    "heading": "Sync",
+    "excerpt": "Sync\nSync between devices\n\nSync isn’t available in this build.",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/data",
+    "status": 200,
+    "file": "local/desktop/settings-data.png",
+    "heading": "Data",
+    "excerpt": "Settings\nData\nImport history\n\nEach import is one batch. Undoing a batch removes exactly the transactions it created and nothing else.\n\nNo imports yet. Import a CSV, OFX, QFX or QIF file from the Transactions page.\n\nYour data\nBackup on this device\n!\nNeeds attention:\nNo backup yet\nThe app cannot tell whether the file was kept. Bac",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Download backup",
+        32
+      ],
+      [
+        "file",
+        21
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/sync",
+    "status": 200,
+    "file": "local/tablet/settings-sync.png",
+    "heading": "Sync",
+    "excerpt": "Settings\nSync\nSync between devices\n\nSync with Google Drive is not set up for this copy of Meridian (it needs a Google client ID when it is built).",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/ai-providers",
+    "status": 200,
+    "file": "local/phone/settings-ai-providers.png",
+    "heading": "AI providers",
+    "excerpt": "AI providers\nAI providers\n\nOptional. Reads receipts and powers the Assistant if you choose it.\n\nAI provider\nNone\nAnthropic\nOpenRouter",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About AI providers",
+        48
+      ],
+      [
+        "None\nAnthropic\nOpenRouter",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/sync",
+    "status": 200,
+    "file": "local/desktop/settings-sync.png",
+    "heading": "Sync",
+    "excerpt": "Settings\nSync\nSync between devices\n\nSync with Google Drive is not set up for this copy of Meridian (it needs a Google client ID when it is built).",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/ai-providers",
+    "status": 200,
+    "file": "local/tablet/settings-ai-providers.png",
+    "heading": "AI providers",
+    "excerpt": "Settings\nAI providers\nAI providers\n\nUsed to read scanned receipts, and by the Assistant if you choose it there. Optional: without a provider you can still scan a receipt and type its details in yourself, and the Assistant answers on this device.\n\nAI provider\nNone\nAnthropic\nOpenRouter",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "None\nAnthropic\nOpenRouter",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/appearance",
+    "status": 200,
+    "file": "local/phone/settings-appearance.png",
+    "heading": "Appearance",
+    "excerpt": "Appearance\nAppearance\nAccent colour\nMint\nSky\nIris\nRose\nLime\nText size\nSmall\nMedium\nLarge\nExtra large\n\nMedium text: Your groceries are on track this month.",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/design-system",
+    "status": 200,
+    "file": "local/phone/design-system.png",
+    "heading": "Design system",
+    "excerpt": "Design system\n\ndeveloper preview · tokens · primitives · not production UI\n\nTypography\nsystem grotesque · tabular numerals\nDisplay — net worth headline $128,440.00\nTitle — page and section titles\nLABEL — COLUMN HEADERS, NAV, CAPTIONS\nBody — general interface text at the dense 14px base.\nCompact body — helper and secondary text, ",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/ai-providers",
+    "status": 200,
+    "file": "local/desktop/settings-ai-providers.png",
+    "heading": "AI providers",
+    "excerpt": "Settings\nAI providers\nAI providers\n\nUsed to read scanned receipts, and by the Assistant if you choose it there. Optional: without a provider you can still scan a receipt and type its details in yourself, and the Assistant answers on this device.\n\nAI provider\nNone\nAnthropic\nOpenRouter",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "None\nAnthropic\nOpenRouter",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/appearance",
+    "status": 200,
+    "file": "local/tablet/settings-appearance.png",
+    "heading": "Appearance",
+    "excerpt": "Settings\nAppearance\nAppearance\nAccent colour\n\nColours buttons, links, the selected page and goal progress. Money colours stay the same so numbers keep their meaning.\n\nMint\nSky\nIris\nRose\nLime\nOverview\nSave\n+10.00\nText size\nSmall\nMedium\nLarge\nExtra large\n\nMedium text: Your groceries are on track this month.\n\nSaved on this device.",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/ :: month-picker",
+    "file": "local/phone/month-picker.png",
+    "heading": "September 2026",
+    "excerpt": "September 2026\nLeft to spend\n$0.00\n\n$3,000.00 spent\nof $3,000.00\n\nDining is $50.00 over\nRent is all used\nGroceries has $50.00 left\nAll 4 budgets\nRecent\nSee all\nSeed portfolio savings transfer\nSep 22, 2026\n+$500.00\nSeed portfolio savings transfer\nSep 22, 2026\n−$500.00\nSeed portfolio monthly investment\nSep 21, 2026\n+$1,000.00\nSeed",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Choose month, September 2026",
+        48
+      ],
+      [
+        "Previous year",
+        48
+      ],
+      [
+        "Next year",
+        48
+      ],
+      [
+        "January 2026",
+        48
+      ],
+      [
+        "February 2026",
+        48
+      ],
+      [
+        "March 2026",
+        48
+      ],
+      [
+        "April 2026",
+        48
+      ],
+      [
+        "May 2026",
+        48
+      ]
+    ],
+    "dialogs": [
+      "Choose a month\n2026\nJan\nFeb\nMar\nApr\nMay\nJun\nJul\nAug\nSep\nOct\nNov\nDec\nThis month"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/design-system",
+    "status": 200,
+    "file": "local/tablet/design-system.png",
+    "heading": "Design system",
+    "excerpt": "Design system\n\ndeveloper preview · tokens · primitives · not production UI\n\nTypography\nsystem grotesque · tabular numerals\nDisplay — net worth headline $128,440.00\nTitle — page and section titles\nLABEL — COLUMN HEADERS, NAV, CAPTIONS\nBody — general interface text at the dense 14px base.\nCompact body — helper and secondary text, ",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Primary action",
+        32
+      ],
+      [
+        "Secondary",
+        32
+      ],
+      [
+        "Ghost",
+        32
+      ],
+      [
+        "Delete",
+        32
+      ],
+      [
+        "Disabled",
+        32
+      ],
+      [
+        "Small",
+        26
+      ],
+      [
+        "Small primary",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/appearance",
+    "status": 200,
+    "file": "local/desktop/settings-appearance.png",
+    "heading": "Appearance",
+    "excerpt": "Settings\nAppearance\nAppearance\nAccent colour\n\nColours buttons, links, the selected page and goal progress. Money colours stay the same so numbers keep their meaning.\n\nMint\nSky\nIris\nRose\nLime\nOverview\nSave\n+10.00\nText size\nSmall\nMedium\nLarge\nExtra large\n\nMedium text: Your groceries are on track this month.\n\nSaved on this device.",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/ :: global-more",
+    "file": "local/phone/global-more.png",
+    "heading": "September 2026",
+    "excerpt": "September 2026\nLeft to spend\n$0.00\n\n$3,000.00 spent\nof $3,000.00\n\nDining is $50.00 over\nRent is all used\nGroceries has $50.00 left\nAll 4 budgets\nRecent\nSee all\nSeed portfolio savings transfer\nSep 22, 2026\n+$500.00\nSeed portfolio savings transfer\nSep 22, 2026\n−$500.00\nSeed portfolio monthly investment\nSep 21, 2026\n+$1,000.00\nSeed",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Choose month, September 2026",
+        48
+      ]
+    ],
+    "dialogs": [
+      "More\nBudget\nGoals\nPlan\nReports\nInvestments\nSettings"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/design-system",
+    "status": 200,
+    "file": "local/desktop/design-system.png",
+    "heading": "Design system",
+    "excerpt": "Design system\n\ndeveloper preview · tokens · primitives · not production UI\n\nTypography\nsystem grotesque · tabular numerals\nDisplay — net worth headline $128,440.00\nTitle — page and section titles\nLABEL — COLUMN HEADERS, NAV, CAPTIONS\nBody — general interface text at the dense 14px base.\nCompact body — helper and secondary text, ",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Primary action",
+        32
+      ],
+      [
+        "Secondary",
+        32
+      ],
+      [
+        "Ghost",
+        32
+      ],
+      [
+        "Delete",
+        32
+      ],
+      [
+        "Disabled",
+        32
+      ],
+      [
+        "Small",
+        26
+      ],
+      [
+        "Small primary",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/ :: month-picker",
+    "file": "local/tablet/month-picker.png",
+    "heading": "Overview",
+    "excerpt": "Overview\n\nA closed month. Figures are final.\n\nSeptember 2026\nAdd transaction\nLeft to spend\n$0.00\n\n$3,000.00 spent\nof $3,000.00 available\n\nDining is $50.00 over budget\nSee the purchases\n\nIncome\n$6,000.00\n, view the transactions\nSpending\n$3,000.00\n, view the transactions\nCash flow\n$3,000.00\n, view the transactions\nSavings rate\n50.",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "About Sep 2026 figures",
+        44
+      ],
+      [
+        "About net worth",
+        44
+      ],
+      [
+        "Chart",
+        38
+      ],
+      [
+        "Table",
+        38
+      ],
+      [
+        "Previous year",
+        26
+      ]
+    ],
+    "dialogs": [
+      "2026\nJan\nFeb\nMar\nApr\nMay\nJun\nJul\nAug\nSep\nOct\nNov\nDec\nThis month"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/ :: month-picker",
+    "file": "local/desktop/month-picker.png",
+    "heading": "Overview",
+    "excerpt": "Overview\n\nA closed month. Figures are final.\n\nSeptember 2026\nAdd transaction\nLeft to spend\n$0.00\n\n$3,000.00 spent\nof $3,000.00 available\n\nDining is $50.00 over budget\nSee the purchases\n\nIncome\n$6,000.00\n, view the transactions\nSpending\n$3,000.00\n, view the transactions\nCash flow\n$3,000.00\n, view the transactions\nSavings rate\n50.",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "About Sep 2026 figures",
+        44
+      ],
+      [
+        "About net worth",
+        44
+      ],
+      [
+        "Chart",
+        38
+      ],
+      [
+        "Table",
+        38
+      ],
+      [
+        "Previous year",
+        26
+      ]
+    ],
+    "dialogs": [
+      "2026\nJan\nFeb\nMar\nApr\nMay\nJun\nJul\nAug\nSep\nOct\nNov\nDec\nThis month"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: add-transaction",
+    "file": "local/phone/add-transaction.png",
+    "heading": "Add transaction",
+    "excerpt": "Add transaction\nExpense\nIncome\nTransfer\nUSD\nDining\nGroceries\nRent\nUtilities\nSalary\nSplit…\nToday\nBrokerage\nAdd a note\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\nSave expense",
+    "documentWidth": 375,
+    "clippedRegions": [
+      [
+        "add-screen__chips",
+        375,
+        660
+      ]
+    ],
+    "topAction": [
+      [
+        "Close",
+        48
+      ],
+      [
+        "Scan a receipt instead",
+        48
+      ],
+      [
+        "Expense",
+        48
+      ],
+      [
+        "Income",
+        48
+      ],
+      [
+        "Transfer",
+        48
+      ],
+      [
+        "Amount in USD",
+        54
+      ],
+      [
+        "Dining",
+        48
+      ],
+      [
+        "Groceries",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/ :: add-transaction",
+    "file": "local/tablet/add-transaction.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nAdd transaction\nScan a receipt instead\nSingle\nTransfer\nAccount\nBrokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card\nDate\nAmount\n$\nEnter the amount without a sign. The type sets whether money comes in or goes out.\nType\nExpense\nIncome\nOpening balance\nCatego",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "Scan a receipt instead",
+        48
+      ],
+      [
+        "Single",
+        26
+      ],
+      [
+        "Transfer",
+        26
+      ],
+      [
+        "Brokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/ :: add-transaction",
+    "file": "local/desktop/add-transaction.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nAdd transaction\nScan a receipt instead\nSingle\nTransfer\nAccount\nBrokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card\nDate\nAmount\n$\nEnter the amount without a sign. The type sets whether money comes in or goes out.\nType\nExpense\nIncome\nOpening balance\nCatego",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "Scan a receipt instead",
+        48
+      ],
+      [
+        "Single",
+        26
+      ],
+      [
+        "Transfer",
+        26
+      ],
+      [
+        "Brokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: ledger-more",
+    "file": "local/phone/ledger-more.png",
+    "heading": "Activity",
+    "excerpt": "Activity\nMore actions\nImport\nScan receipt\nExport\nSuggest categories\nSearch\nPayee / memo\tAmount\nTuesday 22 September\nEveryday Checking → High-Yield Savings\nTransfer · High-Yield Savings\n+$500.00\nEveryday Checking → High-Yield Savings\nTransfer · Everyday Checking\n−$500.00\nMonday 21 September\nEveryday Checking → Brokerage\nTransfer ",
+    "documentWidth": 365,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "More",
+        48
+      ],
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "Export",
+        32
+      ],
+      [
+        "Suggest categories",
+        32
+      ],
+      [
+        "Close",
+        48
+      ],
+      [
+        "search",
+        48
+      ],
+      [
+        "Filters",
+        48
+      ]
+    ],
+    "dialogs": [
+      "More actions\nImport\nScan receipt\nExport\nSuggest categories"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/transactions :: ledger-more",
+    "file": "local/tablet/ledger-more.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nMore actions\nExport CSV\nSuggest categories for uncategorized rows\nClose\nSearch\nFilters\n\tDate\tPayee / memo\tAmount\t\nActions\n\n\tSep 22, 2026\tSeed portfolio savings transferEveryday Checking → High-Yield Savings\nTransfer · High-Yield Savings\n\t+$500.00\tDelete\n\tSep 22,",
+    "documentWidth": 758,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "Export CSV",
+        32
+      ],
+      [
+        "Suggest categories for uncategorized rows",
+        32
+      ],
+      [
+        "Close",
+        32
+      ],
+      [
+        "search",
+        32
+      ]
+    ],
+    "dialogs": [
+      "More actions\nExport CSV\nSuggest categories for uncategorized rows\nClose"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/transactions :: ledger-more",
+    "file": "local/desktop/ledger-more.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nMore actions\nExport CSV\nSuggest categories for uncategorized rows\nShortcuts\nClose\nSearch\nFilters\n\tDate\tPayee / memo\tCategory\tAccount\tAmount\t\nActions\n\n\tSep 22, 2026\tSeed portfolio savings transferEveryday Checking → High-Yield Savings\tTransfer\tHigh-Yield Savings\t",
+    "documentWidth": 1430,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "Export CSV",
+        32
+      ],
+      [
+        "Suggest categories for uncategorized rows",
+        32
+      ],
+      [
+        "Shortcuts",
+        32
+      ],
+      [
+        "Close",
+        32
+      ]
+    ],
+    "dialogs": [
+      "More actions\nExport CSV\nSuggest categories for uncategorized rows\nShortcuts\nClose"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: import-chooser",
+    "file": "local/phone/import-chooser.png",
+    "heading": "Activity",
+    "excerpt": "Activity\nImport transactions\nCSV\nBank statement\n\nThe file is read on this device and is not uploaded.\n\nSearch\nPayee / memo\tAmount\nTuesday 22 September\nEveryday Checking → High-Yield Savings\nTransfer · High-Yield Savings\n+$500.00\nEveryday Checking → High-Yield Savings\nTransfer · Everyday Checking\n−$500.00\nMonday 21 September\nEver",
+    "documentWidth": 365,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "More",
+        48
+      ],
+      [
+        "CSV",
+        32
+      ],
+      [
+        "Bank statement (OFX, QFX or QIF)",
+        32
+      ],
+      [
+        "Cancel",
+        48
+      ],
+      [
+        "search",
+        48
+      ],
+      [
+        "Filters",
+        48
+      ],
+      [
+        "Select",
+        48
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        25
+      ]
+    ],
+    "dialogs": [
+      "Import transactions\nCSV\nBank statement\n\nThe file is read on this device and is not uploaded."
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/transactions :: import-chooser",
+    "file": "local/tablet/import-chooser.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nImport transactions\nCSV\n\nA spreadsheet export from your bank or another app.\n\nBank statement (OFX, QFX or QIF)\n\nA statement file from online banking.\n\nThe file is read on this device and is not uploaded.\n\nCancel\nSearch\nFilters\n\tDate\tPayee / memo\tAmount\t\nActions\n",
+    "documentWidth": 758,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "CSV",
+        32
+      ],
+      [
+        "Bank statement (OFX, QFX or QIF)",
+        32
+      ],
+      [
+        "Cancel",
+        32
+      ],
+      [
+        "search",
+        32
+      ]
+    ],
+    "dialogs": [
+      "Import transactions\nCSV\n\nA spreadsheet export from your bank or another app.\n\nBank statement (OFX, QFX or QIF)\n\nA statement file from online banking.\n\nThe file is read on this device and is not uploaded.\n\nCancel"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/assistant :: assistant-built-in",
+    "file": "local/phone/assistant-built-in.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nNot financial advice.\n\nHow am I doing this month?\nWhere did my money go this month?\nAm I on budget?\nHow are my goals doing?\nYour question",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Who answers",
+        48
+      ],
+      [
+        "How am I doing this month?",
+        32
+      ],
+      [
+        "Where did my money go this month?",
+        32
+      ],
+      [
+        "Am I on budget?",
+        32
+      ],
+      [
+        "How are my goals doing?",
+        32
+      ],
+      [
+        "Ask",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/transactions :: import-chooser",
+    "file": "local/desktop/import-chooser.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\n136 records\n\nImport\nScan receipt\nMore\nAdd transaction\nImport transactions\nCSV\n\nA spreadsheet export from your bank or another app.\n\nBank statement (OFX, QFX or QIF)\n\nA statement file from online banking.\n\nThe file is read on this device and is not uploaded.\n\nCancel\nSearch\nFilters\n\tDate\tPayee / memo\tCategory\tAccount",
+    "documentWidth": 1430,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Import",
+        32
+      ],
+      [
+        "Scan receipt",
+        32
+      ],
+      [
+        "More",
+        32
+      ],
+      [
+        "Add transaction",
+        32
+      ],
+      [
+        "CSV",
+        32
+      ],
+      [
+        "Bank statement (OFX, QFX or QIF)",
+        32
+      ],
+      [
+        "Cancel",
+        32
+      ],
+      [
+        "search",
+        32
+      ]
+    ],
+    "dialogs": [
+      "Import transactions\nCSV\n\nA spreadsheet export from your bank or another app.\n\nBank statement (OFX, QFX or QIF)\n\nA statement file from online banking.\n\nThe file is read on this device and is not uploaded.\n\nCancel"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/assistant :: assistant-built-in",
+    "file": "local/tablet/assistant-built-in.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nQuestions about your own numbers, answered from your ledger for Nov 2026. Information, not financial advice.\n\nYou asked:\nHow am I doing this month?\n\nCalculated\nBuilt-in (on this device)\n\nHere is Nov 2026 at a glance.\n\nNet worth across all recorded dates: $70,700.00 ($79,050.00 with investments at market val",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Any tips to spend less?",
+        32
+      ],
+      [
+        "Where did my money go this month?",
+        32
+      ],
+      [
+        "Ask",
+        32
+      ],
+      [
+        "Clear conversation",
+        32
+      ],
+      [
+        "radio",
+        13
+      ],
+      [
+        "radio",
+        13
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/assistant :: assistant-built-in",
+    "file": "local/desktop/assistant-built-in.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nQuestions about your own numbers, answered from your ledger for Nov 2026. Information, not financial advice.\n\nYou asked:\nHow am I doing this month?\n\nCalculated\nBuilt-in (on this device)\n\nHere is Nov 2026 at a glance.\n\nNet worth across all recorded dates: $70,700.00 ($79,050.00 with investments at market val",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Any tips to spend less?",
+        32
+      ],
+      [
+        "Where did my money go this month?",
+        32
+      ],
+      [
+        "Ask",
+        32
+      ],
+      [
+        "Clear conversation",
+        32
+      ],
+      [
+        "radio",
+        13
+      ],
+      [
+        "radio",
+        13
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/accounts :: account-editor",
+    "file": "local/phone/account-editor.png",
+    "heading": "Accounts",
+    "excerpt": "Accounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nAdd\nAccounts\nName\tActions\nBrokerage\nInvestment\n\t\n\nEveryday Checking\nChecking\n\t\n\nHigh-Yield Savings\nSavings\n\t\n\nRewards Card\nCredit card\n\t",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Add",
+        32
+      ],
+      [
+        "Cancel",
+        48
+      ],
+      [
+        "Edit Brokerage",
+        48
+      ],
+      [
+        "Archive Brokerage",
+        48
+      ],
+      [
+        "Edit Everyday Checking",
+        48
+      ],
+      [
+        "Archive Everyday Checking",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/accounts :: account-editor",
+    "file": "local/tablet/account-editor.png",
+    "heading": "Accounts",
+    "excerpt": "Settings\nAccounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCreate account\nAccounts\nName\tType\tActions\nBrokerage\tInvestment\t\nEdit\nArchive\n\nEveryday Checking\tChecking\t\nEdit\nArchive\n\nHigh-Yield Savings\tSavings\t\nEdit\nArchive\n\nRewards Card\tCredit card\t\nEdit\nArchive",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Create account",
+        32
+      ],
+      [
+        "Edit Brokerage",
+        26
+      ],
+      [
+        "Archive Brokerage",
+        26
+      ],
+      [
+        "Edit Everyday Checking",
+        26
+      ],
+      [
+        "Archive Everyday Checking",
+        26
+      ],
+      [
+        "Edit High-Yield Savings",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/accounts :: account-editor",
+    "file": "local/desktop/account-editor.png",
+    "heading": "Accounts",
+    "excerpt": "Settings\nAccounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCreate account\nAccounts\nName\tType\tActions\nBrokerage\tInvestment\t\nEdit\nArchive\n\nEveryday Checking\tChecking\t\nEdit\nArchive\n\nHigh-Yield Savings\tSavings\t\nEdit\nArchive\n\nRewards Card\tCredit card\t\nEdit\nArchive",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Create account",
+        32
+      ],
+      [
+        "Edit Brokerage",
+        26
+      ],
+      [
+        "Archive Brokerage",
+        26
+      ],
+      [
+        "Edit Everyday Checking",
+        26
+      ],
+      [
+        "Archive Everyday Checking",
+        26
+      ],
+      [
+        "Edit High-Yield Savings",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: filters",
+    "file": "local/phone/activity-filters.png",
+    "heading": "Activity",
+    "excerpt": "Activity\nSearch\nAccount\nAll accounts\nBrokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card\nStatus\nAny status\nCleared\nPending\nCategory\nAll categories\nNo category\nDining\nGroceries\nRent\nSalary\nUtilities\nFrom\nTo\nExpense\nIncome\nTransfer\nOpening\nMore filters\nMovement\nAll movements\nExclude transfers\nTransfers only\nDirection\nIn an",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "More",
+        48
+      ],
+      [
+        "search",
+        48
+      ],
+      [
+        "Filters",
+        48
+      ],
+      [
+        "Select",
+        48
+      ],
+      [
+        "All accounts\nBrokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card",
+        32
+      ],
+      [
+        "Any status\nCleared\nPending",
+        32
+      ],
+      [
+        "All categories\nNo category\nDining\nGroceries\nRent\nSalary\nUtilities",
+        32
+      ],
+      [
+        "date",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: CSV mapping",
+    "file": "local/phone/csv-mapping.png",
+    "heading": "Activity",
+    "excerpt": "Activity\nImport transactions\n\nStep 2 of 5\n\n2. Map columns and amount direction\n\nFile: supported.csv\n\nDestination account\nBrokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card\nColumn separator\nComma (,)\nSemicolon (;)\nTab\nDate column\nSelect a column\nDate\nMemo\nAmount\nStatus\nExternal ID\nMemo or payee column\nSelect a column\nDat",
+    "documentWidth": 365,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "More",
+        48
+      ],
+      [
+        "Cancel import",
+        48
+      ],
+      [
+        "Brokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card",
+        32
+      ],
+      [
+        "Comma (,)\nSemicolon (;)\nTab",
+        32
+      ],
+      [
+        "Select a column\nDate\nMemo\nAmount\nStatus\nExternal ID",
+        32
+      ],
+      [
+        "Select a column\nDate\nMemo\nAmount\nStatus\nExternal ID",
+        32
+      ],
+      [
+        "Select a column\nDate\nMemo\nAmount\nStatus\nExternal ID",
+        32
+      ],
+      [
+        "Not mapped\nDate\nMemo\nAmount\nStatus\nExternal ID",
+        32
+      ]
+    ],
+    "dialogs": [
+      "Import transactions\n\nStep 2 of 5\n\n2. Map columns and amount direction\n\nFile: supported.csv\n\nDestination account\nBrokerage\nEveryday Checking\nHigh-Yield Savings\nRewards Card\nColumn separator\nComma (,)\nSemicolon (;)\nTab\nDat"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: CSV validation",
+    "file": "local/phone/csv-validation.png",
+    "heading": "Activity",
+    "excerpt": "Activity\nImport transactions\n\nStep 3 of 5\n\n3. Validate and review duplicates\nAccepted 3\nInvalid 0\nDuplicate 0\nExcluded 0\n\nInvalid and duplicate rows are excluded.\n\nSource\nMemo / record\nStatus\nReason\nRecord 2 · line 2\nCoffee, beans\nAccepted\nRecord 3 · line 3\nSalary \"January\"\nAccepted\nRecord 5 · line 5\n雪\nAccepted\nPreview import\nSe",
+    "documentWidth": 365,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "More",
+        48
+      ],
+      [
+        "Cancel import",
+        48
+      ],
+      [
+        "About excluded rows",
+        48
+      ],
+      [
+        "Preview import",
+        48
+      ],
+      [
+        "search",
+        48
+      ],
+      [
+        "Filters",
+        48
+      ],
+      [
+        "Select",
+        48
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        25
+      ]
+    ],
+    "dialogs": [
+      "Import transactions\n\nStep 3 of 5\n\n3. Validate and review duplicates\nAccepted 3\nInvalid 0\nDuplicate 0\nExcluded 0\n\nInvalid and duplicate rows are excluded.\n\nSource\nMemo / record\nStatus\nReason\nRecord 2 · line 2\nCoffee, bean"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: CSV preview without commit",
+    "file": "local/phone/csv-preview.png",
+    "heading": "Activity",
+    "excerpt": "Activity\nImport transactions\n\nStep 4 of 5\n\n4. Preview\n\n3 transactions to Brokerage\n\nNet total: +$982.66\n\nAll rows are uncategorized. Excluded rows will not be written.\n\nSource\nDate\nMemo / payee\nStatus\nAmount\nRecord 2 · line 2\nJan 15, 2026\nCoffee, beans\nCleared\n−$12.34\nRecord 3 · line 3\nJan 16, 2026\nSalary \"January\"\nPending\n$1,00",
+    "documentWidth": 365,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "More",
+        48
+      ],
+      [
+        "Cancel import",
+        48
+      ],
+      [
+        "Import 3",
+        48
+      ],
+      [
+        "search",
+        48
+      ],
+      [
+        "Filters",
+        48
+      ],
+      [
+        "Select",
+        48
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        25
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        25
+      ]
+    ],
+    "dialogs": [
+      "Import transactions\n\nStep 4 of 5\n\n4. Preview\n\n3 transactions to Brokerage\n\nNet total: +$982.66\n\nAll rows are uncategorized. Excluded rows will not be written.\n\nSource\nDate\nMemo / payee\nStatus\nAmount\nRecord 2 · line 2\nJan"
+    ],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/ :: XL",
+    "status": 200,
+    "file": "local/phone/xl-home.png",
+    "heading": "September 2026",
+    "excerpt": "September 2026\nLoading your overview…",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Choose month, September 2026",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: XL",
+    "status": 200,
+    "file": "local/phone/xl-transactions.png",
+    "heading": "Activity",
+    "excerpt": "Activity\nSearch\nPayee / memo\tAmount\nTuesday 22 September\nEveryday Checking → High-Yield Savings\nTransfer · High-Yield Savings\n+$500.00\nEveryday Checking → High-Yield Savings\nTransfer · Everyday Checking\n−$500.00\nMonday 21 September\nEveryday Checking → Brokerage\nTransfer · Brokerage\n+$1,000.00\nEveryday Checking → Brokerage\nTransf",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "More",
+        48
+      ],
+      [
+        "search",
+        48
+      ],
+      [
+        "Filters",
+        48
+      ],
+      [
+        "Select",
+        48
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        31
+      ],
+      [
+        "Edit Seed portfolio savings transfer",
+        31
+      ],
+      [
+        "Edit Seed portfolio monthly investment",
+        31
+      ],
+      [
+        "Edit Seed portfolio monthly investment",
+        31
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/add :: XL",
+    "status": 200,
+    "file": "local/phone/xl-add.png",
+    "heading": "Add transaction",
+    "excerpt": "Add transaction\nExpense\nIncome\nTransfer\nUSD\nDining\nGroceries\nRent\nUtilities\nSalary\nSplit…\nToday\nBrokerage\nAdd a note\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\nSave expense",
+    "documentWidth": 375,
+    "clippedRegions": [
+      [
+        "add-screen__chips",
+        375,
+        731
+      ]
+    ],
+    "topAction": [
+      [
+        "Close",
+        48
+      ],
+      [
+        "Scan a receipt instead",
+        48
+      ],
+      [
+        "Expense",
+        48
+      ],
+      [
+        "Income",
+        48
+      ],
+      [
+        "Transfer",
+        48
+      ],
+      [
+        "Amount in USD",
+        54
+      ],
+      [
+        "Dining",
+        48
+      ],
+      [
+        "Groceries",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/budget :: XL",
+    "status": 200,
+    "file": "local/phone/xl-budget.png",
+    "heading": "Budget",
+    "excerpt": "Budget\nSeptember 2026\nLeft to spend\n$0.00\nReady to assign\n+$28,500.00\nMore figures\nDining is $50.00 over\nCover $50.00\nDining\n$50.00 over of $200.00\nGroceries\n$50.00 left of $650.00\nRent\n$0.00 left of $2,000.00\nSalary\nNo budget yet\nUtilities\n$0.00 left of $150.00",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, September 2026",
+        48
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "About Ready to assign",
+        48
+      ],
+      [
+        "Cover $50.00",
+        48
+      ],
+      [
+        "Dining\n$50.00 over of $200.00",
+        70
+      ],
+      [
+        "Groceries\n$50.00 left of $650.00",
+        92
+      ],
+      [
+        "Rent\n$0.00 left of $2,000.00",
+        70
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "local",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/accounts :: XL",
+    "status": 200,
+    "file": "local/phone/xl-settings-accounts.png",
+    "heading": "Accounts",
+    "excerpt": "Accounts\nAccounts\nAccounts\nName\tActions\nBrokerage\nInvestment\n\t\n\nEveryday Checking\nChecking\n\t\n\nHigh-Yield Savings\nSavings\n\t\n\nRewards Card\nCredit card\n\t",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Add account",
+        48
+      ],
+      [
+        "Edit Brokerage",
+        48
+      ],
+      [
+        "Archive Brokerage",
+        48
+      ],
+      [
+        "Edit Everyday Checking",
+        48
+      ],
+      [
+        "Archive Everyday Checking",
+        48
+      ],
+      [
+        "Edit High-Yield Savings",
+        48
+      ],
+      [
+        "Archive High-Yield Savings",
+        48
+      ],
+      [
+        "Edit Rewards Card",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  }
+]

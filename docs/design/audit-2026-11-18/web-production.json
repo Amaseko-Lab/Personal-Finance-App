@@ -1,0 +1,2251 @@
+[
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/",
+    "status": 200,
+    "file": "production/phone/home.png",
+    "heading": "November 2026",
+    "excerpt": "November 2026\nWelcome to Meridian\nYour data stays on this device.\nSet up an account\nImport a statement",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "About your data",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false,
+    "assets": [
+      "/assets/main-C1G6w8A1.js",
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ]
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/",
+    "status": 200,
+    "file": "production/tablet/home.png",
+    "heading": "Overview",
+    "excerpt": "Overview\n\n12 days left in the month.\n\nNovember 2026\nAdd transaction\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false,
+    "assets": [
+      "/assets/main-C1G6w8A1.js",
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ]
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/",
+    "status": 200,
+    "file": "production/desktop/home.png",
+    "heading": "Overview",
+    "excerpt": "Overview\n\n12 days left in the month.\n\nNovember 2026\nAdd transaction\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false,
+    "assets": [
+      "/assets/main-C1G6w8A1.js",
+      "/assets/AppShell-BPVohmuh.css",
+      "/assets/charts-BZvnZn8m.css",
+      "/assets/main-Ct2JbOJD.css"
+    ]
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions",
+    "status": 200,
+    "file": "production/phone/transactions.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nYour data stays on this device.\nSet up an account\nImport a statement",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About your data",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/transactions",
+    "status": 200,
+    "file": "production/tablet/transactions.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/transactions",
+    "status": 200,
+    "file": "production/desktop/transactions.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/add",
+    "status": 200,
+    "file": "production/phone/add.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nYour data stays on this device.\nSet up an account\nImport a statement",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About your data",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/add",
+    "status": 200,
+    "file": "production/desktop/add.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/add",
+    "status": 200,
+    "file": "production/tablet/add.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/budget",
+    "status": 200,
+    "file": "production/phone/budget.png",
+    "heading": "Budget",
+    "excerpt": "Budget\nNovember 2026\nAdd categories to start.\nAdd categories",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/budget",
+    "status": 200,
+    "file": "production/desktop/budget.png",
+    "heading": "Budget",
+    "excerpt": "Budget\n\n12 days left in the month.\n\nNovember 2026\nThis month\nNo budget categories yet\nBudgets are set per category. Add your categories in Settings, then come back here to give each one a monthly amount.\nAdd categories in Settings",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "This month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/budget",
+    "status": 200,
+    "file": "production/tablet/budget.png",
+    "heading": "Budget",
+    "excerpt": "Budget\n\n12 days left in the month.\n\nNovember 2026\nThis month\nNo budget categories yet\nBudgets are set per category. Add your categories in Settings, then come back here to give each one a monthly amount.\nAdd categories in Settings",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "This month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/goals",
+    "status": 200,
+    "file": "production/phone/goals.png",
+    "heading": "Goals",
+    "excerpt": "Goals\nNovember 2026\nNo savings goals yet\nCreate a target, then record each contribution or withdrawal to track your progress.\nCreate your first goal",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "New goal",
+        48
+      ],
+      [
+        "Create your first goal",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/goals",
+    "status": 200,
+    "file": "production/desktop/goals.png",
+    "heading": "Goals",
+    "excerpt": "Goals\n\nSet savings targets and record what you put toward them. Goals don’t change your transactions.\n\nNovember 2026\nNew goal\nNo savings goals yet\nCreate a target, then record each contribution or withdrawal to track your progress.\nCreate your first goal",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "New goal",
+        32
+      ],
+      [
+        "Create your first goal",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/goals",
+    "status": 200,
+    "file": "production/tablet/goals.png",
+    "heading": "Goals",
+    "excerpt": "Goals\n\nSet savings targets and record what you put toward them. Goals don’t change your transactions.\n\nNovember 2026\nNew goal\nNo savings goals yet\nCreate a target, then record each contribution or withdrawal to track your progress.\nCreate your first goal",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "New goal",
+        32
+      ],
+      [
+        "Create your first goal",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/plan",
+    "status": 200,
+    "file": "production/phone/plan.png",
+    "heading": "Plan",
+    "excerpt": "Plan\n\nNot financial advice.\n\nNothing to project from yet\nAdd transactions to build a plan.\nGo to transactions",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About this plan",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/plan",
+    "status": 200,
+    "file": "production/desktop/plan.png",
+    "heading": "Plan",
+    "excerpt": "Plan\n\nLong-term projections from your real starting point. A projection is arithmetic on the assumptions you choose — not a prediction, and not financial advice.\n\nNothing to project from yet\nA plan starts from your balances and recent income and spending. Record or import transactions to build your starting point.\nGo to transact",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/plan",
+    "status": 200,
+    "file": "production/tablet/plan.png",
+    "heading": "Plan",
+    "excerpt": "Plan\n\nLong-term projections from your real starting point. A projection is arithmetic on the assumptions you choose — not a prediction, and not financial advice.\n\nNothing to project from yet\nA plan starts from your balances and recent income and spending. Record or import transactions to build your starting point.\nGo to transact",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/net-worth",
+    "status": 200,
+    "file": "production/phone/net-worth.png",
+    "heading": "Net worth",
+    "excerpt": "Net worth\nNovember 2026\nAdd a transaction to see it over time.\nGo to transactions",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/net-worth",
+    "status": 200,
+    "file": "production/desktop/net-worth.png",
+    "heading": "Net worth",
+    "excerpt": "Net worth\n\nMonth-by-month cleared net worth across every account, including liabilities and archived accounts.\n\nNovember 2026\nNo net-worth history yet\nNet worth is built from your cleared transactions. Record or import your first transaction to see it over time.\nGo to transactions",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/net-worth",
+    "status": 200,
+    "file": "production/tablet/net-worth.png",
+    "heading": "Net worth",
+    "excerpt": "Net worth\n\nMonth-by-month cleared net worth across every account, including liabilities and archived accounts.\n\nNovember 2026\nNo net-worth history yet\nNet worth is built from your cleared transactions. Record or import your first transaction to see it over time.\nGo to transactions",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/reports",
+    "status": 200,
+    "file": "production/phone/reports.png",
+    "heading": "Reports",
+    "excerpt": "Reports\nNovember 2026\nMonth\n3M\nYTD\n12M\nNo spending to report yet\nAdd transactions",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        48
+      ],
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "Next month",
+        48
+      ],
+      [
+        "Month",
+        48
+      ],
+      [
+        "3M",
+        48
+      ],
+      [
+        "YTD",
+        48
+      ],
+      [
+        "12M",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/reports",
+    "status": 200,
+    "file": "production/desktop/reports.png",
+    "heading": "Reports",
+    "excerpt": "Reports\n\nWhere cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded.\n\nNovember 2026\nMonth\n3 months\nYear to date\n12 months\nNo spending to report yet\nReports are built from your cleared transactions. Record or import transactions to see where your money goes.\nGo t",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "Month",
+        32
+      ],
+      [
+        "3 months",
+        32
+      ],
+      [
+        "Year to date",
+        32
+      ],
+      [
+        "12 months",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/reports",
+    "status": 200,
+    "file": "production/tablet/reports.png",
+    "heading": "Reports",
+    "excerpt": "Reports\n\nWhere cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded.\n\nNovember 2026\nMonth\n3 months\nYear to date\n12 months\nNo spending to report yet\nReports are built from your cleared transactions. Record or import transactions to see where your money goes.\nGo t",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "Month",
+        32
+      ],
+      [
+        "3 months",
+        32
+      ],
+      [
+        "Year to date",
+        32
+      ],
+      [
+        "12 months",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/investments",
+    "status": 200,
+    "file": "production/phone/investments.png",
+    "heading": "Investments",
+    "excerpt": "Investments\nHow this is calculated\nNo investment accounts yet\nAdd an investment account in Settings.\nOpen Settings",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/investments",
+    "status": 200,
+    "file": "production/desktop/investments.png",
+    "heading": "Investments",
+    "excerpt": "Investments\nHow this is calculated\nNo investment accounts yet\nCreate an account with the Investment type, then record its holdings and prices here.\nOpen Settings →",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/investments",
+    "status": 200,
+    "file": "production/tablet/investments.png",
+    "heading": "Investments",
+    "excerpt": "Investments\nHow this is calculated\nNo investment accounts yet\nCreate an account with the Investment type, then record its holdings and prices here.\nOpen Settings →",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/assistant",
+    "status": 200,
+    "file": "production/phone/assistant.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nNothing is sent until you set one up.\n\nNo AI provider yet.\nSet up an AI provider\nUse the built-in assistant",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Use the built-in assistant",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/assistant",
+    "status": 200,
+    "file": "production/desktop/assistant.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nQuestions about your own numbers, answered from your ledger for Nov 2026. Information, not financial advice.\n\nTry one of these, or ask your own:\n\nHow am I doing this month?\nWhere did my money go this month?\nAm I on budget?\nHow are my goals doing?\nCan I afford $500?\nWhen could I reach financial independence?",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "How am I doing this month?",
+        32
+      ],
+      [
+        "Where did my money go this month?",
+        32
+      ],
+      [
+        "Am I on budget?",
+        32
+      ],
+      [
+        "How are my goals doing?",
+        32
+      ],
+      [
+        "Can I afford $500?",
+        32
+      ],
+      [
+        "When could I reach financial independence?",
+        32
+      ],
+      [
+        "Which month did I spend the most?",
+        32
+      ],
+      [
+        "Ask",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/assistant",
+    "status": 200,
+    "file": "production/tablet/assistant.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nQuestions about your own numbers, answered from your ledger for Nov 2026. Information, not financial advice.\n\nTry one of these, or ask your own:\n\nHow am I doing this month?\nWhere did my money go this month?\nAm I on budget?\nHow are my goals doing?\nCan I afford $500?\nWhen could I reach financial independence?",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "How am I doing this month?",
+        32
+      ],
+      [
+        "Where did my money go this month?",
+        32
+      ],
+      [
+        "Am I on budget?",
+        32
+      ],
+      [
+        "How are my goals doing?",
+        32
+      ],
+      [
+        "Can I afford $500?",
+        32
+      ],
+      [
+        "When could I reach financial independence?",
+        32
+      ],
+      [
+        "Which month did I spend the most?",
+        32
+      ],
+      [
+        "Ask",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings",
+    "status": 200,
+    "file": "production/phone/settings.png",
+    "heading": "Settings",
+    "excerpt": "Settings\nAccounts\nCategories\nRules\nData\n!\nNeeds attention:\nNo backup yet\nSync\nOff\nAI providers\nAppearance",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings",
+    "status": 200,
+    "file": "production/desktop/settings.png",
+    "heading": "Settings",
+    "excerpt": "Settings\nAccounts\nAdd, rename and archive accounts\nCategories\nThe categories you sort spending into\nRules\nSort payees into categories automatically\nData\n!\nNeeds attention:\nNo backup yet\nSync\nOff\nAI providers\nKeys and models for receipts and the assistant\nAppearance\nTheme, accent colour and text size",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings",
+    "status": 200,
+    "file": "production/tablet/settings.png",
+    "heading": "Settings",
+    "excerpt": "Settings\nAccounts\nAdd, rename and archive accounts\nCategories\nThe categories you sort spending into\nRules\nSort payees into categories automatically\nData\n!\nNeeds attention:\nNo backup yet\nSync\nOff\nAI providers\nKeys and models for receipts and the assistant\nAppearance\nTheme, accent colour and text size",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/accounts",
+    "status": 200,
+    "file": "production/phone/settings-accounts.png",
+    "heading": "Accounts",
+    "excerpt": "Accounts\nAccounts",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Add account",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/accounts",
+    "status": 200,
+    "file": "production/desktop/settings-accounts.png",
+    "heading": "Accounts",
+    "excerpt": "Settings\nAccounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCreate account",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Create account",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/accounts",
+    "status": 200,
+    "file": "production/tablet/settings-accounts.png",
+    "heading": "Accounts",
+    "excerpt": "Settings\nAccounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCreate account",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Create account",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/categories",
+    "status": 200,
+    "file": "production/phone/settings-categories.png",
+    "heading": "Categories",
+    "excerpt": "Categories\nCategories",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Add category",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/categories",
+    "status": 200,
+    "file": "production/desktop/settings-categories.png",
+    "heading": "Categories",
+    "excerpt": "Settings\nCategories\nCategories\nCategory name\nCreate category",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Create category",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/categories",
+    "status": 200,
+    "file": "production/tablet/settings-categories.png",
+    "heading": "Categories",
+    "excerpt": "Settings\nCategories\nCategories\nCategory name\nCreate category",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Create category",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/rules",
+    "status": 200,
+    "file": "production/phone/settings-rules.png",
+    "heading": "Rules",
+    "excerpt": "Rules\nCategorization rules\nApply 0 changes",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Add rule",
+        48
+      ],
+      [
+        "Apply 0 changes",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/rules",
+    "status": 200,
+    "file": "production/desktop/settings-rules.png",
+    "heading": "Rules",
+    "excerpt": "Settings\nRules\nCategorization rules\nPayee pattern\nCategory\nChoose category\nCreate rule\n\n0 transactions would change if the current rules are applied.\n\nApply inspected changes",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Choose category",
+        32
+      ],
+      [
+        "Create rule",
+        32
+      ],
+      [
+        "Apply inspected changes",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/rules",
+    "status": 200,
+    "file": "production/tablet/settings-rules.png",
+    "heading": "Rules",
+    "excerpt": "Settings\nRules\nCategorization rules\nPayee pattern\nCategory\nChoose category\nCreate rule\n\n0 transactions would change if the current rules are applied.\n\nApply inspected changes",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Choose category",
+        32
+      ],
+      [
+        "Create rule",
+        32
+      ],
+      [
+        "Apply inspected changes",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/data",
+    "status": 200,
+    "file": "production/phone/settings-data.png",
+    "heading": "Data",
+    "excerpt": "Data\nYour data\nBackup\n\n!\nNeeds attention:\nNo backup yet\n\nDownload backup\n\nReplaces your current data with a backup file.\n\nChoose a backup file\nStorage and checks\nImport history\n\nNo imports yet.",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About backup status",
+        48
+      ],
+      [
+        "Download backup",
+        32
+      ],
+      [
+        "file",
+        21
+      ],
+      [
+        "About storage details",
+        48
+      ],
+      [
+        "button",
+        32
+      ],
+      [
+        "button",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/data",
+    "status": 200,
+    "file": "production/desktop/settings-data.png",
+    "heading": "Data",
+    "excerpt": "Settings\nData\nImport history\n\nEach import is one batch. Undoing a batch removes exactly the transactions it created and nothing else.\n\nNo imports yet. Import a CSV, OFX, QFX or QIF file from the Transactions page.\n\nYour data\nBackup on this device\n!\nNeeds attention:\nNo backup yet\nThe app cannot tell whether the file was kept. Bac",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Download backup",
+        32
+      ],
+      [
+        "file",
+        21
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/data",
+    "status": 200,
+    "file": "production/tablet/settings-data.png",
+    "heading": "Data",
+    "excerpt": "Settings\nData\nImport history\n\nEach import is one batch. Undoing a batch removes exactly the transactions it created and nothing else.\n\nNo imports yet. Import a CSV, OFX, QFX or QIF file from the Transactions page.\n\nYour data\nBackup on this device\n!\nNeeds attention:\nNo backup yet\nThe app cannot tell whether the file was kept. Bac",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Download backup",
+        32
+      ],
+      [
+        "file",
+        21
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/sync",
+    "status": 200,
+    "file": "production/phone/settings-sync.png",
+    "heading": "Sync",
+    "excerpt": "Sync\nSync between devices\nSync status\nOff\n\nSyncs through your Google Drive. Encrypted on this device first.\n\nSign in with Google",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About sync",
+        48
+      ],
+      [
+        "Sign in with Google",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/sync",
+    "status": 200,
+    "file": "production/desktop/settings-sync.png",
+    "heading": "Sync",
+    "excerpt": "Settings\nSync\nSync between devices\nSync status\nOff\n\nKeep this device and your other devices in step through your Google Drive. Your data is encrypted on this device before it is uploaded, so Google cannot read it. Meridian only sees its own hidden app folder in your Drive.\n\nSign in with Google",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Sign in with Google",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/sync",
+    "status": 200,
+    "file": "production/tablet/settings-sync.png",
+    "heading": "Sync",
+    "excerpt": "Settings\nSync\nSync between devices\nSync status\nOff\n\nKeep this device and your other devices in step through your Google Drive. Your data is encrypted on this device before it is uploaded, so Google cannot read it. Meridian only sees its own hidden app folder in your Drive.\n\nSign in with Google",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Sign in with Google",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/ai-providers",
+    "status": 200,
+    "file": "production/phone/settings-ai-providers.png",
+    "heading": "AI providers",
+    "excerpt": "AI providers\nAI providers\n\nOptional. Reads receipts and powers the Assistant if you choose it.\n\nAI provider\nNone\nAnthropic\nOpenRouter",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About AI providers",
+        48
+      ],
+      [
+        "None\nAnthropic\nOpenRouter",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/ai-providers",
+    "status": 200,
+    "file": "production/desktop/settings-ai-providers.png",
+    "heading": "AI providers",
+    "excerpt": "Settings\nAI providers\nAI providers\n\nUsed to read scanned receipts, and by the Assistant if you choose it there. Optional: without a provider you can still scan a receipt and type its details in yourself, and the Assistant answers on this device.\n\nAI provider\nNone\nAnthropic\nOpenRouter",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "None\nAnthropic\nOpenRouter",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/ai-providers",
+    "status": 200,
+    "file": "production/tablet/settings-ai-providers.png",
+    "heading": "AI providers",
+    "excerpt": "Settings\nAI providers\nAI providers\n\nUsed to read scanned receipts, and by the Assistant if you choose it there. Optional: without a provider you can still scan a receipt and type its details in yourself, and the Assistant answers on this device.\n\nAI provider\nNone\nAnthropic\nOpenRouter",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "None\nAnthropic\nOpenRouter",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/appearance",
+    "status": 200,
+    "file": "production/phone/settings-appearance.png",
+    "heading": "Appearance",
+    "excerpt": "Appearance\nAppearance\nAccent colour\nMint\nSky\nIris\nRose\nLime\nText size\nSmall\nMedium\nLarge\nExtra large\n\nMedium text: Your groceries are on track this month.",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/appearance",
+    "status": 200,
+    "file": "production/tablet/settings-appearance.png",
+    "heading": "Appearance",
+    "excerpt": "Settings\nAppearance\nAppearance\nAccent colour\n\nColours buttons, links, the selected page and goal progress. Money colours stay the same so numbers keep their meaning.\n\nMint\nSky\nIris\nRose\nLime\nOverview\nSave\n+10.00\nText size\nSmall\nMedium\nLarge\nExtra large\n\nMedium text: Your groceries are on track this month.\n\nSaved on this device.",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/appearance",
+    "status": 200,
+    "file": "production/desktop/settings-appearance.png",
+    "heading": "Appearance",
+    "excerpt": "Settings\nAppearance\nAppearance\nAccent colour\n\nColours buttons, links, the selected page and goal progress. Money colours stay the same so numbers keep their meaning.\n\nMint\nSky\nIris\nRose\nLime\nOverview\nSave\n+10.00\nText size\nSmall\nMedium\nLarge\nExtra large\n\nMedium text: Your groceries are on track this month.\n\nSaved on this device.",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ],
+      [
+        "radio",
+        50
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/design-system",
+    "status": 200,
+    "file": "production/phone/design-system.png",
+    "heading": "Design system",
+    "excerpt": "Design system\n\ndeveloper preview · tokens · primitives · not production UI\n\nTypography\nsystem grotesque · tabular numerals\nDisplay — net worth headline $128,440.00\nTitle — page and section titles\nLABEL — COLUMN HEADERS, NAV, CAPTIONS\nBody — general interface text at the dense 14px base.\nCompact body — helper and secondary text, ",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/design-system",
+    "status": 200,
+    "file": "production/desktop/design-system.png",
+    "heading": "Design system",
+    "excerpt": "Design system\n\ndeveloper preview · tokens · primitives · not production UI\n\nTypography\nsystem grotesque · tabular numerals\nDisplay — net worth headline $128,440.00\nTitle — page and section titles\nLABEL — COLUMN HEADERS, NAV, CAPTIONS\nBody — general interface text at the dense 14px base.\nCompact body — helper and secondary text, ",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Primary action",
+        32
+      ],
+      [
+        "Secondary",
+        32
+      ],
+      [
+        "Ghost",
+        32
+      ],
+      [
+        "Delete",
+        32
+      ],
+      [
+        "Disabled",
+        32
+      ],
+      [
+        "Small",
+        26
+      ],
+      [
+        "Small primary",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/design-system",
+    "status": 200,
+    "file": "production/tablet/design-system.png",
+    "heading": "Design system",
+    "excerpt": "Design system\n\ndeveloper preview · tokens · primitives · not production UI\n\nTypography\nsystem grotesque · tabular numerals\nDisplay — net worth headline $128,440.00\nTitle — page and section titles\nLABEL — COLUMN HEADERS, NAV, CAPTIONS\nBody — general interface text at the dense 14px base.\nCompact body — helper and secondary text, ",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Primary action",
+        32
+      ],
+      [
+        "Secondary",
+        32
+      ],
+      [
+        "Ghost",
+        32
+      ],
+      [
+        "Delete",
+        32
+      ],
+      [
+        "Disabled",
+        32
+      ],
+      [
+        "Small",
+        26
+      ],
+      [
+        "Small primary",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/ :: month-picker",
+    "file": "production/phone/month-picker.png",
+    "heading": "November 2026",
+    "excerpt": "November 2026\nWelcome to Meridian\nYour data stays on this device.\nSet up an account\nImport a statement",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "About your data",
+        48
+      ],
+      [
+        "Previous year",
+        48
+      ],
+      [
+        "Next year",
+        48
+      ],
+      [
+        "January 2026",
+        48
+      ],
+      [
+        "February 2026",
+        48
+      ],
+      [
+        "March 2026",
+        48
+      ],
+      [
+        "April 2026",
+        48
+      ]
+    ],
+    "dialogs": [
+      "Choose a month\n2026\nJan\nFeb\nMar\nApr\nMay\nJun\nJul\nAug\nSep\nOct\nNov\nDec\nThis month"
+    ],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/ :: month-picker",
+    "file": "production/desktop/month-picker.png",
+    "heading": "Overview",
+    "excerpt": "Overview\n\n12 days left in the month.\n\nNovember 2026\nAdd transaction\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "Previous year",
+        26
+      ],
+      [
+        "Next year",
+        26
+      ],
+      [
+        "January 2026",
+        44
+      ],
+      [
+        "February 2026",
+        44
+      ],
+      [
+        "March 2026",
+        44
+      ]
+    ],
+    "dialogs": [
+      "2026\nJan\nFeb\nMar\nApr\nMay\nJun\nJul\nAug\nSep\nOct\nNov\nDec\nThis month"
+    ],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/ :: month-picker",
+    "file": "production/tablet/month-picker.png",
+    "heading": "Overview",
+    "excerpt": "Overview\n\n12 days left in the month.\n\nNovember 2026\nAdd transaction\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        26
+      ],
+      [
+        "Next month",
+        26
+      ],
+      [
+        "Previous year",
+        26
+      ],
+      [
+        "Next year",
+        26
+      ],
+      [
+        "January 2026",
+        44
+      ],
+      [
+        "February 2026",
+        44
+      ],
+      [
+        "March 2026",
+        44
+      ]
+    ],
+    "dialogs": [
+      "2026\nJan\nFeb\nMar\nApr\nMay\nJun\nJul\nAug\nSep\nOct\nNov\nDec\nThis month"
+    ],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/ :: global-more",
+    "file": "production/phone/global-more.png",
+    "heading": "November 2026",
+    "excerpt": "November 2026\nWelcome to Meridian\nYour data stays on this device.\nSet up an account\nImport a statement",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "About your data",
+        48
+      ]
+    ],
+    "dialogs": [
+      "More\nBudget\nGoals\nPlan\nReports\nInvestments\nSettings"
+    ],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/ :: add-transaction",
+    "file": "production/desktop/add-transaction.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/ :: add-transaction",
+    "file": "production/tablet/add-transaction.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nEverything you enter stays on this device unless you choose to sync or use an AI provider.\nSet up an account\nImport a statement",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: add-transaction",
+    "file": "production/phone/add-transaction.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nYour data stays on this device.\nSet up an account\nImport a statement",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About your data",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/ :: import-chooser",
+    "file": "production/phone/import-chooser.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nAdd your first account\nFirst, name the account this statement belongs to. Then choose a CSV, OFX, QFX or QIF file to review on this device before importing.\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCurrency\nUSD\nEUR\nGBP\nSGD\nAUD\n",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "USD\nEUR\nGBP\nSGD\nAUD\nCAD\nNZD\nCHF\nHKD\nCNY\nINR\nMYR\nTHB\nPHP\nZAR\nSEK\nNOK\nDKK\nAED\nBRL\nMXN\nPLN",
+        32
+      ],
+      [
+        "Create account and import",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/ :: import-chooser",
+    "file": "production/desktop/import-chooser.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nAdd your first account\nFirst, name the account this statement belongs to. Then choose a CSV, OFX, QFX or QIF file to review on this device before importing.\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCurrency\nUSD\nEUR\nGBP\nSGD\nAUD\n",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "USD\nEUR\nGBP\nSGD\nAUD\nCAD\nNZD\nCHF\nHKD\nCNY\nINR\nMYR\nTHB\nPHP\nZAR\nSEK\nNOK\nDKK\nAED\nBRL\nMXN\nPLN",
+        32
+      ],
+      [
+        "Create account and import",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/ :: import-chooser",
+    "file": "production/tablet/import-chooser.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nAdd your first account\nFirst, name the account this statement belongs to. Then choose a CSV, OFX, QFX or QIF file to review on this device before importing.\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCurrency\nUSD\nEUR\nGBP\nSGD\nAUD\n",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "USD\nEUR\nGBP\nSGD\nAUD\nCAD\nNZD\nCHF\nHKD\nCNY\nINR\nMYR\nTHB\nPHP\nZAR\nSEK\nNOK\nDKK\nAED\nBRL\nMXN\nPLN",
+        32
+      ],
+      [
+        "Create account and import",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/assistant :: assistant-built-in",
+    "file": "production/phone/assistant-built-in.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nNot financial advice.\n\nHow am I doing this month?\nWhere did my money go this month?\nAm I on budget?\nHow are my goals doing?\nYour question",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Who answers",
+        48
+      ],
+      [
+        "How am I doing this month?",
+        32
+      ],
+      [
+        "Where did my money go this month?",
+        32
+      ],
+      [
+        "Am I on budget?",
+        32
+      ],
+      [
+        "How are my goals doing?",
+        32
+      ],
+      [
+        "Ask",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/assistant :: assistant-built-in",
+    "file": "production/desktop/assistant-built-in.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nQuestions about your own numbers, answered from your ledger for Nov 2026. Information, not financial advice.\n\nYou asked:\nHow am I doing this month?\n\nCalculated\nBuilt-in (on this device)\n\nThere is nothing to analyse yet: add or import an account and some transactions first.\n\nGet started\nTransactions\nLedger ·",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Ask",
+        32
+      ],
+      [
+        "Clear conversation",
+        32
+      ],
+      [
+        "radio",
+        13
+      ],
+      [
+        "radio",
+        13
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/assistant :: assistant-built-in",
+    "file": "production/tablet/assistant-built-in.png",
+    "heading": "Ask about your money",
+    "excerpt": "Ask about your money\n\nQuestions about your own numbers, answered from your ledger for Nov 2026. Information, not financial advice.\n\nYou asked:\nHow am I doing this month?\n\nCalculated\nBuilt-in (on this device)\n\nThere is nothing to analyse yet: add or import an account and some transactions first.\n\nGet started\nTransactions\nLedger ·",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Ask",
+        32
+      ],
+      [
+        "Clear conversation",
+        32
+      ],
+      [
+        "radio",
+        13
+      ],
+      [
+        "radio",
+        13
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/accounts :: account-editor",
+    "file": "production/phone/account-editor.png",
+    "heading": "Accounts",
+    "excerpt": "Accounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nAdd",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Add",
+        32
+      ],
+      [
+        "Cancel",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "route": "/settings/accounts :: account-editor",
+    "file": "production/desktop/account-editor.png",
+    "heading": "Accounts",
+    "excerpt": "Settings\nAccounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCreate account",
+    "documentWidth": 1440,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Create account",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "tablet",
+    "width": 768,
+    "height": 1024,
+    "route": "/settings/accounts :: account-editor",
+    "file": "production/tablet/account-editor.png",
+    "heading": "Accounts",
+    "excerpt": "Settings\nAccounts\nAccounts\nAccount name\nType\nChecking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt\nCreate account",
+    "documentWidth": 768,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "INPUT",
+        32
+      ],
+      [
+        "Checking\nSavings\nCredit card\nCash\nInvestment\nLoan or other debt",
+        32
+      ],
+      [
+        "Create account",
+        32
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/ :: XL",
+    "status": 200,
+    "file": "production/phone/xl-home.png",
+    "heading": "November 2026",
+    "excerpt": "November 2026\nLoading your overview…",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Choose month, November 2026",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/transactions :: XL",
+    "status": 200,
+    "file": "production/phone/xl-transactions.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nYour data stays on this device.\nSet up an account\nImport a statement",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About your data",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/add :: XL",
+    "status": 200,
+    "file": "production/phone/xl-add.png",
+    "heading": "Transactions",
+    "excerpt": "Transactions\n\nAdd an account to start recording transactions\n\nWelcome to Meridian\nYour data stays on this device.\nSet up an account\nImport a statement",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "About your data",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/budget :: XL",
+    "status": 200,
+    "file": "production/phone/xl-budget.png",
+    "heading": "Budget",
+    "excerpt": "Budget\nNovember 2026\nAdd categories to start.\nAdd categories",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Previous month",
+        26
+      ],
+      [
+        "Choose month, November 2026",
+        48
+      ],
+      [
+        "Next month",
+        26
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  },
+  {
+    "build": "production",
+    "size": "phone",
+    "width": 375,
+    "height": 812,
+    "route": "/settings/accounts :: XL",
+    "status": 200,
+    "file": "production/phone/xl-settings-accounts.png",
+    "heading": "Accounts",
+    "excerpt": "Accounts\nAccounts",
+    "documentWidth": 375,
+    "clippedRegions": [],
+    "topAction": [
+      [
+        "Add account",
+        48
+      ]
+    ],
+    "dialogs": [],
+    "rail": false
+  }
+]

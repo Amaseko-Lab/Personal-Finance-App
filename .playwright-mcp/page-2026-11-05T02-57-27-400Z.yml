@@ -1,0 +1,42 @@
+- generic [ref=e3]:
+  - link "Skip to content" [ref=e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - generic [ref=e5]:
+    - banner [ref=e6]:
+      - generic [ref=e13]: Meridian
+    - group "Key figures" [ref=e14]:
+      - 'group "Net worth: not available" [ref=e15]':
+        - generic [ref=e16]: Net worth
+        - generic [ref=e17]:
+          - text: —
+          - generic [ref=e18]: not available
+      - 'group "Left to spend: not available" [ref=e19]':
+        - generic [ref=e20]: Left to spend
+        - generic [ref=e21]:
+          - text: —
+          - generic [ref=e22]: not available
+      - 'group "Cash flow: not available" [ref=e23]':
+        - generic [ref=e24]: Cash flow
+        - generic [ref=e25]:
+          - text: —
+          - generic [ref=e26]: not available
+      - generic [ref=e27]: Loading…
+    - main [ref=e28]:
+      - heading "Opening your local database…" [level=1] [ref=e30]
+      - generic [ref=e37]:
+        - paragraph
+    - navigation "Primary navigation" [ref=e38]:
+      - list [ref=e39]:
+        - listitem [ref=e40]:
+          - link "Home" [ref=e41] [cursor=pointer]:
+            - /url: /
+        - listitem [ref=e46]:
+          - link "Activity" [ref=e47] [cursor=pointer]:
+            - /url: /transactions
+        - listitem [ref=e52]:
+          - button "Add" [ref=e53] [cursor=pointer]
+        - listitem [ref=e57]:
+          - link "Ask" [ref=e58] [cursor=pointer]:
+            - /url: /assistant
+        - listitem [ref=e62]:
+          - button "More" [ref=e63] [cursor=pointer]
