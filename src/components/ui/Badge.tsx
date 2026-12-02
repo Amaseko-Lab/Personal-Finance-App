@@ -1,5 +1,5 @@
 /**
- * Small chrome primitives: Badge/StatusDot, Divider.
+ * Small chrome primitives: Badge/StatusDot.
  * Badges always pair color with a glyph or dot — never color alone.
  */
 
@@ -44,9 +44,4 @@ export function StatusIndicator({ tone = 'neutral', children }: BadgeProps): Rea
       {children}
     </span>
   );
-}
-
-/** Hairline rule. `inset` indents the rule to align with content. */
-export function Divider({ inset = false }: { readonly inset?: boolean }): ReactElement {
-  return <hr className={`meridian-divider${inset ? ' meridian-divider--inset' : ''}`} />;
 }

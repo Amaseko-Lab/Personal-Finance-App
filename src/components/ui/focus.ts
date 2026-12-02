@@ -70,13 +70,6 @@ export function useFocusFirstFieldOnMount(container: RefObject<HTMLElement | nul
   }, [container]);
 }
 
-/** Focus an element (a panel or status with `tabIndex=-1`) when it mounts. */
-export function useFocusOnMount(target: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
-    target.current?.focus();
-  }, [target]);
-}
-
 export interface ReturnFocus {
   /** Remember the control that is opening an editor/panel (the active element). */
   readonly capture: () => void;

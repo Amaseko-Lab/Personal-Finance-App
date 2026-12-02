@@ -29,7 +29,6 @@ export { CategoryChip, type CategoryChipProps } from './CategoryChip';
 export {
   Badge,
   StatusIndicator,
-  Divider,
   type BadgeProps,
   type BadgeTone,
 } from './Badge';
@@ -80,7 +79,6 @@ export {
   mainContent,
   useFocusFirstFieldOnMount,
   useFocusInvalidOnFailure,
-  useFocusOnMount,
   useReturnFocus,
   type ReturnFocus,
 } from './focus';

@@ -20,7 +20,6 @@
 | `DeltaText` | direction glyph ↑/↓ + signed value + tone; `positiveIsGood` decided by caller |
 | `Badge` | tone chips with glyph + color (never color alone) |
 | `StatusIndicator` | dot + text status |
-| `Divider` | hairline rule, inset variant |
 | `Table`/`THead`/`TBody`/`TR`/`TH`/`TD` | 34px rows, hairline rules, sticky header, `numeric` right-aligned tabular columns, subtle hover |
 | `EmptyState` / `ErrorNote` / `Skeleton` | cause + fix copy; `role="alert"`; shimmer (reduced-motion safe) |
 | `Toast` / `ToastProvider` / `useToast` | one toast at a time, one optional action (Undo) + Dismiss; polite live region, never takes focus; 10 s, paused on hover, focus-within and hidden page; fade-only under reduced motion; provider mounted per page by `AppShell` |
