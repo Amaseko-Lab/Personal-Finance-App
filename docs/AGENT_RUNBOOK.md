@@ -4,7 +4,7 @@
 
 Execute exactly one approved Meridian stage with minimal human supervision while preserving financial/data integrity, scope, evidence, and a clean committed baseline. The lead/orchestrator owns the result and must not blindly trust subagent summaries.
 
-Use this runbook only after a human authorizes a specific stage, for example: “Execute the next approved stage according to `docs/AGENT_RUNBOOK.md`.” That instruction authorizes one stage only. It does not authorize the following stage, a push, unrelated repairs, or speculative architecture changes.
+Work now arrives as GitHub issues, one per task, as described in [`docs/AGENT_WORKFLOW.md`](AGENT_WORKFLOW.md); the issue is the authorization and names the scope. Use this runbook for the procedure (baseline, verification, review, commit). An authorization covers one task only. It does not authorize the following stage, a push, unrelated repairs, or speculative architecture changes.
 
 A whole-codebase review is a separate, read-only procedure. See [Codebase bug hunt](#codebase-bug-hunt).
 
@@ -61,11 +61,11 @@ git status --short
 
 Compare SHA, subject, status, and exact test totals to the documented known-good baseline. A mismatch is a hard stop. Do not reset, stash, clean, or repair it.
 
-### Step 2 — Select exactly one approved stage
+### Step 2 — Take exactly one task
 
-Choose the earliest uncompleted approved stage in `docs/NEXT_STAGES_PLAN.md`. Confirm its predecessor is the verified HEAD. Extract objective, scope, non-goals, invariants, acceptance criteria, dependencies, and risks.
+Take the GitHub issue you were assigned (see `docs/AGENT_WORKFLOW.md`); `docs/NEXT_STAGES_PLAN.md` lists candidate work but does not select it. Confirm the verified HEAD is the baseline the issue names. Extract objective, scope, non-goals, invariants, acceptance criteria, dependencies, and risks.
 
-If “next approved stage” is ambiguous because documents disagree, stop for human selection.
+If the task is ambiguous because documents disagree, stop and ask.
 
 ### Step 3 — Focused repository reconnaissance
 

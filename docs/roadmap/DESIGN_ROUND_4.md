@@ -3,7 +3,7 @@
 The brief for round 4 (owner: Klive, approved from a mockup on 2026-11-14).
 Read this before touching any UI for this round. [AGENTS.md](../../AGENTS.md)
 and [UX_RULES.md](../design/UX_RULES.md) still apply. Where this brief and
-[DESIGN_ROUND_3_REDESIGN.md](DESIGN_ROUND_3_REDESIGN.md) disagree, this one
+[DESIGN_ROUND_3_REDESIGN.md](../archive/design-rounds/DESIGN_ROUND_3_REDESIGN.md) disagree, this one
 wins.
 
 ## Why

@@ -5,7 +5,7 @@
 > but swaps the navy neutrals for a near-black neutral, drops Sora and presses
 > controls on `:active`; its brief,
 > [../roadmap/DESIGN_ROUND_4.md](../roadmap/DESIGN_ROUND_4.md), wins over
-> [../roadmap/DESIGN_ROUND_3_REDESIGN.md](../roadmap/DESIGN_ROUND_3_REDESIGN.md).
+> [../archive/design-rounds/DESIGN_ROUND_3_REDESIGN.md](../archive/design-rounds/DESIGN_ROUND_3_REDESIGN.md).
 > Concrete token values live in `src/design-system/tokens.css` (the single
 > source of truth — this document describes the structure and rules; the CSS
 > carries the values). Components consume only tokens, never raw hex/px. Where
@@ -72,7 +72,7 @@ Tokens, not raw hex:
 - `border` (hairline rules), `border-strong`.
 - `positive` (money in / net gain), `negative` (money out / net loss) — **each pairs with a symbol (+/−), never color alone** (UX_RULES / VISUALIZATION_ARCHITECTURE §3).
 - `attention` (amber: unreviewed queue, warnings), `danger` (destructive), `success` (only where semantically "good", distinct from positive).
-- `accent` — the single discretionary accent, reserved for the signature + the one primary CTA (DESIGN_DIRECTIONS).
+- `accent` — the single discretionary accent, reserved for the signature + the one primary CTA (archived DESIGN_DIRECTIONS).
 
 Meridian is dark only (round 3, kept in round 4). Every text/background pair must clear WCAG 2.2 AA (≥4.5:1 normal, ≥3:1 large/UI), and the neutral text colours are held to 8:1 on the raised surface for low vision. Semantic colors keep fixed values so the accent never changes what a number means.
 
@@ -148,8 +148,7 @@ Respect `prefers-reduced-motion`: downgrade to an opacity-only ~150ms crossfade;
   net worth line only.
 - **No Tailwind / no Radix yet:** plain CSS + tokens; Radix enters with the
   first popover/dialog primitive.
-- **Telemetry rail** (signature) is implemented as a foundation in
-  `src/app/shell/TelemetryRail.tsx` on clearly-labeled placeholder readings.
+- **Telemetry rail** (signature) was removed in design round 4 (the figures strip is gone).
 
 ## Acceptance for this doc
 
@@ -160,7 +159,7 @@ Respect `prefers-reduced-motion`: downgrade to an opacity-only ~150ms crossfade;
 
 ## To lock at Stage 1 (gate)
 
-1. **Approve design direction** (DESIGN_DIRECTIONS.md — recommendation: Instrument) — user decision.
+1. **Approve design direction** (docs/archive/stages/DESIGN_DIRECTIONS.md — recommendation: Instrument) — user decision.
 2. Fill the concrete token values (palette + type pair) from the approved direction.
 3. Decide component strategy (own Radix-based primitives vs themed shadcn) — this file currently assumes **own Radix-based primitives** (cp. ARCHITECTURE), pending the exploration gate.
 4. Run tokens through the WCAG contrast checks + the "not-generic" review before building components.

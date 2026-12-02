@@ -1,15 +1,17 @@
 # Next Stages Plan
 
-## Status (2026-10-10)
+## Status (2026-12-02)
 
 Version 1.0.0 is released and verified in production. Repository Stages 5–15
 and the owner's roadmap Stages 13–20 are complete (see
 [`CURRENT_STATE.md`](../CURRENT_STATE.md) and [`docs/roadmap/`](roadmap/README.md)).
 Since 1.0.0, `main` has gained encrypted Google Drive sync (set up and working;
 [decision](security/SYNC_DECISION.md), [setup](SYNC_SETUP.md)), design round 1
-(PR #6) and [receipt scanning](roadmap/RECEIPT_SCANNING_REPORT.md).
+(PR #6) and [receipt scanning](archive/release-1.0/RECEIPT_SCANNING_REPORT.md).
 The table below is the live list of candidate next work; the UI brief is
-[DESIGN_ROUND_2_CONTINUATION.md](roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+[DESIGN_ROUND_4.md](roadmap/DESIGN_ROUND_4.md) (design round 4 is merged,
+PRs #153 and #154). Work arrives as GitHub issues
+([AGENT_WORKFLOW.md](AGENT_WORKFLOW.md)); this list does not select it.
 The earlier multi-phase Secure Sync plan was superseded by the Drive sync
 decision and is archived in [archive/secure-sync/](archive/secure-sync/).
 The historical plan below is kept for its reasoning; it no longer describes
@@ -20,7 +22,7 @@ what is next.
 1. ~~Run `e2e/pwa-offline.spec.ts` on a normal (non-incognito) Chromium
    profile.~~ Done: 3 / 3 pass in headless Chromium 141 on a persistent
    profile; the install control itself is still a manual check, see
-   [`roadmap/RC1_VERIFICATION_REPORT.md`](roadmap/RC1_VERIFICATION_REPORT.md).
+   [`roadmap/RC1_VERIFICATION_REPORT.md`](archive/release-1.0/RC1_VERIFICATION_REPORT.md).
 2. ~~Deploy the commit carrying the seed-link repair to Vercel and confirm
    the headers and deep links live.~~ Done 2026-09-30 (PR #3, `b2c209c`).
 3. ~~Promote the version from `1.0.0-rc.1` to `1.0.0`.~~ Done 2026-09-30.
@@ -30,10 +32,10 @@ what is next.
 | Candidate | Why | Source |
 |---|---|---|
 | ~~Passphrase-encrypted backups~~ | Superseded: synced data is encrypted (Google Drive sync); exported backup files stay plain JSON (accepted, T1) | Security review §7 |
-| Recurring transactions and upcoming bills | A standard card in Monarch-style dashboards; enables in-month forecasting | Stage 17 deferred |
-| Cross-browser E2E (Firefox, WebKit OPFS) | Only Chromium is exercised | Stage 20 deferred |
+| ~~Recurring transactions and upcoming bills~~ | Done (#158): recurring bills and upcoming bills on Overview | Stage 17 deferred |
+| Cross-browser E2E (Firefox, WebKit OPFS) | Firefox is done: the whole suite runs and passes (#131, [CROSS_BROWSER_E2E.md](roadmap/CROSS_BROWSER_E2E.md)). WebKit is blocked: Playwright's WebKit has no OPFS, so it runs only the engine spec | Stage 20 deferred |
 | AI categorization suggestions with an `ai_log` audit trail | First AI output that lands on data; needs the audit log | AI_ARCHITECTURE, Stage 18 |
-| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models. Partly done: Settings → AI providers (Anthropic, OpenRouter, model choice, session or remembered keys) exists (2026-10-10, receipt scanning), and the assistant uses it with no key entry of its own (2026-10-17). Still open: the chat UI/UX work and other providers | Owner request (2026-10-03); Stage 18 assistant; [receipt scanning](roadmap/RECEIPT_SCANNING_REPORT.md) |
+| AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models. Partly done: Settings → AI providers (Anthropic, OpenRouter, model choice, session or remembered keys) exists (2026-10-10, receipt scanning), and the assistant uses it with no key entry of its own (2026-10-17). Still open: the chat UI/UX work and other providers | Owner request (2026-10-03); Stage 18 assistant; [receipt scanning](archive/release-1.0/RECEIPT_SCANNING_REPORT.md) |
 | Custom OpenAI-compatible provider address (e.g. a local Ollama model) | Lets receipts be read entirely on the person's machine; needs the CSP to allow `localhost` | Receipt scanning follow-up |
 | Receipt scanning follow-ups | Several receipts at once; keeping receipt images (schema, backup and sync size); line items as category splits | Receipt scanning, out of scope for v1 |
 | Monte Carlo / sequence-of-returns risk in Plan | Deterministic runs only today | Stage 15 deferred |
@@ -64,7 +66,7 @@ retry states, and further providers.
 - Before implementation, agree the UI design, additional supported providers,
   model-selection behavior, key-storage policy and browser connection approach.
   Build on the existing Claude integration described in
-  [the Stage 18 report](roadmap/STAGE18_ASSISTANT_REPORT.md).
+  [the Stage 18 report](archive/release-1.0/STAGE18_ASSISTANT_REPORT.md).
 
 ### Android app capturing bank alerts
 
@@ -169,17 +171,17 @@ This plan begins from the verified Stage 5 known-good baseline:
 - `npm run test:e2e` passes: 14 tests;
 - working tree clean before this planning-only change.
 
-`CURRENT_STATE.md` and `docs/STAGE5_REPORT.md` describe the current implementation. `docs/architecture/STAGE1_PLAN.md` is useful dependency evidence, not a current stage contract. Stage 0 architecture documents contain aspirational and stale details; implementation and completed-stage reports prevail where they conflict.
+`CURRENT_STATE.md` and `docs/archive/stages/STAGE5_REPORT.md` describe the current implementation. `docs/archive/stages/STAGE1_PLAN.md` is useful dependency evidence, not a current stage contract. Stage 0 architecture documents contain aspirational and stale details; implementation and completed-stage reports prevail where they conflict.
 
 The roadmap keeps stages independently verifiable and does not treat every Stage 5 deferred limitation as a Stage 6 requirement. A later stage may be approved only after its predecessor is a verified clean commit.
 
 ## Evidence that determines the sequence
 
-- CSV import is Core-MVP and the original dependency plan puts its architecture before the remaining transaction/import UI (`PRODUCT.md`, Core MVP; `docs/architecture/STAGE1_PLAN.md`, Phases 10 and 15).
-- Stage 5 deliberately omitted CSV mapping, preview, deduplication, commit/undo, split authoring, categorization rules, full account management, and category management (`docs/STAGE5_REPORT.md`, Scope Completed and Explicitly Out of Scope).
+- CSV import is Core-MVP and the original dependency plan puts its architecture before the remaining transaction/import UI (`PRODUCT.md`, Core MVP; `docs/archive/stages/STAGE1_PLAN.md`, Phases 10 and 15).
+- Stage 5 deliberately omitted CSV mapping, preview, deduplication, commit/undo, split authoring, categorization rules, full account management, and category management (`docs/archive/stages/STAGE5_REPORT.md`, Scope Completed and Explicitly Out of Scope).
 - The production Store, atomic transaction boundary, exact-money mapping, OPFS lifecycle, and transaction command/query pattern now exist and can support import without replacing the architecture (`CURRENT_STATE.md`, What Stage 5 produced).
 - Budget and goals capabilities exist through domain, persistence, Store, backup, and tests but have no application UI (`src/domain/budget`, `src/domain/goals`, `src/store/repositories.ts`, `src/store/backup.ts`, and placeholder routes in `src/app/App.tsx`).
-- Overview and net-worth presentation need composed selectors and visualization-neutral models; the original plan places those after transaction and budget journeys (`docs/architecture/STAGE1_PLAN.md`, Phases 17–20).
+- Overview and net-worth presentation need composed selectors and visualization-neutral models; the original plan places those after transaction and budget journeys (`docs/archive/stages/STAGE1_PLAN.md`, Phases 17–20).
 - Product priority favors a newcomer importing bank data and reaching a first budget quickly (`PRODUCT.md`, Personas and Success signals).
 
 ## Authority corrections future stages must respect
@@ -202,7 +204,7 @@ Deliver a complete, review-before-write CSV import journey over the production S
 
 ### Why this comes next
 
-CSV import is an explicit Core-MVP requirement and the highest-risk remaining onboarding flow (`PRODUCT.md`, Core MVP). The original dependency plan places import architecture before the completed transaction/import surface (`docs/architecture/STAGE1_PLAN.md`, Phases 10 and 15). Stage 5 supplied the prerequisites: shared Store boot, first-account setup, validated transaction commands, authoritative reload, and browser-tested OPFS persistence. Import also unlocks the product's stated “first budget with a CSV import” success path without prematurely building budget presentation.
+CSV import is an explicit Core-MVP requirement and the highest-risk remaining onboarding flow (`PRODUCT.md`, Core MVP). The original dependency plan places import architecture before the completed transaction/import surface (`docs/archive/stages/STAGE1_PLAN.md`, Phases 10 and 15). Stage 5 supplied the prerequisites: shared Store boot, first-account setup, validated transaction commands, authoritative reload, and browser-tested OPFS persistence. Import also unlocks the product's stated “first budget with a CSV import” success path without prematurely building budget presentation.
 
 Stage 5's pagination, browser-matrix, confirmation-dialog, transfer-row, and audit limitations are not automatically in scope unless a change required for import touches them.
 
@@ -343,7 +345,7 @@ Complete the remaining user-authored ledger capabilities needed before budgets: 
 
 ### Repository evidence and prerequisites
 
-These are Core-MVP capabilities omitted by Stage 5 (`PRODUCT.md`, Accounts/Transactions/Categorization; `docs/STAGE5_REPORT.md`, Explicitly Out of Scope). Domain and Store already support account CRUD and split persistence, but there is no categories table, account-management surface, split editor, or rules engine. Stage 6 should land first so category/rule behavior can be applied consistently to manual and imported facts.
+These are Core-MVP capabilities omitted by Stage 5 (`PRODUCT.md`, Accounts/Transactions/Categorization; `docs/archive/stages/STAGE5_REPORT.md`, Explicitly Out of Scope). Domain and Store already support account CRUD and split persistence, but there is no categories table, account-management surface, split editor, or rules engine. Stage 6 should land first so category/rule behavior can be applied consistently to manual and imported facts.
 
 ### Scope
 
@@ -405,7 +407,7 @@ Expose savings goals and explicit contributions, then add the smallest applicati
 
 ### Evidence, prerequisites, and scope
 
-Goals domain/persistence are complete but `/goals` is a placeholder. The repository explicitly defers `availableToBudget`, global allocation limits, suggestion caps, and `GoalDeadlineImpossible` to an application/query layer (`docs/architecture/FINANCIAL_ENGINE.md`, Stage 3 goals section; `docs/SAVINGS_GOALS_REPORT.md`). This stage depends on Stage 8's budget application semantics.
+Goals domain/persistence are complete but `/goals` is a placeholder. The repository explicitly defers `availableToBudget`, global allocation limits, suggestion caps, and `GoalDeadlineImpossible` to an application/query layer (`docs/architecture/FINANCIAL_ENGINE.md`, Stage 3 goals section; `docs/archive/stages/SAVINGS_GOALS_REPORT.md`). This stage depends on Stage 8's budget application semantics.
 
 Provide goal CRUD, contribution/withdrawal history, derived progress, target-month state, exact required monthly amount, account/category metadata selection, and contribution audit links; link to ledger transactions only where an explicit association exists. Define and approve the available-funds equation before implementation; compose it outside the pure goals module. Surface an impossible warning rather than silently clamping or changing history.
 
@@ -425,7 +427,7 @@ At roadmap level, build visualization-neutral historical selectors, accessible c
 
 ### Direction, not a fixed implementation contract
 
-Repository evidence calls for current net worth, account balances, current-month income/spending, budget pulse, cash flow, recent transactions, and derived net worth over time (`PRODUCT.md`; `docs/architecture/STAGE1_PLAN.md`, Phases 17–19). Exact Stage 10 boundaries must be re-planned after Stages 6–9 reveal query/performance needs.
+Repository evidence calls for current net worth, account balances, current-month income/spending, budget pulse, cash flow, recent transactions, and derived net worth over time (`PRODUCT.md`; `docs/archive/stages/STAGE1_PLAN.md`, Phases 17–19). Exact Stage 10 boundaries must be re-planned after Stages 6–9 reveal query/performance needs.
 
 Preserve the domain→neutral model→renderer boundary in `docs/architecture/VISUALIZATION_ARCHITECTURE.md`; charts must not enter `src/domain`. Every number needs an accessible text/table equivalent and a drill to source transactions. Historical facts, planning assumptions, and projections remain separate. No projection engine, Monte Carlo, investment simulation, or AI belongs here.
 
@@ -454,8 +456,8 @@ entries above, which remain the record of how those stages were reasoned about.
 | 8 | Monthly budget application UI | Complete |
 | 9 | Savings goals application UI and available-funds planning | Complete |
 | 10 | Financial read models, visualization and the Overview journey | Complete |
-| 11 | **Local data ownership** — backup export, validated atomic restore, storage durability UX, integrity check | **Complete** — see `docs/STAGE11_REPORT.md` |
-| 12 | **Ledger CSV / spreadsheet export** — complete filtered ledger view with a locked allocation-row contract | **Complete** — see `docs/STAGE12_REPORT.md` |
+| 11 | **Local data ownership** — backup export, validated atomic restore, storage durability UX, integrity check | **Complete** — see `docs/archive/stages/STAGE11_REPORT.md` |
+| 12 | **Ledger CSV / spreadsheet export** — complete filtered ledger view with a locked allocation-row contract | **Complete** — see `docs/archive/stages/STAGE12_REPORT.md` |
 
 Stage 11 was selected from this document's "work not assigned to these stages"
 list (export UI; backup/restore UI; persistent-storage UX) because repository
@@ -496,7 +498,7 @@ hierarchies, and a dedicated performance stage for the unproven ~200 ms target.
 
 | Stage | Objective | Status |
 |---|---|---|
-| 13 | **PWA install / offline productization** — manifest, icons, build-generated service worker, offline/update UX, boot honesty | **Complete** — see `docs/STAGE13_REPORT.md` |
+| 13 | **PWA install / offline productization** — manifest, icons, build-generated service worker, offline/update UX, boot honesty | **Complete** — see `docs/archive/stages/STAGE13_REPORT.md` |
 
 Stage 13 delivered exactly the row planned above: an installable manifest and
 icons, a dependency-free build-generated service worker that precaches the
@@ -524,7 +526,7 @@ sequence table above). It still requires its own authorization and has not begun
 
 | Stage | Objective | Status |
 |---|---|---|
-| 14 | **Reports beyond the Overview** — category mix and spending over time, drilling to source transactions | **Complete** — see `docs/STAGE14_REPORT.md` |
+| 14 | **Reports beyond the Overview** — category mix and spending over time, drilling to source transactions | **Complete** — see `docs/archive/stages/STAGE14_REPORT.md` |
 
 Stage 14 delivered the planned row: a `CategorySeries` neutral model on exact
 `Money`, an accessible category-breakdown primitive, a `/reports` route, and
@@ -550,7 +552,7 @@ not begun.
 
 | Stage | Objective | Status |
 |---|---|---|
-| 15 | **Investment holdings and manual valuation** — holdings, dated manual prices, exact current value | **Complete** — see `docs/STAGE15_REPORT.md` |
+| 15 | **Investment holdings and manual valuation** — holdings, dated manual prices, exact current value | **Complete** — see `docs/archive/stages/STAGE15_REPORT.md` |
 
 Stage 15 delivered the planned row: a forward schema migration (v7: `holdings`,
 `holding_prices`), an exact valuation read model (quantity × latest manual

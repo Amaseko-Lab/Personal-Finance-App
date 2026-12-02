@@ -64,17 +64,3 @@
 .meridian-status--attention .meridian-status__dot { background: var(--c-attention); }
 .meridian-status--info .meridian-status__dot { background: var(--c-info); }
 .meridian-status--accent .meridian-status__dot { background: var(--c-accent); }
-
-/* Divider */
-
-.meridian-divider {
-  border: none;
-  border-top: 1px solid var(--c-border);
-  margin: var(--space-4) 0;
-  width: 100%;
-}
-
-.meridian-divider--inset {
-  margin-left: var(--space-4);
-  width: calc(100% - var(--space-4));
-}

@@ -395,7 +395,7 @@ carries them, because it syncs the backup snapshot.
 > migration V1→V2 (rollback-safe) ✓ · migration-failure handled safely ✓ ·
 > browser behavior documented (Chromium/Firefox/Safari/iOS) ✓.
 
-A small spike, before wiring storage into the app, must prove (DATABASE.md and RISK_REGISTER R7–R10):
+A small spike, before wiring storage into the app, must prove (DATABASE.md and docs/archive/stages/RISK_REGISTER.md R7–R10):
 
 1. create database · 2. create schema · 3. write accounts · 4. write transactions · 5. reload the browser · 6. recover records · 7. query a realistic transaction history · 8. export data/database · 9. restore data/database · 10. run a schema migration · 11. handle a migration failure safely · 12. test persistence behavior in supported browsers (Chromium, Safari/WebKit, mobile).
 
@@ -405,7 +405,7 @@ A small spike, before wiring storage into the app, must prove (DATABASE.md and R
 
 - **Backup & export:** a full database export (and structured JSON/CSV export) is a first-class feature and the user's real safety net against storage eviction — storage is not a backup (RISK R8). Backup is MVP-adjacent but the mechanism is designed now.
 - **Restore:** import a backup into a fresh profile; validates before replacing.
-- **Import:** CSV via the import seam (STAGE1_PLAN Phase 10); JSON via export/import. Shipped CSV import order is map → validate → dedupe → preview → atomic commit → undo (Stage 6); the earlier preview-first wording below describes the intended safety property, not a different sequence.
+- **Import:** CSV via the import seam (docs/archive/stages/STAGE1_PLAN.md Phase 10); JSON via export/import. Shipped CSV import order is map → validate → dedupe → preview → atomic commit → undo (Stage 6); the earlier preview-first wording below describes the intended safety property, not a different sequence.
 - **Corruption recovery:** `PRAGMA integrity_check` on open; on corruption, surface a clear restore path (backup) and export the readable subset; never silently lose data.
 
 ## Compaction & lifecycle (large histories)
