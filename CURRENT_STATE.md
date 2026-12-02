@@ -1,16 +1,34 @@
-# Current state (2026-11-05)
+# Current state (2026-12-02)
+
+## 2026-12-02 — Repo cleanup
+
+- Finished docs moved under [docs/archive/](docs/archive/README.md): stage
+  reports, release-1.0 reports, design rounds 2 and 3 and the design audits,
+  security and bug-hunt sweeps, the old plans from `.hermes/plans/`,
+  `CONTEXT.md`, the encrypted-backup plan and format. `IDEA.md` and
+  `docs/DEVELOPMENT_POLISH_NOTES.md` are deleted.
+- The audit screenshots (2026-10-25 and 2026-11-18) are removed from the
+  tree; they remain in git history at commit `edfabac`.
+- Merged branches are deleted on GitHub. Unmerged leftovers are kept as
+  `archive/*` tags.
+- Dead UI code removed: `SectionPlaceholder`, the `src/app/shell/index.ts`
+  barrel, `Divider` and `useFocusOnMount`.
+- The live docs now point at design round 4 (merged: #153, #154), schema
+  v10 and backup format 6 (see "Where things live").
 
 ## Where things stand
 
-- **Android 1.1.0** is released as a signed APK on the v1.1.0 GitHub
-  Release, built by the tag workflow; Obtainium can install and update it
+- **Android 1.5.1** is the latest signed APK (tag `v1.5.1` on GitHub
+  Releases, built by the tag workflow); Obtainium can install and update it
   with a read-only GitHub token ([ANDROID_APP.md](docs/ANDROID_APP.md)).
 - **Version 1.0.0** is released. `main` adds post-1.0 work on top of it:
   design round 1 (plain-language UI, second-tab handling, data safety, ledger
   keyboard and bulk actions; PR #6), encrypted Google Drive sync (set up and
   working, confirmed by the owner on 2026-10-10), and receipt scanning with
   Settings → AI providers.
-- **Schema v8, backup format 4.** Receipt scanning added no schema change.
+- **Schema v10, backup format 6.** (Receipt scanning added no schema change.)
+- **Design round 4 is merged** (#153, #154); the brief is
+  [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md).
 - **Bug hunt fixes are on `main`.** All P1 and P2 findings from
   [CODEBASE_BUG_HUNT_2026-10-10.md](docs/archive/audits/CODEBASE_BUG_HUNT_2026-10-10.md) are
   fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and all three of
@@ -98,7 +116,7 @@
 
 ## Where things live
 
-- Schema **v8**, backup format **4** (1–3 restore), migrations proved from
+- Schema **v10**, backup format **6** (older formats restore), migrations proved from
   every version (`src/test/persistence/migration-chain.test.ts`).
 - Security headers: `src/security/headers.ts` → `vercel.json` and `vite preview`.
 - Security and privacy review: [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md).
@@ -113,7 +131,7 @@
 - Agent workflow (Orca + GitHub issues, review, PRs): [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md).
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
-  design round 2: [`docs/archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md`](docs/archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md).
+  current UI brief (design round 4): [`docs/roadmap/DESIGN_ROUND_4.md`](docs/roadmap/DESIGN_ROUND_4.md).
 
 ---
 

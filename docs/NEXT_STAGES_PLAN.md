@@ -1,6 +1,6 @@
 # Next Stages Plan
 
-## Status (2026-10-10)
+## Status (2026-12-02)
 
 Version 1.0.0 is released and verified in production. Repository Stages 5–15
 and the owner's roadmap Stages 13–20 are complete (see
@@ -9,7 +9,9 @@ Since 1.0.0, `main` has gained encrypted Google Drive sync (set up and working;
 [decision](security/SYNC_DECISION.md), [setup](SYNC_SETUP.md)), design round 1
 (PR #6) and [receipt scanning](archive/release-1.0/RECEIPT_SCANNING_REPORT.md).
 The table below is the live list of candidate next work; the UI brief is
-[DESIGN_ROUND_2_CONTINUATION.md](archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md).
+[DESIGN_ROUND_4.md](roadmap/DESIGN_ROUND_4.md) (design round 4 is merged,
+PRs #153 and #154). Work arrives as GitHub issues
+([AGENT_WORKFLOW.md](AGENT_WORKFLOW.md)); this list does not select it.
 The earlier multi-phase Secure Sync plan was superseded by the Drive sync
 decision and is archived in [archive/secure-sync/](archive/secure-sync/).
 The historical plan below is kept for its reasoning; it no longer describes
@@ -30,8 +32,8 @@ what is next.
 | Candidate | Why | Source |
 |---|---|---|
 | ~~Passphrase-encrypted backups~~ | Superseded: synced data is encrypted (Google Drive sync); exported backup files stay plain JSON (accepted, T1) | Security review §7 |
-| Recurring transactions and upcoming bills | A standard card in Monarch-style dashboards; enables in-month forecasting | Stage 17 deferred |
-| Cross-browser E2E (Firefox, WebKit OPFS) | Only Chromium is exercised | Stage 20 deferred |
+| ~~Recurring transactions and upcoming bills~~ | Done (#158): recurring bills and upcoming bills on Overview | Stage 17 deferred |
+| Cross-browser E2E (Firefox, WebKit OPFS) | Firefox is done: the whole suite runs and passes (#131, [CROSS_BROWSER_E2E.md](roadmap/CROSS_BROWSER_E2E.md)). WebKit is blocked: Playwright's WebKit has no OPFS, so it runs only the engine spec | Stage 20 deferred |
 | AI categorization suggestions with an `ai_log` audit trail | First AI output that lands on data; needs the audit log | AI_ARCHITECTURE, Stage 18 |
 | AI assistant chat UI/UX and user-supplied provider keys | Improve the chat experience and let users connect OpenRouter or other providers and select their models. Partly done: Settings → AI providers (Anthropic, OpenRouter, model choice, session or remembered keys) exists (2026-10-10, receipt scanning), and the assistant uses it with no key entry of its own (2026-10-17). Still open: the chat UI/UX work and other providers | Owner request (2026-10-03); Stage 18 assistant; [receipt scanning](archive/release-1.0/RECEIPT_SCANNING_REPORT.md) |
 | Custom OpenAI-compatible provider address (e.g. a local Ollama model) | Lets receipts be read entirely on the person's machine; needs the CSP to allow `localhost` | Receipt scanning follow-up |

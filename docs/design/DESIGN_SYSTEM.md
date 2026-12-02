@@ -148,8 +148,7 @@ Respect `prefers-reduced-motion`: downgrade to an opacity-only ~150ms crossfade;
   net worth line only.
 - **No Tailwind / no Radix yet:** plain CSS + tokens; Radix enters with the
   first popover/dialog primitive.
-- **Telemetry rail** (signature) is implemented as a foundation in
-  `src/app/shell/TelemetryRail.tsx` on clearly-labeled placeholder readings.
+- **Telemetry rail** (signature) was removed in design round 4 (the figures strip is gone).
 
 ## Acceptance for this doc
 

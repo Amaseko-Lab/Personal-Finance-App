@@ -2,7 +2,8 @@
 
 After repository Stage 15 (investment holdings), the owner set a product
 roadmap of eight stages. Their numbers overlap with repository stage numbers,
-so their reports live here and are always called **roadmap Stage N**.
+so they are always called **roadmap Stage N**. Their reports are archived in
+[../archive/release-1.0/](../archive/release-1.0/).
 
 | Roadmap stage | Theme | Builds on (repository stages) | Report |
 |---|---|---|---|
@@ -29,13 +30,14 @@ holdings).
 
 Candidate next work is listed in [../NEXT_STAGES_PLAN.md](../NEXT_STAGES_PLAN.md).
 
-- [CROSS_BROWSER_E2E.md](CROSS_BROWSER_E2E.md): the E2E suite in Firefox and WebKit (issue 131).
+- [CROSS_BROWSER_E2E.md](CROSS_BROWSER_E2E.md): the E2E suite in Firefox and WebKit (issue 131): Firefox passes; WebKit is blocked (no OPFS in Playwright's WebKit).
 The earlier multi-phase Secure Sync plan (POST_1.0_REMAINING_WORK.md) was
 superseded by the simple Google Drive sync and is archived in
 [../archive/secure-sync/](../archive/secure-sync/).
 
-Design round 2 (the next UI work after the 2026-10-09 critique, 30/40) is
-briefed in [DESIGN_ROUND_2_CONTINUATION.md](../archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md).
+The current UI brief is design round 4, [DESIGN_ROUND_4.md](DESIGN_ROUND_4.md)
+(merged, PRs #153 and #154). Rounds 2 and 3 are archived in
+[../archive/design-rounds/](../archive/design-rounds/).
 
 Post-1.0 features:
 

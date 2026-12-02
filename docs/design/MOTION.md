@@ -28,7 +28,7 @@ blocked).
 
 The **number-dance**: balances/telemetry readings will get a subtle emphasis
 when a mutation lands. Implemented when the query layer makes values live
-(post Stage 4); the rail's structure is already in place.
+(post Stage 4). The telemetry rail it was meant for was removed in design round 4.
 
 ## Performance
 

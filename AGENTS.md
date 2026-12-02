@@ -11,7 +11,7 @@ Drive sync (encrypted) or send something to an AI provider they chose.
 1. [CURRENT_STATE.md](CURRENT_STATE.md): what is on `main`, what is verified,
    known issues.
 2. [docs/NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md): candidate work.
-   [docs/archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md](docs/archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md):
+   [docs/roadmap/DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md):
    the current UI brief.
 3. The architecture doc for the area you touch, in `docs/architecture/`
    (`FINANCIAL_ENGINE.md`, `DATABASE.md`, `AI_ARCHITECTURE.md`, ...), and

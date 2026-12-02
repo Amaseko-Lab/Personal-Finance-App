@@ -12,34 +12,35 @@ What it does today:
 - **Investments:** holdings with manual prices, cost basis, asset classes, contributions, gains and allocation.
 - **Plan:** exact long-term projections and comparable scenarios from your real numbers.
 - **Assistant:** questions about your own numbers, answered on the device with linked sources; optionally an AI model from the provider you set up in Settings (Anthropic or OpenRouter, your own API key), with explicit consent.
-- **Ownership:** JSON backup and validated restore, CSV export, integrity check, an installable offline PWA, light and dark themes.
+- **Ownership:** JSON backup and validated restore, CSV export, integrity check, an installable offline PWA, a dark theme, optional encrypted Google Drive sync and an Android app that captures bank notifications.
 
-> **Current: roadmap Stage 20 (production hardening) complete, version `1.0.0`.** `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` pass (see [`docs/archive/release-1.0/STAGE20_RELEASE_REPORT.md`](docs/archive/release-1.0/STAGE20_RELEASE_REPORT.md) for the release checklist and the one sandbox-only PWA exception). Release-candidate verification: [`docs/archive/release-1.0/RC1_VERIFICATION_REPORT.md`](docs/archive/release-1.0/RC1_VERIFICATION_REPORT.md) (normal-profile PWA check passed in headless Chromium; Vercel deployment and a manual install check still open). Stage reports for the product roadmap are in [`docs/roadmap/`](docs/roadmap/README.md); [`CHANGELOG.md`](CHANGELOG.md) summarises them.
+> **Current:** Meridian is in active development on `main` (web package version `1.0.0`; the Android app is released separately, latest tag `v1.5.1`). Design round 4 is merged and the app is dark only. `npm run typecheck`, `npx vitest run`, `npm run build` and `npm run test:e2e` run in CI. What changed is in [`CHANGELOG.md`](CHANGELOG.md); what is verified and what is open is in [`CURRENT_STATE.md`](CURRENT_STATE.md). Finished stage reports, audits and old plans are in [`docs/archive/`](docs/archive/README.md).
 
 ## Docs (source of truth)
 
-- [`docs/roadmap/README.md`](docs/roadmap/README.md) — **product roadmap Stages 13–20 (latest)**: import, reporting, planning, investments, dashboard, assistant, UX polish, release
-- [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md) — security and privacy review
-- [`CHANGELOG.md`](CHANGELOG.md) — what changed in `1.0.0`
-- [`docs/archive/stages/STAGE05_REPORT.md`](docs/archive/stages/STAGE05_REPORT.md) — Stage 0.5 review: issues, decisions, invariants, risks, plan
-- [`docs/archive/stages/STAGE15_REPORT.md`](docs/archive/stages/STAGE15_REPORT.md) — repository Stage 15: investment holdings and manual valuation
-- [`docs/archive/stages/STAGE14_REPORT.md`](docs/archive/stages/STAGE14_REPORT.md) — reports beyond the Overview
-- [`docs/archive/stages/STAGE13_REPORT.md`](docs/archive/stages/STAGE13_REPORT.md) — PWA install / offline productization
-- [`docs/archive/stages/STAGE12_REPORT.md`](docs/archive/stages/STAGE12_REPORT.md) — ledger CSV / spreadsheet export
-- [`PRODUCT.md`](PRODUCT.md) — vision, principles, personas, feature tiers/MVP boundaries
-- [`CONTEXT.md`](docs/archive/foundation/CONTEXT.md) — context, constraints, provisional decisions
-- [`CURRENT_STATE.md`](CURRENT_STATE.md) — **start here**: decisions, open questions, next steps
+Live docs:
+
+- [`AGENTS.md`](AGENTS.md) — rules and commands for coding agents
+- [`CURRENT_STATE.md`](CURRENT_STATE.md) — **start here**: what is on `main`, what is verified, known issues
+- [`docs/ANDROID_APP.md`](docs/ANDROID_APP.md) — the Android app (notification capture, native sign-in, releases)
+- [`docs/roadmap/DESIGN_ROUND_4.md`](docs/roadmap/DESIGN_ROUND_4.md) — the current UI brief
+- [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) — candidate work
 - [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) — system, modules, seams, navigation, journeys, stack
-- [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) — entities & schema, local-first storage, persistence spike
+- [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) — entities and schema, local-first storage
 - [`docs/architecture/FINANCIAL_ENGINE.md`](docs/architecture/FINANCIAL_ENGINE.md) — the deep module: money model, invariants, interface
 - [`docs/architecture/AI_ARCHITECTURE.md`](docs/architecture/AI_ARCHITECTURE.md) — local vs cloud AI, provider seam, privacy
-- [`docs/architecture/VISUALIZATION_ARCHITECTURE.md`](docs/architecture/VISUALIZATION_ARCHITECTURE.md) — charting, Graphify assessment, viz boundary, semantics
-- [`docs/archive/stages/STAGE1_PLAN.md`](docs/archive/stages/STAGE1_PLAN.md) — dependency-aware implementation sequence
-- [`docs/archive/stages/RISK_REGISTER.md`](docs/archive/stages/RISK_REGISTER.md) — architecture risk register
-- [`docs/archive/stages/REVERSIBILITY.md`](docs/archive/stages/REVERSIBILITY.md) — cost of reversing decisions
-- [`docs/archive/stages/REFERENCES.md`](docs/archive/stages/REFERENCES.md) — references, rejected aesthetics, design exploration
-- [`docs/archive/stages/DESIGN_DIRECTIONS.md`](docs/archive/stages/DESIGN_DIRECTIONS.md) — three visual directions + recommendation
-- [`docs/design/UX_RULES.md`](docs/design/UX_RULES.md) — interface, accessibility & motion rules
+- [`docs/architecture/VISUALIZATION_ARCHITECTURE.md`](docs/architecture/VISUALIZATION_ARCHITECTURE.md) — charting, viz boundary, semantics
+- [`docs/design/UX_RULES.md`](docs/design/UX_RULES.md) — interface, accessibility and motion rules
+- [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md) — security and privacy review
+- [`PRODUCT.md`](PRODUCT.md) — vision, principles, personas, feature tiers
+- [`CHANGELOG.md`](CHANGELOG.md) — what changed
+
+Archived (history only, see [`docs/archive/README.md`](docs/archive/README.md)):
+
+- [`docs/archive/stages/`](docs/archive/stages/) — Stage 0 to 15 reports, the original dependency plan, risk register, reversibility notes, design directions and references
+- [`docs/archive/release-1.0/`](docs/archive/release-1.0/) — Stage 13 to 20 reports and the release verification
+- [`docs/archive/foundation/CONTEXT.md`](docs/archive/foundation/CONTEXT.md) — Stage 0 context and provisional decisions
+- [`docs/archive/design-rounds/`](docs/archive/design-rounds/) — design rounds 2 and 3 and the design audits
 
 ## Run it
 
@@ -51,7 +52,7 @@ npm test               # unit + component tests (Vitest)
 npm run test:e2e       # production build + Playwright (Chromium, real OPFS)
 ```
 
-All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device. The only exception is one you choose: if you set up an AI provider in Settings (Anthropic or OpenRouter, with your own API key), turn it on in the Assistant and agree, a summary of your figures (including your category, goal and plan names, but no account names, payees or individual transactions) is sent to that provider with each question; scanning a receipt with the same provider sends the receipt image after a separate agreement. The Assistant previews exactly what is sent. See [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md). **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md`, `docs/STAGE*_REPORT.md`) prevail.**
+All data is stored locally in the browser (SQLite-WASM over OPFS) and stays on your device. The only exception is one you choose: if you set up an AI provider in Settings (Anthropic or OpenRouter, with your own API key), turn it on in the Assistant and agree, a summary of your figures (including your category, goal and plan names, but no account names, payees or individual transactions) is sent to that provider with each question; scanning a receipt with the same provider sends the receipt image after a separate agreement. The Assistant previews exactly what is sent. See [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md). **Where implementation and a Stage 0 design document disagree, the implementation and the completed-stage reports (`CURRENT_STATE.md` and the reports in `docs/archive/`) prevail.**
 
 ## Install and offline use
 

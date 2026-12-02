@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Maintenance
+- Docs reorganised: finished reports, audits and old plans moved into
+  `docs/archive/`, and the old audit screenshots removed from the repo.
+
 ### Changed (design round 4)
 - A new look: near-black backgrounds with one raised surface, one typeface
   (Plus Jakarta Sans; Sora is gone), larger section titles (25px) and
