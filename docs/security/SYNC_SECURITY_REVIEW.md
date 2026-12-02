@@ -21,7 +21,7 @@ returned no changes. No upstream fetch was performed. Local `main`, not an
 assumed current remote tip, defines this investigation's exact baseline.
 
 Current implementation and the later completed reports take precedence over
-Stage 0 proposals. `CONTEXT.md` still describes an empty source tree and
+Stage 0 proposals. `docs/archive/foundation/CONTEXT.md` still describes an empty source tree and
 provisional Vite/Next.js, IndexedDB and local-model choices. The app is now a
 Vite/React/TypeScript SPA. `DATABASE.md`'s provisional SQL is not current schema;
 `src/persistence/schema.ts` is. Old repository Stage 15 describes holdings outside
@@ -31,11 +31,11 @@ older roadmap sections retain pending deployment text; the later closeout in
 `CURRENT_STATE.md` and the end of the independent verification report supersede
 it. Do not interpret those historical passages as current failures.
 
-Read: `PRODUCT.md`, `CONTEXT.md`, `CURRENT_STATE.md`,
+Read: `PRODUCT.md`, `docs/archive/foundation/CONTEXT.md`, `CURRENT_STATE.md`,
 `docs/NEXT_STAGES_PLAN.md`, architecture/database/financial-engine documents,
-`docs/PRODUCTION_PERSISTENCE_REPORT.md`, `docs/STAGE11_REPORT.md`,
+`docs/archive/stages/PRODUCTION_PERSISTENCE_REPORT.md`, `docs/archive/stages/STAGE11_REPORT.md`,
 `docs/SECURITY_PRIVACY_REVIEW.md`, roadmap Stage 18–20 reports and
-`docs/INDEPENDENT_RELEASE_VERIFICATION.md`. Historical release evidence reports
+`docs/archive/release-1.0/INDEPENDENT_RELEASE_VERIFICATION.md`. Historical release evidence reports
 1,068 unit tests and 82 E2E journeys after B4; no claim of a fresh pass is made.
 
 ## Method and assumptions
@@ -159,7 +159,7 @@ not change the findings above.
 sync is local only.** It deletes the access token and sign-in state from the
 device but does not call Google's revoke endpoint. Android does revoke, through
 Play services. The finding is S-04 in
-[the 2026-10-14 sweep](../SECURITY_SWEEP_2026-10-14.md); the full reasoning is in
+[the 2026-10-14 sweep](../archive/audits/SECURITY_SWEEP_2026-10-14.md); the full reasoning is in
 [SECURITY_PRIVACY_REVIEW.md](../SECURITY_PRIVACY_REVIEW.md#google-sign-out-on-the-web-is-local-only-2026-10-17-s-04-accepted).
 In short:
 

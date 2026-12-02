@@ -31,7 +31,7 @@
 `CommandPalette`, `Modal`/`Sheet` (→ Radix dialog),
 `Tooltip`/`Menu` (→ Radix), `MoneyInput` (decimal-aware), `DateField`,
 `Filters`/`SearchBox`, `CategoryPicker`, virtualized ledger table, chart
-primitives (DATA_VISUALIZATION).
+primitives (VISUALIZATION_ARCHITECTURE).
 
 ## Rules that govern every component
 

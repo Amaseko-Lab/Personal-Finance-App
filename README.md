@@ -14,31 +14,31 @@ What it does today:
 - **Assistant:** questions about your own numbers, answered on the device with linked sources; optionally an AI model from the provider you set up in Settings (Anthropic or OpenRouter, your own API key), with explicit consent.
 - **Ownership:** JSON backup and validated restore, CSV export, integrity check, an installable offline PWA, light and dark themes.
 
-> **Current: roadmap Stage 20 (production hardening) complete, version `1.0.0`.** `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` pass (see [`docs/roadmap/STAGE20_RELEASE_REPORT.md`](docs/roadmap/STAGE20_RELEASE_REPORT.md) for the release checklist and the one sandbox-only PWA exception). Release-candidate verification: [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](docs/roadmap/RC1_VERIFICATION_REPORT.md) (normal-profile PWA check passed in headless Chromium; Vercel deployment and a manual install check still open). Stage reports for the product roadmap are in [`docs/roadmap/`](docs/roadmap/README.md); [`CHANGELOG.md`](CHANGELOG.md) summarises them.
+> **Current: roadmap Stage 20 (production hardening) complete, version `1.0.0`.** `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` pass (see [`docs/archive/release-1.0/STAGE20_RELEASE_REPORT.md`](docs/archive/release-1.0/STAGE20_RELEASE_REPORT.md) for the release checklist and the one sandbox-only PWA exception). Release-candidate verification: [`docs/archive/release-1.0/RC1_VERIFICATION_REPORT.md`](docs/archive/release-1.0/RC1_VERIFICATION_REPORT.md) (normal-profile PWA check passed in headless Chromium; Vercel deployment and a manual install check still open). Stage reports for the product roadmap are in [`docs/roadmap/`](docs/roadmap/README.md); [`CHANGELOG.md`](CHANGELOG.md) summarises them.
 
 ## Docs (source of truth)
 
 - [`docs/roadmap/README.md`](docs/roadmap/README.md) — **product roadmap Stages 13–20 (latest)**: import, reporting, planning, investments, dashboard, assistant, UX polish, release
 - [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md) — security and privacy review
 - [`CHANGELOG.md`](CHANGELOG.md) — what changed in `1.0.0`
-- [`docs/STAGE05_REPORT.md`](docs/STAGE05_REPORT.md) — Stage 0.5 review: issues, decisions, invariants, risks, plan
-- [`docs/STAGE15_REPORT.md`](docs/STAGE15_REPORT.md) — repository Stage 15: investment holdings and manual valuation
-- [`docs/STAGE14_REPORT.md`](docs/STAGE14_REPORT.md) — reports beyond the Overview
-- [`docs/STAGE13_REPORT.md`](docs/STAGE13_REPORT.md) — PWA install / offline productization
-- [`docs/STAGE12_REPORT.md`](docs/STAGE12_REPORT.md) — ledger CSV / spreadsheet export
+- [`docs/archive/stages/STAGE05_REPORT.md`](docs/archive/stages/STAGE05_REPORT.md) — Stage 0.5 review: issues, decisions, invariants, risks, plan
+- [`docs/archive/stages/STAGE15_REPORT.md`](docs/archive/stages/STAGE15_REPORT.md) — repository Stage 15: investment holdings and manual valuation
+- [`docs/archive/stages/STAGE14_REPORT.md`](docs/archive/stages/STAGE14_REPORT.md) — reports beyond the Overview
+- [`docs/archive/stages/STAGE13_REPORT.md`](docs/archive/stages/STAGE13_REPORT.md) — PWA install / offline productization
+- [`docs/archive/stages/STAGE12_REPORT.md`](docs/archive/stages/STAGE12_REPORT.md) — ledger CSV / spreadsheet export
 - [`PRODUCT.md`](PRODUCT.md) — vision, principles, personas, feature tiers/MVP boundaries
-- [`CONTEXT.md`](CONTEXT.md) — context, constraints, provisional decisions
+- [`CONTEXT.md`](docs/archive/foundation/CONTEXT.md) — context, constraints, provisional decisions
 - [`CURRENT_STATE.md`](CURRENT_STATE.md) — **start here**: decisions, open questions, next steps
 - [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) — system, modules, seams, navigation, journeys, stack
 - [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) — entities & schema, local-first storage, persistence spike
 - [`docs/architecture/FINANCIAL_ENGINE.md`](docs/architecture/FINANCIAL_ENGINE.md) — the deep module: money model, invariants, interface
 - [`docs/architecture/AI_ARCHITECTURE.md`](docs/architecture/AI_ARCHITECTURE.md) — local vs cloud AI, provider seam, privacy
 - [`docs/architecture/VISUALIZATION_ARCHITECTURE.md`](docs/architecture/VISUALIZATION_ARCHITECTURE.md) — charting, Graphify assessment, viz boundary, semantics
-- [`docs/architecture/STAGE1_PLAN.md`](docs/architecture/STAGE1_PLAN.md) — dependency-aware implementation sequence
-- [`docs/architecture/RISK_REGISTER.md`](docs/architecture/RISK_REGISTER.md) — architecture risk register
-- [`docs/architecture/REVERSIBILITY.md`](docs/architecture/REVERSIBILITY.md) — cost of reversing decisions
-- [`docs/design/REFERENCES.md`](docs/design/REFERENCES.md) — references, rejected aesthetics, design exploration
-- [`docs/design/DESIGN_DIRECTIONS.md`](docs/design/DESIGN_DIRECTIONS.md) — three visual directions + recommendation
+- [`docs/archive/stages/STAGE1_PLAN.md`](docs/archive/stages/STAGE1_PLAN.md) — dependency-aware implementation sequence
+- [`docs/archive/stages/RISK_REGISTER.md`](docs/archive/stages/RISK_REGISTER.md) — architecture risk register
+- [`docs/archive/stages/REVERSIBILITY.md`](docs/archive/stages/REVERSIBILITY.md) — cost of reversing decisions
+- [`docs/archive/stages/REFERENCES.md`](docs/archive/stages/REFERENCES.md) — references, rejected aesthetics, design exploration
+- [`docs/archive/stages/DESIGN_DIRECTIONS.md`](docs/archive/stages/DESIGN_DIRECTIONS.md) — three visual directions + recommendation
 - [`docs/design/UX_RULES.md`](docs/design/UX_RULES.md) — interface, accessibility & motion rules
 
 ## Run it

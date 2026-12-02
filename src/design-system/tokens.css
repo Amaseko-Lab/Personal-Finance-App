@@ -4,7 +4,7 @@
  * The single source of truth for every visual constant. Components consume
  * ONLY these CSS variables, never raw hex/px (DESIGN_SYSTEM.md acceptance).
  * The brief is docs/roadmap/DESIGN_ROUND_4.md (it wins over the round 3
- * brief, docs/roadmap/DESIGN_ROUND_3_REDESIGN.md).
+ * brief, docs/archive/design-rounds/DESIGN_ROUND_3_REDESIGN.md).
  *
  * Meridian is dark only (owner decision, 2026-10-18): there is no light
  * theme, no OS-preference branch and no theme override attribute.

@@ -92,7 +92,7 @@ These map to what the actual product charts consume (see §5). Adding types late
 - `lineChartGeometry` is the one and only place a `Money` becomes a finite `number`, and only for SVG coordinates. Those numbers never aggregate, compare, round, or replace an accessible value; min/max are compared as integers.
 - The `CategorySeries`, `ProjectionSeries`, `ScenarioSeries` and `RangeSeries` sketches remain unbuilt aspirational shapes — category-mix reports and projections are explicit non-goals of the approved stage, and no renderer consumes them today. *(Stage 10 wording; see the Stage 14 refinement below for `CategorySeries`.)*
 
-**Stage 14 refinement (implemented).** `CategorySeries` is now built (`src/viz/models.ts`) and supersedes the `number`/`share` sketch above: each item carries an exact signed `Money` **net spending** value (charge +, net refund −) with a `SpendingDirection`, the series carries a read-model-supplied exact `total` that the items sum to, and there is deliberately **no** `share` (a float, and meaningless with net refunds). `MonthlySpendingSeries` carries exact monthly net spending. `barGeometry` joins `lineChartGeometry` as the only `Money → number` points (bar positions only); `categorySeriesTable`/`monthlySpendingTable` are pure identity mappings. The `CategoryBreakdown` primitive shipped as an accessible table with `aria-hidden` CSS bars (`MoneyBar`), not a treemap. See `docs/STAGE14_REPORT.md`.
+**Stage 14 refinement (implemented).** `CategorySeries` is now built (`src/viz/models.ts`) and supersedes the `number`/`share` sketch above: each item carries an exact signed `Money` **net spending** value (charge +, net refund −) with a `SpendingDirection`, the series carries a read-model-supplied exact `total` that the items sum to, and there is deliberately **no** `share` (a float, and meaningless with net refunds). `MonthlySpendingSeries` carries exact monthly net spending. `barGeometry` joins `lineChartGeometry` as the only `Money → number` points (bar positions only); `categorySeriesTable`/`monthlySpendingTable` are pure identity mappings. The `CategoryBreakdown` primitive shipped as an accessible table with `aria-hidden` CSS bars (`MoneyBar`), not a treemap. See `docs/archive/stages/STAGE14_REPORT.md`.
 
 ## 3. Financial chart semantics (charts must mean something)
 
@@ -133,7 +133,7 @@ A chart is never the only representation of important data. Every major chart ha
 
 ## 4. Chart semantics vocabulary
 
-The product's chart vocabulary is captured in DESIGN_SYSTEM.md / DATA_VISUALIZATION.md and referenced here. Canonical types: net worth (area/line), income vs. expense (bars), budget pulse (envelope bars), category mix (treemap/sunburst), cash flow (waterfall), month-compare, projection/time-series, scenario compare, sparkline, and the goal progress ring/bars.
+The product's chart vocabulary is captured in DESIGN_SYSTEM.md and section 7 below. Canonical types: net worth (area/line), income vs. expense (bars), budget pulse (envelope bars), category mix (treemap/sunburst), cash flow (waterfall), month-compare, projection/time-series, scenario compare, sparkline, and the goal progress ring/bars.
 
 ## 5. Visualization primitive library (the smallest useful set)
 
@@ -171,3 +171,11 @@ Guidelines (do not prematurely optimize — but draw the boundaries now):
 - Keep the main thread budget (<16ms/frame); projection computation that gets heavy later moves to a **worker** behind the engine seam, not into React.
 
 These boundaries are designed so optimization can be added *inside the adapter* later without touching the engine or the component markup.
+
+## 7. Chart vocabulary and where the code lives
+
+Charts the product needs: net worth over time (area/line), income vs expense (bars), budget pulse (envelope bars), category mix (treemap/sunburst), cash flow (waterfall), month compare, projection/time series, scenario compare, sparkline, goal progress. Shared pieces: `FinancialTooltip`, `FinancialLegend`, `ProjectionBoundary` ("now" divider plus forecast shading) and `ChartAnnotation`.
+
+- **Models, selectors and adapter:** `src/viz/` (neutral, not coupled to the domain).
+- **Chart primitives:** `src/components/charts/` (renderer-specific; SVG by default, canvas where needed).
+- **Neutral model types:** see section 2 (`TimeSeries`, `CategorySeries`, `ProjectionSeries`, `ScenarioSeries`, `RangeSeries`, `Annotation`, `FinancialAxisFormat`).

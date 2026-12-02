@@ -7,8 +7,8 @@ expose financial plaintext. Protecting copied local OPFS is a separate gate.
 
 ## Standalone encrypted-backup proposal (2026-10-02)
 
-The narrower [encrypted-backup plan](../roadmap/ENCRYPTED_BACKUP_PLAN.md) and
-[candidate byte specification](ENCRYPTED_BACKUP_FORMAT.md) propose a fresh
+The narrower [encrypted-backup plan](../archive/secure-sync/ENCRYPTED_BACKUP_PLAN.md) and
+[candidate byte specification](../archive/secure-sync/ENCRYPTED_BACKUP_FORMAT.md) propose a fresh
 per-file DEK, passphrase-derived wrapper and optional independent recovery-key
 wrapper. Owner requested planning the optional recovery key. This does not
 implement or approve the persistent vault/epoch hierarchy below. Backup keys and

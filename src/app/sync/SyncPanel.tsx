@@ -33,7 +33,7 @@ const GOOGLE_PERMISSIONS_URL = 'https://myaccount.google.com/permissions';
 /**
  * What signing out or turning off sync does at Google. The web build only forgets
  * the sign-in on this device (revoking it would need another network host, so the
- * owner chose not to; see SECURITY_SWEEP_2026-10-14.md, S-04). The Android app
+ * owner chose not to; see docs/archive/audits/SECURITY_SWEEP_2026-10-14.md, S-04). The Android app
  * also asks Google to revoke, so the wording differs.
  */
 function GoogleAccessNote(): ReactElement {

@@ -166,7 +166,7 @@
 - New app icons from the Meridian brand pack: favicon, install icons and the
   Android launcher and notification icons (#99).
 - A second audit pass (loading and error states, tablet widths, keyboard)
-  in `docs/design/AUDIT_2026-10-25.md` (#100).
+  in `docs/archive/design-rounds/AUDIT_2026-10-25.md` (#100).
 
 ### Changed (batch 15)
 - Tablets (768px and wider) get the sidebar, as icons until 1024px; the bottom
@@ -198,7 +198,7 @@
 - A design for replacing the sync recovery code safely across devices,
   `docs/architecture/SYNC_KEY_REPLACEMENT.md` (#29); not built yet.
 - A visual audit of every screen after design round 3, with screenshots and a
-  ranked proposal, `docs/design/AUDIT_2026-10-25.md` (#82).
+  ranked proposal, `docs/archive/design-rounds/AUDIT_2026-10-25.md` (#82).
 - The plain-JSON Android capture queue (S-08) is accepted and documented (#84).
 
 ### Added (design round 3, batch 5)
@@ -333,7 +333,7 @@
   issues, and its hardening fixes are listed below (#77–#80). Web sign-out
   not revoking the Google token (S-04) was accepted and documented (see
   Changed above); the plain-JSON capture queue (S-08) is open as #84.
-  See docs/SECURITY_SWEEP_2026-10-14.md (#64).
+  See docs/archive/audits/SECURITY_SWEEP_2026-10-14.md (#64).
 - **Captured bank alerts are accepted only from the exact apps.** The Android
   app and the app code now take DBS digibank (`com.dbs.sg.dbsmbanking`), POSB
   digibank (`com.dbs.sg.posbmbanking`) and Google Wallet by their full package
@@ -618,10 +618,10 @@ release-candidate verification.
 ### Security
 - Test-data links (`?seed=…`) and the developer persistence page no longer
   replace the local database on a real deployment; they work only on a local
-  development host. See `docs/roadmap/RC1_VERIFICATION_REPORT.md`.
+  development host. See `docs/archive/release-1.0/RC1_VERIFICATION_REPORT.md`.
 
 ### Fixed
-Details are in `docs/INDEPENDENT_RELEASE_VERIFICATION.md`.
+Details are in `docs/archive/release-1.0/INDEPENDENT_RELEASE_VERIFICATION.md`.
 
 - **Overlapping saves are independent.** Two saves that ran at the same time
   could become one database transaction. One save's failure could then undo

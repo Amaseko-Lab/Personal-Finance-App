@@ -12,7 +12,7 @@
   Settings → AI providers.
 - **Schema v8, backup format 4.** Receipt scanning added no schema change.
 - **Bug hunt fixes are on `main`.** All P1 and P2 findings from
-  [CODEBASE_BUG_HUNT_2026-10-10.md](docs/CODEBASE_BUG_HUNT_2026-10-10.md) are
+  [CODEBASE_BUG_HUNT_2026-10-10.md](docs/archive/audits/CODEBASE_BUG_HUNT_2026-10-10.md) are
   fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and all three of
   the report's decisions are done (batch 4: Budget uses signed net spending,
   #65; AccountSetup offers only two-decimal currencies, #66; the dead
@@ -35,12 +35,12 @@
   vaul primitives with the MonthNav month picker, the new shell and
   Overview, Budget, and the phone layout (bottom bar, mobile home, month
   sheet). Brief:
-  [DESIGN_ROUND_3_REDESIGN.md](docs/roadmap/DESIGN_ROUND_3_REDESIGN.md).
+  [DESIGN_ROUND_3_REDESIGN.md](docs/archive/design-rounds/DESIGN_ROUND_3_REDESIGN.md).
 - **Design round 2, P1–P2 done** (batch 5: #69–#73): Budget, Settings, the
   ledger header and import dialogs, and chart colours are on the shared
   design system. What is left of the brief is the P3 list and the deferred
   ledger features in
-  [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+  [DESIGN_ROUND_2_CONTINUATION.md](docs/archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md).
 - **Security sweep (2026-10-14, #64):** no P0/P1 findings, and its fixes are
   done (batch 6: exact DBS/POSB package names for capture, #77; PDF receipts
   sent as `receipt.pdf`, #78; meta CSP in the Android bundle, #79; token
@@ -49,7 +49,7 @@
   so). Still open: captured alert text is stored as plain JSON in the app's
   preferences (S-08, #84), accepted by the owner on 2026-10-25 and
   documented. Report:
-  [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
+  [SECURITY_SWEEP_2026-10-14.md](docs/archive/audits/SECURITY_SWEEP_2026-10-14.md).
 - **Assistant on the shared AI providers (2026-10-17):** it no longer has its
   own Claude key entry; it uses Settings → AI providers and asks for its own
   consent each session.
@@ -64,7 +64,7 @@
   phone follow-ups from batch 16 are fixed (batch 21, #125–#127), Add on
   a phone is its own screen (batch 23, #138), and every phone screen is
   decluttered (batch 24, #139). Every item
-  in the [AUDIT_2026-10-25.md](docs/design/AUDIT_2026-10-25.md) proposal is
+  in the [AUDIT_2026-10-25.md](docs/archive/design-rounds/AUDIT_2026-10-25.md) proposal is
   now done; batches 16–21 still need a check on a real phone; held: new motion such as animated figures (needs a
   screen-recording review), and the look of the "another tab" and "could not
   be opened" states (audit P3).
@@ -113,7 +113,7 @@
 - Agent workflow (Orca + GitHub issues, review, PRs): [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md).
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
-  design round 2: [`docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md`](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+  design round 2: [`docs/archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md`](docs/archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md).
 
 ---
 
@@ -198,7 +198,7 @@ Brief: [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md); all five steps are o
 ## Phone declutter (2026-11-06, batch 24: #139)
 
 - Owner-approved cut list (2026-11-05):
-  [PHONE_DECLUTTER_2026-11-05.md](docs/design/PHONE_DECLUTTER_2026-11-05.md),
+  [PHONE_DECLUTTER_2026-11-05.md](docs/archive/design-rounds/PHONE_DECLUTTER_2026-11-05.md),
   group A plus the recommended answer to all eleven layout decisions.
 - Phone only (`useIsPhone()` or the 767px query), except shared status texts:
   sync ("Synced 5 min ago"), backup ("Last backup: …"), and the PWA and sync
@@ -484,7 +484,7 @@ Brief: [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md); all five steps are o
   "Copy last month" then treats as filled.
 - #29: design only, `docs/architecture/SYNC_KEY_REPLACEMENT.md` (lock file
   with write-then-check). `replaceKey` is unchanged and still has both races.
-- #82: Phase 0 audit, `docs/design/AUDIT_2026-10-25.md`, 36 screenshots. It
+- #82: Phase 0 audit, `docs/archive/design-rounds/AUDIT_2026-10-25.md`, 36 screenshots. It
   was captured on `main` before #95, so its Budget item 4 is partly done.
 - #84: S-08 accepted; `SECURITY_PRIVACY_REVIEW.md` sections 1 and 7.
 - Verified: typecheck, all unit tests, build, E2E (the sync spec needs
@@ -767,7 +767,7 @@ redid both. The lead reviewed every diff. No schema or backup-format change.
   confirm dialog and its destructive confirm are unchanged.
 
 ## Security sweep (#64)
-- Report: [SECURITY_SWEEP_2026-10-14.md](docs/SECURITY_SWEEP_2026-10-14.md).
+- Report: [SECURITY_SWEEP_2026-10-14.md](docs/archive/audits/SECURITY_SWEEP_2026-10-14.md).
   No P0/P1. The lead checked every finding against the code and opened #77
   (DBS package prefix), #78 (PDF receipt name and metadata), #79 (Android
   CSP) and #80 (P3 clean-ups). Web sign-out not revoking the Google token
@@ -787,7 +787,7 @@ redid both. The lead reviewed every diff. No schema or backup-format change.
   `open.ts`) is deleted. The app never imported it; the production Store in
   `src/store/` is unchanged, as are schema v8 and backup format 4.
 - Before deleting, each spike test was mapped to production coverage
-  ([PERSISTENCE_SPIKE_COVERAGE.md](docs/PERSISTENCE_SPIKE_COVERAGE.md)).
+  ([PERSISTENCE_SPIKE_COVERAGE.md](docs/archive/stages/PERSISTENCE_SPIKE_COVERAGE.md)).
   Tests without an equivalent were ported to the Store, and several Store
   tests were strengthened (exact splits and currencies, int64 limits, split
   rollback). `migration-chain.test.ts` still migrates a database with data
@@ -1105,7 +1105,7 @@ review. No schema or backup-format change in the batch.
   Web Locks tests that need Node 24 (see the top of this file); every
   receipt, AI provider and import test passes.
 - Not verified: a real Anthropic/OpenRouter call; phone camera capture.
-  [Report](docs/roadmap/RECEIPT_SCANNING_REPORT.md).
+  [Report](docs/archive/release-1.0/RECEIPT_SCANNING_REPORT.md).
 
 ---
 
@@ -1161,7 +1161,7 @@ Merged to `main` through PR #6 on 2026-10-10.
 
 ### Remaining work and follow-ups
 
-Full brief for the next round: [DESIGN_ROUND_2_CONTINUATION.md](docs/roadmap/DESIGN_ROUND_2_CONTINUATION.md).
+Full brief for the next round: [DESIGN_ROUND_2_CONTINUATION.md](docs/archive/design-rounds/DESIGN_ROUND_2_CONTINUATION.md).
 
 - The net-worth chart still shows zero months before the first data.
 - Transactions CSS still has hard-coded sizes and a 999px radius.

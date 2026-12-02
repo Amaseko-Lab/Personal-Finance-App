@@ -146,7 +146,7 @@ never coupled (a budget category is never implicitly a goal).
 ## Stage 15 investments — manual holdings and current valuation (implemented)
 
 `src/domain/investments` (pure TS, React/db-free). Full contract:
-`.hermes/plans/STAGE15_INVESTMENT_HOLDINGS_PLAN.md` and `docs/STAGE15_REPORT.md`.
+`docs/archive/plans/STAGE15_INVESTMENT_HOLDINGS_PLAN.md` and `docs/archive/stages/STAGE15_REPORT.md`.
 
 - **Facts:** a `Holding` is a manually authored position (`id`, investment
   `accountId`, `name`, optional non-unique `symbol`, `Quantity`, account
@@ -343,7 +343,7 @@ Stage 1 eligibility of the engine: these tests pass before any UI exists.
 
 ## Engine acceptance scenario (must pass before UI)
 
-The single end-to-end scenario that proves the core domain math before any UI work (full table in `STAGE1_PLAN.md`):
+The single end-to-end scenario that proves the core domain math before any UI work (full table in `docs/archive/stages/STAGE1_PLAN.md`):
 
 **Start** checking $0. Salary +$5,000 checking; Groceries −$150 checking; Transfer −$1,000 checking/+$1,000 savings; Split −$100 checking into $60 dining / $40 entertainment.
 
