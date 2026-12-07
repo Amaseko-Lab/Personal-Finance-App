@@ -234,10 +234,15 @@ describe('self-hosted fonts', () => {
   const files = [...fontsCss.matchAll(/url\('(\/fonts\/[^']+)'\)/g)].map((m) => m[1]!);
 
   it('declares Plus Jakarta Sans 400-700 (and no Sora) from local woff2 files with font-display: swap', () => {
-    expect(files.length).toBe(2);
+    expect(files.filter((file) => file.includes('plus-jakarta-sans')).length).toBe(2);
     expect(fontsCss).toMatch(/font-family: 'Plus Jakarta Sans';[^}]*font-weight: 400 700;[^}]*font-display: swap;/s);
     expect(fontsCss).not.toMatch(/Sora/);
     expect(fontsCss).not.toMatch(/https?:\/\//);
+  });
+
+  it('declares Inter (the Meridian design system face) from local woff2 files with font-display: swap', () => {
+    expect(files.filter((file) => file.includes('inter-')).length).toBe(2);
+    expect(fontsCss).toMatch(/font-family: 'Inter';[^}]*font-display: swap;/s);
   });
 
   it('ships every referenced file, with its licence, and precaches them for offline use', () => {
@@ -246,7 +251,7 @@ describe('self-hosted fonts', () => {
       expect(existsSync(join(ROOT, 'public', file)), file).toBe(true);
       expect(plugin, file).toContain(`'${file}'`);
     }
-    for (const licence of ['OFL-plus-jakarta-sans.txt']) {
+    for (const licence of ['OFL-plus-jakarta-sans.txt', 'OFL-inter.txt']) {
       expect(existsSync(join(ROOT, 'public/fonts', licence)), licence).toBe(true);
       expect(plugin).toContain(`'/fonts/${licence}'`);
     }

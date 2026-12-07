@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="130 130 995 995" role="img" aria-label="Meridian">
+<defs><linearGradient id="s" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#2A3080"/><stop offset="1" stop-color="#2A3080" stop-opacity="0"/></linearGradient></defs>
+<rect x="130" y="130" width="995" height="995" rx="205" fill="#161A47"/>
+<path d="M 700 822 L 878 568 Q 912 532 938 558 L 940 782 Q 940 822 900 822 Z" fill="url(#s)"/>
+<path d="M 315 822 L 395 822 Q 415 822 430 805 L 555 640 Q 590 605 625 632 L 668 662 L 602 582 Q 542 528 480 582 L 296 785 Q 285 822 315 822 Z" fill="#919CF9"/><path d="M 578 822 L 660 822 Q 680 822 695 805 L 878 568 Q 912 532 938 558 C 930 520 905 490 865 490 C 840 490 818 500 800 518 L 562 790 Q 552 822 578 822 Z" fill="#919CF9"/>
+<circle cx="934" cy="429" r="44" fill="#3DD68C"/>
+</svg>

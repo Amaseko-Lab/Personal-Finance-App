@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, ChevronDown, ChevronRight, CircleAlert } from 'lucide-react';
-import { ErrorNote, Meter, MoneyText, Skeleton, formatMoney } from '../../components/ui';
+import { ErrorNote, Meter, MoneyText } from '../../components/ui';
+import { Money } from '../../domain/money';
 import { MonthPicker } from '../../components/ui/MonthNav';
 import { filterQueuedAlerts, groupAlerts, type CapturedPurchase } from '../../capture/alerts';
 import { isNativeApp, nativeCaptureQueue, type CaptureQueue } from '../../capture/native';
 import { basisPointsText } from '../../viz/format';
+import { MeridianMark, NetWorthHero, QuickActions, SpendingDonut, enterIndex, greetingFor, type DonutSlice } from './HomeParts';
 import { PageHeader } from '../shell/AppShell';
 import { DateText } from '../format/DateText';
 import { formatMonth } from '../format/dates';
@@ -14,15 +16,16 @@ import type { OverviewData } from './OverviewProvider';
 import type { OverviewModel } from './query';
 import type { TransactionListItem } from '../transactions/query';
 import { transactionsDrillLink } from './links';
+import { monthEndDate, monthStartDate } from '../../domain/budget/month';
 import { dailyAllowance } from './daily-allowance';
 import './MobileHome.css';
 import { FirstRunWelcome, NoTransactionsState } from '../transactions/FirstRunWelcome';
 import { UpcomingBillsList } from '../recurring/UpcomingBills';
 
-/** A titled section: a section-size heading, an optional quiet link on the right, then rows. No panel. */
-function Section({ title, link, children }: { title: string; link?: { to: string; label: string }; children?: ReactNode }): ReactElement {
+/** A titled card: a section-size heading, an optional quiet link on the right, then rows. */
+function Section({ title, link, index, children }: { title: string; link?: { to: string; label: string }; index: number; children?: ReactNode }): ReactElement {
   const id = `mobile-${title.toLowerCase().replaceAll(' ', '-')}`;
-  return <section className="mobile-home__section" aria-labelledby={id}>
+  return <section className="mobile-home__section m-card m-enter" style={enterIndex(index)} aria-labelledby={id}>
     <div className="mobile-home__head">
       <h2 id={id}>{title}</h2>
       {link !== undefined && <Link className="mobile-home__quiet" to={link.to}>{link.label}</Link>}
@@ -98,6 +101,28 @@ function AttentionSummary({ count, label, children }: { count: number; label: st
   </>;
 }
 
+interface LegendRow { readonly id: string; readonly label: string; readonly value: Money; readonly categoryId: string | null }
+
+/**
+ * The three biggest spending categories and one "Other" row for the rest, with each share of the
+ * month's spending. Sums are exact `Money`; a share is a plotting fraction and a basis-point figure.
+ */
+function spendingLegend(items: OverviewModel['spendingByCategory'], currency: string): { rows: LegendRow[]; slices: DonutSlice[]; bp: Map<string, bigint> } {
+  const positive = items.filter((item) => item.value.isPositive());
+  const total = positive.reduce((sum, item) => sum.plus(item.value), Money.zero(currency));
+  const rows: LegendRow[] = positive.slice(0, 3).map((item) => ({ id: item.categoryId, label: item.label, value: item.value, categoryId: item.categoryId }));
+  const rest = positive.slice(3);
+  if (rest.length > 0) rows.push({ id: 'other', label: 'Other', value: rest.reduce((sum, item) => sum.plus(item.value), Money.zero(currency)), categoryId: null });
+  const bp = new Map<string, bigint>();
+  const slices: DonutSlice[] = [];
+  if (total.isPositive()) for (const row of rows) {
+    const basis = (row.value.minorUnits * 10_000n) / total.minorUnits;
+    bp.set(row.id, basis);
+    slices.push({ id: row.id, share: Number(basis) / 10_000 });
+  }
+  return { rows, slices, bp };
+}
+
 function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; selected: OverviewData['selected']; queue: Pick<CaptureQueue, 'list'>; daily: ReturnType<typeof dailyAllowance> }): ReactElement {
   const lead = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -118,17 +143,25 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
   const names = model.categoryNames;
   const spent = model.budgetPulse.spent;
   const budgeted = model.budgetPulse.available;
+  const legend = spendingLegend(model.spendingByCategory, model.currency);
+  const from = monthStartDate(model.month);
+  const to = monthEndDate(model.month);
+  const hasAttention = latest !== undefined || watch.length > 0;
+  // Cards rise in order, top to bottom (DESIGN.md, Motion): the hero is 1, the tiles 2, and so on.
+  let next = 0;
+  const slot = (): number => ++next;
   return <div className="mobile-home">
     <div className="mobile-home__sticky" hidden={!scrolled} aria-hidden="true">
       <div data-testid="mobile-spend-sticky">Left to spend <MoneyText value={remaining} tone={tone} /></div>
     </div>
-    <div ref={lead}><section className="mobile-home__lead" aria-label="Left to spend">
+    <NetWorthHero value={model.monthEndNetWorth} series={model.netWorthHistory} index={slot()} />
+    <QuickActions month={String(selected)} index={slot()} />
+    <div ref={lead}><section className="mobile-home__lead m-card m-enter" style={enterIndex(slot())} aria-label="Left to spend">
       <div className="mobile-home__lead-head">
-        <div className="mobile-home__lead-label">Left to spend</div>
-        {/* The whole lead is one link to the budget; the chevron is its visible handle. */}
-        <Link className="mobile-home__lead-link" to={budgetLink} aria-label="Full budget"><ChevronRight size={22} aria-hidden={true} /></Link>
+        <div className="mobile-home__label">Left to spend</div>
+        <Link className="mobile-home__lead-link m-press" to={budgetLink} aria-label="Full budget"><ChevronRight size={22} aria-hidden={true} /></Link>
       </div>
-      <div className={formatMoney(remaining).length > 8 ? 'mobile-home__figure mobile-home__figure--long' : 'mobile-home__figure'}>
+      <div className="mobile-home__figure">
         <MoneyText value={remaining} tone={tone} testId="mobile-left-to-spend" />
       </div>
       {daily !== null && <p className="mobile-home__muted"><MoneyText value={daily.amount} /> a day</p>}
@@ -136,11 +169,27 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
         tone={budgetTone({ isOverspent: remaining.isNegative(), usedBp: model.budgetPulse.usedBp })}
         valueText={model.budgetPulse.usedBp === null ? 'Nothing available to spend' : `${basisPointsText(model.budgetPulse.usedBp)} used`} />
       <p className="mobile-home__caption"><span><MoneyText value={spent} /> spent</span><span>of <MoneyText value={budgeted} /></span></p>
+      <div className="mobile-home__where">
+        <h2 className="mobile-home__subhead">Where it went</h2>
+        {legend.rows.length === 0 ? <p className="mobile-home__muted">No cleared spending this month.</p> : <div className="mobile-home__donut-row">
+          <SpendingDonut slices={legend.slices} />
+          <ul className="mobile-home__legend" aria-label="Spending by category">
+            {legend.rows.map((row, index) => <li key={row.id}>
+              <span className="mobile-home__swatch" style={{ background: `var(--m-series-${index + 1})` }} aria-hidden="true" />
+              {row.categoryId === null
+                ? <span className="mobile-home__legend-name">{row.label}</span>
+                : <Link className="mobile-home__legend-name" to={transactionsDrillLink({ kinds: ['expense'], status: 'cleared', from, to, categoryId: row.categoryId })}>{row.label}</Link>}
+              <span className="mobile-home__legend-amount"><MoneyText value={row.value} sign="auto" align="right" />
+                <span className="mobile-home__legend-share">{basisPointsText(legend.bp.get(row.id) ?? 0n)}</span></span>
+            </li>)}
+          </ul>
+        </div>}
+      </div>
     </section></div>
-    {model.upcomingBills !== null && <Section title="Upcoming bills">
+    {model.upcomingBills !== null && <Section title="Upcoming bills" index={slot()}>
       <UpcomingBillsList compact={true} bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
     </Section>}
-    {(latest !== undefined || watch.length > 0) && <section className="mobile-home__attention-list" aria-label="Needs attention">
+    {hasAttention && <section className="mobile-home__attention-list m-card m-enter" style={enterIndex(slot())} aria-label="Needs attention">
       <AttentionSummary count={(latest === undefined ? 0 : 1) + watch.length}
         label={attentionLabel(watch.length, purchases.length)}>
         <ul>
@@ -162,14 +211,14 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
         {watch.length > 0 && model.budgetRows.length > watch.length && <Link className="mobile-home__quiet mobile-home__all" to={budgetLink}>All {model.budgetRows.length} budgets</Link>}
       </AttentionSummary>
     </section>}
-    <Section title="Recent" link={{ to: '/transactions', label: 'See all' }}>
+    <Section title="Recent" index={slot()} link={{ to: '/transactions', label: 'See all' }}>
       {model.recentTransactions.items.length === 0 ? <p className="mobile-home__muted">No transactions yet.</p> : <ul>{model.recentTransactions.items.slice(0, 4).map((item) => {
         const tx = item.transaction;
         const needsCategory = (tx.kind === 'expense' || tx.kind === 'income') && tx.splits.length === 0 && tx.categoryId === undefined;
         const category = tx.categoryId === undefined ? undefined : names.get(tx.categoryId);
         const route = tx.kind === 'transfer' ? transferRoute(item) : undefined;
         return <li key={tx.id}>
-          <Link className="mobile-home__row mobile-home__recent" to={transactionsDrillLink({ accountId: tx.accountId, status: tx.status, from: String(tx.date), to: String(tx.date) })}>
+          <Link className="mobile-home__row mobile-home__recent m-press" to={transactionsDrillLink({ accountId: tx.accountId, status: tx.status, from: String(tx.date), to: String(tx.date) })}>
             <span className="mobile-home__grow">
               <span className="mobile-home__payee">{tx.memo || 'No description'}</span>
               <span className="mobile-home__detail"><DateText value={String(tx.date)} />
@@ -182,17 +231,22 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
         </li>;
       })}</ul>}
     </Section>
-    <Section title="Goals" link={{ to: `/goals?month=${selected}`, label: 'All goals' }}>
+    <Section title="Goals" index={slot()} link={{ to: `/goals?month=${selected}`, label: 'All goals' }}>
       {model.goalRows.length === 0 ? <p className="mobile-home__muted">No goals yet.</p> : <ul>{model.goalRows.slice(0, 3).map((goal) => <li key={goal.id} className="mobile-home__goal">
         <div className="mobile-home__facts"><span>{goal.name}</span><MoneyText value={goal.saved} /></div>
         <Meter label={`${goal.name} funded`} valueBp={goal.completionBps} tone={goal.isComplete ? 'positive' : goal.isOverdue ? 'attention' : 'accent'} valueText={`${basisPointsText(BigInt(goal.completionBps))} funded`} />
       </li>)}</ul>}
     </Section>
-    <Link className="mobile-home__row mobile-home__networth" to="/net-worth">
-      <span className="mobile-home__grow">Net worth</span>
-      <MoneyText value={model.monthEndNetWorth} tone="neutral" testId="net-worth" />
-      <ChevronRight size={20} aria-hidden={true} className="mobile-home__chevron" />
-    </Link>
+  </div>;
+}
+
+/** Placeholders in the shape of the content while the overview loads (DESIGN.md, Loading). */
+function HomeSkeleton(): ReactElement {
+  return <div className="mobile-home" aria-busy="true" aria-live="polite">
+    <span className="meridian-visually-hidden">Loading your overview…</span>
+    <div className="m-skeleton mobile-home__skeleton mobile-home__skeleton--hero" aria-hidden="true" />
+    <div className="m-skeleton mobile-home__skeleton mobile-home__skeleton--tiles" aria-hidden="true" />
+    <div className="m-skeleton mobile-home__skeleton mobile-home__skeleton--card" aria-hidden="true" />
   </div>;
 }
 
@@ -203,11 +257,13 @@ export function MobileHome({ data, queue = nativeCaptureQueue }: { data: Overvie
   const daily = showHome ? dailyAllowance(data.selected, model.budgetPulse.remaining, new Date()) : null;
   let content: ReactNode;
   if (data.error !== null) content = <ErrorNote title="We couldn't load your overview" detail={`${data.error.message} Reload to try again.`} />;
-  else if (data.loading || model === null) content = <div aria-busy="true" aria-live="polite"><span className="meridian-visually-hidden">Loading your overview…</span><Skeleton width="100%" height={220} /></div>;
+  else if (data.loading || model === null) content = <HomeSkeleton />;
   else if (model.accounts.length === 0 && !model.history.hasAnyTransaction) content = <FirstRunWelcome />;
   else if (!model.history.hasAnyTransaction) content = <NoTransactionsState />;
   else content = <HomeContent model={model} selected={data.selected} queue={queue} daily={daily} />;
-  return <div className="mobile-home-page">
+  return <div className="mobile-home-page m-app m-home">
+    <div className="m-home__brand"><MeridianMark /><span>Meridian</span></div>
+    <p className="m-home__greeting">{greetingFor(new Date())}</p>
     <PageHeader title={display}
       {...(daily !== null ? { context: `${daily.days} ${daily.days === 1 ? 'day' : 'days'} left` } : {})}
       {...(data.error === null ? { actions: <MonthPicker id="mobile-home-month" value={data.selected} display={display} onSelect={data.gotoMonth}><CalendarDays size={22} aria-hidden={true} /></MonthPicker> } : {})} />

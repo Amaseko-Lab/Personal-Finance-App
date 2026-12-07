@@ -5,6 +5,8 @@ import App from './App';
 import '../design-system/fonts.css';
 import '../design-system/tokens.css';
 import '../design-system/global.css';
+// The Meridian design system (meridian-ds/DESIGN.md). Imported once, here, at the app root.
+import '../../meridian-ds/meridian-tokens.css';
 import { applyAccentPreference, readAccentPreference } from './theme/accent';
 import { applyTextSizePreference, readTextSizePreference } from './theme/text-size';
 import { prepareSync } from './sync/startup';
