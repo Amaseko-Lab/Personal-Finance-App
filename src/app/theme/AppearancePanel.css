@@ -83,6 +83,7 @@
   box-shadow: 0 0 0 2px var(--c-surface);
 }
 
+.appearance__swatch--indigo { --swatch: var(--c-accent-indigo); }
 .appearance__swatch--mint { --swatch: var(--c-accent-mint); }
 .appearance__swatch--sky { --swatch: var(--c-accent-sky); }
 .appearance__swatch--iris { --swatch: var(--c-accent-iris); }

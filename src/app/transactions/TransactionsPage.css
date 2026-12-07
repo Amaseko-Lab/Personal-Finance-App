@@ -630,3 +630,6 @@
   }
 }
 
+
+/* Meridian: the ledger sits on one card (no overflow clip, so the sticky header keeps working). */
+.txn-ledger { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-card); padding: 0 var(--space-2); }

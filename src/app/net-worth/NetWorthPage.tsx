@@ -90,7 +90,7 @@ function Section({
 }): ReactElement {
   const phone = useIsPhone();
   return (
-    <section className="networth-section" aria-labelledby={id}>
+    <section className="networth-section m-card" aria-labelledby={id}>
       <div className="networth-section__head">
         <h2 id={id}>{title}</h2>
         {intro !== undefined && !phone && <p className="networth-section__intro">{intro}</p>}

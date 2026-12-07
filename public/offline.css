@@ -1,17 +1,17 @@
 /* Offline fallback page. Static, outside the bundle, so it cannot import
-   tokens.css: these values repeat the design-round-4 dark tokens
-   (--c-page, --c-text, --c-text-muted). Meridian is dark only. */
+   meridian-tokens.css: these values repeat the Meridian design system tokens
+   (--m-bg, --m-text, --m-text-2). Meridian is dark only. */
 :root { color-scheme: dark; }
 body {
   margin: 0;
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: #12171b;
-  color: #f6f2e9;
+  background: #0A0B1C;
+  color: #F1F2FA;
   font: 17px/1.55 system-ui, sans-serif;
 }
 main { max-width: 36rem; padding: 2rem; }
 h1 { font-size: 1.35rem; margin: 0 0 0.75rem; }
 p { margin: 0.5rem 0; }
-.note { color: #b4b8c1; font-size: 0.9rem; }
+.note { color: #B9BDD6; font-size: 0.9rem; }

@@ -23,18 +23,13 @@
 
 /* Round 4 section: a 25px title over a hairline, then content. No panel. */
 .reports-section__head {
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--c-border-strong);
 }
 
 .reports-section__head h2,
 .reports-collapse > summary h2 {
   margin: 0;
-  font-family: var(--font-display);
+  font: var(--m-h2);
   font-size: var(--font-size-section);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
 }
 
 /* ---- Category mix table -------------------------------------------------- */

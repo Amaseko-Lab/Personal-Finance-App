@@ -44,18 +44,6 @@
   border-bottom: 0;
   border-radius: var(--m-radius-card) var(--m-radius-card) 0 0;
   background: var(--m-surface-raised);
-  /* The older names inside a sheet take the Meridian values until its controls are rebuilt. */
-  --c-text: var(--m-text);
-  --c-text-muted: var(--m-text-2);
-  --c-surface: var(--m-surface-tile);
-  --c-surface-hover: var(--m-surface);
-  --c-border-strong: var(--m-border-strong);
-  --c-accent: var(--m-accent);
-  --c-accent-text: var(--m-link);
-  --c-accent-soft: var(--m-border-strong);
-  --c-accent-line: var(--m-accent);
-  --c-focus: var(--m-link);
-  --font-ui: var(--m-font);
   color: var(--c-text);
   box-shadow: var(--elev-3);
   outline: none;

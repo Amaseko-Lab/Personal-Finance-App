@@ -438,7 +438,7 @@ function Results({ projection, baseline, onEditAssumptions, assumptionsOpen = fa
   // Section headings drop a level inside the phone's one details area.
   const Heading = phone ? 'h3' : 'h2';
   const milestones = (
-    <section className="plan-section" aria-labelledby="plan-milestones-title">
+    <section className="plan-section m-card" aria-labelledby="plan-milestones-title">
       <Heading id="plan-milestones-title">Milestones</Heading>
       {result.base.milestones.length === 0 ? <p className="plan-note">No milestones within the horizon.</p> : (
         <ol className="plan-milestones" data-testid="plan-milestones">
@@ -470,17 +470,17 @@ function Results({ projection, baseline, onEditAssumptions, assumptionsOpen = fa
         )}
         {cpfCallout}
         {chart}
-        <details className="plan-section plan-how plan-details">
+        <details className="plan-section plan-how plan-details m-card">
           <summary>More figures and how this is calculated</summary>
           <div className="plan-details__body">
             {secondary}
             {cpfNote}
             {milestones}
-            <section className="plan-section" aria-labelledby="plan-start-title">
+            <section className="plan-section m-card" aria-labelledby="plan-start-title">
               <Heading id="plan-start-title">Where this starts</Heading>
               {startRows}
             </section>
-            <section className="plan-section" aria-labelledby="plan-how-title">
+            <section className="plan-section m-card" aria-labelledby="plan-how-title">
               <Heading id="plan-how-title">How this is calculated</Heading>
               {method}
             </section>
@@ -497,7 +497,7 @@ function Results({ projection, baseline, onEditAssumptions, assumptionsOpen = fa
       {cpfNote}
       {chart}
       {milestones}
-      <section className="plan-section" aria-labelledby="plan-start-title">
+      <section className="plan-section m-card" aria-labelledby="plan-start-title">
         <h2 id="plan-start-title">Where this starts</h2>
         {startRows}
         <p className="plan-note">
@@ -505,7 +505,7 @@ function Results({ projection, baseline, onEditAssumptions, assumptionsOpen = fa
           <Link to="/investments" className="plan-link">Investments</Link> · <Link to="/goals" className="plan-link">Goals</Link> · <Link to="/budget" className="plan-link">Budget</Link>
         </p>
       </section>
-      <details className="plan-section plan-how">
+      <details className="plan-section plan-how m-card">
         <summary>How this is calculated</summary>
         {method}
       </details>
@@ -517,7 +517,7 @@ function Compare({ model }: { readonly model: PlanModel }): ReactElement | null 
   const phone = useIsPhone();
   if (model.comparisons.length < 2) return null;
   return (
-    <section className="plan-section" aria-labelledby="plan-compare-title">
+    <section className="plan-section m-card" aria-labelledby="plan-compare-title">
       <h2 id="plan-compare-title">Compare scenarios</h2>
       <ScrollRegion className="plan-table-wrap" label="Plan table, scrolls sideways">
         <table className="meridian-chart__table" data-testid="plan-compare" {...(phone ? { 'aria-labelledby': 'plan-compare-title' } : {})}>

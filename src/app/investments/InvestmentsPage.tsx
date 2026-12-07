@@ -418,7 +418,7 @@ function AccountSection({
   };
 
   return (
-    <section className="investments-account" aria-labelledby={headingId}>
+    <section className="investments-account m-card" aria-labelledby={headingId}>
       <div className="investments-account__header">
         <div className="investments-account__title">
           <h2 id={headingId} ref={headingRef} tabIndex={-1}>
@@ -570,7 +570,7 @@ function AccountSection({
 function Summary({ model }: { readonly model: InvestmentsModel }): ReactElement {
   const phone = useIsPhone();
   return (
-    <section className="investments-summary" aria-labelledby="investments-total-heading">
+    <section className="investments-summary m-card" aria-labelledby="investments-total-heading">
       <div className={phone ? 'meridian-with-info' : undefined}>
         <h2 id="investments-total-heading" className="investments-summary__label">Total holdings value</h2>
         {phone && (
@@ -635,7 +635,7 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
     </ReadoutRow>
   );
   return (
-    <section className="investments-portfolio" aria-labelledby="investments-portfolio-heading">
+    <section className="investments-portfolio m-card" aria-labelledby="investments-portfolio-heading">
       <h2 id="investments-portfolio-heading">Gains and allocation</h2>
       {phone ? (
         <>

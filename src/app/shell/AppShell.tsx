@@ -122,13 +122,10 @@ function PhoneTabs(): ReactElement {
 /** The Meridian mark: the brand-pack meridian glyph on an accent tile. */
 function BrandMark(): ReactElement {
   return (
-    <svg className="meridian-sidebar__mark" width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true">
-      <rect width="1024" height="1024" rx="225" fill="var(--c-accent)" />
-      <g fill="var(--c-on-accent)">
-        <path d="M 445 126 C 282 155 170 313 170 512 C 170 711 282 869 445 898 C 347 782 302 649 302 512 C 302 375 347 242 445 126 Z" />
-        <path d="M 579 126 C 742 155 854 313 854 512 C 854 711 742 869 579 898 C 677 782 722 649 722 512 C 722 375 677 242 579 126 Z" />
-        <path d="M 512 123 C 460 123 403 309 403 512 C 403 715 460 901 512 901 C 564 901 621 715 621 512 C 621 309 564 123 512 123 Z" />
-      </g>
+    <svg className="meridian-sidebar__mark" width="36" height="24" viewBox="260 360 740 490" aria-hidden="true" focusable="false">
+      <path d="M 315 822 L 395 822 Q 415 822 430 805 L 555 640 Q 590 605 625 632 L 668 662 L 602 582 Q 542 528 480 582 L 296 785 Q 285 822 315 822 Z" fill="var(--m-mark)" />
+      <path d="M 578 822 L 660 822 Q 680 822 695 805 L 878 568 Q 912 532 938 558 C 930 520 905 490 865 490 C 840 490 818 500 800 518 L 562 790 Q 552 822 578 822 Z" fill="var(--m-mark)" />
+      <circle cx="934" cy="429" r="44" fill="var(--m-mint)" />
     </svg>
   );
 }

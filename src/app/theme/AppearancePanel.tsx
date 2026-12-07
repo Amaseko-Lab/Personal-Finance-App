@@ -20,7 +20,7 @@ export function AppearancePanel(): ReactElement {
   const sizeLabel = TEXT_SIZE_OPTIONS.find((option) => option.value === textSize)?.label ?? 'Medium';
 
   return (
-    <section className="settings-section appearance" aria-labelledby="appearance-title">
+    <section className="settings-section appearance m-card" aria-labelledby="appearance-title">
       <h2 id="appearance-title">Appearance</h2>
 
       <fieldset className="appearance__group">

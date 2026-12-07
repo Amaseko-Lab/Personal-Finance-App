@@ -1,46 +1,17 @@
 /*
- * Self-hosted font (design round 4: Plus Jakarta Sans only). SIL Open Font
- * License 1.1; the licence text sits next to the files in public/fonts/.
+ * Self-hosted font: Inter, the Meridian design system's face (meridian-ds/).
+ * `meridian-tokens.css` names the family "Inter". Variable woff2, one file per
+ * script subset, SIL Open Font License 1.1 (public/fonts/OFL-inter.txt).
  * Nothing is loaded from Google Fonts or any other host (AGENTS.md: no new
  * network destinations; `font-src 'self'` in the CSP).
  *
- * The face is one variable woff2 per script subset, so every weight Meridian
- * uses (400-700) comes from two small files in the common case. The browser
- * downloads the latin-ext file only when a page actually shows a character
- * from it. `font-display: swap` keeps text visible with the fallback face
- * until the font arrives. U+2212 (the minus sign used on every spending
- * amount) is in the latin subset.
- *
- * The service worker precaches these files (src/pwa/vite-plugin.ts), so the
- * type is identical offline.
+ * The browser downloads the latin-ext file only when a page actually shows a
+ * character from it. `font-display: swap` keeps text visible with the fallback
+ * face until the font arrives. U+2212 (the minus sign used on every spending
+ * amount) is in the latin subset. The service worker precaches both files
+ * (src/pwa/vite-plugin.ts), so the type is identical offline.
  */
 
-/* Plus Jakarta Sans: body, controls, titles and figures */
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-/*
- * Inter, for the screens built on the Meridian design system (meridian-ds/).
- * `meridian-tokens.css` names the family "Inter". Self-hosted variable woff2,
- * SIL Open Font License 1.1 (public/fonts/OFL-inter.txt); nothing is loaded
- * from another host. Plus Jakarta Sans above still serves the screens that
- * have not moved over yet.
- */
 @font-face {
   font-family: 'Inter';
   font-style: normal;

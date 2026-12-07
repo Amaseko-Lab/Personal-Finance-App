@@ -17,7 +17,10 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--c-page);
+  /* The indigo glow sits at the top of every screen and fades into the navy page (DESIGN.md, Look). */
+  background: var(--m-bg-glow), var(--m-bg);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--c-text);
   font-family: var(--font-ui);
   font-size: var(--font-size-md); /* 17px at Medium (was 14px); follows Settings › Text size */

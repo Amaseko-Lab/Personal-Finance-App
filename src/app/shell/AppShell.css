@@ -320,11 +320,7 @@
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     z-index: 20;
-    /* The old names inside the bar take the Meridian values until the shell is rebuilt. */
-    --c-text: var(--m-text);
     --c-text-muted: var(--m-text-nav);
-    --c-accent: var(--m-icon);
-    --c-focus: var(--m-link);
   }
 
   /* While a text field has focus the on-screen keyboard is up: the fixed bar

@@ -220,7 +220,7 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
     {message !== null && <Callout tone="info" role="status">{message}</Callout>}
 
     {section.id === 'accounts' && <div className="settings-group">
-    <section className="settings-section" aria-labelledby="accounts-title">
+    <section className="settings-section m-card" aria-labelledby="accounts-title">
       <h2 id="accounts-title">Accounts</h2>
       <FormBlock phone={phone} open={formOpen}>
         <TextField label="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} />
@@ -260,7 +260,7 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
     </div>}
 
     {section.id === 'categories' && <div className="settings-group">
-    <section className="settings-section" aria-labelledby="categories-title">
+    <section className="settings-section m-card" aria-labelledby="categories-title">
       <h2 id="categories-title">Categories</h2>
       <FormBlock phone={phone} open={formOpen}>
         <TextField label="Category name" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} />
@@ -293,7 +293,7 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
     </div>}
 
     {section.id === 'rules' && <div className="settings-group">
-    <section className="settings-section" aria-labelledby="rules-title">
+    <section className="settings-section m-card" aria-labelledby="rules-title">
       <h2 id="rules-title">Categorization rules</h2>
       <FormBlock phone={phone} open={formOpen}>
         <TextField label="Payee pattern" value={pattern} onChange={(e) => setPattern(e.target.value)} />

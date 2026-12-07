@@ -3,37 +3,13 @@
  * Colours, radii, spacing, type and timing all come from meridian-tokens.css: nothing is hard-coded here.
  */
 
-/* The glow sits at the top of the screen and fades into the navy page (DESIGN.md, Look). */
-body:has(.m-home) {
-  background: var(--m-bg-glow), var(--m-bg);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
+/* The glow behind every screen is painted by the page (global.css), so it reaches the screen edges. */
 .meridian-content:has(.m-home) { animation: none; } /* the cards rise one by one instead (.m-enter) */
 
-.m-home {
-  /*
-   * A bridge, not a style. The shared components (MoneyText, Meter, focus ring) still read the older
-   * variable names; on this screen those names take the Meridian values. It goes when they are rebuilt.
-   */
-  --c-text: var(--m-text);
-  --c-text-muted: var(--m-text-2);
-  --c-text-faint: var(--m-text-2);
-  --c-border: var(--m-divider);
-  --c-border-strong: var(--m-border-strong);
-  --c-accent: var(--m-accent);
-  --c-positive: var(--m-positive);
-  --c-negative: var(--m-negative);
-  --c-attention: var(--m-warning);
-  --c-meter: var(--m-chart-line);
-  --c-focus: var(--m-link);
-  --font-ui: var(--m-font);
-  --font-display: var(--m-font);
-  min-width: 0;
-}
+.m-home { min-width: 0; }
 /* Arrival only runs once: afterwards the press feedback (.m-press) owns transform. */
 .m-home .m-enter { animation-fill-mode: backwards; }
-.m-home.m-app { background: none; } /* the page paints the glow, so it reaches the screen edges */
+.m-home.m-app { background: none; }
 
 .m-home__brand { display: flex; align-items: center; gap: 10px; font: 700 22px/1 var(--m-font); letter-spacing: -0.01em; color: var(--m-text); }
 .m-home__mark { width: 34px; height: auto; flex: none; }

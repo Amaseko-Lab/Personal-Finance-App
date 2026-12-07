@@ -394,3 +394,7 @@
 .meridian-budget__policy small { display: block; color: var(--c-text-muted); font-size: var(--font-size-xs); }
 .meridian-budget__sheet-actions { display: flex; gap: var(--space-2); }
 .meridian-budget__sheet-actions [type='submit'] { margin-left: auto; min-width: 8rem; }
+
+/* Meridian: the category rows sit on one card. */
+.meridian-budget__list { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-card); padding: 0 var(--m-space-card); }
+.meridian-budget__list > li:last-child .meridian-budget__row { border-bottom: 0; }

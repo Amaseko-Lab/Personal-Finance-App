@@ -7,7 +7,7 @@
   /* One track bounded to the page, so wide content scrolls inside its own wrap
      instead of widening the document. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-12);
+  gap: var(--m-gap);
   max-width: 1080px;
   padding: var(--space-6) 0 var(--space-12);
   /* Contain the chart's a11y-option spans (clipped off-flow) so they can never
@@ -31,10 +31,6 @@
 
 /* A row of two sections, side by side when both fit, otherwise stacked. */
 .overview-row,
-.overview-networth {
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--c-border);
-}
 
 .overview-row {
   display: flex;
@@ -62,17 +58,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--c-border-strong);
 }
 
 .overview-section__head h2 {
   margin: 0;
-  font-family: var(--font-display);
+  font: var(--m-h2);
   font-size: var(--font-size-section);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
 }
 
 .overview-section__action {
