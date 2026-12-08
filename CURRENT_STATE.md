@@ -27,8 +27,8 @@
   working, confirmed by the owner on 2026-10-10), and receipt scanning with
   Settings → AI providers.
 - **Schema v10, backup format 6.** (Receipt scanning added no schema change.)
-- **Design round 4 is merged** (#153, #154); the brief is
-  [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md).
+- **Design round 4 is merged** (#153, #154) and has since been replaced by the
+  Meridian design system, [meridian-ds/DESIGN.md](meridian-ds/DESIGN.md).
 - **Bug hunt fixes are on `main`.** All P1 and P2 findings from
   [CODEBASE_BUG_HUNT_2026-10-10.md](docs/archive/audits/CODEBASE_BUG_HUNT_2026-10-10.md) are
   fixed (batch 1: issues #18–#22; batch 2: issues #31–#43), and all three of
@@ -131,7 +131,7 @@
 - Agent workflow (Orca + GitHub issues, review, PRs): [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md).
 - Drive sync: `src/sync/`, `src/app/sync/`; setup in [`docs/SYNC_SETUP.md`](docs/SYNC_SETUP.md).
 - Next candidates: [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) (top section);
-  current UI brief (design round 4): [`docs/roadmap/DESIGN_ROUND_4.md`](docs/roadmap/DESIGN_ROUND_4.md).
+  the design system: [`meridian-ds/DESIGN.md`](meridian-ds/DESIGN.md).
 
 ---
 
@@ -158,7 +158,7 @@ dependency, no new network host. S-08 (the open security leftover) is filed as
 
 ## Design round 4, steps 1–5 (2026-11-16)
 
-Brief: [DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md); all five steps are on
+Brief (removed, superseded by the Meridian design system): design round 4; all five steps are on
 `design/round-4-foundation`; no PR yet.
 - Step 1: tokens (near-black neutrals, Plus Jakarta Sans only, 25px section
   titles), press feedback, floating Assistant button on web, telemetry rail

@@ -57,7 +57,7 @@ export function DashboardCard({
   readonly footer?: ReactNode;
 }): ReactElement {
   return (
-    <section className="overview-section" aria-labelledby={id}>
+    <section className="overview-section m-card" aria-labelledby={id}>
       <div className="overview-section__head">
         <h2 id={id}>{title}</h2>
         {info !== undefined && <InfoTip label={title.toLowerCase()}>{info}</InfoTip>}

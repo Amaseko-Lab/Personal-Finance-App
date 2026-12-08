@@ -22,19 +22,19 @@ describe('Settings › Appearance', () => {
   });
 
   describe('accent colour', () => {
-    it('is a radio group of Mint (selected), Sky, Iris, Rose, Lime and Brass', () => {
+    it('is a radio group of Indigo (selected), Mint, Sky, Iris, Rose, Lime and Brass', () => {
       render(<AppearancePanel />);
       const group = screen.getByRole('group', { name: 'Accent colour' });
       const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
-      expect(radios.map((radio) => radio.labels?.[0]?.textContent?.trim())).toEqual(['Mint', 'Sky', 'Iris', 'Rose', 'Lime', 'Brass']);
-      expect(radios.map((radio) => radio.checked)).toEqual([true, false, false, false, false, false]);
+      expect(radios.map((radio) => radio.labels?.[0]?.textContent?.trim())).toEqual(['Indigo', 'Mint', 'Sky', 'Iris', 'Rose', 'Lime', 'Brass']);
+      expect(radios.map((radio) => radio.checked)).toEqual([true, false, false, false, false, false, false]);
     });
 
     it('shows a check icon on the selected option only', () => {
       render(<AppearancePanel />);
       const group = screen.getByRole('group', { name: 'Accent colour' });
       expect(group.querySelectorAll('[data-check]')).toHaveLength(1);
-      expect((screen.getByRole('radio', { name: 'Mint' }) as HTMLInputElement).labels![0]!.querySelector('[data-check]')).not.toBeNull();
+      expect((screen.getByRole('radio', { name: 'Indigo' }) as HTMLInputElement).labels![0]!.querySelector('[data-check]')).not.toBeNull();
     });
 
     it('applies a choice at once, saves it on this device, and moves the check', async () => {
@@ -52,9 +52,9 @@ describe('Settings › Appearance', () => {
     it('moves with the arrow keys, like any radio group', async () => {
       const user = userEvent.setup();
       render(<AppearancePanel />);
-      screen.getByRole('radio', { name: 'Mint' }).focus();
+      screen.getByRole('radio', { name: 'Indigo' }).focus();
       await user.keyboard('{ArrowDown}');
-      expect(document.documentElement.dataset.accent).toBe('sky');
+      expect(document.documentElement.dataset.accent).toBe('mint');
     });
 
     it('starts on the saved accent', () => {

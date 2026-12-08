@@ -104,8 +104,8 @@ test('every page eases in; the Android app also blocks page text selection', asy
     field.remove();
     return value;
   }))).toEqual(['text', 'text']);
-  // Moving to another tab remounts <main>, so the new page eases in too.
-  await page.getByRole('navigation', { name: 'Primary navigation' }).last().getByRole('link', { name: 'Home' }).click();
+  // Moving to another tab remounts <main>, so the new page eases in too. (Home is left out: its cards rise one by one instead.)
+  await page.getByRole('navigation', { name: 'Primary navigation' }).last().getByRole('link', { name: 'Ask' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect((await styles()).main).toBe('meridian-page-in');
 });
@@ -269,9 +269,10 @@ test.describe('the phone More sheet eases in (#137)', () => {
   // The production minifier once rewrote the nameless `animation:` shorthand to `animation: none`,
   // so in the built app both had no duration and appeared at once. These run on that build.
   test('slides up while the backdrop fades in', async ({ page }) => {
-    const { names, durations, samples } = await openMoreAndSample(page, [40, 279]);
+    const { names, durations, samples } = await openMoreAndSample(page, [40, 319]);
     expect(names).toEqual(['meridian-drawer-in', 'meridian-fade-in']);
-    expect(durations).toEqual(['0.28s', '0.28s']);
+    // The Meridian design system: the sheet takes 320ms on the sheet curve, the scrim 240ms (DESIGN.md, Motion).
+    expect(durations).toEqual(['0.32s', '0.24s']);
     expect(samples[0]!.shown).toBeGreaterThan(0.1);
     expect(samples[0]!.shown).toBeLessThan(0.9);
     expect(samples[0]!.backdrop).toBeGreaterThan(0.1);
@@ -283,12 +284,11 @@ test.describe('the phone More sheet eases in (#137)', () => {
   test.describe('with reduced motion', () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-    test('fades in place without sliding', async ({ page }) => {
-      const { names, samples } = await openMoreAndSample(page, [40]);
+    test('appears in place without sliding, in effectively no time (the design system turns motion off)', async ({ page }) => {
+      const { names, durations, samples } = await openMoreAndSample(page, [40]);
       expect(names).toEqual(['meridian-fade-in', 'meridian-fade-in']);
+      expect(durations).toEqual(['0.001s', '0.001s']);
       expect(samples[0]!.shown).toBe(1);
-      expect(samples[0]!.sheet).toBeGreaterThan(0.1);
-      expect(samples[0]!.sheet).toBeLessThan(0.9);
     });
   });
 });

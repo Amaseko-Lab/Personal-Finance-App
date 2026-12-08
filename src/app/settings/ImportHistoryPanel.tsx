@@ -92,7 +92,7 @@ export function ImportHistoryPanel({ store }: { readonly store: Store }): ReactE
   const undoLabel = (item: ImportHistoryItem): string => `Undo import of ${item.batch.sourceName}`;
 
   return (
-    <section className="settings-section" aria-labelledby="import-history-title">
+    <section className="settings-section m-card" aria-labelledby="import-history-title">
       <h2 id="import-history-title" ref={headingRef} tabIndex={-1}>Import history</h2>
       {!phone && <p>Each import is one batch. Undoing a batch removes exactly the transactions it created and nothing else.</p>}
       {error !== null && <ErrorNote title="The import could not be undone" detail={error} />}

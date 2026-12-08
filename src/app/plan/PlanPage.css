@@ -59,8 +59,8 @@
 
 /* Round 4 sections: a 25px title over a hairline, then content. No panel. */
 .plan-section { display: grid; gap: var(--space-4); }
-.plan-section h2, .plan-layout__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--font-size-section); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
-.plan-section h2 { padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-border-strong); }
+.plan-section h2, .plan-layout__head h2 { margin: 0; }
+.plan-section h2 { font: var(--m-h2); font-size: var(--font-size-section); }
 .plan-milestones { display: grid; gap: 0; border-top: 1px solid var(--c-border); margin: 0; padding: 0; list-style: none; }
 .plan-milestones li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: var(--space-3); align-items: baseline; padding: var(--space-2) 0; border-bottom: 1px solid var(--c-border); }
 .plan-milestones li[data-kind='cash-depleted'] .plan-milestones__when, .plan-milestones li[data-kind='investments-depleted'] .plan-milestones__when { color: var(--c-negative); }

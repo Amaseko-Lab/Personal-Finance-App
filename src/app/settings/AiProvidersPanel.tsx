@@ -108,7 +108,7 @@ export function AiProvidersPanel({ settingsStore, loadOpenRouterModels = () => l
     <>Before a receipt is sent, the scan screen names where it goes and asks you to agree, once per session. The Assistant asks separately before it sends a summary of your figures, including your category, goal and plan names. Anything sent to {AI_PROVIDERS[provider].label} is seen by {AI_PROVIDERS[provider].recipients}</>
   );
   return (
-    <section className="settings-section" aria-labelledby="ai-providers-title">
+    <section className="settings-section m-card" aria-labelledby="ai-providers-title">
       <h2 id="ai-providers-title">AI providers</h2>
       {phone
         ? <div className="meridian-with-info">

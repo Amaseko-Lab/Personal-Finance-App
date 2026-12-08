@@ -17,7 +17,7 @@
 .settings-group > .settings-section:only-child > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .settings-group { display: grid; gap: var(--space-12); }
 .settings-section { display: grid; gap: var(--space-3); min-width: 0; align-content: start; }
-.settings-section > h2 { margin: 0; padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-border-strong); font-family: var(--font-display); font-size: var(--font-size-section); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.settings-section > h2 { margin: 0; font: var(--m-h2); font-size: var(--font-size-section); }
 .settings-section > h2 ~ * { margin-block: 0; }
 .settings-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
 .settings-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-block: var(--space-3); }
@@ -64,3 +64,7 @@
 .settings-icon-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap-target); min-height: var(--tap-target); vertical-align: middle; }
 .settings-details { margin-block: var(--space-2); }
 .settings-details > summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; color: var(--c-text-muted); }
+
+/* Meridian: the section list sits on one card. */
+.settings-list { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-card); }
+.settings-list li:last-child { border-bottom: 0; }

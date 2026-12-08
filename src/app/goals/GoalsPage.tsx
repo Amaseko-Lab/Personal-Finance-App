@@ -311,7 +311,7 @@ function GoalCard({
   const phone = useIsPhone();
   const { progress, planning } = row.result;
   return (
-    <article className="goal-card" aria-labelledby={`goal-title-${row.goal.id}`}>
+    <article className="goal-card m-card" aria-labelledby={`goal-title-${row.goal.id}`}>
       <div className="goal-card__header">
         <h2 id={`goal-title-${row.goal.id}`}>{row.goal.name}</h2>
         {(row.account !== undefined || row.category !== undefined || row.goal.targetMonth !== undefined) && (
@@ -408,7 +408,7 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
   const budgetLeft = <Readout label="Budget remaining" value={<MoneyText value={model.budgetRemaining} sign="signed" />} />;
   const saved = <Readout label="Saved for goals" value={<MoneyText value={model.allocatedToGoals} sign="signed" />} />;
   return (
-    <section className="goals-summary" aria-labelledby="available-heading">
+    <section className="goals-summary m-card" aria-labelledby="available-heading">
       <h2 id="available-heading" className="goals-summary__title">Availability</h2>
       {phone ? (
         <>

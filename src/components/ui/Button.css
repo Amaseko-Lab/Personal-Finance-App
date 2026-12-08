@@ -59,7 +59,7 @@
 .meridian-btn--secondary {
   background: var(--c-surface);
   color: var(--c-text);
-  border-color: var(--c-border-strong);
+  border-color: var(--c-border-control);
 }
 @media (hover: hover) and (pointer: fine) {
   .meridian-btn--secondary:hover:not(:disabled) {

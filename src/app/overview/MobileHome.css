@@ -1,72 +1,115 @@
-.mobile-home-page { min-width: 0; }
-.mobile-home-page .meridian-page-header { flex-wrap: nowrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-6); }
+/*
+ * Phone Home, on the Meridian design system (meridian-ds/DESIGN.md).
+ * Colours, radii, spacing, type and timing all come from meridian-tokens.css: nothing is hard-coded here.
+ */
+
+/* The glow behind every screen is painted by the page (global.css), so it reaches the screen edges. */
+.meridian-content:has(.m-home) { animation: none; } /* the cards rise one by one instead (.m-enter) */
+
+.m-home { min-width: 0; }
+/* Arrival only runs once: afterwards the press feedback (.m-press) owns transform. */
+.m-home .m-enter { animation-fill-mode: backwards; }
+.m-home.m-app { background: none; }
+
+.m-home__brand { display: flex; align-items: center; gap: 10px; font: 700 22px/1 var(--m-font); letter-spacing: -0.01em; color: var(--m-text); }
+.m-home__mark { width: 34px; height: auto; flex: none; }
+.m-home__greeting { margin: var(--m-gap) 0 0; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); color: var(--m-text-2); }
+
+/* The month: the screen title, with the days left under it and the month picker on the right. */
+.mobile-home-page .meridian-page-header { flex-wrap: nowrap; align-items: center; gap: 8px; padding-top: 0; margin-bottom: var(--m-gap); }
 .mobile-home-page .meridian-page-header__text { min-width: 0; }
-/* The month on one line: 30px at Medium, never wider than the row at larger text sizes. */
-.mobile-home-page .meridian-page-header__title { overflow-wrap: anywhere; font-size: clamp(var(--font-size-section), 8vw, calc(var(--font-size-title) * 0.85)); }
-.mobile-home-page .meridian-page-header__context { font-size: var(--font-size-sm); color: var(--c-text-muted); }
-.mobile-home-page .meridian-page-header__actions { flex-shrink: 0; }
-.mobile-home-page .meridian-empty__action a { display: inline-flex; align-items: center; min-height: var(--tap-target); }
-.mobile-home { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; overflow-wrap: anywhere; }
+.mobile-home-page .meridian-page-header__title { overflow-wrap: anywhere; font: var(--m-h1); font-size: min(calc(28px * var(--font-scale, 1)), 8vw); color: var(--m-text); }
+.mobile-home-page .meridian-page-header__context { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+.mobile-home-page .meridian-page-header__actions { flex-shrink: 0; margin-left: auto; }
+.mobile-home-page .meridian-page-header__actions .meridian-btn { min-width: var(--m-touch); min-height: var(--m-touch); border-radius: var(--m-radius-chip); background: var(--m-surface-tile); border: 1px solid var(--m-border); color: var(--m-icon); }
+.mobile-home-page .meridian-empty__action a { display: inline-flex; align-items: center; min-height: var(--m-touch); }
+
+.mobile-home { display: flex; flex-direction: column; gap: var(--m-gap); min-width: 0; overflow-wrap: anywhere; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); }
 .mobile-home ul { list-style: none; padding: 0; margin: 0; }
 .mobile-home p { margin: 0; }
-.mobile-home a { color: var(--c-text); text-underline-offset: .2em; }
-.mobile-home__muted { color: var(--c-text-muted); font-size: var(--font-size-sm); }
+.mobile-home a { color: var(--m-text); text-underline-offset: .2em; }
+.mobile-home__muted { color: var(--m-text-2); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); }
+.mobile-home .m-card { min-width: 0; }
 
-/* Lead: no card. Label, the figure, a hint, one meter, a caption. */
-.mobile-home__lead { position: relative; min-width: 0; }
-.mobile-home__lead-label { font-size: var(--font-size-sm); font-weight: 500; color: var(--c-text-muted); }
-.mobile-home__figure {
-  font-family: var(--font-display);
-  font-size: min(calc(60px * var(--font-scale)), 16vw);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-  margin-top: var(--space-1);
-}
-/* Long amounts (+$28,500.00) step down so they fit 375px, even at Extra large text. */
-.mobile-home__figure--long { font-size: min(calc(48px * var(--font-scale)), 11.5vw); }
-.mobile-home__lead > .mobile-home__muted { margin-top: var(--space-1); font-size: var(--font-size-md); }
-.mobile-home__lead .meridian-meter { height: 6px; border-radius: 3px; margin-top: var(--space-4); }
-.mobile-home__caption { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); font-size: var(--font-size-sm); color: var(--c-text-muted); }
-/* The whole lead is one link to the budget: the chevron's ::after stretches over it. */
-.mobile-home__lead-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 48px; margin-block: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)); }
-.mobile-home .mobile-home__lead-link { display: inline-flex; align-items: center; justify-content: flex-end; flex: none; min-width: 48px; min-height: 48px; color: var(--c-text-muted); }
-.mobile-home__lead-link::after { content: ''; position: absolute; inset: 0; }
-.mobile-home__lead-link:focus-visible { outline: none; }
-.mobile-home__lead-link:focus-visible::after { outline: 3px solid var(--c-focus); outline-offset: 2px; border-radius: var(--radius-md); }
+/* Hero: the one big number. */
+.m-home__hero { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 8px; min-height: 148px; text-decoration: none; color: var(--m-text); }
+.mobile-home a.m-home__hero { color: var(--m-text); }
+.m-home__hero-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; z-index: 1; }
+.m-home__label, .mobile-home__label { font: var(--m-caption); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+.m-home__display { font: var(--m-display); font-size: min(calc(34px * var(--font-scale, 1)), 10.5vw); }
+.m-home__chevron { color: var(--m-icon); position: relative; z-index: 1; }
+.m-home__line { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: auto; pointer-events: none; }
 
-/* Hairline rows: attention, recent, net worth. */
-.mobile-home__attention-list { border-top: 1px solid var(--c-border); margin-top: calc(-1 * var(--space-2)); }
-.mobile-home .mobile-home__row { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding-block: var(--space-2); border-bottom: 1px solid var(--c-border); text-decoration: none; font-size: var(--font-size-md); }
-.mobile-home .mobile-home__summary { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--c-border); color: var(--c-text); font: inherit; text-align: left; cursor: pointer; }
-.mobile-home__summary:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; }
+/* Quick actions: four tiles. */
+.m-home__tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mobile-home .m-home__tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 76px; padding: 10px 4px; text-decoration: none; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 500; color: var(--m-text); }
+.m-home__tile-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--m-radius-icon); background: var(--m-surface-raised); color: var(--m-icon); }
+
+/* Left to spend, with where it went. */
+.mobile-home__lead { position: relative; }
+.mobile-home__lead-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: -8px -4px; }
+.mobile-home .mobile-home__lead-link { display: inline-flex; align-items: center; justify-content: flex-end; min-width: var(--m-touch); min-height: var(--m-touch); color: var(--m-icon); }
+.mobile-home__lead-link:focus-visible { outline: 3px solid var(--m-link); outline-offset: -2px; border-radius: var(--m-radius-chip); }
+.mobile-home__figure { font: var(--m-h1); font-size: min(calc(28px * var(--font-scale, 1)), 9vw); }
+.mobile-home__lead > .mobile-home__muted { margin-top: 4px; }
+.mobile-home__lead .meridian-meter { margin-top: 12px; }
+.mobile-home__caption { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+.mobile-home__where { margin-top: var(--m-gap); padding-top: var(--m-gap); border-top: 1px solid var(--m-divider); }
+.mobile-home__subhead { margin: 0 0 12px; font: var(--m-h2); font-size: calc(18px * var(--font-scale, 1)); color: var(--m-text); }
+.mobile-home__donut-row { display: flex; align-items: center; gap: var(--m-gap); }
+.m-home__donut { width: 112px; height: 112px; flex: none; }
+.m-home__slice { transition: stroke-dasharray var(--m-dur-chart) var(--m-ease-out); }
+.mobile-home__legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mobile-home__legend li { display: flex; align-items: center; gap: 8px; min-height: var(--m-touch); }
+.mobile-home__swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.mobile-home .mobile-home__legend-name { text-decoration: none; flex: 1; min-width: 0; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text); }
+.mobile-home__legend-amount { display: flex; flex-direction: column; align-items: flex-end; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 600; }
+.mobile-home__legend-share { font: var(--m-caption); font-size: calc(12px * var(--font-scale, 1)); font-weight: 500; color: var(--m-text-2); }
+
+/* Hairline rows: attention, upcoming bills, recent, goals. */
+.mobile-home__attention-list { border-color: var(--m-warning-border); padding-block: 4px; }
+.mobile-home .mobile-home__row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding-block: 8px; border-bottom: 1px solid var(--m-divider); text-decoration: none; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); }
+.mobile-home__attention-list .mobile-home__row:last-child, .mobile-home__recent:last-child { border-bottom: 0; }
+.mobile-home .mobile-home__summary { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--m-divider); color: var(--m-text); text-align: left; cursor: pointer; }
+.mobile-home__summary:focus-visible { outline: 3px solid var(--m-link); outline-offset: -3px; }
 .mobile-home__chevron--open { transform: rotate(180deg); }
-.mobile-home__transfer { color: var(--c-text-muted); }
+.mobile-home__transfer { color: var(--m-text-2); }
 .mobile-home__grow { flex: 1 1 auto; min-width: 0; }
-.mobile-home__alert { flex: none; color: var(--c-attention); }
-.mobile-home__chevron { flex: none; color: var(--c-text-faint); }
+.mobile-home__alert { flex: none; color: var(--m-warning); }
+.mobile-home__chevron { flex: none; color: var(--m-icon); }
 .mobile-home__amount { font-weight: 600; }
-.mobile-home__detail { display: block; font-size: var(--font-size-sm); color: var(--c-text-faint); }
-.mobile-home__needs { color: var(--c-attention); }
-.mobile-home .mobile-home__quiet { display: inline-flex; align-items: center; min-height: 48px; font-size: var(--font-size-sm); font-weight: 600; color: var(--c-accent); }
+.mobile-home__detail { display: block; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+.mobile-home__needs { color: var(--m-warning); }
+.mobile-home .mobile-home__quiet { display: inline-flex; align-items: center; min-height: var(--m-touch); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 600; color: var(--m-link); }
 .mobile-home .mobile-home__all { width: 100%; }
 
-/* Sections: a 25px title, a hairline under it, a quiet link on the right. */
-.mobile-home__section { min-width: 0; }
-.mobile-home__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-1); border-bottom: 1px solid var(--c-border); }
-.mobile-home__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--font-size-section); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--c-text); }
-.mobile-home__section > p { padding-block: var(--space-3); }
+/* Cards with a title: the title, a quiet link on the right, then the rows. */
+.mobile-home__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 4px; }
+.mobile-home__head h2 { margin: 0; font: var(--m-h2); font-size: calc(18px * var(--font-scale, 1)); color: var(--m-text); }
+.mobile-home__section > p { padding-block: 12px; }
 
-.mobile-home__recent { min-height: 64px; }
+.mobile-home__recent { min-height: 64px; color: var(--m-text); }
 .mobile-home__payee { display: block; font-weight: 600; }
 .mobile-home__recent .mobile-home__amount { flex: none; }
-.mobile-home__facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
-.mobile-home__goal { padding-block: var(--space-3); border-bottom: 1px solid var(--c-border); }
-.mobile-home__goal .meridian-meter { height: 6px; border-radius: 3px; }
-.mobile-home .mobile-home__networth { border-top: 0; font-weight: 600; }
+.mobile-home__facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mobile-home__goal { padding-block: 12px; border-bottom: 1px solid var(--m-divider); }
+.mobile-home__goal:last-child { border-bottom: 0; }
 
-.mobile-home__sticky { position: sticky; top: env(safe-area-inset-top, 0px); height: 0; margin-bottom: calc(-1 * var(--space-6)); z-index: 9; }
+/* Meters take the gradient and the token track. */
+.m-home .meridian-meter { height: 8px; border-radius: 4px; background: var(--m-divider); }
+.m-home .meridian-meter__fill { transition: transform var(--m-dur-chart) var(--m-ease-out); }
+.m-home .meridian-meter--accent .meridian-meter__fill { background: var(--m-accent-gradient); }
+.m-home .meridian-meter--meter .meridian-meter__fill { background: var(--m-accent-gradient); }
+
+/* The sticky readout keeps the left to spend in view once its card has scrolled away. */
+.mobile-home__sticky { position: sticky; top: env(safe-area-inset-top, 0px); height: 0; margin-bottom: calc(-1 * var(--m-gap)); z-index: 9; }
 .mobile-home__sticky[hidden] { display: none; }
-.mobile-home__sticky > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--c-border); background: var(--c-surface-raised); font-size: var(--font-size-sm); }
+.mobile-home__sticky > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 1px solid var(--m-border); border-radius: var(--m-radius-chip); background: var(--m-surface-nav); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); }
 /* Keep keyboard focus unobscured even at large text sizes. */
 .mobile-home:focus-within .mobile-home__sticky { visibility: hidden; }
+
+/* Loading: placeholders in the shape of the content. */
+.mobile-home__skeleton { border-radius: var(--m-radius-card); }
+.mobile-home__skeleton--hero { height: 148px; }
+.mobile-home__skeleton--tiles { height: 76px; border-radius: var(--m-radius-tile); }
+.mobile-home__skeleton--card { height: 240px; }

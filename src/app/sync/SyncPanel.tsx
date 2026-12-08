@@ -96,7 +96,7 @@ export function SyncPanel(): ReactElement {
   }
 
   return (
-    <section className="settings-section" aria-labelledby="sync-title">
+    <section className="settings-section m-card" aria-labelledby="sync-title">
       <h2 id="sync-title">Sync between devices</h2>
       {status !== null && <SyncStatusRow status={status} />}
       {signInError !== null && (

@@ -178,7 +178,7 @@ function ProviderSettings({ data, sheet = false, onLeave }: { readonly data: Ass
   );
   if (sheet) return <div className="assistant-settings assistant-settings--sheet">{body}</div>;
   return (
-    <section className="assistant-settings" aria-labelledby="assistant-settings-title">
+    <section className="assistant-settings m-card" aria-labelledby="assistant-settings-title">
       <h2 id="assistant-settings-title">Who answers</h2>
       {body}
     </section>

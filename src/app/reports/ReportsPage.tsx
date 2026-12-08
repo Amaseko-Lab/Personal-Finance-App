@@ -170,14 +170,14 @@ function Section({
   const phone = useIsPhone();
   if (phone && collapsible) {
     return (
-      <details className="reports-section reports-collapse">
+      <details className="reports-section reports-collapse m-card">
         <summary><h2 id={id}>{title}</h2><ChevronDown size={18} aria-hidden={true} /></summary>
         {children}
       </details>
     );
   }
   return (
-    <section className="reports-section" aria-labelledby={id}>
+    <section className="reports-section m-card" aria-labelledby={id}>
       <div className={intro !== undefined ? 'reports-section__head meridian-with-info' : 'reports-section__head'}>
         <h2 id={id}>{title}</h2>
         {intro !== undefined && <InfoTip label={title}>{intro}</InfoTip>}

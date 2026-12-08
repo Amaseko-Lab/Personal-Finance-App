@@ -1,98 +1,91 @@
 /*
- * Meridian design tokens: design round 4, a near-black neutral world.
+ * Meridian app tokens. The design system is meridian-ds/ (DESIGN.md and
+ * meridian-tokens.css, imported once in src/app/main.tsx). This file does not
+ * define a look of its own: every colour, radius, type size and duration below
+ * is an alias of a --m-* token, so the component stylesheets that still use the
+ * older --c-*, --space-* and --font-size-* names pick up the design system.
+ * Change a value in meridian-tokens.css, never here. Add a --m-* token first
+ * if something new is needed (DESIGN.md, Don't).
  *
- * The single source of truth for every visual constant. Components consume
- * ONLY these CSS variables, never raw hex/px (DESIGN_SYSTEM.md acceptance).
- * The brief is docs/roadmap/DESIGN_ROUND_4.md (it wins over the round 3
- * brief, docs/archive/design-rounds/DESIGN_ROUND_3_REDESIGN.md).
+ * The accent is indigo by default (--m-accent). Settings > Appearance still
+ * lets the person pick another; the picker's colours are the only raw values
+ * kept here, because they are the person's choices, not the app's look.
  *
- * Meridian is dark only (owner decision, 2026-10-18): there is no light
- * theme, no OS-preference branch and no theme override attribute.
- *
- * Contrast: every neutral text colour is at least 8:1 on the raised surface,
- * the lightest surface text sits on (the owner has low vision).
- * `--c-text-faint` is the floor for any text. The
- * `--c-series-*` and `--c-meter` colours are for marks only, never text.
- *
- * Semantic colours (positive / negative / attention) are ALWAYS paired with a
- * sign, arrow or icon in components, never colour alone (UX_RULES §1).
- *
- * Naming: c-color tokens, space/radius/elev/font/dur/ease tokens.
+ * Semantic colours (positive / negative / attention) are always paired with a
+ * sign, arrow or icon in components, never colour alone. The --c-series-* and
+ * --c-meter colours are for marks only, never text.
  */
 
 :root {
   color-scheme: dark;
 
   /* ---- Surfaces ---------------------------------------------------------- */
-  /* Colours from the 2026-11-18 design audit (dark blue-grey page, warm text).
-     Kept in one commit so it can be reverted on its own. */
-  --c-page: #12171b;
-  --c-surface-inset: #0f1417;    /* insets, segmented-control track */
-  --c-surface: #171e23;          /* panels */
-  --c-surface-raised: #1d252b;   /* controls, menus, dialogs, active nav */
-  --c-surface-hover: #232d34;
-  --c-surface-selected: var(--c-accent-soft); /* active nav */
+  --c-page: var(--m-bg);
+  --c-surface-inset: var(--m-bg);              /* insets, segmented-control track */
+  --c-surface: var(--m-surface);               /* cards */
+  --c-surface-raised: var(--m-surface-raised); /* controls, menus, dialogs, active nav */
+  --c-surface-hover: var(--m-border);
+  --c-surface-selected: var(--c-accent-soft);  /* active nav */
 
   /* ---- Text -------------------------------------------------------------- */
-  --c-text: #f6f2e9;             /* 13.9:1 on raised */
-  --c-text-muted: #c9c3b8;       /* 8.9:1 on raised */
-  --c-text-faint: #c2bcb1;       /* 8.2:1 on raised: the floor for any text */
+  --c-text: var(--m-text);
+  --c-text-muted: var(--m-text-2);
+  --c-text-faint: var(--m-text-2);             /* never fainter than --m-text-2 */
 
   /* ---- Edges ------------------------------------------------------------- */
-  --c-border: #38444d;           /* rules between groups */
-  --c-border-strong: #6c7a83;    /* inputs, secondary buttons: 3.8:1 control edge */
+  --c-border: var(--m-divider);
+  --c-border-strong: var(--m-border-strong);
+  /* The boundary of a control (input, outlined button, chip): at least 3:1 on a card (WCAG 1.4.11). */
+  --c-border-control: color-mix(in srgb, var(--m-icon) 62%, transparent);
 
-  /* The six options (Settings › Appearance). Each is a token so the picker's
-     swatches, the data-accent blocks below and the charts share one value. */
+  /* The picker's options (Settings > Appearance). Indigo is the design
+     system's own accent and the default. */
+  --c-accent-indigo: var(--m-accent);
   --c-accent-mint: #3ef0c4;
   --c-accent-sky: #5ccbff;
   --c-accent-iris: #a99bff;
   --c-accent-rose: #ff8ad0;
   --c-accent-lime: #c6f36b;
-  --c-accent-brass: #f5d389;  /* from the 2026-11-18 design audit */
+  --c-accent-brass: #f5d389;
 
-  /* ---- Accent (the person picks it; mint is the default) ------------------
-     Accent marks the one primary button per screen, the selected nav item,
-     focus rings, links, goal progress and the net worth line. Never money
-     direction, warnings or categories. */
-  --c-accent: var(--c-accent-mint);
-  --c-accent-text: var(--c-accent);            /* every option passes AA as text on panels */
-  --c-accent-soft: rgb(62 240 196 / 0.14);     /* accent at 14% (Iris 16%) */
-  --c-accent-line: rgb(62 240 196 / 0.45);     /* outlined accent cards */
-  --c-on-accent: #0b0c0e;                      /* 8.2:1 or better on every option */
-  --c-focus: #b9ddf5;                          /* 3px outline, 2px offset; one colour whatever the accent */
+  /* ---- Accent: marks the one primary button per screen, the selected nav
+     item, focus rings, links and goal progress. Never money direction,
+     warnings or categories. */
+  --c-accent: var(--c-accent-indigo);
+  --c-accent-text: var(--m-link);
+  --c-accent-soft: color-mix(in srgb, var(--c-accent) 16%, transparent);
+  --c-accent-line: color-mix(in srgb, var(--c-accent) 45%, transparent);
+  --c-on-accent: var(--m-bg);
+  --c-focus: var(--m-link);                    /* 3px outline, 2px offset; one colour whatever the accent */
 
   /* ---- Meaning (fixed: changing the accent never changes what a number means) */
-  --c-positive: #adebc3;         /* income and gains only */
-  --c-positive-soft: rgb(173 235 195 / 0.14);
-  --c-negative: #ffbcc2;         /* over budget, losses, errors */
-  --c-negative-soft: rgb(255 188 194 / 0.14);
-  --c-attention: #f5d389;        /* 90% used, needs a category, sync paused */
-  --c-attention-soft: rgb(245 211 137 / 0.14);
-  --c-info: #b9ddf5;             /* informational */
-  --c-info-soft: rgb(185 221 245 / 0.14);
-  --c-on-negative: #0b0c0e;      /* text on a solid negative fill */
+  --c-positive: var(--m-positive);             /* income and gains only */
+  --c-positive-soft: color-mix(in srgb, var(--m-positive) 14%, transparent);
+  --c-negative: var(--m-negative);             /* over budget, losses, errors */
+  --c-negative-soft: color-mix(in srgb, var(--m-negative) 14%, transparent);
+  --c-attention: var(--m-warning);             /* 90% used, needs a category, sync paused */
+  --c-attention-soft: color-mix(in srgb, var(--m-warning) 14%, transparent);
+  --c-info: var(--m-link);                     /* informational */
+  --c-info-soft: color-mix(in srgb, var(--m-link) 14%, transparent);
+  --c-on-negative: var(--m-bg);                /* text on a solid negative fill */
 
   /* Money going out stays in ink: a cost is not "good", and red is kept for
      over budget and losses. */
   --c-spending: var(--c-text);
 
-  /* ---- Category colours: muted on purpose so they never compete with the
-     accent or the money colours. Assigned in a fixed order; marks only, never
-     text. A sixth category folds into Other. */
-  --c-series-1: #f7ebd2;
-  --c-series-2: #a8d9f4;
-  --c-series-3: #d0c3ff;
-  --c-series-4: #91e7c1;
-  --c-series-5: #9db07a;
-  --c-series-other: #66708a;
-  /* The board has no sixth colour. Until the chart code folds the sixth
-     category into Other (batch 3), a stray slot 6 resolves to Other. */
+  /* ---- Category colours: the design system's series, in a fixed order.
+     Marks only, never text. A sixth category folds into Other. */
+  --c-series-1: var(--m-series-1);
+  --c-series-2: var(--m-series-2);
+  --c-series-3: var(--m-series-3);
+  --c-series-4: var(--m-series-4);
+  --c-series-5: var(--m-mint);
+  --c-series-other: var(--m-text-2);
   --c-series-6: var(--c-series-other);
 
   /* Budget meter fill under 90% used (at 90% it turns --c-attention, over it
      turns --c-negative). */
-  --c-meter: #8e9bb8;
+  --c-meter: var(--m-chart-line);
 
   /* Chart tokens: the net worth line is the accent; the rest follow the
      category ramp. */
@@ -101,30 +94,30 @@
   --c-chart-3: var(--c-series-2);
   --c-chart-4: var(--c-series-4);
   --c-chart-5: var(--c-series-5);
-  --c-chart-grid: var(--c-border);
+  --c-chart-grid: var(--m-chart-grid);
   --c-chart-forecast: var(--c-border-strong);
 
   /* ---- Typography -------------------------------------------------------- */
-  /* Plus Jakarta Sans is self-hosted from /fonts (see fonts.css); Google
-     Fonts is NOT used (AGENTS.md: no new network hosts). */
-  --font-ui: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", system-ui, sans-serif; /* page titles, lead figures: the UI face */
+  /* Inter, self-hosted from /fonts (see fonts.css); Google Fonts is NOT used
+     (AGENTS.md: no new network hosts). */
+  --font-ui: var(--m-font);
+  --font-display: var(--m-font); /* page titles, lead figures: the UI face */
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
 
   /* ---- Type scale -----------------------------------------------------------
      The Medium sizes below are multiplied by --font-scale, which Settings ›
      Appearance › Text size sets (0.88 / 1 / 1.12 / 1.24 via data-text-size).
-     max(14px, …) is the floor: nothing renders under 14px, even at Small.
+     max(12px, …) is the floor: nothing renders under 12px, even at Small.
      Spacing, radii and touch targets do not scale. */
   --font-scale: 1;
-  --font-size-xs: max(14px, calc(14px * var(--font-scale)));
-  --font-size-sm: max(14px, calc(15px * var(--font-scale)));
-  --font-size-md: max(14px, calc(17px * var(--font-scale)));       /* body */
-  --font-size-lg: max(14px, calc(19px * var(--font-scale)));
-  --font-size-section: max(14px, calc(25px * var(--font-scale)));  /* section headings */
-  --font-size-figure: max(14px, calc(32px * var(--font-scale)));   /* figures */
-  --font-size-title: max(14px, calc(36px * var(--font-scale)));    /* page title */
-  --font-size-xl: max(14px, calc(52px * var(--font-scale)));       /* lead figure */
+  --font-size-xs: max(12px, calc(12px * var(--font-scale)));        /* captions: nothing smaller */
+  --font-size-sm: max(12px, calc(14px * var(--font-scale)));
+  --font-size-md: max(12px, calc(16px * var(--font-scale)));        /* body */
+  --font-size-lg: max(12px, calc(18px * var(--font-scale)));
+  --font-size-section: max(12px, calc(18px * var(--font-scale)));   /* section headings */
+  --font-size-figure: max(12px, calc(28px * var(--font-scale)));    /* figures */
+  --font-size-title: max(12px, calc(28px * var(--font-scale)));     /* page title */
+  --font-size-xl: max(12px, calc(34px * var(--font-scale)));        /* lead figure */
 
   /* ---- Aliases (names some surfaces used before they were defined; they
      resolve to the canonical tokens above) --------------------------------- */
@@ -147,11 +140,11 @@
   --space-12: 48px;
   --space-14: 56px;
 
-  /* ---- Radius: panel 14, control 10, chip 8 ------------------------------ */
+  /* ---- Radius: cards 22, controls 14, chips 10 (meridian-tokens.css) ------ */
   --radius-none: 0px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 10px;
+  --radius-md: var(--m-radius-chip);
+  --radius-lg: var(--m-radius-card);
 
   /* ---- Elevation (transient surfaces ONLY: menus, dialogs, toasts).
      Panels are flat with a 1px border and no shadow. ---------------------- */
@@ -161,16 +154,16 @@
   --c-backdrop: rgb(0 0 0 / 0.6); /* behind a modal dialog */
 
   /* ---- Motion (transform/opacity only; exit faster than enter) ----------- */
-  --dur-fast: 80ms;
-  --dur-base: 140ms;
-  --dur-enter: 160ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: var(--m-dur-press);
+  --dur-base: var(--m-dur-fast);
+  --dur-enter: var(--m-dur-base);
+  --ease-out: var(--m-ease-out);
+  --ease-in-out: var(--m-ease-in-out);
 
   /* ---- Density ------------------------------------------------------------ */
   --row-height: 52px;
   --row-height-relaxed: 64px;
-  --tap-target: 44px; /* 48px under 768px, see below */
+  --tap-target: var(--m-touch); /* 48px under 768px, see below */
 
   /* ---- Shell layout ------------------------------------------------------ */
   --sidebar-width: 256px;
@@ -185,39 +178,15 @@
 }
 
 /* ---- Accent options -------------------------------------------------------
-   `data-accent` on <html> (src/app/theme/accent.ts; mint removes it). Soft is
-   the accent at 14% (Iris 16%), line at 45%. Everything that uses the accent
-   reads --c-accent / --c-accent-soft / --c-accent-line, so nothing else
-   changes with the choice. */
-:root[data-accent='sky'] {
-  --c-accent: var(--c-accent-sky);
-  --c-accent-soft: rgb(92 203 255 / 0.14);
-  --c-accent-line: rgb(92 203 255 / 0.45);
-}
-
-:root[data-accent='iris'] {
-  --c-accent: var(--c-accent-iris);
-  --c-accent-soft: rgb(169 155 255 / 0.16);
-  --c-accent-line: rgb(169 155 255 / 0.45);
-}
-
-:root[data-accent='rose'] {
-  --c-accent: var(--c-accent-rose);
-  --c-accent-soft: rgb(255 138 208 / 0.14);
-  --c-accent-line: rgb(255 138 208 / 0.45);
-}
-
-:root[data-accent='lime'] {
-  --c-accent: var(--c-accent-lime);
-  --c-accent-soft: rgb(198 243 107 / 0.14);
-  --c-accent-line: rgb(198 243 107 / 0.45);
-}
-
-:root[data-accent='brass'] {
-  --c-accent: var(--c-accent-brass);
-  --c-accent-soft: rgb(245 211 137 / 0.14);
-  --c-accent-line: rgb(245 211 137 / 0.45);
-}
+   `data-accent` on <html> (src/app/theme/accent.ts; indigo, the default,
+   removes it). Soft and line are derived from --c-accent above, so only
+   --c-accent changes with the choice. */
+:root[data-accent='mint'] { --c-accent: var(--c-accent-mint); }
+:root[data-accent='sky'] { --c-accent: var(--c-accent-sky); }
+:root[data-accent='iris'] { --c-accent: var(--c-accent-iris); }
+:root[data-accent='rose'] { --c-accent: var(--c-accent-rose); }
+:root[data-accent='lime'] { --c-accent: var(--c-accent-lime); }
+:root[data-accent='brass'] { --c-accent: var(--c-accent-brass); }
 
 /* ---- Text size options (src/app/theme/text-size.ts; Medium removes the attribute) */
 :root[data-text-size='s'] {

@@ -15,14 +15,14 @@ beforeEach(() => {
 });
 
 describe('accent colour preference (design round 3)', () => {
-  it('offers mint (the default), sky, iris, rose, lime and brass in that order', () => {
-    expect(ACCENT_OPTIONS.map((option) => option.value)).toEqual(['mint', 'sky', 'iris', 'rose', 'lime', 'brass']);
-    expect(ACCENT_OPTIONS.map((option) => option.label)).toEqual(['Mint', 'Sky', 'Iris', 'Rose', 'Lime', 'Brass']);
+  it('offers indigo (the default), mint, sky, iris, rose, lime and brass in that order', () => {
+    expect(ACCENT_OPTIONS.map((option) => option.value)).toEqual(['indigo', 'mint', 'sky', 'iris', 'rose', 'lime', 'brass']);
+    expect(ACCENT_OPTIONS.map((option) => option.label)).toEqual(['Indigo', 'Mint', 'Sky', 'Iris', 'Rose', 'Lime', 'Brass']);
     expect(ACCENT_KEY).toBe('meridian.accent.v1');
   });
 
-  it('defaults to mint when nothing is stored', () => {
-    expect(readAccentPreference()).toBe('mint');
+  it('defaults to indigo when nothing is stored', () => {
+    expect(readAccentPreference()).toBe('indigo');
   });
 
   it('stores a chosen accent on this device and sets data-accent on the document', () => {
@@ -41,16 +41,16 @@ describe('accent colour preference (design round 3)', () => {
     expect(readAccentPreference()).toBe('brass');
   });
 
-  it('removes the attribute and the stored value when mint (the default) is chosen again', () => {
+  it('removes the attribute and the stored value when indigo (the default) is chosen again', () => {
     saveAccentPreference('rose');
-    saveAccentPreference('mint');
+    saveAccentPreference('indigo');
     expect(localStorage.getItem(ACCENT_KEY)).toBeNull();
     expect(document.documentElement.dataset.accent).toBeUndefined();
   });
 
-  it('falls back to mint for a stored value that is not an accent', () => {
+  it('falls back to indigo for a stored value that is not an accent', () => {
     localStorage.setItem(ACCENT_KEY, 'neon');
-    expect(readAccentPreference()).toBe('mint');
+    expect(readAccentPreference()).toBe('indigo');
     expect(isAccentPreference('neon')).toBe(false);
     expect(isAccentPreference('iris')).toBe(true);
     expect(isAccentPreference(null)).toBe(false);
@@ -60,7 +60,7 @@ describe('accent colour preference (design round 3)', () => {
     localStorage.setItem(ACCENT_KEY, 'iris');
     applyAccentPreference(readAccentPreference());
     expect(document.documentElement.dataset.accent).toBe('iris');
-    applyAccentPreference('mint');
+    applyAccentPreference('indigo');
     expect(document.documentElement.dataset.accent).toBeUndefined();
     expect(localStorage.getItem(ACCENT_KEY)).toBe('iris');
   });
@@ -80,7 +80,7 @@ describe('accent colour preference (design round 3)', () => {
     const original = Storage.prototype.getItem;
     Storage.prototype.getItem = () => { throw new DOMException('blocked', 'SecurityError'); };
     try {
-      expect(readAccentPreference()).toBe('mint');
+      expect(readAccentPreference()).toBe('indigo');
     } finally {
       Storage.prototype.getItem = original;
     }

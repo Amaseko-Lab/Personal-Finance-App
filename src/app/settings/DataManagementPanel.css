@@ -217,3 +217,8 @@
     margin-top: var(--space-1);
   }
 }
+/* On a card the grid track must not grow past the padding box. */
+.data-management-panel { grid-template-columns: minmax(0, 1fr); }
+.data-management__restore-picker { flex-wrap: wrap; }
+.data-management-panel input[type='file'] { max-width: 100%; }
+.data-management__file-label { flex-wrap: wrap; max-width: 100%; }

@@ -78,7 +78,7 @@
    then saved of target, one thin meter and one status line. No panel. */
 .goals-list {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--m-gap);
 }
 
 .goal-card {
