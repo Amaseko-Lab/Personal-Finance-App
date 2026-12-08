@@ -132,7 +132,7 @@
   align-items: center;
   min-height: var(--tap-target);
   padding: 0 var(--space-4);
-  border: 1px solid var(--c-border-strong);
+  border: 1px solid var(--c-border-control);
   border-radius: var(--radius-sm);
   color: var(--c-text);
   font-size: var(--font-size-sm);

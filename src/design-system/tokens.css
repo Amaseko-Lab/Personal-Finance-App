@@ -35,6 +35,8 @@
   /* ---- Edges ------------------------------------------------------------- */
   --c-border: var(--m-divider);
   --c-border-strong: var(--m-border-strong);
+  /* The boundary of a control (input, outlined button, chip): at least 3:1 on a card (WCAG 1.4.11). */
+  --c-border-control: color-mix(in srgb, var(--m-icon) 62%, transparent);
 
   /* The picker's options (Settings > Appearance). Indigo is the design
      system's own accent and the default. */

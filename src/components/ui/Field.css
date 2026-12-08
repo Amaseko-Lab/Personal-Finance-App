@@ -34,7 +34,7 @@
   font-size: var(--font-size-sm);
   color: var(--c-text);
   background: var(--c-surface);
-  border: 1px solid var(--c-border-strong);
+  border: 1px solid var(--c-border-control);
   border-radius: var(--radius-sm);
 }
 

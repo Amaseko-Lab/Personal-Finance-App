@@ -116,6 +116,17 @@ describe('contrast (WCAG 2.2 AA; text is never fainter than --m-text-2)', () => 
     expect(token('--c-text-muted')).toBe('var(--m-text-2)');
   });
 
+  it('control boundaries (inputs, outlined buttons, chips) are at least 3:1 against every surface', () => {
+    const match = /^color-mix\(in srgb, var\(--m-icon\) (\d+)%, transparent\)$/.exec(token('--c-border-control'));
+    expect(match, token('--c-border-control')).not.toBeNull();
+    const [r, g, b] = colour(ds('icon'));
+    const boundary: Rgba = [r, g, b, Number(match![1]) / 100];
+    for (const bg of [page, card, raised]) expect(contrast(over(boundary, bg), bg)).toBeGreaterThanOrEqual(3);
+    for (const file of ['src/components/ui/Field.css', 'src/components/ui/Button.css']) {
+      expect(read(file), file).toContain('var(--c-border-control)');
+    }
+  });
+
   it('the focus ring is at least 3:1 against every surface', () => {
     for (const bg of [page, card, raised]) expect(contrast(colour(ds('link')), bg)).toBeGreaterThanOrEqual(3);
   });
