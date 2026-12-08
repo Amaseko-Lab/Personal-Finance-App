@@ -8,8 +8,8 @@ and the owner's roadmap Stages 13–20 are complete (see
 Since 1.0.0, `main` has gained encrypted Google Drive sync (set up and working;
 [decision](security/SYNC_DECISION.md), [setup](SYNC_SETUP.md)), design round 1
 (PR #6) and [receipt scanning](archive/release-1.0/RECEIPT_SCANNING_REPORT.md).
-The table below is the live list of candidate next work; the UI brief is
-[DESIGN_ROUND_4.md](roadmap/DESIGN_ROUND_4.md) (design round 4 is merged,
+The table below is the live list of candidate next work; the design system is
+[meridian-ds/DESIGN.md](../meridian-ds/DESIGN.md) (it replaced design round 4,
 PRs #153 and #154). Work arrives as GitHub issues
 ([AGENT_WORKFLOW.md](AGENT_WORKFLOW.md)); this list does not select it.
 The earlier multi-phase Secure Sync plan was superseded by the Drive sync

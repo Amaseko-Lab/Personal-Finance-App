@@ -167,7 +167,7 @@ export function DataManagementPanel({
 
   return (
     <section
-      className={phone ? 'settings-section data-management-panel settings-first' : 'settings-section data-management-panel'}
+      className={phone ? 'settings-section m-card data-management-panel settings-first' : 'settings-section m-card data-management-panel'}
       aria-labelledby="data-management-title"
     >
       <h2 id="data-management-title" {...(phone ? { className: 'meridian-visually-hidden' } : {})}>Your data</h2>

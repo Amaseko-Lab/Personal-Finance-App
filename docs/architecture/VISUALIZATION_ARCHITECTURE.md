@@ -133,7 +133,7 @@ A chart is never the only representation of important data. Every major chart ha
 
 ## 4. Chart semantics vocabulary
 
-The product's chart vocabulary is captured in DESIGN_SYSTEM.md and section 7 below. Canonical types: net worth (area/line), income vs. expense (bars), budget pulse (envelope bars), category mix (treemap/sunburst), cash flow (waterfall), month-compare, projection/time-series, scenario compare, sparkline, and the goal progress ring/bars.
+The product's chart vocabulary is captured in meridian-ds/DESIGN.md (chart colours and motion) and section 7 below. Canonical types: net worth (area/line), income vs. expense (bars), budget pulse (envelope bars), category mix (treemap/sunburst), cash flow (waterfall), month-compare, projection/time-series, scenario compare, sparkline, and the goal progress ring/bars.
 
 ## 5. Visualization primitive library (the smallest useful set)
 

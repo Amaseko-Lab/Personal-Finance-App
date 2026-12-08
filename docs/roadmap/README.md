@@ -35,8 +35,9 @@ The earlier multi-phase Secure Sync plan (POST_1.0_REMAINING_WORK.md) was
 superseded by the simple Google Drive sync and is archived in
 [../archive/secure-sync/](../archive/secure-sync/).
 
-The current UI brief is design round 4, [DESIGN_ROUND_4.md](DESIGN_ROUND_4.md)
-(merged, PRs #153 and #154). Rounds 2 and 3 are archived in
+How the app looks is defined only by the Meridian design system,
+[meridian-ds/DESIGN.md](../../meridian-ds/DESIGN.md); design round 4 (PRs #153
+and #154) was replaced by it. Rounds 2 and 3 are archived in
 [../archive/design-rounds/](../archive/design-rounds/).
 
 Post-1.0 features:

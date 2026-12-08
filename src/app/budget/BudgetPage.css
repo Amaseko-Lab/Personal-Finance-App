@@ -398,3 +398,6 @@
 /* Meridian: the category rows sit on one card. */
 .meridian-budget__list { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-card); padding: 0 var(--m-space-card); }
 .meridian-budget__list > li:last-child .meridian-budget__row { border-bottom: 0; }
+
+/* Meridian: the desktop table sits on one card. */
+.meridian-budget .meridian-table-wrap { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-card); padding: 0 var(--space-2); }

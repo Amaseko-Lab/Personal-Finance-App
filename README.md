@@ -23,7 +23,7 @@ Live docs:
 - [`AGENTS.md`](AGENTS.md) — rules and commands for coding agents
 - [`CURRENT_STATE.md`](CURRENT_STATE.md) — **start here**: what is on `main`, what is verified, known issues
 - [`docs/ANDROID_APP.md`](docs/ANDROID_APP.md) — the Android app (notification capture, native sign-in, releases)
-- [`docs/roadmap/DESIGN_ROUND_4.md`](docs/roadmap/DESIGN_ROUND_4.md) — the current UI brief
+- [`meridian-ds/DESIGN.md`](meridian-ds/DESIGN.md) — the design system (the only source for how the app looks)
 - [`docs/NEXT_STAGES_PLAN.md`](docs/NEXT_STAGES_PLAN.md) — candidate work
 - [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) — system, modules, seams, navigation, journeys, stack
 - [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) — entities and schema, local-first storage

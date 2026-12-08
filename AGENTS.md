@@ -11,8 +11,8 @@ Drive sync (encrypted) or send something to an AI provider they chose.
 1. [CURRENT_STATE.md](CURRENT_STATE.md): what is on `main`, what is verified,
    known issues.
 2. [docs/NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md): candidate work.
-   [docs/roadmap/DESIGN_ROUND_4.md](docs/roadmap/DESIGN_ROUND_4.md):
-   the current UI brief.
+   [meridian-ds/DESIGN.md](meridian-ds/DESIGN.md): the design system, the
+   only source for how the app looks (colour, type, shape, motion).
 3. The architecture doc for the area you touch, in `docs/architecture/`
    (`FINANCIAL_ENGINE.md`, `DATABASE.md`, `AI_ARCHITECTURE.md`, ...), and
    [docs/design/UX_RULES.md](docs/design/UX_RULES.md) for any UI.
@@ -59,10 +59,16 @@ regression.
   each item before it is saved, or the change is recorded in `ai_log`
   (see `docs/architecture/AI_ARCHITECTURE.md`). API keys never go into the
   database, backups, sync or logs.
-- **UI:** use the shared components in `src/components/ui/` (`Readout`,
-  `Callout`, `Table`, `Field`, `Dialog`, `MonthNav`, `Toast`, ...) and
-  `PageHeader` from `src/app/shell/AppShell.tsx`, with the design tokens; plain language, no engine jargon; WCAG 2.2 AA (keyboard,
-  focus, labels, contrast). Keep the 375px layout working.
+- **UI:** the look comes only from the Meridian design system
+  ([meridian-ds/DESIGN.md](meridian-ds/DESIGN.md)); its tokens file
+  `meridian-ds/meridian-tokens.css` is the single source of values and is
+  imported once at the app root. Use `--m-*` tokens (or the `--c-*` aliases in
+  `src/design-system/tokens.css`, which only point at them); never put a raw
+  colour, font size under 12px or hand-made animation timing in component CSS.
+  Reuse the shared components in `src/components/ui/` and `PageHeader` from
+  `src/app/shell/AppShell.tsx` for behaviour. Plain language, no engine jargon;
+  WCAG 2.2 AA (keyboard, focus, labels, contrast, 44px targets). Keep the 375px
+  layout working. Do not restore older looks from git history or archived docs.
 - **Tests:** add or strengthen tests for every behaviour change. Never weaken
   or delete a valid test to make it pass.
 - **Docs:** on a task branch (a GitHub issue), do **not** edit

@@ -104,8 +104,8 @@ test('every page eases in; the Android app also blocks page text selection', asy
     field.remove();
     return value;
   }))).toEqual(['text', 'text']);
-  // Moving to another tab remounts <main>, so the new page eases in too.
-  await page.getByRole('navigation', { name: 'Primary navigation' }).last().getByRole('link', { name: 'Home' }).click();
+  // Moving to another tab remounts <main>, so the new page eases in too. (Home is left out: its cards rise one by one instead.)
+  await page.getByRole('navigation', { name: 'Primary navigation' }).last().getByRole('link', { name: 'Ask' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect((await styles()).main).toBe('meridian-page-in');
 });
