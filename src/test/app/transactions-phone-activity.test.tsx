@@ -179,6 +179,8 @@ describe('phone Activity month pill and Show chips', () => {
     expect(chip(/^All/).getAttribute('aria-pressed')).toBe('true');
     expect(chip(/^All/).textContent).toBe('All6');
     expect(chip(/^Pending/).textContent).toBe('Pending1');
+    // Transfer legs never take a category, so only the Bookshop row needs review.
+    expect(chip(/^Needs review/).textContent).toBe('Needs review1');
     await user.click(chip(/^Pending/));
     await waitFor(() => expect(document.querySelectorAll('tr[data-ledger-row]')).toHaveLength(1));
     expect(row('noodle')).not.toBeNull();
