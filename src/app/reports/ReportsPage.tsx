@@ -53,6 +53,7 @@ import {
   type ReportsModel,
 } from './query';
 import { shareTexts } from './shares';
+import { PhoneMoneyInOut } from './PhoneMoneyInOut';
 import { DateText } from '../format/DateText';
 import { ACCOUNT_TYPE_LABELS } from '../format/account-types';
 import type { ReportsData, ReportView } from './useReports';
@@ -133,6 +134,10 @@ function PeriodControl({ data }: { readonly data: ReportsData }): ReactElement |
 
 function Header({ data, intro, showViews = false }: { readonly data: ReportsData; readonly intro?: string; readonly showViews?: boolean }): ReactElement {
   const phone = useIsPhone();
+  if (phone && data.view === 'flow') {
+    // The phone Money in/out screen keeps its month control in the page itself.
+    return <div className="reports-header"><PageHeader title="Money in/out" /></div>;
+  }
   return (
     <div className="reports-header">
       <PageHeader
@@ -191,7 +196,7 @@ function Section({
 function ViewTabs({ data }: { readonly data: ReportsData }): ReactElement | null {
   const phone = useIsPhone();
   if (data.setView === undefined) return null;
-  const current = data.view ?? 'spending';
+  const current = data.view === 'flow' ? 'cashflow' : data.view ?? 'spending';
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
     const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     const target = event.key === 'Home' ? 0 : event.key === 'End' ? VIEWS.length - 1 : (index + delta + VIEWS.length) % VIEWS.length;
@@ -792,7 +797,19 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
   }
 
   const model = data.model;
-  const view = data.view ?? 'spending';
+  // `flow` is the phone Money in/out screen; wider screens show it as Income & cash flow.
+  const view = data.view === 'flow' ? (phone ? 'flow' : 'cashflow') : data.view ?? 'spending';
+
+  if (view === 'flow' && model.hasAnyTransaction) {
+    return (
+      <>
+        <Header data={data} />
+        <div className="reports-page reports-page--flow">
+          <PhoneMoneyInOut model={model} data={data} monthControl={<MonthControl data={data} />} />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

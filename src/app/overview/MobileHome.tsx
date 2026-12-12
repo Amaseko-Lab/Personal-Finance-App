@@ -125,7 +125,7 @@ function spendingLegend(items: OverviewModel['spendingByCategory'], currency: st
 
 /** Money in and money out for the month, side by side (the redesign's split card), linking to Reports. */
 function MoneyFlowCard({ flow, month, index }: { flow: OverviewModel['monthFlow']; month: string; index: number }): ReactElement {
-  return <Link className="m-card m-press m-enter mobile-home__flow" to={`/reports?month=${month}`} style={enterIndex(index)} aria-label="Money in and out this month">
+  return <Link className="m-card m-press m-enter mobile-home__flow" to={`/reports?month=${month}&view=flow`} style={enterIndex(index)} aria-label="Money in and out this month">
     <span className="mobile-home__flow-side m-fit-box">
       <span className="mobile-home__flow-label"><ArrowDownLeft size={18} aria-hidden={true} className="mobile-home__in" />Money in</span>
       <FitFigure value={flow.income} className="mobile-home__flow-value"><MoneyText value={flow.income} testId="mobile-money-in" /></FitFigure>

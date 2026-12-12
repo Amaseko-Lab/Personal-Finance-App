@@ -245,16 +245,24 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
   if (isPhone && !builtInSession && (ai.state === 'no-provider' || ai.state === 'no-key' || ai.state === 'no-model')) {
     return <>
       <PageHeader title="Ask about your money" />
+      {/* Meridian redesign: each way to get answers on its own card. */}
       <div className="assistant-page assistant-setup">
-        <p>Nothing is sent until you set one up.</p>
-        <Callout tone="attention">{nextStep(ai, true)}</Callout>
-        <Link className="meridian-btn meridian-btn--primary meridian-btn--md" to={SETTINGS_LINK}>Set up an AI provider</Link>
-        <Button onClick={() => {
-          data.setAnswerWith('built-in');
-          focusQuestion.current = true;
-          setBuiltInSession(true);
-          try { sessionStorage.setItem(BUILT_IN_SESSION_KEY, 'true'); } catch { /* Choice still works on this page. */ }
-        }}>Use the built-in assistant</Button>
+        <section className="assistant-setup__card m-card" aria-labelledby="assistant-setup-provider">
+          <h2 id="assistant-setup-provider" className="assistant-setup__title">Your AI provider</h2>
+          <p>Nothing is sent until you set one up.</p>
+          <Callout tone="attention">{nextStep(ai, true)}</Callout>
+          <Link className="meridian-btn meridian-btn--primary meridian-btn--md" to={SETTINGS_LINK}>Set up an AI provider</Link>
+        </section>
+        <section className="assistant-setup__card m-card" aria-labelledby="assistant-setup-built-in">
+          <h2 id="assistant-setup-built-in" className="assistant-setup__title">Built-in assistant</h2>
+          <p className="assistant-setup__note">Answers from your own numbers, worked out on this device.</p>
+          <Button onClick={() => {
+            data.setAnswerWith('built-in');
+            focusQuestion.current = true;
+            setBuiltInSession(true);
+            try { sessionStorage.setItem(BUILT_IN_SESSION_KEY, 'true'); } catch { /* Choice still works on this page. */ }
+          }}>Use the built-in assistant</Button>
+        </section>
       </div>
     </>;
   }

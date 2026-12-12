@@ -97,6 +97,8 @@ export function TransactionsRoute(): ReactElement {
   return <TransactionsPage control={control}
     importRequest={location.state?.importTransactions === true ? location.key : undefined}
     onImportRequestHandled={() => void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })}
+    detailsRequest={typeof location.state?.openTransactionId === 'string' ? (location.state.openTransactionId as string) : undefined}
+    onDetailsRequestHandled={() => void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })}
     addRequest={location.state?.addTransaction === true ? location.key : undefined}
     // Drop the one-off request from history, so a reload or Back does not open the form again.
     onAddRequestHandled={() => void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })}

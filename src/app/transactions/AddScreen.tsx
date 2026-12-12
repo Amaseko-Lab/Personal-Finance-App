@@ -259,7 +259,7 @@ function AddScreen(): ReactElement {
         ))}
       </div>
 
-      <div className="add-screen__amount" data-income={mode === 'income' || undefined}>
+      <div className="add-screen__amount m-card" data-income={mode === 'income' || undefined}>
         <span className="add-screen__currency" aria-hidden="true">{account.currency}</span>
         <div className="add-screen__figure">
           {mode === 'income' && <span className="add-screen__plus" aria-hidden="true">+</span>}
@@ -273,6 +273,8 @@ function AddScreen(): ReactElement {
       </div>
       {amountError !== null && <p id="add-amount-error" className="add-screen__error" role="alert">{amountError}</p>}
 
+      {/* Meridian redesign: what it is for, when and where sit together on one card. */}
+      <div className="add-screen__card m-card">
       {isTransfer ? (
         <>
           <div className="add-screen__chips" role="group" aria-label="To account">
@@ -331,6 +333,7 @@ function AddScreen(): ReactElement {
         {openField === 'note' && (
           <TextField ref={noteRef} label="Note" value={memo} autoComplete="off" onChange={(e) => setMemo(e.target.value)} />
         )}
+      </div>
       </div>
 
       <div className="add-screen__pad" role="group" aria-label="Number pad">

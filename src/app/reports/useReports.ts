@@ -18,10 +18,14 @@ import { currentGoalsMonth } from '../goals/useGoals';
 import { useDataRevision } from '../store/data-revision';
 import { isReportPeriod, loadReports, type ReportPeriod, type ReportsModel } from './query';
 
-/** The three report views (roadmap Stage 14), reflected in `?view=`. */
-export type ReportView = 'spending' | 'cashflow' | 'networth';
+/**
+ * The three report views (roadmap Stage 14), reflected in `?view=`, plus `flow`:
+ * the phone Money in/out screen that Home's money flow card opens. Wider
+ * screens show `flow` as Income & cash flow.
+ */
+export type ReportView = 'spending' | 'cashflow' | 'networth' | 'flow';
 export function isReportView(value: string | null): value is ReportView {
-  return value === 'spending' || value === 'cashflow' || value === 'networth';
+  return value === 'spending' || value === 'cashflow' || value === 'networth' || value === 'flow';
 }
 
 export interface ReportsData {
