@@ -170,6 +170,16 @@
   min-height: 120px;
 }
 
+/* Wider screens (Meridian redesign): the ledger sits on a card, like the phone's day groups. */
+@media (min-width: 768px) {
+  .txn-ledger {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--m-border);
+    border-radius: var(--m-radius-card);
+    background: var(--m-surface);
+  }
+}
+
 /* Header row: smaller, muted and ruled, so it reads as labels, not as a row. */
 .txn-ledger .meridian-table {
   font-size: var(--font-size-md);

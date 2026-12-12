@@ -139,7 +139,9 @@ describe('phone ledger', () => {
 
   it('the edit form has no helper lines, short buttons, and Status help behind Info', async () => {
     const user = await renderPhone(true);
+    // A phone tap opens Transaction details first; its Edit opens the form.
     await user.click(screen.getByRole('button', { name: 'Edit Lunch' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Transaction details' })).getByRole('button', { name: 'Edit' }));
     const form = screen.getByRole('form', { name: 'Edit transaction' });
     expect(form.textContent).not.toContain('Optional; searchable.');
     expect(form.textContent).not.toContain('Enter the amount without a sign');

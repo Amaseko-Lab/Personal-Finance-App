@@ -173,6 +173,19 @@ describe('on a phone', () => {
     }
   });
 
+  it('puts the amount on a card, and the category, date, account and note together on another', async () => {
+    await mount((s) => s.categories.create(createCategory({ id: 'food', name: 'Food' })).then(() => undefined));
+    const amount = await screen.findByLabelText(/^Amount in /);
+    const amountCard = amount.closest('.m-card')!;
+    expect(amountCard).not.toBeNull();
+    const details = screen.getByRole('group', { name: 'Category' }).closest('.m-card')!;
+    expect(details).not.toBeNull();
+    expect(details).not.toBe(amountCard);
+    expect(within(details as HTMLElement).getByRole('button', { name: 'Add a note' })).toBeDefined();
+    // The pad and Save stay outside the cards.
+    expect(screen.getByRole('group', { name: 'Number pad' }).closest('.m-card')).toBeNull();
+  });
+
   it('hides Transfer when there is only one account to move between', async () => {
     await mount();
     await screen.findByLabelText('Amount in SGD');

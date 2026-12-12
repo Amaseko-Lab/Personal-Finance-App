@@ -65,6 +65,8 @@ import { useStore } from '../store/StoreProvider';
 import { useTransactions, type QueryControl } from './useTransactions';
 import { groupByDay, localIsoDate } from './day-groups';
 import { hasActiveFilters, PAGE_SIZES, type TransactionListItem, type TransactionQuery } from './query';
+import { initialOf } from '../format/initial';
+import { TransactionDetails } from './TransactionDetails';
 import { TransactionForm, type FormCarryOver, type TransactionFormValues } from './TransactionForm';
 import { RecurringItemDialog, seedFromTransaction } from '../recurring/RecurringItemDialog';
 import { ImportCsvPanel } from './ImportCsvPanel';
@@ -81,7 +83,7 @@ import {
   restoreEntries,
   saveTransaction,
 } from './commands';
-import { categorizeTransactions, isCategorizable, planBulkCategorize, type CategorizePlan } from './categorization-commands';
+import { categorizeTransaction, categorizeTransactions, isCategorizable, planBulkCategorize, type CategorizePlan } from './categorization-commands';
 import { CategorySuggestions } from './CategorySuggestions';
 import { DateText } from '../format/DateText';
 import { formatDate } from '../format/dates';
@@ -131,10 +133,7 @@ function CategoryCell({
 }
 
 /** The first letter or digit of a name, upper-cased, for the row's initial tile; "·" when there is none. */
-export function initialOf(name: string): string {
-  const match = /[\p{L}\p{N}]/u.exec(name);
-  return match === null ? '·' : match[0].toLocaleUpperCase();
-}
+export { initialOf } from '../format/initial';
 
 /**
  * A row's second line: dot, "Category · Account", then Pending (phone only; wider
@@ -232,6 +231,8 @@ export function TransactionsPage({
   onAddRequestHandled,
   importRequest,
   onImportRequestHandled,
+  detailsRequest,
+  onDetailsRequestHandled,
 }: {
   readonly initialQuery?: TransactionQuery;
   /** The route passes the URL-backed query; without it the query is local. */
@@ -242,6 +243,9 @@ export function TransactionsPage({
   readonly onAddRequestHandled?: () => void;
   readonly importRequest?: string | undefined;
   readonly onImportRequestHandled?: () => void;
+  /** A transaction id to open (details on a phone, the edit form wider), e.g. from Money in/out. */
+  readonly detailsRequest?: string | undefined;
+  readonly onDetailsRequestHandled?: () => void;
 }): ReactElement {
   const store = useStore();
   const data = useTransactions(store, initialQuery, control);
@@ -260,6 +264,9 @@ export function TransactionsPage({
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [repeatFrom, setRepeatFrom] = useState<Transaction | null>(null);
+  // Phone: a row tap opens Transaction details first (Meridian redesign); Edit there opens the form.
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const detailsOpener = useRef<HTMLElement | null>(null);
   // "Save and add another": the next entry's starting values, and a key that
   // re-mounts the form for it.
   const [carryOver, setCarryOver] = useState<FormCarryOver | undefined>(undefined);
@@ -434,6 +441,48 @@ export function TransactionsPage({
     setActionError(null);
     setFormOpen(true);
   }
+
+  function openDetails(transaction: Transaction): void {
+    const active = document.activeElement;
+    detailsOpener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    setActionError(null);
+    setDetailsId(transaction.id);
+  }
+
+  /** Details' Edit: close the sheet, put focus back on the row, then open the form from there. */
+  function editFromDetails(transaction: Transaction): void {
+    setDetailsId(null);
+    detailsOpener.current?.focus();
+    openEdit(transaction);
+  }
+
+  /** What the details sheet calls the row: the payee, the transfer route, or the category. */
+  function detailsName(transaction: Transaction): string {
+    if (transaction.memo !== undefined && transaction.memo.trim() !== '') return transaction.memo;
+    if (transaction.transferId !== undefined) {
+      const partner = partnerOf(transaction);
+      const here = data.accounts.find((a) => a.id === transaction.accountId)?.name ?? 'Unknown account';
+      const there = partner === undefined ? undefined : data.accounts.find((a) => a.id === partner.accountId)?.name;
+      if (there === undefined) return 'Transfer';
+      return transaction.amount.isNegative() ? `${here} → ${there}` : `${there} → ${here}`;
+    }
+    if (transaction.kind === 'openingBalance') return 'Opening balance';
+    const category = data.categories.find((c) => c.id === transaction.categoryId)?.name;
+    return category ?? (transaction.kind === 'income' ? 'Income' : 'Spending');
+  }
+
+  const lastDetailsRequest = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (detailsRequest === undefined) { lastDetailsRequest.current = undefined; return; }
+    if (lastDetailsRequest.current === detailsRequest || data.loading) return;
+    lastDetailsRequest.current = detailsRequest;
+    const t = data.transactions.find((row) => row.id === detailsRequest);
+    if (t !== undefined) {
+      if (isPhone) setDetailsId(t.id);
+      else openEdit(t);
+    }
+    onDetailsRequestHandled?.();
+  }, [detailsRequest, data.loading]);
 
   /** Close the editor (cancelled or saved) and return focus to what opened it. */
   function closeForm(): void {
@@ -812,7 +861,7 @@ export function TransactionsPage({
               type="button"
               className="txn-cell__link"
               data-row-focus=""
-              onClick={() => openEdit(t)}
+              onClick={() => (isPhone ? openDetails(t) : openEdit(t))}
               aria-label={`Edit ${payee}`}
             >
               {isPhone && route !== undefined ? route : payee}
@@ -1039,6 +1088,24 @@ export function TransactionsPage({
           />
         </div>
       )}
+      {detailsId !== null && (() => {
+        const t = data.transactions.find((row) => row.id === detailsId);
+        if (t === undefined) return null;
+        return (
+          <TransactionDetails
+            transaction={t}
+            name={detailsName(t)}
+            accountName={data.accounts.find((a) => a.id === t.accountId)?.name ?? 'Unknown account'}
+            categories={data.categories}
+            onEdit={() => editFromDetails(t)}
+            onClose={() => setDetailsId(null)}
+            onCategoryChange={async (categoryId) => {
+              await categorizeTransaction(store, t, categoryId);
+              await data.reload();
+            }}
+          />
+        );
+      })()}
       {repeatFrom !== null && (
         <RecurringItemDialog seed={seedFromTransaction(repeatFrom)} accounts={data.accounts} categories={data.categories} onClose={() => setRepeatFrom(null)} />
       )}

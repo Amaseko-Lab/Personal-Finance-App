@@ -55,7 +55,7 @@ test('desktop rows have two Tab stops each and the Account column stays on one l
   }
 });
 
-test('phone: a tap anywhere on a row edits it (or toggles it in Select mode); desktop is unchanged', async ({ page }) => {
+test('phone: a tap anywhere on a row opens its details, then Edit (or toggles it in Select mode); desktop is unchanged', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await gotoSeededTransactions(page);
   const row = page.locator('tr[data-ledger-row]', { has: page.getByRole('button', { name: 'Edit Seed groceries' }) });
@@ -66,7 +66,12 @@ test('phone: a tap anywhere on a row edits it (or toggles it in Select mode); de
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   };
   const editForm = page.getByRole('form', { name: 'Edit transaction' });
+  const details = page.getByRole('dialog', { name: 'Transaction details' });
   await tapAmount();
+  await expect(details).toBeVisible();
+  await expect(editForm).toHaveCount(0);
+  await details.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(details).toHaveCount(0);
   await expect(editForm).toBeVisible();
   await editForm.getByRole('button', { name: 'Cancel' }).click();
   await expect(editForm).toHaveCount(0);
@@ -77,9 +82,11 @@ test('phone: a tap anywhere on a row edits it (or toggles it in Select mode); de
   await expect(editForm).toHaveCount(0);
   await tapAmount();
   await expect(row.getByRole('checkbox')).not.toBeChecked();
-  // The payee button keeps its name and its action: from the keyboard it still edits in Select mode.
+  // The payee button keeps its name and its action: from the keyboard it still opens the row in Select mode.
   await row.getByRole('button', { name: 'Edit Seed groceries' }).focus();
   await page.keyboard.press('Enter');
+  await expect(details).toBeVisible();
+  await details.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(editForm).toBeVisible();
   await expect(row.getByRole('checkbox')).not.toBeChecked();
 });

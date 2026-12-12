@@ -426,7 +426,7 @@ it('lays out the redesign header, money in and out, and your accounts with exact
   expect(bell).toBeDefined();
   // Money in and out show the model's own month flow.
   const flow = screen.getByRole('link', { name: 'Money in and out this month' });
-  expect(flow.getAttribute('href')).toBe('/reports?month=2026-09');
+  expect(flow.getAttribute('href')).toBe('/reports?month=2026-09&view=flow');
   expect(screen.getByTestId('mobile-money-in').textContent).toBe(formatMoney(data.model!.monthFlow.income));
   expect(screen.getByTestId('mobile-money-out').textContent).toBe(formatMoney(data.model!.monthFlow.spending.abs()));
   // Your accounts: each group's total is the exact sum of its open accounts' balances.

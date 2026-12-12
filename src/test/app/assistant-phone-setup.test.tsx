@@ -47,6 +47,13 @@ it.each([
   expect(screen.queryByText(/Answers can come from an AI provider/)).toBeNull();
   expect(screen.getByText(step)).toBeDefined();
   expect(screen.queryByLabelText('Your question')).toBeNull();
+  // Meridian redesign: each way to get answers sits on its own card.
+  const provider = screen.getByRole('region', { name: 'Your AI provider' });
+  const builtIn = screen.getByRole('region', { name: 'Built-in assistant' });
+  expect(provider.classList.contains('m-card')).toBe(true);
+  expect(builtIn.classList.contains('m-card')).toBe(true);
+  expect(provider.contains(link)).toBe(true);
+  expect(builtIn.contains(screen.getByRole('button', { name: 'Use the built-in assistant' }))).toBe(true);
 });
 
 it('keeps the normal page on the web', async () => {
