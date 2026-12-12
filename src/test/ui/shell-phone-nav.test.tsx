@@ -79,12 +79,12 @@ describe('phone navigation (MOBILE_NAV)', () => {
     expect(add.querySelector('.meridian-nav__add-icon')).toBeNull();
   });
 
-  it('the More sheet keeps its title for screen readers only', async () => {
+  it('the More sheet shows its title, as on the board, and is named by it', async () => {
     const user = userEvent.setup();
     renderShell('/');
     await user.click(within(tabbar()).getByRole('button', { name: 'More' }));
     const sheet = await screen.findByRole('dialog', { name: 'More' });
-    expect(within(sheet).getByText('More').className).toBe('meridian-visually-hidden');
+    expect(within(sheet).getByText('More').className).toBe('meridian-drawer__title');
   });
 
   it('More opens a sheet of the other destinations, marked when one is current', async () => {

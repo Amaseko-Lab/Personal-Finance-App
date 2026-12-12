@@ -171,7 +171,8 @@ test.describe('Activity rows on a phone', () => {
       const rowBox = await box(row);
       expect(rowBox.height).toBeGreaterThanOrEqual(48);
       const link = row.locator('.txn-cell__link');
-      await link.scrollIntoViewIfNeeded();
+      // The whole row in view, clear of the fixed tab bar: the amount now sits on a second line.
+      await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
       const fresh = await box(row);
       const reaches = await link.evaluate((element, rect) => {
         const hits = (y: number): boolean => {

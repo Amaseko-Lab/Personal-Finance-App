@@ -2,19 +2,21 @@
 
 Read this before changing any UI. Use the tokens in `meridian-tokens.css`. Never hard-code a colour, radius or duration that has a token.
 
-Visual reference: the "Meridian phone redesign" canvas in Claude Design (Home, glow style screen).
+Visual reference: the "Meridian phone redesign" board (Home, Activity, Transaction, Money in/out, Portfolio, Net worth, More, To confirm). The board's own colour values are copied into `meridian-tokens.css`.
 
 ## Look
 
-- Dark, calm, premium. An indigo glow sits at the top of every screen (`.m-app`), fading into near-black navy.
-- Content lives on semi-clear cards (`.m-card`) with a thin indigo border and 22px corners.
-- The one big number on a screen (net worth, total value) sits on a hero card (`.m-card--hero`) with the indigo gradient from the logo. Use at most one hero card per screen.
+- Dark, calm, flat. The page is near-black (`--m-bg` #0C0E14) with no glow.
+- Content lives on solid cards (`.m-card`, #151923) with a thin grey border and 16px corners.
+- The one big number on a screen (net worth) sits on a hero card (`.m-card--hero`): a dark-to-indigo gradient, an indigo border and 20px corners. Use at most one hero card per screen.
+- Icon tiles and letter avatars use the soft tint pairs (`.m-tint--indigo`, `--green`, `--amber`, `--rose`, `--teal`, `--violet`, `--grey`).
+- A currency code is drawn small and quiet before a figure (`MoneyText quietCode`).
 - Charts use the same gradient: line `--m-chart-line`, area fill from `--m-chart-area-top` to transparent.
 - Font: Inter, tabular numbers everywhere money appears.
 
 ## Accessibility (must hold)
 
-- The owner needs high-contrast text. Readable text is never fainter than `--m-text-2` (#B9BDD6). No grey-on-grey.
+- The owner needs high-contrast text. Readable text is never fainter than `--m-text-2` (#A6ACBD). No grey-on-grey. The board's fainter grey (#8B91A3) is not used for text: secondary text uses `--m-text-2`.
 - Smallest text is 12px; body text is 16px.
 - Touch targets are at least 44px.
 - Up and down amounts always carry a sign or arrow, not colour alone.
@@ -22,9 +24,9 @@ Visual reference: the "Meridian phone redesign" canvas in Claude Design (Home, g
 
 ## Layout
 
-- Screen padding 16px, card padding 20px, 16px between cards.
-- Home order: header (logo + bell + profile), greeting, net worth hero card, 4 quick-action tiles, spending card with donut, recent activity, floating bottom bar.
-- Bottom bar: floating, rounded 26px, 5 items: Home, Activity, Add (gradient pill), Ask (AI assistant), More.
+- Screen padding 16px, card padding 16px (hero 20px), 28px between Home sections.
+- Home order: greeting over the title "Home" with a round bell; To confirm (when card purchases wait); net worth hero with the eye; 4 round quick actions (Add expense, Scan receipt, Transfer, Import); the month's money in and out; Your accounts; Coming up.
+- Bottom bar: flat and full width, 5 items: Home, Activity, Add (indigo pill), Ask (AI assistant), More.
 
 ## Logo
 
@@ -58,5 +60,5 @@ Rules:
 ## Don't
 
 - No new colours outside the tokens. If something new is needed, add a token first.
-- No gradients on body cards, lists or buttons other than the hero card, chart fills and the Add pill.
+- No gradients on body cards, lists or buttons other than the hero card and chart fills.
 - No emoji as icons. Use the existing line icon set (2px stroke, rounded ends).

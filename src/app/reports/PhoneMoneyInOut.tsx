@@ -8,17 +8,17 @@
  * read model's exact `Money`; bar heights are geometry only.
  */
 
-import { useMemo, useState, type CSSProperties, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, Plus } from 'lucide-react';
 import type { Money } from '../../domain/money/money';
 import { compareMonths, shiftMonth, monthStartDate, monthEndDate } from '../../domain/budget/month';
 import { MoneyText, FitFigure, formatMoney } from '../../components/ui';
-import { categoryColor } from '../../viz/category-colors';
 import { formatMonthLabel } from '../budget/month-label';
 import { transactionsDrillLink } from '../overview/links';
 import { UNCATEGORIZED_FILTER } from '../transactions/query';
 import { initialOf } from '../format/initial';
+import { billTint } from '../recurring/UpcomingBills';
 import { shareTexts } from './shares';
 import type { ReportsModel } from './query';
 import type { ReportsData } from './useReports';
@@ -42,10 +42,6 @@ function shortMonth(label: string): string {
 }
 
 /** A category's colour ring, or the neutral one for "no category". */
-function ringOf(categoryId: string | null): CSSProperties {
-  return { '--ring': categoryId === null ? 'var(--m-icon)' : categoryColor(categoryId) } as CSSProperties;
-}
-
 function payeeOf(memo: string | undefined, fallback: string): string {
   return memo !== undefined && memo.trim() !== '' ? memo : fallback;
 }
@@ -151,7 +147,7 @@ export function PhoneMoneyInOut({ model, data, monthControl }: {
               return (
                 <li key={row.id}>
                   <Link className="money-flow__row m-press" to={ledgerFor(row.categoryId)}>
-                    <span className="money-flow__avatar" style={ringOf(row.categoryId)} aria-hidden="true">{initialOf(row.label)}</span>
+                    <span className={`money-flow__avatar m-tint--${billTint(row.label)}`} aria-hidden="true">{initialOf(row.label)}</span>
                     <span className="money-flow__row-text">
                       <span className="money-flow__row-name">{row.label}</span>
                       <span className="money-flow__row-meta">{share === null ? (row.value.isNegative() ? 'Refund' : 'No share') : `${share} of money ${side}`}</span>
@@ -187,7 +183,7 @@ export function PhoneMoneyInOut({ model, data, monthControl }: {
               return (
                 <li key={t.id}>
                   <Link className="money-flow__row m-press" to="/transactions" state={{ openTransactionId: t.id }}>
-                    <span className="money-flow__avatar" style={ringOf(t.categoryId ?? null)} aria-hidden="true">{initialOf(name)}</span>
+                    <span className={`money-flow__avatar m-tint--${billTint(name)}`} aria-hidden="true">{initialOf(name)}</span>
                     <span className="money-flow__row-text">
                       <span className="money-flow__row-name">{name}</span>
                       <span className="money-flow__row-meta">{category ?? (t.splits.length > 0 ? 'Split' : 'No category')} · {accountNames.get(t.accountId) ?? 'Unknown account'}</span>

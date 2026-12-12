@@ -114,6 +114,27 @@ describe('UpcomingBillsList', () => {
     expect((await store.recurringItems.get('rent'))?.nextDate).toBe('2026-11-30');
   });
 
+  it('on phone Home rows, the payee and its due line are one Edit button with the due line as its description', async () => {
+    const store = await seeded();
+    await store.recurringItems.save(bill({ id: 'water', payee: 'Water', nextDate: '2026-11-20', dayOfMonth: 20 }));
+    const model = await loadOverview(store, '2026-11', { today: '2026-11-03' });
+    render(
+      <StoreProvider boot={() => Promise.resolve(store)}>
+        <MemoryRouter>
+          <ToastProvider>
+            <StoreReady loading={<div>loading</div>} failed={(error) => <div>{error.message}</div>}>
+              <UpcomingBillsList variant="rows" bills={model.upcomingBills!} accounts={model.accounts.map((r) => r.account)} categories={model.categories} />
+            </StoreReady>
+          </ToastProvider>
+        </MemoryRouter>
+      </StoreProvider>,
+    );
+    const edit = await screen.findByRole('button', { name: 'Edit Water' });
+    expect(edit.textContent).toBe('WaterDue Fri, 20 Nov · Checking');
+    expect(document.getElementById(edit.getAttribute('aria-describedby')!)?.textContent).toBe('Due Fri, 20 Nov · Checking');
+    expect(edit.classList.contains('upcoming-bills__payee')).toBe(true);
+  });
+
   it('offers no Confirm before a bill is due, and skips without adding', async () => {
     const store = await seeded();
     await store.recurringItems.save(bill({ id: 'later', payee: 'Phone', nextDate: '2026-11-20', dayOfMonth: 20 }));

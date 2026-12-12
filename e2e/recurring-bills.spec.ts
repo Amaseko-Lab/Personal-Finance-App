@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { waitForReadyState } from './helpers';
+import { settled, waitForReadyState } from './helpers';
 import { FakeGoogle } from './fake-google';
 
 /**
@@ -15,6 +15,7 @@ const overflow = (page: Page): Promise<number> =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function noSeriousViolations(page: Page): Promise<void> {
+  await settled(page);
   const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(audit.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 }
@@ -83,9 +84,11 @@ test('Make repeating from an expense, then the phone home lists and stops it', a
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   expect((await waitForReadyState(page)).transactionCount).toBe(seeded.transactionCount);
-  const card = page.getByRole('region', { name: 'Upcoming bills', exact: true });
-  await expect(card.getByTestId('bills-still-to-pay')).toHaveText('$2,000.00');
-  await expect(card.getByTestId('upcoming-bill')).toContainText('Due Nov 2, 2026');
+  // Phone Home lists bills under "Coming up" as the redesign board's rows: payee, due date and amount.
+  const card = page.getByRole('region', { name: 'Coming up', exact: true });
+  await expect(card.getByTestId('upcoming-bill')).toContainText('Seed portfolio rent');
+  await expect(card.getByTestId('upcoming-bill')).toContainText('Due Mon, 2 Nov');
+  await expect(card.getByTestId('upcoming-bill')).toContainText('$2,000.00');
   for (const button of await card.getByRole('button').all()) {
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }

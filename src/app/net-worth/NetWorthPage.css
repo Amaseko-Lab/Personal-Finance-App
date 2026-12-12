@@ -115,8 +115,8 @@
   min-height: var(--row-height);
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
-  background: var(--c-accent);
-  color: var(--c-on-accent);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   font-size: var(--font-size-sm);
   font-weight: 600;
   text-decoration: none;
@@ -179,3 +179,8 @@
 .networth-phone__part-text { display: flex; flex-direction: column; flex: 1 1 8em; }
 .networth-phone__part-name { font-weight: 600; }
 .networth-phone__part > :last-child { margin-left: auto; }
+/* Board: each part's tile takes its own tint (portfolio indigo, bank teal, credit rose, other amber). */
+.networth-phone__part-icon--portfolio { background: var(--m-tint-indigo-bg); color: var(--m-tint-indigo); }
+.networth-phone__part-icon--bank { background: var(--m-tint-teal-bg); color: var(--m-tint-teal); }
+.networth-phone__part-icon--credit { background: var(--m-tint-rose-bg); color: var(--m-tint-rose); }
+.networth-phone__part-icon--other { background: var(--m-tint-amber-bg); color: var(--m-tint-amber); }

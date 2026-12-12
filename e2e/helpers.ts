@@ -58,6 +58,19 @@ export async function waitForReadyState(
   return state;
 }
 
+/**
+ * Wait until every finite animation on the page has finished. The redesign's cards rise in one by one
+ * (m-rise); an audit taken mid-fade would read the text at part opacity. Endless ones (loading shimmer) are ignored.
+ */
+export async function settled(page: Page, timeout = 10_000): Promise<void> {
+  await page.waitForFunction(
+    () => document.getAnimations().every((animation) =>
+      animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity),
+    undefined,
+    { timeout },
+  );
+}
+
 /** Load the Transactions screen with the opt-in deterministic dataset. */
 export async function gotoSeededTransactions(page: Page): Promise<void> {
   await page.goto('/transactions?seed=1');

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Transactions header on a phone (under 768px): Import, Scan receipt, Captured
- * spending (Android app only), Export CSV and Shortcuts sit behind one More
- * control, and focus returns to More after each dialog they open.
+ * spending (Android app only) and Shortcuts sit behind one More control, and focus
+ * returns to More after each dialog they open. Export is its own icon beside More.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
@@ -56,15 +56,16 @@ async function renderPhone(nativeApp: boolean): Promise<ReturnType<typeof userEv
 }
 
 describe('phone header', () => {
-  it('shows only More; every other action is inside it (no Captured spending on the web)', async () => {
+  it('shows Export and More, as on the board; every other action is inside More (no Captured spending on the web)', async () => {
     const user = await renderPhone(false);
+    expect(screen.getByRole('button', { name: 'Export transactions' })).toBeDefined();
     for (const name of ['Import', 'Scan receipt', 'Export', 'Export CSV', 'Add transaction']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
     await user.click(screen.getByRole('button', { name: 'More' }));
     const more = screen.getByRole('dialog', { name: 'More actions' });
     expect(within(more).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
-      'Import', 'Scan receipt', 'Export', 'Suggest categories', 'Shortcuts', 'Close',
+      'Import', 'Scan receipt', 'Suggest categories', 'Shortcuts', 'Close',
     ]);
     // Close is an icon (no words); the dialog's own heading is visually hidden.
     expect(within(more).getByRole('button', { name: 'Close' }).textContent).toBe('');

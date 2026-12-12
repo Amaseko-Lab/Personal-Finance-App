@@ -98,8 +98,7 @@ describe('phone ledger', () => {
 
   it('exports with a toast that keeps the "not a backup" caution', async () => {
     const user = await renderPhone(true);
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(screen.getByRole('button', { name: 'Export transactions' }));
     await waitFor(() => expect(document.querySelector('[data-testid="toast-message"]')?.textContent).toBe('Exported 2 records. CSV is not a backup.'));
   });
 

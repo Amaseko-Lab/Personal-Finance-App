@@ -38,7 +38,7 @@ test('the dashboard fits a phone-width viewport without horizontal scrolling', a
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/?seed=portfolio&month=2026-09');
   await waitForReadyState(page);
-  await expect(page.getByTestId('mobile-left-to-spend')).toHaveText('$0.00', { timeout: 45_000 });
+  await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible({ timeout: 45_000 });
   await expect(page.getByTestId('net-worth')).toHaveText('$70,700.00');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

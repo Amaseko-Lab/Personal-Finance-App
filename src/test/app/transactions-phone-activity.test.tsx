@@ -85,14 +85,18 @@ describe('phone Activity', () => {
     expect(document.querySelectorAll('tr[data-ledger-row]')).toHaveLength(6);
   });
 
-  it('shows a categorized row on two lines: payee and amount, then dot, "Category · Account" and Pending', async () => {
+  it('shows a categorized row on two lines: payee, a Pending badge and amount, then dot and "Category · Account"', async () => {
     await renderPhone();
     const r = row('noodle');
     expect(within(r).getByRole('button', { name: 'Edit Noodle House' }).textContent).toBe('Noodle House');
     expect(r.querySelector('.txn-cell--amount')!.textContent).toBe('−$42.50');
-    expect(detail('noodle')).toBe('Dining · Everyday Checking · Pending');
+    expect(detail('noodle')).toBe('Dining · Everyday Checking');
     expect(r.querySelector('.txn-cell__detail .txn-dot')).not.toBeNull();
-    expect(r.querySelector('.txn-pending')!.textContent).toBe('Pending');
+    // The board shows Pending as an amber badge beside the payee, said once.
+    expect(r.querySelector('.txn-badge--pending')!.textContent).toBe('Pending');
+    expect(r.textContent!.match(/Pending/g)).toHaveLength(1);
+    // The initial tile takes one of the board's tints.
+    expect(r.querySelector('.txn-avatar')!.className).toMatch(/m-tint--(indigo|green|amber|rose|teal|violet)/);
     // Category, Account and Date are not separate cells on a phone: each fact is said once.
     for (const c of ['.txn-cell--category', '.txn-cell--account', '.txn-cell--date']) expect(r.querySelector(c)).toBeNull();
     expect(detail('market')).toBe('Dining · Everyday Checking');
@@ -164,5 +168,42 @@ describe('phone Activity initial tiles', () => {
     expect(initialOf('  7-Eleven')).toBe('7');
     expect(initialOf('Élan café')).toBe('É');
     expect(initialOf('→ —')).toBe('·');
+  });
+});
+
+describe('phone Activity month pill and Show chips', () => {
+  const chip = (name: RegExp): HTMLElement => within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name });
+
+  it('shows All, Pending and Needs review with counts, and filters the rows', async () => {
+    const user = await renderPhone();
+    expect(chip(/^All/).getAttribute('aria-pressed')).toBe('true');
+    expect(chip(/^All/).textContent).toBe('All6');
+    expect(chip(/^Pending/).textContent).toBe('Pending1');
+    // Transfer legs never take a category, so only the Bookshop row needs review.
+    expect(chip(/^Needs review/).textContent).toBe('Needs review1');
+    await user.click(chip(/^Pending/));
+    await waitFor(() => expect(document.querySelectorAll('tr[data-ledger-row]')).toHaveLength(1));
+    expect(row('noodle')).not.toBeNull();
+    expect(chip(/^Pending/).getAttribute('aria-pressed')).toBe('true');
+    // The Show chips say it, so the filters row adds no second "Pending" chip.
+    expect(screen.queryByRole('button', { name: /Remove.*Pending/i })).toBeNull();
+    await user.click(chip(/^Needs review/));
+    await waitFor(() => expect(row('book')).not.toBeNull());
+    expect(document.querySelector('tr[data-ledger-row="noodle"]')).toBeNull();
+    await user.click(chip(/^All/));
+    await waitFor(() => expect(document.querySelectorAll('tr[data-ledger-row]')).toHaveLength(6));
+  });
+
+  it('reads All months until a tap picks this month, then steps by month', async () => {
+    const user = await renderPhone();
+    await user.click(screen.getByRole('button', { name: 'All months' }));
+    await screen.findByText('November 2026');
+    await waitFor(() => expect(document.querySelectorAll('tr[data-ledger-row]')).toHaveLength(5));
+    expect(document.querySelector('tr[data-ledger-row="pay"]')).toBeNull();
+    // One "Month" chip stands for the From and To dates.
+    expect(screen.getByText('Month: November 2026')).not.toBeNull();
+    expect(screen.queryByText(/^From:/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: /previous month/i }));
+    await screen.findByText('October 2026');
   });
 });

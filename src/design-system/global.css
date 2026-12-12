@@ -61,6 +61,10 @@ button {
   font-feature-settings: 'tnum' 1;
   letter-spacing: 0.01em;
 }
+/* A currency code drawn quietly before a figure (MoneyText quietCode): smaller, regular weight, secondary text. */
+/* Smaller than the figure, but never under the 12px floor (AGENTS.md), at any text size. */
+.num__code { font-size: max(12px, 0.62em); font-weight: 400; color: var(--c-text-muted); letter-spacing: 0; margin-right: 0.15em; }
+
 
 .prose {
   font-size: var(--font-size-md);

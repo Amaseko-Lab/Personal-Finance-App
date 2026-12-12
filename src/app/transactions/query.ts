@@ -51,14 +51,20 @@ export interface TransactionQuery {
 
 export const PAGE_SIZE = 25;
 
-/** The `categoryId` filter value for un-split rows that carry no category. */
+/** The `categoryId` filter value for un-split income and expense rows that carry no category. */
 export const UNCATEGORIZED_FILTER = 'none';
 
 /** True when `transaction` belongs to the category filter value. */
 export function matchesCategory(transaction: Transaction, categoryId: string): boolean {
   if (categoryId === '') return true;
   if (categoryId === UNCATEGORIZED_FILTER) {
-    return transaction.splits.length === 0 && transaction.categoryId === undefined;
+    // Transfers and opening balances never take a category, so they are never "missing" one.
+    return (
+      transaction.splits.length === 0 &&
+      transaction.categoryId === undefined &&
+      transaction.transferId === undefined &&
+      transaction.kind !== 'openingBalance'
+    );
   }
   if (transaction.splits.length > 0) return transaction.splits.some((split) => split.categoryId === categoryId);
   return transaction.categoryId === categoryId;

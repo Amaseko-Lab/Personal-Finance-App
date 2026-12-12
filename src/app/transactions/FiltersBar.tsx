@@ -15,6 +15,7 @@
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { Button, IconButton, SelectField, TextField } from '../../components/ui';
+import { monthLabel, showChoiceOf, wholeMonthOf } from './ActivityShowBar';
 import { useIsPhone } from '../shell/useIsPhone';
 import type { Account } from '../../domain/ledger/account';
 import type { Category } from '../../domain/categorization/category';
@@ -57,7 +58,11 @@ function activeChips(
   query: TransactionQuery,
   accounts: readonly Account[],
   categories: readonly Category[],
+  phone = false,
 ): Chip[] {
+  // Phone: the Show chips under the filters already say Pending or Needs review,
+  // and a whole month reads as the month the pill shows.
+  const shown = phone ? showChoiceOf(query) : undefined;
   const chips: Chip[] = [];
   if (query.accountId !== '') {
     const name = accounts.find((a) => a.id === query.accountId)?.name ?? query.accountId;
@@ -74,12 +79,12 @@ function activeChips(
   if (query.direction !== 'all') {
     chips.push({ key: 'direction', label: `Direction: ${DIRECTION_LABEL[query.direction]}`, short: DIRECTION_LABEL[query.direction], remove: { direction: 'all' } });
   }
-  if (query.status !== '') {
+  if (query.status !== '' && shown === undefined) {
     const status = query.status === 'pending' ? 'Pending' : 'Cleared';
     chips.push({ key: 'status', label: `Status: ${status}`, short: status, remove: { status: '' } });
   }
   const categoryId = query.categoryId ?? '';
-  if (categoryId !== '') {
+  if (categoryId !== '' && shown === undefined) {
     const name =
       categoryId === UNCATEGORIZED_FILTER
         ? 'No category'
@@ -87,6 +92,12 @@ function activeChips(
     chips.push({ key: 'category', label: `Category: ${name}`, short: name, remove: { categoryId: '' } });
   }
   // From and To keep their prefix: a bare date would not say which end it is.
+  const wholeMonth = phone ? wholeMonthOf(query) : undefined;
+  if (wholeMonth !== undefined) {
+    const label = `Month: ${monthLabel(wholeMonth)}`;
+    chips.push({ key: 'month', label, short: label, remove: { fromDate: '', toDate: '' } });
+    return chips;
+  }
   if (query.fromDate !== '') chips.push({ key: 'from', label: `From: ${query.fromDate}`, short: `From: ${query.fromDate}`, remove: { fromDate: '' } });
   if (query.toDate !== '') chips.push({ key: 'to', label: `To: ${query.toDate}`, short: `To: ${query.toDate}`, remove: { toDate: '' } });
   return chips;
@@ -132,7 +143,7 @@ export const FiltersBar = forwardRef<HTMLInputElement, FiltersBarProps>(function
     setDraft(query.search);
   }, [query.search]);
 
-  const chips = useMemo(() => activeChips(query, accounts, categories), [query, accounts, categories]);
+  const chips = useMemo(() => activeChips(query, accounts, categories, phone), [query, accounts, categories, phone]);
 
   useEffect(() => {
     const pending = pendingFocus.current;

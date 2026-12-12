@@ -37,6 +37,14 @@ type OpenField = 'date' | 'account' | 'note';
 const MODES: readonly { readonly id: Mode; readonly label: string }[] = [
   { id: 'expense', label: 'Expense' }, { id: 'income', label: 'Income' }, { id: 'transfer', label: 'Transfer' },
 ];
+/** What a link into the add screen may ask for: a starting mode, or the receipt scanner open at once (phone Home's quick actions). */
+interface AddRequest { readonly mode?: Mode; readonly scan?: boolean }
+function addRequest(state: unknown): AddRequest {
+  if (typeof state !== 'object' || state === null) return {};
+  const { mode, scan } = state as Record<string, unknown>;
+  return { ...(mode === 'expense' || mode === 'income' || mode === 'transfer' ? { mode } : {}), ...(scan === true ? { scan: true } : {}) };
+}
+
 const NO_TARGET = 'Choose the account the money goes to.';
 const OTHER_CURRENCY = 'Choose an account in the same currency; transfers between currencies are not supported.';
 const PANEL_ID = 'add-field-panel';
@@ -88,7 +96,8 @@ function AddScreen(): ReactElement {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const [mode, setMode] = useState<Mode>('expense');
+  const [request] = useState(() => addRequest(location.state));
+  const [mode, setMode] = useState<Mode>(request.mode ?? 'expense');
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState(readLastAccount);
   const [toId, setToId] = useState('');
@@ -101,7 +110,7 @@ function AddScreen(): ReactElement {
   const [toError, setToError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [scanRequest, setScanRequest] = useState(0);
+  const [scanRequest, setScanRequest] = useState(request.scan === true ? 1 : 0);
   const amountRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLInputElement>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);

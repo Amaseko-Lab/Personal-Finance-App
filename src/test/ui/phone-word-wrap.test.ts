@@ -33,18 +33,17 @@ describe('phone screens keep words whole', () => {
 describe('phone labels are never squeezed below one word', () => {
   const home = read('src/app/overview/MobileHome.css');
 
-  it('Home legend names and account names drop min-width: 0', () => {
-    expect(home).not.toMatch(/\.mobile-home__legend-name \{[^}]*min-width:\s*0/);
+  it('Home account names drop min-width: 0', () => {
     expect(home).not.toMatch(/\.mobile-home__account-title \{[^}]*min-width:\s*0/);
   });
 
-  it('Home legend drops below the donut when it lacks room, and rows can wrap', () => {
-    expect(home).toMatch(/\.mobile-home__donut-row \{[^}]*flex-wrap:\s*wrap/);
-    expect(home).toMatch(/\.mobile-home__legend li \{[^}]*flex-wrap:\s*wrap/);
+  it('quick action names wrap only between words, never inside one ("Tran" / "sfer")', () => {
+    expect(home).toMatch(/\.m-home__action-label \{[^}]*overflow-wrap:\s*normal/);
+    expect(home).toMatch(/\.m-home__action-label \{[^}]*word-break:\s*keep-all/);
   });
 
-  it('half-width account cards put the name on its own line', () => {
-    expect(home).toMatch(/li:not\(\.mobile-home__account--wide\) \.mobile-home__account-title \{[^}]*flex-basis:\s*100%/);
+  it('account cards put the name on its own line, above the figure', () => {
+    expect(home).toMatch(/a\.mobile-home__account \{[^}]*flex-direction:\s*column/);
   });
 
   it('Net worth rows and Portfolio allocation keep names whole', () => {

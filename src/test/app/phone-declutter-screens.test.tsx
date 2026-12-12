@@ -266,6 +266,29 @@ describe('Investments on a phone', () => {
     await user.click(details);
     expect(details.getAttribute('aria-expanded')).toBe('true');
   });
+
+  it('shows each holding as a board row: units under the name, the gain under the value, Add holding last', async () => {
+    const store = await newStore();
+    await store.accounts.create(createAccount({ id: 'inv', name: 'Brokerage', type: 'investment' }));
+    await store.holdings.create(createHolding({ id: 'h1', accountId: 'inv', name: 'Index fund', symbol: 'IDX', quantity: Quantity.fromDecimalString('2'), currency: 'USD', costBasis: usd('16.00') }));
+    await store.holdingPrices.upsert(createHoldingPrice({ holdingId: 'h1', date: '2026-09-01', price: UnitPrice.fromDecimalString('10', 'USD') }));
+    mount(store, '/investments', <InvestmentsRoute />);
+    await screen.findByTestId('investments-total');
+
+    const row = screen.getByRole('row', { name: /Index fund/ });
+    expect(row.querySelector('.investments-holding__meta')?.textContent).toBe('IDX · 2 units');
+    // Quantity and price wait behind Details; the value and its gain stay in view.
+    expect(within(row).getByText('2', { selector: 'td' }).hidden).toBe(true);
+    expect(screen.getByTestId('holding-value-h1').textContent).toBe('$20.00');
+    const change = row.querySelector('.investments-holding__change');
+    expect(change?.classList.contains('investments-holding__change--up')).toBe(true);
+    expect(change?.textContent).toBe('▲ Gain 25.00%');
+
+    // Add holding is a full-width row after the holdings table, not a header icon.
+    const add = screen.getByRole('button', { name: 'Add holding' });
+    expect(add.textContent).toBe('Add holding');
+    expect(row.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
 describe('Net worth on a phone', () => {

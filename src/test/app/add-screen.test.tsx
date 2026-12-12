@@ -57,7 +57,7 @@ function Where(): React.ReactElement {
   return <p data-testid="where">{location.pathname}:{JSON.stringify(location.state)}</p>;
 }
 
-async function mount(seed?: (s: Store) => Promise<void>, entries: string[] = ['/add']): Promise<void> {
+async function mount(seed?: (s: Store) => Promise<void>, entries: (string | { pathname: string; state: unknown })[] = ['/add']): Promise<void> {
   store = await createMemoryStore();
   await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking', currency: 'SGD' }));
   await seed?.(store);
@@ -408,6 +408,26 @@ describe('on a phone', () => {
     await mount();
     await user.click(await screen.findByRole('button', { name: 'Close' }));
     expect(screen.getByTestId('where').textContent).toBe('/:null');
+  });
+
+  it('opens on Transfer, or with the scanner open, when Home\'s quick actions ask for it', async () => {
+    await mount(async (s) => {
+      await s.accounts.create(createAccount({ id: 'savings', name: 'Savings', type: 'savings', currency: 'SGD' }));
+    }, [{ pathname: '/add', state: { mode: 'transfer' } }]);
+    await screen.findByLabelText('Amount in SGD');
+    expect(screen.getByRole('button', { name: 'Transfer' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Save transfer' })).toBeDefined();
+    cleanup();
+    await store.close();
+    await mount(undefined, [{ pathname: '/add', state: { scan: true } }]);
+    expect(await screen.findByRole('dialog', { name: 'Scan a receipt' })).toBeDefined();
+  });
+
+  it('ignores a starting state it does not know', async () => {
+    await mount(undefined, [{ pathname: '/add', state: { mode: 'refund', scan: 'yes' } }]);
+    await screen.findByLabelText('Amount in SGD');
+    expect(screen.getByRole('button', { name: 'Expense' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('dialog', { name: 'Scan a receipt' })).toBeNull();
   });
 
   it('Scan opens the receipt scanner, and Type comes back to the screen', async () => {

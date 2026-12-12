@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { waitForReadyState } from './helpers';
+import { settled, waitForReadyState } from './helpers';
 
 /**
  * Roadmap Stage 19 — an automated WCAG 2.2 A/AA audit (axe-core) of every
@@ -26,6 +26,7 @@ const ROUTES: readonly { readonly path: string; readonly ready: (page: Page) => 
 ];
 
 async function audit(page: Page, label: string): Promise<void> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -49,7 +50,7 @@ test('phone width: the dashboard and the More menu have no serious accessibility
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/?seed=portfolio');
   await waitForReadyState(page);
-  await expect(page.getByTestId('mobile-left-to-spend')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible({ timeout: 45_000 });
   await audit(page, 'phone-home');
   await page.getByRole('button', { name: 'More' }).click();
   await expect(page.getByRole('navigation', { name: 'More destinations' })).toBeVisible();

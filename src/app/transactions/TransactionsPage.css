@@ -535,21 +535,27 @@
     display: block;
   }
 
+  /* Day header band (the board puts each day on a darker strip across the card). */
   .txn-ledger .txn-day > th {
     display: block;
-    padding: var(--space-5) 0 var(--space-1);
-    border-bottom: 1px solid var(--c-border-strong);
+    margin: 0 calc(-1 * var(--space-4));
+    padding: var(--space-2) var(--space-4);
+    background: var(--m-surface-nav);
+    border-block: 1px solid var(--m-divider, var(--m-border));
     text-align: left;
+  }
+
+  .txn-ledger tbody:first-of-type .txn-day > th {
+    border-top: none;
+    border-radius: var(--m-radius-card) var(--m-radius-card) 0 0;
   }
 
   .txn-day__title {
     margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--font-size-section);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-    color: var(--c-text);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--c-text-muted);
   }
 
   .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--select {
@@ -659,8 +665,6 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--m-surface-raised);
-  color: var(--m-text);
   font: var(--m-body);
   font-size: calc(16px * var(--font-scale, 1));
   font-weight: 700;
@@ -668,4 +672,46 @@
 /* Phone: rows keep the card's inner margin, so amounts never sit against the card edge. */
 @media (max-width: 767px) {
   .txn-ledger { padding-inline: var(--space-4); }
+}
+
+/* Phone Activity: Pending (amber) and Review (indigo) badges after the payee. */
+.txn-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.txn-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.txn-badge--pending { background: var(--m-tint-amber-bg); color: var(--m-tint-amber); }
+.txn-badge--review { background: var(--m-tint-indigo-bg); color: var(--m-tint-indigo); }
+
+/* Phone Activity rows (board): the amount sits on its own line under the details, at the right. */
+@media (max-width: 767px) {
+  .txn-ledger .meridian-table tr[data-ledger-row] {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--payee {
+    padding-bottom: 0;
+  }
+  .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--amount {
+    flex: 1 0 100%;
+    padding-bottom: var(--space-3);
+    text-align: right;
+    font-size: var(--font-size-section);
+  }
+}
+
+/* Phone Activity header: the title, Export and More stay on one line (the board's header). */
+@media (max-width: 767px) {
+  .meridian-page-header:has(.txn-more) .meridian-page-header__text { flex-basis: 8rem; }
 }

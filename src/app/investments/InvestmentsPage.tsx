@@ -12,6 +12,8 @@
  * shown adjustment.
  */
 
+import { billTint } from '../recurring/UpcomingBills';
+import { initialOf } from '../format/initial';
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronUp, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
@@ -288,15 +290,32 @@ function HoldingRow({
   // On a phone cost basis, gain, price date and class sit behind a tap.
   const [detailsOpen, setDetailsOpen] = useState(false);
   const compact = phone && !detailsOpen;
+  // Board row on a phone: "SYM · N units" under the name, and the gain as a ▲ or ▼ line under the value.
+  const meta = [row.holding.symbol, `${row.quantityText} ${row.quantityText === '1' ? 'unit' : 'units'}`].filter((part) => part !== undefined).join(' · ');
+  const gainBp = perf?.unrealizedGainBp ?? null;
   return (
-    <tr>
+    <tr className={phone ? 'investments-holding' : undefined}>
       <th scope="row" className="investments-table__name" data-label="Holding">
-        {name}
-        {row.holding.symbol !== undefined && <span className="investments-symbol">{row.holding.symbol}</span>}
-        {!compact && row.holding.assetClass !== undefined && <span className="investments-class">{ASSET_CLASS_LABELS[row.holding.assetClass]}</span>}
+        {phone ? (
+          <>
+            {/* Board: a tinted ticker tile before each holding; decorative, the name says it. */}
+            <span className={`investments-tile m-tint--${billTint(name)}`} aria-hidden="true">{(row.holding.symbol ?? initialOf(name)).slice(0, 4)}</span>
+            <span className="investments-holding__text">
+              <span className="investments-holding__name">{name}</span>
+              <span className="investments-holding__meta">{meta}</span>
+              {!compact && row.holding.assetClass !== undefined && <span className="investments-class">{ASSET_CLASS_LABELS[row.holding.assetClass]}</span>}
+            </span>
+          </>
+        ) : (
+          <>
+            {name}
+            {row.holding.symbol !== undefined && <span className="investments-symbol">{row.holding.symbol}</span>}
+            {row.holding.assetClass !== undefined && <span className="investments-class">{ASSET_CLASS_LABELS[row.holding.assetClass]}</span>}
+          </>
+        )}
       </th>
-      <td className="num investments-table__numeric" data-label="Quantity">{row.quantityText}</td>
-      <td className="investments-table__numeric" data-label="Current price">
+      <td className="num investments-table__numeric" data-label="Quantity" hidden={compact}>{row.quantityText}</td>
+      <td className="investments-table__numeric" data-label="Current price" hidden={compact}>
         {row.currentPrice === undefined ? (
           <span className="investments-missing">No price</span>
         ) : (
@@ -310,7 +329,14 @@ function HoldingRow({
         {row.value === undefined ? (
           <span className="investments-missing">Not valued</span>
         ) : (
-          <MoneyText value={row.value} testId={`holding-value-${row.holding.id}`} />
+          <MoneyText value={row.value} testId={`holding-value-${row.holding.id}`} quietCode={phone} />
+        )}
+        {phone && gainBp !== null && gainBp !== 0n && (
+          <small className={`investments-holding__change investments-holding__change--${gainBp > 0n ? 'up' : 'down'}`}>
+            <span aria-hidden="true">{gainBp > 0n ? '▲' : '▼'} </span>
+            <span className="investments-visually-hidden">{gainBp > 0n ? 'Gain ' : 'Loss '}</span>
+            {basisPointsText(gainBp > 0n ? gainBp : -gainBp)}
+          </small>
         )}
       </td>
       <td className="investments-table__numeric" data-label="Cost basis" hidden={compact}>
@@ -425,9 +451,6 @@ function AccountSection({
           <h2 id={headingId} ref={headingRef} tabIndex={-1}>
             {account.name} {section.archived && <Badge>Archived</Badge>}
           </h2>
-          {phone && !readOnly && (
-            <IconButton ref={addRef} icon={Plus} label="Add holding" aria-expanded={adding} onClick={() => setAdding((v) => !v)} />
-          )}
         </div>
         <dl className="investments-account__figures">
           <div>
@@ -502,6 +525,12 @@ function AccountSection({
             </tfoot>}
           </table>
         </ScrollRegion>
+      )}
+      {/* Board: "Add holding" is a full-width row under the holdings on a phone. */}
+      {phone && !readOnly && (
+        <Button ref={addRef} variant="ghost" fullWidth className="investments-add-row" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
+          <Plus size={18} aria-hidden="true" />Add holding
+        </Button>
       )}
 
       {priced !== undefined && (

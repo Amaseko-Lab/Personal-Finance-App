@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { waitForReadyState } from './helpers';
+import { settled, waitForReadyState } from './helpers';
 
 /**
  * Design-system foundation / Application-shell browser verification.
@@ -189,11 +189,13 @@ for (const width of [375, 768, 1024, 1440]) {
         await expect(label).toBeVisible();
         if (width === 768) await expect(sidebar.getByRole('button')).toBeHidden();
       }
-      const edgeBox = (await page.locator('.meridian-page-header').first().boundingBox())!;
+      // Phone Home has the board's own top row (greeting, Home, bell) in place of the page header.
+      const edgeBox = (await page.locator('.meridian-page-header, .m-home__top').first().boundingBox())!;
       const mainBox = (await page.locator('.meridian-main').boundingBox())!;
       expect(edgeBox.x - mainBox.x, `${path}: left gutter`).toBeGreaterThanOrEqual(16);
       expect(mainBox.x + mainBox.width - edgeBox.x - edgeBox.width, `${path}: right gutter`).toBeGreaterThanOrEqual(16);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path}: page overflow`).toBeLessThanOrEqual(0);
+      await settled(page);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target) })), `${path}: axe`).toEqual([]);
     }
