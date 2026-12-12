@@ -77,6 +77,8 @@ describe('phone Transaction details', () => {
     await user.selectOptions(within(details()).getByLabelText('Choose a category'), 'books');
     expect(await within(details()).findByRole('status')).toHaveProperty('textContent', 'Category changed to Books.');
     expect(within(details()).getByText('Books')).toBeDefined();
+    // Focus stays in the sheet, on Change, where the select was.
+    expect(document.activeElement).toBe(within(details()).getByRole('button', { name: 'Change category' }));
     const saved = await store!.transactions.get('book');
     expect(saved?.categoryId).toBe('books');
     expect(saved?.amount.equals(usd('-18.90'))).toBe(true);

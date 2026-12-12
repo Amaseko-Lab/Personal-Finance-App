@@ -7,7 +7,7 @@
  * opens the full form; Done closes. Every amount is the row's exact `Money`.
  */
 
-import { useId, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Button, Dialog, FitFigure, MoneyText, SelectField } from '../../components/ui';
 import type { Category } from '../../domain/categorization/category';
 import type { Transaction } from '../../domain/ledger/transaction';
@@ -52,6 +52,15 @@ export function TransactionDetails({
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
+  const changeRef = useRef<HTMLButtonElement>(null);
+  // After a saved change the select is replaced by Change again; focus follows, so keyboard users keep their place.
+  const refocusChange = useRef(false);
+  useEffect(() => {
+    if (!changing && refocusChange.current) {
+      refocusChange.current = false;
+      changeRef.current?.focus();
+    }
+  }, [changing]);
   const categorizable = isCategorizable(t);
   const nameOf = (id: string | undefined): string => categories.find((c) => c.id === id)?.name ?? id ?? 'No category';
   const options = [
@@ -69,6 +78,7 @@ export function TransactionDetails({
     setError(null);
     try {
       await onCategoryChange(categoryId);
+      refocusChange.current = true;
       setChanging(false);
       setStatus(`Category changed to ${nameOf(categoryId)}.`);
     } catch (err) {
@@ -104,7 +114,7 @@ export function TransactionDetails({
                   onChange={(e) => void change(e.currentTarget.value)} />
               : <span className="txn-details__value">{categoryLabel(t, categories)}</span>}
             {categorizable && !changing && (
-              <Button size="sm" variant="ghost" className="txn-details__change" aria-label="Change category"
+              <Button ref={changeRef} size="sm" variant="ghost" className="txn-details__change" aria-label="Change category"
                 onClick={() => { setChanging(true); setStatus(null); requestAnimationFrame(() => selectRef.current?.focus()); }}>
                 Change
               </Button>
