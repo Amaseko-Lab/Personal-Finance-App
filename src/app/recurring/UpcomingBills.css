@@ -125,12 +125,12 @@
 .upcoming-bills--rows .upcoming-bills__list > li:last-child { border-bottom: 0; }
 .upcoming-bills__row { position: relative; min-height: var(--tap-target); display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
 .upcoming-bills__avatar { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; font-weight: 600; font-size: 15px; }
-.upcoming-bills--rows .upcoming-bills__payee { position: static; overflow-wrap: break-word; margin: 0; min-height: 0; padding: 0; font-size: 15px; font-weight: 500; text-align: left; }
+.upcoming-bills--rows .upcoming-bills__payee { position: static; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; min-width: 0; min-height: var(--tap-target); margin: 0; padding: 0; overflow-wrap: break-word; font-size: 15px; font-weight: 500; text-align: left; }
 /* The whole row is the payee's button (a 44px target and more), drawn by its ::after. */
 .upcoming-bills--rows .upcoming-bills__payee::after { content: ''; position: absolute; inset: -8px -4px; border-radius: 12px; }
 .upcoming-bills--rows .upcoming-bills__payee:focus-visible { outline: none; }
 .upcoming-bills--rows .upcoming-bills__payee:focus-visible::after { outline: 3px solid var(--m-link); }
-.upcoming-bills--rows .upcoming-bills__detail { font-size: 13px; color: var(--m-text-2); }
+.upcoming-bills--rows .upcoming-bills__detail { font-size: 13px; font-weight: 400; color: var(--m-text-2); }
 .upcoming-bills--rows .upcoming-bills__row > .num { font-size: 15px; font-weight: 600; }
 .upcoming-bills--rows .upcoming-bills__actions { padding-left: 54px; }
 .upcoming-bills--rows .upcoming-bills__empty { margin: 0; padding: 16px; color: var(--m-text-2); }

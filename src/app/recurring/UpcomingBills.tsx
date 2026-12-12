@@ -124,13 +124,15 @@ export function UpcomingBillsList({ bills, accounts, categories, compact = false
                 <li key={bill.item.id} data-testid="upcoming-bill">
                   <div className="upcoming-bills__row">
                     <span className={`upcoming-bills__avatar m-tint--${billTint(bill.item.payee)}`} aria-hidden="true">{bill.item.payee.trim().charAt(0).toUpperCase() || '?'}</span>
-                    <span className="upcoming-bills__main">
-                      <button type="button" className="upcoming-bills__payee" aria-haspopup="dialog" aria-label={`Edit ${bill.item.payee}`} onClick={() => setEditing(seedFromItem(bill.item))}>{bill.item.payee}</button>
-                      <span className="upcoming-bills__detail">
+                    {/* The payee and its due line are one button, so the tap target is 44px or more (WCAG 2.5.8). */}
+                    <button type="button" className="upcoming-bills__main upcoming-bills__payee" aria-haspopup="dialog" aria-label={`Edit ${bill.item.payee}`}
+                      aria-describedby={`bill-due-${bill.item.id}`} onClick={() => setEditing(seedFromItem(bill.item))}>
+                      <span className="upcoming-bills__name">{bill.item.payee}</span>
+                      <span className="upcoming-bills__detail" id={`bill-due-${bill.item.id}`}>
                         Due {shortDue(bill.item.nextDate)}{account !== undefined && ` · ${account}`}
                         {bill.dates.length > 1 && `, and ${bill.dates.length - 1} more this month`}
                       </span>
-                    </span>
+                    </button>
                     {hideAmounts ? <span className="num" aria-label="Hidden">••••••</span> : <MoneyText value={bill.item.amount.abs()} quietCode={true} />}
                   </div>
                   {bill.isDue && dueActions(bill)}
