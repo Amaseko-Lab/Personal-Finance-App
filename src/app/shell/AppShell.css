@@ -549,4 +549,4 @@
 .meridian-more__icon--investments { background: var(--m-accent-gradient); }
 .meridian-more__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .meridian-more__row .meridian-nav__label { font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); font-weight: 600; color: var(--m-text); }
-.meridian-more__detail { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); overflow-wrap: anywhere; }
+.meridian-more__detail { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); overflow-wrap: break-word; }

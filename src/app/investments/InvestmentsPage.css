@@ -68,7 +68,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .investments-account__figures {
@@ -290,7 +290,7 @@
 
 .investments-allocation .meridian-composition__label {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 767px) {

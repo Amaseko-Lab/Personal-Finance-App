@@ -252,10 +252,10 @@
   margin-top: calc((1lh - 8px) / 2);
 }
 
-/* Words may wrap at large text sizes: "Pending" must not be cut off. */
+/* Words may wrap at large text sizes: "Pending" must not be cut off, and words stay whole. */
 .txn-cell__detail-text {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .txn-cell__detail .txn-needs {

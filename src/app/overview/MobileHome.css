@@ -22,13 +22,13 @@
 /* The month: the screen title, with the days left under it and the month picker on the right. */
 .mobile-home-page .meridian-page-header { flex-wrap: nowrap; align-items: center; gap: 8px; padding-top: 0; margin-bottom: var(--m-gap); }
 .mobile-home-page .meridian-page-header__text { min-width: 0; }
-.mobile-home-page .meridian-page-header__title { overflow-wrap: anywhere; font: var(--m-h1); font-size: min(calc(28px * var(--font-scale, 1)), 8vw); color: var(--m-text); }
+.mobile-home-page .meridian-page-header__title { overflow-wrap: break-word; font: var(--m-h1); font-size: min(calc(28px * var(--font-scale, 1)), 8vw); color: var(--m-text); }
 .mobile-home-page .meridian-page-header__context { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
 .mobile-home-page .meridian-page-header__actions { flex-shrink: 0; margin-left: auto; }
 .mobile-home-page .meridian-page-header__actions .meridian-btn { min-width: var(--m-touch); min-height: var(--m-touch); border-radius: var(--m-radius-chip); background: var(--m-surface-tile); border: 1px solid var(--m-border); color: var(--m-icon); }
 .mobile-home-page .meridian-empty__action a { display: inline-flex; align-items: center; min-height: var(--m-touch); }
 
-.mobile-home { display: flex; flex-direction: column; gap: var(--m-gap); min-width: 0; overflow-wrap: anywhere; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); }
+.mobile-home { display: flex; flex-direction: column; gap: var(--m-gap); min-width: 0; overflow-wrap: break-word; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); }
 .mobile-home ul { list-style: none; padding: 0; margin: 0; }
 .mobile-home p { margin: 0; }
 .mobile-home a { color: var(--m-text); text-underline-offset: .2em; }
