@@ -130,6 +130,12 @@ function CategoryCell({
   return <CategoryChip categoryId={id} name={categories.find((c) => c.id === id)?.name} />;
 }
 
+/** The first letter or digit of a name, upper-cased, for the row's initial tile; "·" when there is none. */
+export function initialOf(name: string): string {
+  const match = /[\p{L}\p{N}]/u.exec(name);
+  return match === null ? '·' : match[0].toLocaleUpperCase();
+}
+
 /**
  * A row's second line: dot, "Category · Account", then Pending (phone only; wider
  * screens show Pending after the payee). From 768px it is rendered too, and CSS
@@ -799,7 +805,9 @@ export function TransactionsPage({
             </TD>
           )}
           {!isPhone && <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>}
-          <TD className="txn-cell--payee">
+          <TD className={isPhone ? 'txn-cell--payee txn-cell--with-avatar' : 'txn-cell--payee'}>
+            {/* The redesign's Activity rows open with the payee's initial in a round tile; decorative. */}
+            {isPhone && <span className="txn-avatar" aria-hidden="true">{initialOf(isPhone && route !== undefined ? route : payee)}</span>}
             <button
               type="button"
               className="txn-cell__link"
