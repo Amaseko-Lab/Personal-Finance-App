@@ -13,7 +13,9 @@
  *   - workers (database, service worker) only from this origin;
  *   - network: this origin, plus `api.anthropic.com` and `openrouter.ai` for
  *     the optional, consent-gated AI providers (assistant and receipt
- *     scanning, with the person's own key), and `www.googleapis.com` for the
+ *     scanning, with the person's own key), `api.twelvedata.com` for the optional
+ *     daily closing-price fetch (holding symbols and the person's own key,
+ *     never amounts), and `www.googleapis.com` for the
  *     optional Google Drive sync (encrypted snapshots only; nothing else can
  *     be contacted). Google sign-in is a top-level navigation, not a request;
  *   - camera only for this origin, used solely when the person chooses
@@ -27,7 +29,7 @@ export const CONTENT_SECURITY_POLICY = [
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self' https://api.anthropic.com https://openrouter.ai https://www.googleapis.com",
+  "connect-src 'self' https://api.anthropic.com https://openrouter.ai https://api.twelvedata.com https://www.googleapis.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

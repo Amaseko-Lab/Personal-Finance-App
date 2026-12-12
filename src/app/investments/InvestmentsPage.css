@@ -323,3 +323,8 @@
 .investments-allocation-card h2 { margin: 0; font: var(--m-h2); font-size: calc(18px * var(--font-scale, 1)); color: var(--m-text); }
 /* Asset class names keep at least one whole word of width, so they never break mid-word on a phone. */
 .investments-allocation .meridian-composition__legend li { grid-template-columns: 10px minmax(min-content, 1fr) auto auto; }
+
+.investments-price-flags {
+  margin: 0;
+  padding-left: var(--space-4);
+}

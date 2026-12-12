@@ -14,6 +14,7 @@ import type { Store } from '../../store';
 import { useStore } from '../store/StoreProvider';
 import { applyCategorizationRules } from '../transactions/categorization-commands';
 import { AiProvidersPanel } from '../settings/AiProvidersPanel';
+import { PriceSourcePanel } from '../settings/PriceSourcePanel';
 import { DataManagementPanel } from '../settings/DataManagementPanel';
 import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
 import { AppearancePanel } from '../theme/AppearancePanel';
@@ -33,7 +34,7 @@ const SETTINGS_SECTIONS = [
   { id: 'rules', label: 'Rules', summary: 'Sort payees into categories automatically' },
   { id: 'data', label: 'Data', summary: 'Backups, restore, import history and storage' },
   { id: 'sync', label: 'Sync', summary: 'Keep your devices in step through Google Drive' },
-  { id: 'ai-providers', label: 'AI providers', summary: 'Keys and models for receipts and the assistant' },
+  { id: 'ai-providers', label: 'AI providers', summary: 'Keys and models for receipts and the assistant, and the price source' },
   { id: 'appearance', label: 'Appearance', summary: 'Theme, accent colour and text size' },
 ] as const;
 type SettingsSection = typeof SETTINGS_SECTIONS[number];
@@ -382,6 +383,7 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
 
     {section.id === 'ai-providers' && <div className="settings-group">
       <AiProvidersPanel />
+      <PriceSourcePanel />
     </div>}
 
     {section.id === 'appearance' && <div className="settings-group">

@@ -14,7 +14,7 @@
 
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { ChevronDown, ChevronUp, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, IconButton, InfoTip, FitFigure, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { ASSET_CLASSES, type AccountPerformance, type HoldingPerformance } from '../../domain/investments';
@@ -27,6 +27,7 @@ import { formatDate } from '../format/dates';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
 import { investedShareBp, type InvestmentAccountSection, type InvestmentHoldingRow, type InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
+import type { PriceSyncState } from './usePriceSync';
 import { PageHeader } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
 import { ActionButton, MoreFigures } from '../phone-ui/PhoneUi';
@@ -730,7 +731,31 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
   );
 }
 
-export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): ReactElement {
+/**
+ * Where prices come from: the automatic fetch's status and per-holding
+ * problems. One callout, always the same live region, so a change in its
+ * content is announced rather than the region being replaced.
+ */
+function PricesStatus({ prices }: { readonly prices: PriceSyncState }): ReactElement {
+  const flagged = prices.hasKey && !prices.running && prices.flagged.length > 0;
+  let body: ReactElement | string;
+  if (prices.running) body = 'Updating prices…';
+  else if (!prices.hasKey) {
+    body = (
+      <>
+        Prices are entered by you. To fetch daily closing prices automatically, add a free Twelve Data key in{' '}
+        <Link className="investments-link" to="/settings/ai-providers">Settings</Link>.
+      </>
+    );
+  } else if (flagged) {
+    body = <ul className="investments-price-flags">{prices.flagged.map((f) => <li key={f.holdingId}>{f.name}: {f.message}</li>)}</ul>;
+  } else if (prices.coolingDown) body = 'Prices were just updated.';
+  else if (prices.lastFetch === null) body = 'Prices have not been fetched yet.';
+  else body = `Prices updated ${formatDate(prices.lastFetch.date)}. These are closing prices, so the latest can be a day behind.`;
+  return <Callout tone={flagged ? 'attention' : 'info'} role="status" title="Prices">{body}</Callout>;
+}
+
+export function InvestmentsPage({ data, prices }: { readonly data: InvestmentsData; readonly prices?: PriceSyncState }): ReactElement {
   const [message, setMessage] = useState<string | null>(null);
   const { model } = data;
   const phone = useIsPhone();
@@ -739,8 +764,12 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
     <>
     <PageHeader
       title={phone ? 'Portfolio' : 'Investments'}
+      {...(prices !== undefined && prices.hasKey
+        ? { actions: <Button variant="ghost" onClick={() => { if (!prices.running) prices.refresh(); }} aria-disabled={prices.running || undefined}><RefreshCw size={16} aria-hidden={true} /> {prices.running ? 'Refreshing…' : 'Refresh prices'}</Button> }
+        : {})}
     />
     <div className="investments-page">
+      {prices !== undefined && model !== null && model.accounts.length > 0 && <PricesStatus prices={prices} />}
 
       {message !== null && message !== '' && <p role="status" className="investments-status">{message}</p>}
 
@@ -782,7 +811,7 @@ export function InvestmentsPage({ data }: { readonly data: InvestmentsData }): R
           {model.accounts.length > 0 && <Portfolio model={model} />}
           <details className="calculation-details">
             <summary>How this is calculated</summary>
-            <p>Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. No market data feed: prices are yours.</p>
+            <p>Record what each investment account holds, a manual price per unit and, optionally, what you paid. Current value is quantity × the latest price, rounded to the cent. Contributions, withdrawals, income and fees come from each account's ledger. Prices are yours, or fetched once a day from Twelve Data if you add a key in Settings; a price you enter for a date is never replaced by a fetched one.</p>
             <p>The market-value view beside it swaps in holdings value for accounts whose holdings are all priced, and shows the difference.</p>
           </details>
         </>
