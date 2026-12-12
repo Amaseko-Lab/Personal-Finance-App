@@ -68,7 +68,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .investments-account__figures {
@@ -290,7 +290,7 @@
 
 .investments-allocation .meridian-composition__label {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 767px) {
@@ -312,6 +312,17 @@
 .investments-flows__grid div { display: grid; gap: 2px; }
 .investments-flows__grid dt { color: var(--c-text-muted); font-size: var(--font-size-xs); }
 .investments-flows__grid dd { margin: 0; }
+
+/* Phone Portfolio hero (Meridian phone redesign, Portfolio screen): the total centred, its gain, the invested share. */
+.investments-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.investments-hero__head { justify-content: center; }
+.investments-hero__figure { font: var(--m-display); font-size: min(calc(34px * var(--font-scale, 1)), 10.5vw); --fit-max: calc(34px * var(--font-scale, 1)); color: var(--m-text); }
+.investments-hero__change { margin: 0; font: var(--m-small); font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; color: var(--m-text); }
+.investments-hero__chip { margin: 6px 0 0; padding: 6px 12px; border-radius: 999px; background: var(--m-surface-raised); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text); }
+.investments-allocation-card { display: grid; gap: 12px; }
+.investments-allocation-card h2 { margin: 0; font: var(--m-h2); font-size: calc(18px * var(--font-scale, 1)); color: var(--m-text); }
+/* Asset class names keep at least one whole word of width, so they never break mid-word on a phone. */
+.investments-allocation .meridian-composition__legend li { grid-template-columns: 10px minmax(min-content, 1fr) auto auto; }
 
 .investments-price-flags {
   margin: 0;

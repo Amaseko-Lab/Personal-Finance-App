@@ -156,3 +156,13 @@ describe('tablet ledger (768 to 1023px)', () => {
     for (const leg of legs) expect(leg.querySelector('.txn-cell__route')?.textContent).toBe('Everyday Checking → High-Yield Savings');
   });
 });
+
+describe('phone Activity initial tiles', () => {
+  it('takes the first letter or digit, upper-cased, and falls back to a dot', async () => {
+    const { initialOf } = await import('../../app/transactions/TransactionsPage');
+    expect(initialOf('whole foods')).toBe('W');
+    expect(initialOf('  7-Eleven')).toBe('7');
+    expect(initialOf('Élan café')).toBe('É');
+    expect(initialOf('→ —')).toBe('·');
+  });
+});

@@ -32,6 +32,9 @@ import { useIsPhone } from './useIsPhone';
 import { PwaStatus } from '../pwa/PwaStatus';
 import { SyncStatusBanner } from '../sync/SyncStatusBanner';
 import { Drawer, ToastProvider } from '../../components/ui';
+import { formatMoney } from '../../components/ui/MoneyText';
+import { useOverviewOptional } from '../overview/OverviewProvider';
+import type { OverviewModel } from '../overview/query';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -64,9 +67,38 @@ function NavList(): ReactElement {
 /** Router state that opens add-by-typing on Transactions (the full form, with transfers and splits). */
 export const ADD_TRANSACTION_STATE = { addTransaction: true } as const;
 
+/**
+ * The second line of a More row (Meridian phone redesign, More screen): a live figure where the
+ * overview has one (the portfolio's value, what is left to spend, goals on track), otherwise a
+ * plain description of the page.
+ */
+export function moreDetail(id: string, model: OverviewModel | null): string {
+  switch (id) {
+    case 'investments':
+      return model?.investments ? `${formatMoney(model.investments.marketValue)} market value` : 'Your holdings and prices';
+    case 'budget': {
+      const remaining = model?.budgetPulse.remaining;
+      if (remaining === undefined) return 'Plan what to spend';
+      return remaining.isNegative() ? `${formatMoney(remaining.abs())} over this month` : `${formatMoney(remaining)} left this month`;
+    }
+    case 'goals': {
+      const goals = model?.goalRows;
+      if (goals === undefined) return 'Save for what matters';
+      if (goals.length === 0) return 'No goals yet';
+      const onTrack = goals.filter((goal) => !goal.isOverdue).length;
+      return `${onTrack} of ${goals.length} ${goals.length === 1 ? 'goal' : 'goals'} on track`;
+    }
+    case 'plan': return 'Your monthly money plan';
+    case 'reports': return 'Spending, income and trends';
+    case 'settings': return 'Accounts, data and sync';
+    default: return '';
+  }
+}
+
 /** The phone bottom bar (`MOBILE_NAV`): links, the flat Add pill and the More sheet. */
 function PhoneTabs(): ReactElement {
   const [moreOpen, setMoreOpen] = useState(false);
+  const model = useOverviewOptional()?.model ?? null;
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => { setMoreOpen(false); }, [location.pathname]);
@@ -105,10 +137,13 @@ function PhoneTabs(): ReactElement {
             {MOBILE_MORE_NAV.map(({ id, label, path, Icon }) => (
               <li key={id}>
                 {/* Closing in the same render drops the sheet's focus trap before the route-change focus runs. */}
-                <NavLink to={path} onClick={() => setMoreOpen(false)}
-                  className={({ isActive }) => `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`}>
-                  <Icon size={20} aria-hidden={true} />
-                  <span className="meridian-nav__label">{label}</span>
+                <NavLink to={path} onClick={() => setMoreOpen(false)} aria-label={label} aria-describedby={`more-${id}-detail`}
+                  className={({ isActive }) => `meridian-nav__link meridian-more__row${isActive ? ' meridian-nav__link--active' : ''}`}>
+                  <span className={`meridian-more__icon meridian-more__icon--${id}`}><Icon size={20} aria-hidden={true} /></span>
+                  <span className="meridian-more__text">
+                    <span className="meridian-nav__label">{label}</span>
+                    <span className="meridian-more__detail" id={`more-${id}-detail`}>{moreDetail(id, model)}</span>
+                  </span>
                 </NavLink>
               </li>
             ))}

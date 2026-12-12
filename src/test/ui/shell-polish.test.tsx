@@ -35,14 +35,19 @@ describe('navigation polish (roadmap Stage 19)', () => {
     await user.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
     const menu = screen.getByRole('navigation', { name: 'More destinations' });
-    expect(within(menu).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    // The redesign's order, each row named by its page with a second line that describes it.
+    expect(within(menu).getAllByRole('link').map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
+      ['Portfolio', '/investments'],
       ['Budget', '/budget'],
       ['Goals', '/goals'],
       ['Plan', '/plan'],
       ['Reports', '/reports'],
-      ['Investments', '/investments'],
       ['Settings', '/settings'],
     ]);
+    for (const link of within(menu).getAllByRole('link')) {
+      const detail = document.getElementById(link.getAttribute('aria-describedby') ?? '');
+      expect(detail?.textContent).not.toBe('');
+    }
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('navigation', { name: 'More destinations' })).toBeNull();
     expect(document.activeElement).toBe(button);

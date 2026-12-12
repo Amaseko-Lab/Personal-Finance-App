@@ -1,0 +1,14 @@
+/* A card that holds a big figure measures it: 100cqi is the card's inner width. */
+.m-fit-box { container-type: inline-size; }
+
+/* The figure's width in em by its length bucket, with room to spare; it keeps --fit-max unless the card is narrower. */
+.m-fit[data-fit] {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: min(var(--fit-max, 1em), calc(100cqi / var(--fit-em)));
+}
+.m-fit[data-fit='s'] { --fit-em: 5.6; }
+.m-fit[data-fit='m'] { --fit-em: 6.8; }
+.m-fit[data-fit='l'] { --fit-em: 8.2; }
+.m-fit[data-fit='xl'] { --fit-em: 10.5; }

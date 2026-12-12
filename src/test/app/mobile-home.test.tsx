@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { MobileHome } from '../../app/overview/MobileHome';
+import { MobileHome, accountGroups } from '../../app/overview/MobileHome';
 import { dailyAllowance } from '../../app/overview/daily-allowance';
 import { loadOverview } from '../../app/overview/query';
 import type { OverviewData } from '../../app/overview/OverviewProvider';
@@ -12,6 +12,7 @@ import { createMemoryStore, type Store } from '../../store';
 import { month } from '../../domain/budget/month';
 import { Money } from '../../domain/money';
 import * as native from '../../capture/native';
+import { formatMoney } from '../../components/ui/MoneyText';
 
 let store: Store | undefined;
 afterEach(async () => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); await store?.close(); });
@@ -414,4 +415,39 @@ it('says so when nothing was spent this month, and draws no ring', async () => {
   show({ ...data, model: { ...data.model!, spendingByCategory: [] } });
   expect(screen.getByText('No cleared spending this month.')).toBeDefined();
   expect(document.querySelector('.m-home__donut')).toBeNull();
+});
+
+it('lays out the redesign header, money in and out, and your accounts with exact totals', async () => {
+  const data = await dataFor();
+  show(data);
+  // The header: logo, then a bell and Settings on the right.
+  expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings');
+  const bell = screen.getByRole('button', { name: /needs? you|Nothing needs you/ });
+  expect(bell).toBeDefined();
+  // Money in and out show the model's own month flow.
+  const flow = screen.getByRole('link', { name: 'Money in and out this month' });
+  expect(flow.getAttribute('href')).toBe('/reports?month=2026-09');
+  expect(screen.getByTestId('mobile-money-in').textContent).toBe(formatMoney(data.model!.monthFlow.income));
+  expect(screen.getByTestId('mobile-money-out').textContent).toBe(formatMoney(data.model!.monthFlow.spending.abs()));
+  // Your accounts: each group's total is the exact sum of its open accounts' balances.
+  const groups = accountGroups(data.model!);
+  expect(groups.length).toBeGreaterThan(0);
+  const region = screen.getByRole('region', { name: 'Your accounts' });
+  for (const group of groups) {
+    const card = within(region).getByTestId(`mobile-accounts-${group.id}`);
+    expect(card.textContent).toContain(group.title);
+  }
+  const bank = groups.find((group) => group.id === 'bank');
+  if (bank !== undefined) {
+    const expected = data.model!.accounts.filter((row) => !row.archived && ['checking', 'savings', 'cash'].includes(row.account.type))
+      .reduce((sum, row) => sum.plus(row.currentBalance), Money.zero(data.model!.currency));
+    expect(bank.total.equals(expected)).toBe(true);
+  }
+});
+
+it('says plainly when the bell has nothing to show', async () => {
+  const data = await dataFor();
+  show({ ...data, model: { ...data.model!, budgetRows: [] } });
+  await userEvent.click(screen.getByRole('button', { name: 'Nothing needs you' }));
+  expect(screen.getByRole('status').textContent).toBe('Nothing needs you right now.');
 });

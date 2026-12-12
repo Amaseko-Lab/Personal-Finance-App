@@ -252,10 +252,10 @@
   margin-top: calc((1lh - 8px) / 2);
 }
 
-/* Words may wrap at large text sizes: "Pending" must not be cut off. */
+/* Words may wrap at large text sizes: "Pending" must not be cut off, and words stay whole. */
 .txn-cell__detail-text {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .txn-cell__detail .txn-needs {
@@ -633,3 +633,29 @@
 
 /* Meridian: the ledger sits on one card (no overflow clip, so the sticky header keeps working). */
 .txn-ledger { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-card); padding: 0 var(--space-2); }
+
+/* Phone Activity rows (Meridian phone redesign, Activity screen): the payee's initial in a round tile on the left. */
+.txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--with-avatar {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+}
+.txn-cell--with-avatar > :not(.txn-avatar) { grid-column: 2; }
+.txn-avatar {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--m-surface-raised);
+  color: var(--m-text);
+  font: var(--m-body);
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 700;
+}
+/* Phone: rows keep the card's inner margin, so amounts never sit against the card edge. */
+@media (max-width: 767px) {
+  .txn-ledger { padding-inline: var(--space-4); }
+}

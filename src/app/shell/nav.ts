@@ -60,8 +60,13 @@ export const MOBILE_NAV: readonly NavSection[] = [
   { id: 'more', label: 'More', path: '', Icon: Menu, action: 'more' },
 ];
 
-/** The phone More sheet. */
+/**
+ * The phone More sheet, in the redesign's order (Meridian phone redesign, More screen): Portfolio
+ * first, then Budget, Goals, Plan, Reports and Settings. Portfolio is the phone's name for the
+ * Investments page; the route stays `/investments`.
+ */
 export const MOBILE_MORE_NAV: readonly NavSection[] = [
+  { id: 'investments', label: 'Portfolio', path: '/investments', Icon: Briefcase },
   ...PRIMARY_NAV.filter((item) => ['budget', 'goals', 'plan'].includes(item.id)),
-  ...SECONDARY_NAV,
+  ...SECONDARY_NAV.filter((item) => item.id !== 'investments'),
 ];

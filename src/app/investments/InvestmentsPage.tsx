@@ -15,7 +15,7 @@
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronUp, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
-import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, IconButton, InfoTip, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, IconButton, InfoTip, FitFigure, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { ASSET_CLASSES, type AccountPerformance, type HoldingPerformance } from '../../domain/investments';
 import { basisPointsText } from '../../viz/format';
@@ -25,7 +25,7 @@ import { ASSET_CLASS_LABELS } from './labels';
 import { DateText } from '../format/DateText';
 import { formatDate } from '../format/dates';
 import type { HoldingInput, InvestmentField, PriceInput } from './commands';
-import type { InvestmentAccountSection, InvestmentHoldingRow, InvestmentsModel } from './query';
+import { investedShareBp, type InvestmentAccountSection, type InvestmentHoldingRow, type InvestmentsModel } from './query';
 import type { InvestmentsData, WriteResult } from './useInvestments';
 import type { PriceSyncState } from './usePriceSync';
 import { PageHeader } from '../shell/AppShell';
@@ -568,8 +568,62 @@ function AccountSection({
   );
 }
 
+/** The allocation bar by asset class, shared by the phone's own card and the web's gains section. */
+function AllocationBar({ model }: { readonly model: InvestmentsModel }): ReactElement | null {
+  const allocationItems = model.performance.allocation.map((slice) => ({ id: slice.assetClass, value: slice.value }));
+  const shares = shareTexts(allocationItems, model.currency);
+  if (allocationItems.length === 0) return null;
+  return <CompositionBar
+    title="Allocation by asset class"
+    testId="allocation-by-class"
+    items={allocationItems.map((item) => ({ id: item.id, label: ASSET_CLASS_LABELS[item.id], value: item.value, shareText: shares.get(item.id) ?? null }))}
+  />;
+}
+
+/**
+ * The phone's Portfolio hero (Meridian phone redesign, Portfolio screen): total value centred, the
+ * total gain with an arrow and a sign, and how much of net worth is invested; then the allocation card.
+ */
+function PhoneSummary({ model }: { readonly model: InvestmentsModel }): ReactElement {
+  const p = model.performance;
+  const share = investedShareBp(model);
+  const arrow = p.gain.isNegative() ? '▼' : p.gain.isZero() ? '' : '▲';
+  return (
+    <>
+      <section className="investments-summary investments-hero m-card m-card--hero m-fit-box" aria-labelledby="investments-total-heading">
+        <div className="meridian-with-info investments-hero__head">
+          <h2 id="investments-total-heading" className="investments-summary__label">Total value</h2>
+          <InfoTip label="net worth">
+            <span data-testid="investments-net-worth-note">
+              Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
+              figure, which counts each account&apos;s ledger balance, shown with every account below).
+            </span>
+          </InfoTip>
+        </div>
+        <FitFigure value={model.total} className="investments-hero__figure"><MoneyText value={model.total} testId="investments-total" /></FitFigure>
+        <p className="investments-hero__change" data-testid="investments-hero-gain">
+          {arrow !== '' && <span aria-hidden="true">{arrow} </span>}
+          <MoneyText value={p.gain} sign="signed" tone={p.gain.isNegative() ? 'negative' : p.gain.isPositive() ? 'positive' : 'neutral'} />
+          {p.gainBp !== null && <> ({pct(p.gainBp)})</>} total gain
+        </p>
+        {model.unpricedCount > 0 && (
+          <p className="investments-note">{plural(model.unpricedCount, 'holding', 'holdings')} {model.unpricedCount === 1 ? 'has' : 'have'} no price</p>
+        )}
+        {share !== null && <p className="investments-hero__chip" data-testid="investments-invested-share">{basisPointsText(share)} of your net worth is invested</p>}
+      </section>
+      {p.allocation.length > 0 && (
+        <section className="investments-allocation-card m-card" aria-labelledby="investments-allocation-heading">
+          <h2 id="investments-allocation-heading">Allocation</h2>
+          <div className="investments-allocation"><AllocationBar model={model} /></div>
+        </section>
+      )}
+    </>
+  );
+}
+
 function Summary({ model }: { readonly model: InvestmentsModel }): ReactElement {
   const phone = useIsPhone();
+  if (phone) return <PhoneSummary model={model} />;
   return (
     <section className="investments-summary m-card" aria-labelledby="investments-total-heading">
       <div className={phone ? 'meridian-with-info' : undefined}>
@@ -610,7 +664,6 @@ function Summary({ model }: { readonly model: InvestmentsModel }): ReactElement 
 function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElement {
   const p = model.performance;
   const allocationItems = p.allocation.map((slice) => ({ id: slice.assetClass, value: slice.value }));
-  const shares = shareTexts(allocationItems, model.currency);
   const accountItems = p.accounts.filter((a) => a.marketValue.isPositive()).map((a) => ({ id: a.account.id, value: a.marketValue }));
   const accountShares = shareTexts(accountItems, model.currency);
   const phone = useIsPhone();
@@ -637,7 +690,7 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
   );
   return (
     <section className="investments-portfolio m-card" aria-labelledby="investments-portfolio-heading">
-      <h2 id="investments-portfolio-heading">Gains and allocation</h2>
+      <h2 id="investments-portfolio-heading">{phone ? 'Gains' : 'Gains and allocation'}</h2>
       {phone ? (
         <>
           <ReadoutRow minWidth="11rem">{marketValueDiffers && marketValue}{totalGain}</ReadoutRow>
@@ -657,14 +710,11 @@ function Portfolio({ model }: { readonly model: InvestmentsModel }): ReactElemen
           {plural(p.partialAccountCount, 'account has', 'accounts have')} holdings without a price and {p.partialAccountCount === 1 ? 'stays' : 'stay'} at the ledger balance in these figures.
         </Callout>
       )}
-      {allocationItems.length > 0 && (
+      {/* On a phone the allocation has its own card under the total (the redesign's Portfolio screen). */}
+      {!phone && allocationItems.length > 0 && (
         <div className="investments-allocation">
           <h3>Allocation by asset class</h3>
-          <CompositionBar
-            title="Allocation by asset class"
-            testId="allocation-by-class"
-            items={allocationItems.map((item) => ({ id: item.id, label: ASSET_CLASS_LABELS[item.id], value: item.value, shareText: shares.get(item.id) ?? null }))}
-          />
+          <AllocationBar model={model} />
         </div>
       )}
       {accountItems.length > 1 && (
@@ -713,7 +763,7 @@ export function InvestmentsPage({ data, prices }: { readonly data: InvestmentsDa
   return (
     <>
     <PageHeader
-      title="Investments"
+      title={phone ? 'Portfolio' : 'Investments'}
       {...(prices !== undefined && prices.hasKey
         ? { actions: <Button variant="ghost" onClick={() => { if (!prices.running) prices.refresh(); }} aria-disabled={prices.running || undefined}><RefreshCw size={16} aria-hidden={true} /> {prices.running ? 'Refreshing…' : 'Refresh prices'}</Button> }
         : {})}

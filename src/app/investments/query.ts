@@ -112,3 +112,14 @@ export async function loadInvestments(store: Store): Promise<InvestmentsModel> {
     })),
   };
 }
+
+/**
+ * How much of net worth (at market value) the portfolio is, in basis points, for the phone's
+ * "N% of your net worth is invested" line. Null when net worth is zero or negative, or nothing is invested.
+ */
+export function investedShareBp(model: Pick<InvestmentsModel, 'performance' | 'marketNetWorth'>): bigint | null {
+  const invested = model.performance.marketValue.minorUnits;
+  const worth = model.marketNetWorth.minorUnits;
+  if (worth <= 0n || invested <= 0n) return null;
+  return (invested * 10_000n) / worth;
+}

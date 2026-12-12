@@ -25,6 +25,7 @@ export {
   type DeltaTextProps,
   type Tone,
 } from './MoneyText';
+export { FitFigure, fitSize, type FitSize } from './FitFigure';
 export { CategoryChip, type CategoryChipProps } from './CategoryChip';
 export {
   Badge,
