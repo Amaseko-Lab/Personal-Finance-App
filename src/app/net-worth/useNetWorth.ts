@@ -17,7 +17,8 @@ import { month, nextMonth, previousMonth, type Month } from '../../domain/budget
 import type { Store } from '../../store';
 import { currentGoalsMonth } from '../goals/useGoals';
 import { useDataRevision } from '../store/data-revision';
-import { loadNetWorth, type NetWorthModel } from './query';
+import { loadNetWorth, type NetWorthModel, type NetWorthRange } from './query';
+import type { MoneyTimeSeries } from '../../viz/models';
 
 export interface NetWorthData {
   readonly model: NetWorthModel | null;
@@ -29,6 +30,11 @@ export interface NetWorthData {
   readonly gotoNextMonth: () => void;
   readonly gotoMonth: (value: Month) => void;
   readonly reload: () => Promise<void>;
+  /** The phone chart's range (1M, 6M, 1Y or All); 1Y by default. */
+  readonly range?: NetWorthRange;
+  readonly setRange?: (range: NetWorthRange) => void;
+  /** For "All": the history from the first record, once it has loaded; null until then or for other ranges. */
+  readonly allHistory?: MoneyTimeSeries | null;
 }
 
 function asError(error: unknown): Error {
@@ -79,6 +85,18 @@ export function useNetWorth(store: Store): NetWorthData {
     })();
   }, [store, selected, revision]);
 
+  const [range, setRange] = useState<NetWorthRange>('1Y');
+  const [allHistory, setAllHistory] = useState<MoneyTimeSeries | null>(null);
+  useEffect(() => {
+    setAllHistory(null);
+    if (range !== 'All') return;
+    let active = true;
+    void loadNetWorth(store, selected, { sinceFirstRecord: true })
+      .then((next) => { if (active) setAllHistory(next.history); })
+      .catch(() => { /* The loaded history stays on screen; "All" then shows what is loaded. */ });
+    return () => { active = false; };
+  }, [store, selected, revision, range]);
+
   const reload = useCallback(async (): Promise<void> => {
     const current = requestId.current + 1;
     requestId.current = current;
@@ -117,5 +135,8 @@ export function useNetWorth(store: Store): NetWorthData {
     gotoNextMonth: () => select(nextMonth(selected)),
     gotoMonth: (value) => select(value),
     reload,
+    range,
+    setRange,
+    allHistory,
   };
 }

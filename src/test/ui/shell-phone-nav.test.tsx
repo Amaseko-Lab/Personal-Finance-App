@@ -124,3 +124,20 @@ describe('phone tab bar and the on-screen keyboard', () => {
     await vi.waitFor(() => expect(shell.hasAttribute('data-typing')).toBe(false));
   });
 });
+
+describe('More sheet second lines', () => {
+  it('describes each page, with live figures when the overview has them', async () => {
+    const { moreDetail } = await import('../../app/shell/AppShell');
+    expect(moreDetail('plan', null)).toBe('Your monthly money plan');
+    expect(moreDetail('budget', null)).toBe('Plan what to spend');
+    const { Money } = await import('../../domain/money');
+    const model = {
+      investments: { marketValue: Money.fromDecimalString('1234.50', 'USD') },
+      budgetPulse: { remaining: Money.fromDecimalString('-20.00', 'USD') },
+      goalRows: [{ isOverdue: false }, { isOverdue: true }],
+    } as unknown as Parameters<typeof moreDetail>[1];
+    expect(moreDetail('investments', model)).toBe('$1,234.50 market value');
+    expect(moreDetail('budget', model)).toBe('$20.00 over this month');
+    expect(moreDetail('goals', model)).toBe('1 of 2 goals on track');
+  });
+});
