@@ -655,3 +655,7 @@
   font-size: calc(16px * var(--font-scale, 1));
   font-weight: 700;
 }
+/* Phone: rows keep the card's inner margin, so amounts never sit against the card edge. */
+@media (max-width: 767px) {
+  .txn-ledger { padding-inline: var(--space-4); }
+}

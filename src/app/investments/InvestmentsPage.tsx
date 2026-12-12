@@ -15,7 +15,7 @@
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, IconButton, InfoTip, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
+import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, IconButton, InfoTip, FitFigure, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
 import { CompositionBar } from '../../components/charts';
 import { ASSET_CLASSES, type AccountPerformance, type HoldingPerformance } from '../../domain/investments';
 import { basisPointsText } from '../../viz/format';
@@ -589,7 +589,7 @@ function PhoneSummary({ model }: { readonly model: InvestmentsModel }): ReactEle
   const arrow = p.gain.isNegative() ? '▼' : p.gain.isZero() ? '' : '▲';
   return (
     <>
-      <section className="investments-summary investments-hero m-card m-card--hero" aria-labelledby="investments-total-heading">
+      <section className="investments-summary investments-hero m-card m-card--hero m-fit-box" aria-labelledby="investments-total-heading">
         <div className="meridian-with-info investments-hero__head">
           <h2 id="investments-total-heading" className="investments-summary__label">Total value</h2>
           <InfoTip label="net worth">
@@ -599,7 +599,7 @@ function PhoneSummary({ model }: { readonly model: InvestmentsModel }): ReactEle
             </span>
           </InfoTip>
         </div>
-        <span className="investments-hero__figure"><MoneyText value={model.total} testId="investments-total" /></span>
+        <FitFigure value={model.total} className="investments-hero__figure"><MoneyText value={model.total} testId="investments-total" /></FitFigure>
         <p className="investments-hero__change" data-testid="investments-hero-gain">
           {arrow !== '' && <span aria-hidden="true">{arrow} </span>}
           <MoneyText value={p.gain} sign="signed" tone={p.gain.isNegative() ? 'negative' : p.gain.isPositive() ? 'positive' : 'neutral'} />

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { Bell, ChartColumn, ChevronRight, Plus, Settings, Target, Wallet, type LucideIcon } from 'lucide-react';
-import { MoneyText } from '../../components/ui';
+import { FitFigure, MoneyText } from '../../components/ui';
 import { Money } from '../../domain/money';
 import type { MoneyTimeSeries } from '../../viz/models';
 
@@ -163,9 +163,9 @@ function HeroChange({ series }: { readonly series: MoneyTimeSeries }): ReactElem
 export function NetWorthHero({ value, series, index }: { readonly value: Money; readonly series: MoneyTimeSeries; readonly index: number }): ReactElement {
   const shown = useNetWorthCountUp(value);
   return <Link className="m-card m-card--hero m-press m-enter m-home__hero" to="/net-worth" style={enterIndex(index)}>
-    <span className="m-home__hero-text">
+    <span className="m-home__hero-text m-fit-box">
       <span className="m-home__label">Net worth</span>
-      <span className="m-home__display"><MoneyText value={shown} tone="neutral" testId="net-worth" /></span>
+      <FitFigure value={shown} className="m-home__display"><MoneyText value={shown} tone="neutral" testId="net-worth" /></FitFigure>
       <HeroChange series={series} />
       <span className="m-home__hero-link">View net worth and portfolio</span>
     </span>

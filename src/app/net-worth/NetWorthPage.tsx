@@ -16,7 +16,7 @@ import { Link } from 'react-router';
 import { ChevronDown, ChevronRight, ChevronUp, CreditCard, Landmark, TrendingUp, Wallet, type LucideIcon } from 'lucide-react';
 import type { Month } from '../../domain/budget/month';
 import type { CalendarDate } from '../../domain/ledger/calendar-date';
-import { Callout, EmptyState, ErrorNote, MoneyText, MonthNav, Skeleton, Table, TBody, TD, TH, THead, TR } from '../../components/ui';
+import { Callout, EmptyState, ErrorNote, FitFigure, MoneyText, MonthNav, Skeleton, Table, TBody, TD, TH, THead, TR } from '../../components/ui';
 import { FinancialLineChart } from '../../components/charts';
 import type { NetWorthData } from './useNetWorth';
 import { NET_WORTH_RANGES, netWorthComposition, netWorthRange, type CompositionGroupId, type NetWorthModel, type NetWorthRange } from './query';
@@ -223,11 +223,11 @@ function PhoneNetWorth({ data, model, selectedPoint, onSelect }: { readonly data
   const composition = latest === undefined ? [] : netWorthComposition(latest, model.currency);
   const shownPoint = selectedPoint ?? latest?.point.id;
   return <>
-    <section className="networth-phone__lead m-card m-card--hero" aria-label="Net worth" data-testid="net-worth-headline">
+    <section className="networth-phone__lead m-card m-card--hero m-fit-box" aria-label="Net worth" data-testid="net-worth-headline">
       <span className="networth-phone__label">As of {shortDateLabel(model.asOfDate)}</span>
-      <span className="networth-phone__figure">
+      <FitFigure value={model.monthEndNetWorth} className="networth-phone__figure">
         <MoneyText value={model.monthEndNetWorth} sign="auto" tone={model.monthEndNetWorth.isNegative() ? 'negative' : 'neutral'} testId="net-worth" />
-      </span>
+      </FitFigure>
       <ChangeLine change={summary.change} changeBp={summary.changeBp} words={RANGE_WORDS[range]} />
       {!model.monthEndNetWorth.equals(model.netWorth) && (
         <small className="networth-phone__today" data-testid="net-worth-today">Today: <MoneyText value={model.netWorth} sign="auto" /></small>
@@ -249,14 +249,14 @@ function PhoneNetWorth({ data, model, selectedPoint, onSelect }: { readonly data
       </div>
     </section>
     {summary.highest !== undefined && summary.lowest !== undefined && <div className="networth-phone__extremes">
-      <div className="m-card networth-phone__extreme" data-testid="net-worth-highest">
+      <div className="m-card networth-phone__extreme m-fit-box" data-testid="net-worth-highest">
         <span className="networth-phone__label">Highest</span>
-        <MoneyText value={summary.highest.value} sign="auto" />
+        <FitFigure value={summary.highest.value}><MoneyText value={summary.highest.value} sign="auto" /></FitFigure>
         <span className="networth-phone__when">{summary.highest.label}</span>
       </div>
-      <div className="m-card networth-phone__extreme" data-testid="net-worth-lowest">
+      <div className="m-card networth-phone__extreme m-fit-box" data-testid="net-worth-lowest">
         <span className="networth-phone__label">Lowest</span>
-        <MoneyText value={summary.lowest.value} sign="auto" tone={summary.lowest.value.isNegative() ? 'negative' : 'neutral'} />
+        <FitFigure value={summary.lowest.value}><MoneyText value={summary.lowest.value} sign="auto" tone={summary.lowest.value.isNegative() ? 'negative' : 'neutral'} /></FitFigure>
         <span className="networth-phone__when">{summary.lowest.label}</span>
       </div>
     </div>}

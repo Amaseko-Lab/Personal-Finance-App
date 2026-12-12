@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, CircleAlert, CreditCard, Landmark, TrendingUp, type LucideIcon } from 'lucide-react';
-import { ErrorNote, Meter, MoneyText } from '../../components/ui';
+import { ErrorNote, FitFigure, Meter, MoneyText } from '../../components/ui';
 import { Money } from '../../domain/money';
 import { MonthPicker } from '../../components/ui/MonthNav';
 import { filterQueuedAlerts, groupAlerts, type CapturedPurchase } from '../../capture/alerts';
@@ -126,13 +126,13 @@ function spendingLegend(items: OverviewModel['spendingByCategory'], currency: st
 /** Money in and money out for the month, side by side (the redesign's split card), linking to Reports. */
 function MoneyFlowCard({ flow, month, index }: { flow: OverviewModel['monthFlow']; month: string; index: number }): ReactElement {
   return <Link className="m-card m-press m-enter mobile-home__flow" to={`/reports?month=${month}`} style={enterIndex(index)} aria-label="Money in and out this month">
-    <span className="mobile-home__flow-side">
+    <span className="mobile-home__flow-side m-fit-box">
       <span className="mobile-home__flow-label"><ArrowDownLeft size={18} aria-hidden={true} className="mobile-home__in" />Money in</span>
-      <span className="mobile-home__flow-value"><MoneyText value={flow.income} testId="mobile-money-in" /></span>
+      <FitFigure value={flow.income} className="mobile-home__flow-value"><MoneyText value={flow.income} testId="mobile-money-in" /></FitFigure>
     </span>
-    <span className="mobile-home__flow-side">
+    <span className="mobile-home__flow-side m-fit-box">
       <span className="mobile-home__flow-label"><ArrowUpRight size={18} aria-hidden={true} className="mobile-home__out" />Money out</span>
-      <span className="mobile-home__flow-value"><MoneyText value={flow.spending.abs()} testId="mobile-money-out" /></span>
+      <FitFigure value={flow.spending.abs()} className="mobile-home__flow-value"><MoneyText value={flow.spending.abs()} testId="mobile-money-out" /></FitFigure>
     </span>
   </Link>;
 }
@@ -166,14 +166,14 @@ function AccountsSection({ model, index }: { model: OverviewModel; index: number
     <h2 id="mobile-your-accounts" className="mobile-home__subhead">Your accounts</h2>
     <ul className="mobile-home__account-grid">
       {groups.map(({ id, title, caption, count, total, to, Icon }) => <li key={id} className={id === 'bank' ? 'mobile-home__account--wide' : undefined}>
-        <Link className="m-card m-press mobile-home__account" to={to} data-testid={`mobile-accounts-${id}`}>
+        <Link className="m-card m-press mobile-home__account m-fit-box" to={to} data-testid={`mobile-accounts-${id}`}>
           <span className="mobile-home__account-head">
             <span className="mobile-home__account-icon"><Icon size={20} aria-hidden={true} /></span>
             <span className="mobile-home__account-title">{title}</span>
             <span className="mobile-home__count" aria-label={`${count} ${count === 1 ? 'account' : 'accounts'}`}>{count}</span>
           </span>
           <span className="mobile-home__label">{caption}</span>
-          <span className="mobile-home__account-value"><MoneyText value={total} /></span>
+          <FitFigure value={total} className="mobile-home__account-value"><MoneyText value={total} /></FitFigure>
         </Link>
       </li>)}
     </ul>
@@ -216,14 +216,14 @@ function HomeContent({ model, selected, queue, daily, onAttention }: { model: Ov
     <NetWorthHero value={model.monthEndNetWorth} series={model.netWorthHistory} index={slot()} />
     <QuickActions month={String(selected)} index={slot()} />
     <MoneyFlowCard flow={model.monthFlow} month={String(selected)} index={slot()} />
-    <div ref={lead}><section className="mobile-home__lead m-card m-enter" style={enterIndex(slot())} aria-label="Left to spend">
+    <div ref={lead}><section className="mobile-home__lead m-card m-enter m-fit-box" style={enterIndex(slot())} aria-label="Left to spend">
       <div className="mobile-home__lead-head">
         <div className="mobile-home__label">Left to spend</div>
         <Link className="mobile-home__lead-link m-press" to={budgetLink} aria-label="Full budget"><ChevronRight size={22} aria-hidden={true} /></Link>
       </div>
-      <div className="mobile-home__figure">
+      <FitFigure value={remaining} className="mobile-home__figure">
         <MoneyText value={remaining} tone={tone} testId="mobile-left-to-spend" />
-      </div>
+      </FitFigure>
       {daily !== null && <p className="mobile-home__muted"><MoneyText value={daily.amount} /> a day</p>}
       <Meter label="Budget used this month" valueBp={model.budgetPulse.usedBp}
         tone={budgetTone({ isOverspent: remaining.isNegative(), usedBp: model.budgetPulse.usedBp })}
