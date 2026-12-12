@@ -66,6 +66,8 @@ import { useTransactions, type QueryControl } from './useTransactions';
 import { groupByDay, localIsoDate } from './day-groups';
 import { hasActiveFilters, PAGE_SIZES, type TransactionListItem, type TransactionQuery } from './query';
 import { initialOf } from '../format/initial';
+import { billTint } from '../recurring/UpcomingBills';
+import { ActivityShowBar } from './ActivityShowBar';
 import { TransactionDetails } from './TransactionDetails';
 import { TransactionForm, type FormCarryOver, type TransactionFormValues } from './TransactionForm';
 import { RecurringItemDialog, seedFromTransaction } from '../recurring/RecurringItemDialog';
@@ -856,7 +858,11 @@ export function TransactionsPage({
           {!isPhone && <TD className="txn-cell--date num"><DateText value={String(t.date)} /></TD>}
           <TD className={isPhone ? 'txn-cell--payee txn-cell--with-avatar' : 'txn-cell--payee'}>
             {/* The redesign's Activity rows open with the payee's initial in a round tile; decorative. */}
-            {isPhone && <span className="txn-avatar" aria-hidden="true">{initialOf(isPhone && route !== undefined ? route : payee)}</span>}
+            {isPhone && (
+              <span className={`txn-avatar m-tint--${billTint(route ?? payee)}`} aria-hidden="true">
+                {initialOf(route ?? payee)}
+              </span>
+            )}
             <button
               type="button"
               className="txn-cell__link"
@@ -866,9 +872,15 @@ export function TransactionsPage({
             >
               {isPhone && route !== undefined ? route : payee}
             </button>
+            {isPhone && (t.status === 'pending' || categoryKindOf(t) === 'needs') && (
+              <span className="txn-badges">
+                {t.status === 'pending' && <span className="txn-badge txn-badge--pending">Pending</span>}
+                {categoryKindOf(t) === 'needs' && <span className="txn-badge txn-badge--review">Review</span>}
+              </span>
+            )}
             {!isPhone && route !== undefined && <span className="txn-cell__route">{route}</span>}
             {!isPhone && t.status === 'pending' && <span className="txn-pending">Pending</span>}
-            {isNarrow && <PhoneDetail item={item} categories={data.categories} showPending={isPhone} />}
+            {isNarrow && <PhoneDetail item={item} categories={data.categories} showPending={false} />}
           </TD>
           {!isNarrow && (
             <TD className="txn-cell--category">
@@ -881,7 +893,7 @@ export function TransactionsPage({
             </TD>
           )}
           <TD className="txn-cell--amount" numeric={true}>
-            <MoneyText value={t.amount} tone={amountTone(t)} sign="signed" align="right" />
+            <MoneyText value={t.amount} tone={amountTone(t)} sign="signed" align="right" quietCode={isPhone} />
           </TD>
           {!isPhone && (
             <TD className="txn-cell--actions">
@@ -1122,6 +1134,10 @@ export function TransactionsPage({
         categories={data.categories}
         {...(selectToggle !== null ? { trailing: selectToggle } : {})}
       />
+
+      {isPhone && !data.loading && data.error === null && !result.isEmptySource && (
+        <ActivityShowBar transactions={data.transactions} accounts={data.accounts} query={query} patchQuery={patchQuery} today={now()} />
+      )}
 
       {selection.keys.size > 0 && (
         <BulkBar
