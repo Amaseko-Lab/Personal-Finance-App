@@ -43,6 +43,11 @@ export interface MoneyTextProps {
   readonly sign?: 'auto' | 'signed' | 'plain';
   /** Muted styling for zero values (common in ledgers). */
   readonly mutedZero?: boolean;
+  /**
+   * Draws a currency code ("SGD") smaller and quieter than the figure, as the redesign does.
+   * The text stays the same: only the code's size and colour change. A symbol ("$") is left as is.
+   */
+  readonly quietCode?: boolean;
   /** Right-align + block display for table amount columns. */
   readonly align?: 'left' | 'right';
   /** Optional test hook. */
@@ -78,19 +83,22 @@ export function MoneyText({
   mutedZero = false,
   align,
   testId,
+  quietCode = false,
 }: MoneyTextProps): ReactElement {
   const negative = value.minorUnits < 0n;
   const magnitude = negative ? value.negated() : value;
   const signGlyph = negative ? '−' : sign === 'signed' ? '+' : '';
   const effectiveTone: Tone =
     mutedZero && value.isZero() ? 'muted' : tone;
-  const formatted = new Intl.NumberFormat('en-US', {
+  const parts = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: value.currency,
     currencySign: 'standard',
-  }).formatToParts(magnitude.toDecimalString() as unknown as number)
-    .map((p) => p.value)
-    .join('');
+  }).formatToParts(magnitude.toDecimalString() as unknown as number);
+  const isCode = (part: Intl.NumberFormatPart): boolean => part.type === 'currency' && /^[A-Z]{3}$/.test(part.value);
+  const formatted = quietCode && parts.some(isCode)
+    ? parts.map((part, index) => isCode(part) ? <span key={index} className="num__code">{part.value}</span> : part.value)
+    : parts.map((p) => p.value).join('');
   return (
     <span
       className="num"

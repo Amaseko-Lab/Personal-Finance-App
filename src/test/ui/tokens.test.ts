@@ -143,7 +143,7 @@ describe('type and shape scale', () => {
 
   it('has a 16px base and nothing under 12px', () => {
     expect(['--font-size-xs', '--font-size-sm', '--font-size-md', '--font-size-lg'].map(medium)).toEqual([12, 14, 16, 18]);
-    expect(['--font-size-section', '--font-size-figure', '--font-size-title', '--font-size-xl'].map(medium)).toEqual([18, 28, 28, 34]);
+    expect(['--font-size-section', '--font-size-figure', '--font-size-title', '--font-size-xl'].map(medium)).toEqual([17, 28, 24, 36]); // the phone redesign board: 17px sections, 24px titles, 36px display
   });
 
   it('has no hard-coded font size under 12px in any stylesheet', () => {
@@ -165,7 +165,7 @@ describe('type and shape scale', () => {
   it('uses the design system radii and a 44px touch target (48px on phones)', () => {
     expect(token('--radius-lg')).toBe('var(--m-radius-card)');
     expect(token('--radius-md')).toBe('var(--m-radius-chip)');
-    expect([ds('radius-card'), ds('radius-tile'), ds('radius-icon'), ds('radius-nav'), ds('touch')]).toEqual(['22px', '18px', '14px', '26px', '44px']);
+    expect([ds('radius-card'), ds('radius-tile'), ds('radius-icon'), ds('radius-nav'), ds('touch')]).toEqual(['16px', '16px', '12px', '0px', '44px']); // board: 16px cards and tiles, 12px icons, a flat full-width tab bar
     expect(token('--tap-target')).toBe('var(--m-touch)');
     expect(tokensCss).toMatch(/@media \(max-width: 767px\) \{\s*:root \{\s*--tap-target: 48px;/);
   });
@@ -201,8 +201,8 @@ describe('text size scale (Settings › Appearance › Text size)', () => {
 
   it('gives a 14 / 16 / 18 / 20px body at Small / Medium / Large / Extra large', () => {
     expect(Object.values(SCALES).map((scale) => Math.round(sizeAt('--font-size-md', scale)))).toEqual([14, 16, 18, 20]);
-    expect(sizeAt('--font-size-xl', 1)).toBe(34);
-    expect(sizeAt('--font-size-title', 1)).toBe(28);
+    expect(sizeAt('--font-size-xl', 1)).toBe(36);
+    expect(sizeAt('--font-size-title', 1)).toBe(24);
   });
 
   it('never renders anything under 12px, even at Small', () => {

@@ -115,8 +115,8 @@
   min-height: var(--row-height);
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
-  background: var(--c-accent);
-  color: var(--c-on-accent);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   font-size: var(--font-size-sm);
   font-weight: 600;
   text-decoration: none;

@@ -20,9 +20,9 @@
 }
 
 .first-run-action--primary {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  border-color: var(--c-accent);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  border-color: var(--c-primary);
 }
 
 .first-run-action:focus-visible {

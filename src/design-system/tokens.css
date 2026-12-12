@@ -56,6 +56,10 @@
   --c-accent-soft: color-mix(in srgb, var(--c-accent) 16%, transparent);
   --c-accent-line: color-mix(in srgb, var(--c-accent) 45%, transparent);
   --c-on-accent: var(--m-bg);
+  /* The primary button and the Add pill: the board's deeper indigo with white text (4.6:1).
+     A picked accent (data-accent below) fills them with that accent and dark text instead. */
+  --c-primary: var(--m-accent-strong);
+  --c-on-primary: var(--m-on-accent);
   --c-focus: var(--m-link);                    /* 3px outline, 2px offset; one colour whatever the accent */
 
   /* ---- Meaning (fixed: changing the accent never changes what a number means) */
@@ -114,10 +118,10 @@
   --font-size-sm: max(12px, calc(14px * var(--font-scale)));
   --font-size-md: max(12px, calc(16px * var(--font-scale)));        /* body */
   --font-size-lg: max(12px, calc(18px * var(--font-scale)));
-  --font-size-section: max(12px, calc(18px * var(--font-scale)));   /* section headings */
+  --font-size-section: max(12px, calc(17px * var(--font-scale)));   /* section headings */
   --font-size-figure: max(12px, calc(28px * var(--font-scale)));    /* figures */
-  --font-size-title: max(12px, calc(28px * var(--font-scale)));     /* page title */
-  --font-size-xl: max(12px, calc(34px * var(--font-scale)));        /* lead figure */
+  --font-size-title: max(12px, calc(24px * var(--font-scale)));     /* page title */
+  --font-size-xl: max(12px, calc(36px * var(--font-scale)));        /* lead figure */
 
   /* ---- Aliases (names some surfaces used before they were defined; they
      resolve to the canonical tokens above) --------------------------------- */
@@ -187,6 +191,8 @@
 :root[data-accent='rose'] { --c-accent: var(--c-accent-rose); }
 :root[data-accent='lime'] { --c-accent: var(--c-accent-lime); }
 :root[data-accent='brass'] { --c-accent: var(--c-accent-brass); }
+:root[data-accent] { --c-primary: var(--c-accent); --c-on-primary: var(--c-on-accent); }
+:root[data-accent='indigo'] { --c-primary: var(--m-accent-strong); --c-on-primary: var(--m-on-accent); }
 
 /* ---- Text size options (src/app/theme/text-size.ts; Medium removes the attribute) */
 :root[data-text-size='s'] {

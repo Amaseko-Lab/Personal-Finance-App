@@ -43,16 +43,15 @@
 /* Variants: quiet by default; the accent appears only on the primary CTA. */
 
 .meridian-btn--primary {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
 }
 @media (hover: hover) and (pointer: fine) {
   .meridian-btn--primary:hover:not(:disabled) {
-    background: var(--c-accent-text);
+    filter: brightness(1.08);
   }
 }
 .meridian-btn--primary:active:not(:disabled) {
-  background: var(--c-accent-text);
   filter: brightness(0.92);
 }
 
