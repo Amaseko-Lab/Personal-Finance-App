@@ -66,7 +66,7 @@ export function PriceSourcePanel({ settingsStore }: { readonly settingsStore?: P
             helper={<>Get a free key at <a href={KEY_URL} target="_blank" rel="noreferrer noopener">twelvedata.com</a>.</>}
           />
           <label className="settings-theme__option"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember on this device</label>
-          <Button type="submit" variant="primary" disabled={draft.trim() === ''}>Save key</Button>
+          <Button type="submit" variant="primary" disabled={draft.trim() === ''}>Save Twelve Data key</Button>
         </form>
       )}
       {phone

@@ -46,11 +46,11 @@ describe('Settings: price source', () => {
     expect(field.autocomplete).toBe('current-password');
     expect(screen.getByRole('link', { name: 'twelvedata.com' }).getAttribute('href')).toBe('https://twelvedata.com');
     expect(screen.getAllByText(/never sent|Amounts, quantities and account names are never sent/).length).toBeGreaterThan(0);
-    expect((screen.getByRole('button', { name: 'Save key' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Save Twelve Data key' }) as HTMLButtonElement).disabled).toBe(true);
 
     await user.type(field, 'td-secret');
     await user.click(screen.getByLabelText('Remember on this device'));
-    await user.click(screen.getByRole('button', { name: 'Save key' }));
+    await user.click(screen.getByRole('button', { name: 'Save Twelve Data key' }));
     expect(screen.getByRole('status').textContent).toBe('Twelve Data key remembered on this device.');
     expect(screen.queryByDisplayValue('td-secret')).toBeNull();
     expect(local.getItem(PRICE_REMEMBERED_KEY)).toContain('td-secret');
@@ -65,7 +65,7 @@ describe('Settings: price source', () => {
     const { store } = settingsStore();
     render(<PriceSourcePanel settingsStore={store} />);
     await user.type(screen.getByLabelText('Twelve Data API key'), 'not a key');
-    await user.click(screen.getByRole('button', { name: 'Save key' }));
+    await user.click(screen.getByRole('button', { name: 'Save Twelve Data key' }));
     expect(screen.getByRole('alert').textContent).toMatch(/does not look like a Twelve Data key/);
     expect(store.getSnapshot().key).toBeUndefined();
   });
@@ -75,7 +75,7 @@ describe('Settings: price source', () => {
     const { store, local } = settingsStore();
     render(<PriceSourcePanel settingsStore={store} />);
     await user.type(screen.getByLabelText('Twelve Data API key'), 'td-secret');
-    await user.click(screen.getByRole('button', { name: 'Save key' }));
+    await user.click(screen.getByRole('button', { name: 'Save Twelve Data key' }));
     expect(screen.getByText('Twelve Data key saved for this browser session.')).toBeDefined();
     expect(local.getItem(PRICE_REMEMBERED_KEY)).toBeNull();
   });
