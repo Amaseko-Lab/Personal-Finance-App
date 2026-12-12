@@ -13,6 +13,10 @@
 
 .m-home__brand { display: flex; align-items: center; gap: 10px; font: 700 22px/1 var(--m-font); letter-spacing: -0.01em; color: var(--m-text); }
 .m-home__mark { width: 34px; height: auto; flex: none; }
+.m-home__header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.m-home__icon-btn { position: relative; display: grid; place-items: center; min-width: var(--m-touch); min-height: var(--m-touch); border-radius: var(--m-radius-chip); background: var(--m-surface-tile); border: 1px solid var(--m-border); color: var(--m-icon); cursor: pointer; text-decoration: none; }
+.m-home__icon-btn:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }
+.m-home__badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center; background: var(--m-accent); color: var(--m-text); font: var(--m-caption); font-size: 12px; font-weight: 700; }
 .m-home__greeting { margin: var(--m-gap) 0 0; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); color: var(--m-text-2); }
 
 /* The month: the screen title, with the days left under it and the month picker on the right. */
@@ -32,7 +36,7 @@
 .mobile-home .m-card { min-width: 0; }
 
 /* Hero: the one big number. */
-.m-home__hero { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 8px; min-height: 148px; text-decoration: none; color: var(--m-text); }
+.m-home__hero { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 8px; min-height: 184px; text-decoration: none; color: var(--m-text); }
 .mobile-home a.m-home__hero { color: var(--m-text); }
 .m-home__hero-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; z-index: 1; }
 .m-home__label, .mobile-home__label { font: var(--m-caption); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
@@ -113,3 +117,31 @@
 .mobile-home__skeleton--hero { height: 148px; }
 .mobile-home__skeleton--tiles { height: 76px; border-radius: var(--m-radius-tile); }
 .mobile-home__skeleton--card { height: 240px; }
+
+/* Net worth hero: the month's change, with an arrow and a sign, and where the card leads. */
+.m-home__change { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 600; color: var(--m-text); }
+.m-home__hero-link { margin-top: 4px; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-link); }
+
+/* Money in and money out, side by side. */
+.mobile-home a.mobile-home__flow { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 0; text-decoration: none; color: var(--m-text); }
+.mobile-home__flow-side { display: flex; flex-direction: column; gap: 6px; padding: var(--m-gap); min-width: 0; }
+.mobile-home__flow-side + .mobile-home__flow-side { border-left: 1px solid var(--m-divider); }
+.mobile-home__flow-label { display: flex; align-items: center; gap: 6px; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+.mobile-home__flow-value { font: var(--m-h2); font-size: min(calc(20px * var(--font-scale, 1)), 6vw); }
+.mobile-home__in { color: var(--m-positive); }
+.mobile-home__out { color: var(--m-negative); }
+
+/* Your accounts: bank accounts across the top, credit cards and portfolio side by side. */
+.mobile-home__accounts .mobile-home__subhead { margin-bottom: 12px; }
+.mobile-home ul.mobile-home__account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mobile-home__account--wide { grid-column: 1 / -1; }
+.mobile-home a.mobile-home__account { display: flex; flex-direction: column; gap: 6px; height: 100%; text-decoration: none; color: var(--m-text); }
+.mobile-home__account-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.mobile-home__account-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: var(--m-radius-icon); background: var(--m-surface-raised); color: var(--m-icon); }
+.mobile-home__account-title { flex: 1; min-width: 0; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); font-weight: 600; }
+.mobile-home__count { min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px; background: var(--m-surface-raised); font: var(--m-caption); font-size: 12px; font-weight: 700; color: var(--m-text); }
+.mobile-home__account-value { font: var(--m-h2); font-size: min(calc(20px * var(--font-scale, 1)), 6vw); }
+.m-home__bell-note { margin: 8px 0 0; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+.m-home__name { font: inherit; }
+.mobile-home__attention-list:focus { outline: none; }
+.mobile-home__attention-list:focus-visible { outline: 3px solid var(--m-link); }

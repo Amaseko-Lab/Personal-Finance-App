@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { CalendarDays, ChevronDown, ChevronRight, CircleAlert } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, CircleAlert, CreditCard, Landmark, TrendingUp, type LucideIcon } from 'lucide-react';
 import { ErrorNote, Meter, MoneyText } from '../../components/ui';
 import { Money } from '../../domain/money';
 import { MonthPicker } from '../../components/ui/MonthNav';
 import { filterQueuedAlerts, groupAlerts, type CapturedPurchase } from '../../capture/alerts';
 import { isNativeApp, nativeCaptureQueue, type CaptureQueue } from '../../capture/native';
 import { basisPointsText } from '../../viz/format';
-import { MeridianMark, NetWorthHero, QuickActions, SpendingDonut, enterIndex, greetingFor, type DonutSlice } from './HomeParts';
+import { HomeHeader, NetWorthHero, QuickActions, SpendingDonut, enterIndex, greetingFor, type DonutSlice } from './HomeParts';
 import { PageHeader } from '../shell/AppShell';
 import { DateText } from '../format/DateText';
 import { formatMonth } from '../format/dates';
@@ -123,7 +123,64 @@ function spendingLegend(items: OverviewModel['spendingByCategory'], currency: st
   return { rows, slices, bp };
 }
 
-function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; selected: OverviewData['selected']; queue: Pick<CaptureQueue, 'list'>; daily: ReturnType<typeof dailyAllowance> }): ReactElement {
+/** Money in and money out for the month, side by side (the redesign's split card), linking to Reports. */
+function MoneyFlowCard({ flow, month, index }: { flow: OverviewModel['monthFlow']; month: string; index: number }): ReactElement {
+  return <Link className="m-card m-press m-enter mobile-home__flow" to={`/reports?month=${month}`} style={enterIndex(index)} aria-label="Money in and out this month">
+    <span className="mobile-home__flow-side">
+      <span className="mobile-home__flow-label"><ArrowDownLeft size={18} aria-hidden={true} className="mobile-home__in" />Money in</span>
+      <span className="mobile-home__flow-value"><MoneyText value={flow.income} testId="mobile-money-in" /></span>
+    </span>
+    <span className="mobile-home__flow-side">
+      <span className="mobile-home__flow-label"><ArrowUpRight size={18} aria-hidden={true} className="mobile-home__out" />Money out</span>
+      <span className="mobile-home__flow-value"><MoneyText value={flow.spending.abs()} testId="mobile-money-out" /></span>
+    </span>
+  </Link>;
+}
+
+interface AccountGroup { readonly id: string; readonly title: string; readonly caption: string; readonly count: number; readonly total: Money; readonly to: string; readonly Icon: LucideIcon }
+
+/**
+ * "Your accounts": bank accounts, credit cards and the portfolio, each a card with its count and its
+ * exact total. Bank is checking, savings and cash; credit is cards and other debts; the portfolio is
+ * the investments' market value when there is one. A group with no open account is left out.
+ */
+export function accountGroups(model: Pick<OverviewModel, 'accounts' | 'investments' | 'currency'>): AccountGroup[] {
+  const open = model.accounts.filter((row) => !row.archived);
+  const sum = (types: readonly string[]) => {
+    const rows = open.filter((row) => types.includes(row.account.type));
+    return { count: rows.length, total: rows.reduce((total, row) => total.plus(row.currentBalance), Money.zero(model.currency)) };
+  };
+  const bank = sum(['checking', 'savings', 'cash']);
+  const credit = sum(['credit', 'liability']);
+  const groups: AccountGroup[] = [];
+  if (bank.count > 0) groups.push({ id: 'bank', title: 'Bank accounts', caption: 'Available balance', ...bank, to: '/settings/accounts', Icon: Landmark });
+  if (credit.count > 0) groups.push({ id: 'credit', title: 'Credit cards', caption: 'Outstanding', count: credit.count, total: credit.total.abs(), to: '/settings/accounts', Icon: CreditCard });
+  if (model.investments !== null) groups.push({ id: 'portfolio', title: 'Portfolio', caption: 'Market value', count: model.investments.accountCount, total: model.investments.marketValue, to: '/investments', Icon: TrendingUp });
+  return groups;
+}
+
+function AccountsSection({ model, index }: { model: OverviewModel; index: number }): ReactElement | null {
+  const groups = accountGroups(model);
+  if (groups.length === 0) return null;
+  return <section className="mobile-home__accounts m-enter" style={enterIndex(index)} aria-labelledby="mobile-your-accounts">
+    <h2 id="mobile-your-accounts" className="mobile-home__subhead">Your accounts</h2>
+    <ul className="mobile-home__account-grid">
+      {groups.map(({ id, title, caption, count, total, to, Icon }) => <li key={id} className={id === 'bank' ? 'mobile-home__account--wide' : undefined}>
+        <Link className="m-card m-press mobile-home__account" to={to} data-testid={`mobile-accounts-${id}`}>
+          <span className="mobile-home__account-head">
+            <span className="mobile-home__account-icon"><Icon size={20} aria-hidden={true} /></span>
+            <span className="mobile-home__account-title">{title}</span>
+            <span className="mobile-home__count" aria-label={`${count} ${count === 1 ? 'account' : 'accounts'}`}>{count}</span>
+          </span>
+          <span className="mobile-home__label">{caption}</span>
+          <span className="mobile-home__account-value"><MoneyText value={total} /></span>
+        </Link>
+      </li>)}
+    </ul>
+  </section>;
+}
+
+function HomeContent({ model, selected, queue, daily, onAttention }: { model: OverviewModel; selected: OverviewData['selected']; queue: Pick<CaptureQueue, 'list'>; daily: ReturnType<typeof dailyAllowance>; onAttention?: (count: number) => void }): ReactElement {
   const lead = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -147,6 +204,8 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
   const from = monthStartDate(model.month);
   const to = monthEndDate(model.month);
   const hasAttention = latest !== undefined || watch.length > 0;
+  const attentionCount = (latest === undefined ? 0 : 1) + watch.length;
+  useEffect(() => { onAttention?.(attentionCount); return () => onAttention?.(0); }, [attentionCount, onAttention]);
   // Cards rise in order, top to bottom (DESIGN.md, Motion): the hero is 1, the tiles 2, and so on.
   let next = 0;
   const slot = (): number => ++next;
@@ -156,6 +215,7 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
     </div>
     <NetWorthHero value={model.monthEndNetWorth} series={model.netWorthHistory} index={slot()} />
     <QuickActions month={String(selected)} index={slot()} />
+    <MoneyFlowCard flow={model.monthFlow} month={String(selected)} index={slot()} />
     <div ref={lead}><section className="mobile-home__lead m-card m-enter" style={enterIndex(slot())} aria-label="Left to spend">
       <div className="mobile-home__lead-head">
         <div className="mobile-home__label">Left to spend</div>
@@ -186,10 +246,11 @@ function HomeContent({ model, selected, queue, daily }: { model: OverviewModel; 
         </div>}
       </div>
     </section></div>
+    <AccountsSection model={model} index={slot()} />
     {model.upcomingBills !== null && <Section title="Upcoming bills" index={slot()}>
       <UpcomingBillsList compact={true} bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
     </Section>}
-    {hasAttention && <section className="mobile-home__attention-list m-card m-enter" style={enterIndex(slot())} aria-label="Needs attention">
+    {hasAttention && <section id="mobile-needs-attention" tabIndex={-1} className="mobile-home__attention-list m-card m-enter" style={enterIndex(slot())} aria-label="Needs attention">
       <AttentionSummary count={(latest === undefined ? 0 : 1) + watch.length}
         label={attentionLabel(watch.length, purchases.length)}>
         <ul>
@@ -252,6 +313,8 @@ function HomeSkeleton(): ReactElement {
 
 export function MobileHome({ data, queue = nativeCaptureQueue }: { data: OverviewData; queue?: Pick<CaptureQueue, 'list'> }): ReactElement {
   const display = formatMonth(data.selected);
+  const [attention, setAttention] = useState(0);
+  const [bellNote, setBellNote] = useState(false);
   const model = data.model;
   const showHome = data.error === null && !data.loading && model !== null && model.history.hasAnyTransaction;
   const daily = showHome ? dailyAllowance(data.selected, model.budgetPulse.remaining, new Date()) : null;
@@ -260,9 +323,18 @@ export function MobileHome({ data, queue = nativeCaptureQueue }: { data: Overvie
   else if (data.loading || model === null) content = <HomeSkeleton />;
   else if (model.accounts.length === 0 && !model.history.hasAnyTransaction) content = <FirstRunWelcome />;
   else if (!model.history.hasAnyTransaction) content = <NoTransactionsState />;
-  else content = <HomeContent model={model} selected={data.selected} queue={queue} daily={daily} />;
+  else content = <HomeContent model={model} selected={data.selected} queue={queue} daily={daily} onAttention={setAttention} />;
   return <div className="mobile-home-page m-app m-home">
-    <div className="m-home__brand"><MeridianMark /><span>Meridian</span></div>
+    <HomeHeader attention={attention} onBell={() => {
+      const target = document.getElementById('mobile-needs-attention');
+      if (target === null) { setBellNote(true); return; }
+      setBellNote(false);
+      target.scrollIntoView({ block: 'start' });
+      target.focus({ preventScroll: true });
+      const summary = target.querySelector<HTMLButtonElement>('button[aria-expanded="false"]');
+      summary?.click();
+    }} />
+    {bellNote && <p className="m-home__bell-note" role="status">Nothing needs you right now.</p>}
     <p className="m-home__greeting">{greetingFor(new Date())}</p>
     <PageHeader title={display}
       {...(daily !== null ? { context: `${daily.days} ${daily.days === 1 ? 'day' : 'days'} left` } : {})}

@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { ChartColumn, ChevronRight, Plus, Target, Wallet, type LucideIcon } from 'lucide-react';
+import { Bell, ChartColumn, ChevronRight, Plus, Settings, Target, Wallet, type LucideIcon } from 'lucide-react';
 import { MoneyText } from '../../components/ui';
 import { Money } from '../../domain/money';
 import type { MoneyTimeSeries } from '../../viz/models';
@@ -128,6 +128,37 @@ function NetWorthLine({ series }: { readonly series: MoneyTimeSeries }): ReactEl
   </svg>;
 }
 
+/**
+ * The header row of phone Home (DESIGN.md, Home order): the logo on the left, then the bell and the
+ * profile on the right. The bell takes the reader to what needs them on this screen, and says how many
+ * things there are; the profile opens Settings.
+ */
+export function HomeHeader({ attention, onBell }: { readonly attention: number; readonly onBell: () => void }): ReactElement {
+  const bellName = attention === 0 ? 'Nothing needs you' : `${attention} ${attention === 1 ? 'thing needs' : 'things need'} you`;
+  return <div className="m-home__brand">
+    <MeridianMark /><span className="m-home__name">Meridian</span>
+    <span className="m-home__header-actions">
+      <button type="button" className="m-home__icon-btn m-press" aria-label={bellName} onClick={onBell}>
+        <Bell size={22} aria-hidden={true} />
+        {attention > 0 && <span className="m-home__badge" aria-hidden="true">{attention}</span>}
+      </button>
+      <Link className="m-home__icon-btn m-press" to="/settings" aria-label="Settings"><Settings size={22} aria-hidden={true} /></Link>
+    </span>
+  </div>;
+}
+
+/** "▲ +$1,200.00 this month": the last history point's own change, with an arrow and a sign (DESIGN.md: never colour alone). */
+function HeroChange({ series }: { readonly series: MoneyTimeSeries }): ReactElement | null {
+  const last = series.points.at(-1);
+  if (last === undefined || series.points.length < 2) return null;
+  const change = last.change;
+  const arrow = change.isNegative() ? '▼' : change.isZero() ? '' : '▲';
+  return <span className="m-home__change" data-testid="net-worth-change">
+    {arrow !== '' && <span aria-hidden="true">{arrow} </span>}
+    <MoneyText value={change} sign="signed" tone={change.isNegative() ? 'negative' : change.isZero() ? 'neutral' : 'positive'} /> this month
+  </span>;
+}
+
 /** The one hero card on the screen: net worth at the end of the month, the whole card a link. */
 export function NetWorthHero({ value, series, index }: { readonly value: Money; readonly series: MoneyTimeSeries; readonly index: number }): ReactElement {
   const shown = useNetWorthCountUp(value);
@@ -135,6 +166,8 @@ export function NetWorthHero({ value, series, index }: { readonly value: Money; 
     <span className="m-home__hero-text">
       <span className="m-home__label">Net worth</span>
       <span className="m-home__display"><MoneyText value={shown} tone="neutral" testId="net-worth" /></span>
+      <HeroChange series={series} />
+      <span className="m-home__hero-link">View net worth and portfolio</span>
     </span>
     <ChevronRight className="m-home__chevron" size={22} aria-hidden={true} />
     <NetWorthLine series={series} />
