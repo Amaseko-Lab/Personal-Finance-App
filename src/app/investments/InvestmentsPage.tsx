@@ -715,7 +715,7 @@ export function InvestmentsPage({ data, prices }: { readonly data: InvestmentsDa
     <PageHeader
       title="Investments"
       {...(prices !== undefined && prices.hasKey
-        ? { actions: <Button onClick={() => { if (!prices.running) prices.refresh(); }} aria-disabled={prices.running || undefined}><RefreshCw size={16} aria-hidden={true} /> {prices.running ? 'Refreshing…' : 'Refresh prices'}</Button> }
+        ? { actions: <Button variant="ghost" onClick={() => { if (!prices.running) prices.refresh(); }} aria-disabled={prices.running || undefined}><RefreshCw size={16} aria-hidden={true} /> {prices.running ? 'Refreshing…' : 'Refresh prices'}</Button> }
         : {})}
     />
     <div className="investments-page">

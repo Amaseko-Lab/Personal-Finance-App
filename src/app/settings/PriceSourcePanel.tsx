@@ -30,7 +30,7 @@ export function PriceSourcePanel({ settingsStore }: { readonly settingsStore?: P
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <section className="settings-section" aria-labelledby="price-source-title">
+    <section className="settings-section m-card" aria-labelledby="price-source-title">
       <h2 id="price-source-title">Price source</h2>
       <p>Optional. Fetches the daily closing price of each holding that has a symbol, once a day when you open Investments. Prices you enter yourself are never replaced.</p>
       {settings.key !== undefined ? (
@@ -53,7 +53,7 @@ export function PriceSourcePanel({ settingsStore }: { readonly settingsStore?: P
             }
           }}
         >
-          <input className="settings-visually-hidden" type="text" name="username" autoComplete="username" value="twelvedata-api-key" readOnly tabIndex={-1} aria-hidden="true" />
+          <input className="meridian-visually-hidden" type="text" name="username" autoComplete="username" value="twelvedata-api-key" readOnly tabIndex={-1} aria-hidden="true" />
           <TextField
             label="Twelve Data API key"
             type="password"
