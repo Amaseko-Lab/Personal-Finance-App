@@ -341,3 +341,51 @@
   font-weight: 700;
   vertical-align: middle;
 }
+
+/* Phone holdings as the board's rows: tile, name over "SYM · N units", and the value over its ▲ or ▼ change.
+   Quantity, price, cost basis and gain stay behind the row's Details tap. */
+@media (max-width: 767px) {
+  .investments-table tr.investments-holding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 14px;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--m-divider);
+  }
+  .investments-table tr.investments-holding > th {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+  }
+  .investments-table tr.investments-holding > td { grid-column: 1 / -1; width: auto; }
+  .investments-table tr.investments-holding > td[data-label="Value"] {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    padding: 0;
+    text-align: right;
+    font-size: calc(15px * var(--font-scale, 1));
+    font-weight: 600;
+    color: var(--m-text);
+  }
+  .investments-table tr.investments-holding > td[data-label="Value"]::before { display: none; }
+  .investments-table tr.investments-holding > td.investments-table__actions { padding-top: var(--space-2); }
+  .investments-holding .investments-tile { flex: none; margin-right: 0; font-size: 12px; }
+  .investments-holding__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .investments-holding__name { font-size: calc(15px * var(--font-scale, 1)); font-weight: 500; color: var(--m-text); overflow-wrap: break-word; }
+  .investments-holding__meta { font-size: calc(13px * var(--font-scale, 1)); font-weight: 400; color: var(--m-text-2); }
+  .investments-holding .investments-class { align-self: flex-start; margin-left: 0; }
+  .investments-holding__change { font-size: calc(13px * var(--font-scale, 1)); font-weight: 500; }
+  .investments-holding__change--up { color: var(--m-positive); }
+  .investments-holding__change--down { color: var(--m-negative); }
+  .investments-add-row { min-height: 52px; gap: 8px; justify-content: center; color: var(--m-link); font-size: calc(15px * var(--font-scale, 1)); font-weight: 500; }
+}

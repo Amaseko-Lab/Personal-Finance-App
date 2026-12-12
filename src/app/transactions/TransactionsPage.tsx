@@ -32,7 +32,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
-import { Check, ChevronLeft, ChevronRight, Ellipsis, ListChecks, ScanLine, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Download, Ellipsis, ListChecks, ScanLine, X } from 'lucide-react';
 import { PageHeader } from '../shell/AppShell';
 import { useIsNarrow, useIsPhone } from '../shell/useIsPhone';
 import {
@@ -990,6 +990,9 @@ export function TransactionsPage({
               returnFocus={receiptFocus} />
             {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
               openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} onCountChange={setCaptureCount} />}
+            {/* Phone: Export sits in the header beside More, as on the board. */}
+            {isPhone && <IconButton label={exporting ? 'Preparing export' : 'Export transactions'} icon={Download}
+              disabled={data.loading || data.error !== null || exporting} onClick={() => void exportCsv()} />}
             {isPhone
               ? <IconButton ref={moreButtonRef} label="More" icon={Ellipsis} className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
               : <Button ref={moreButtonRef} variant="ghost" className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>}
@@ -1046,9 +1049,11 @@ export function TransactionsPage({
               </Button>}
             </>
           )}
-          <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); void exportCsv(); }}>
-            {exporting ? (isPhone ? 'Preparing…' : 'Preparing CSV…') : (isPhone ? 'Export' : 'Export CSV')}
-          </Button>
+          {!isPhone && (
+            <Button disabled={data.loading || data.error !== null || exporting} onClick={() => { setMoreOpen(false); void exportCsv(); }}>
+              {exporting ? 'Preparing CSV…' : 'Export CSV'}
+            </Button>
+          )}
           <Button aria-haspopup="dialog" disabled={data.loading || data.error !== null}
             onClick={() => { setMoreOpen(false); suggestFromMore.current = true; setSuggestRows(pageRows.filter((t) => isCategorizable(t) && t.categoryId === undefined)); }}>
             {isPhone ? 'Suggest categories' : 'Suggest categories for uncategorized rows'}
