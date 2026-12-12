@@ -613,7 +613,7 @@ function PhoneSummary({ model }: { readonly model: InvestmentsModel }): ReactEle
       {p.allocation.length > 0 && (
         <section className="investments-allocation-card m-card" aria-labelledby="investments-allocation-heading">
           <h2 id="investments-allocation-heading">Allocation</h2>
-          <AllocationBar model={model} />
+          <div className="investments-allocation"><AllocationBar model={model} /></div>
         </section>
       )}
     </>
