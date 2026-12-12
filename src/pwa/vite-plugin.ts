@@ -21,9 +21,9 @@ const STATIC_URLS = [
   '/icons/icon-maskable-512.png',
   // Self-hosted fonts and their licences (public/fonts): precached so the type
   // is identical offline. The e2e suite requires every dist file in the list.
-  '/fonts/OFL-plus-jakarta-sans.txt',
-  '/fonts/plus-jakarta-sans-latin-ext.woff2',
-  '/fonts/plus-jakarta-sans-latin.woff2',
+  '/fonts/OFL-inter.txt',
+  '/fonts/inter-latin-ext.woff2',
+  '/fonts/inter-latin.woff2',
 ] as const;
 
 /**

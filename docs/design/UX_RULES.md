@@ -1,6 +1,6 @@
 # UX_RULES.md — Interface Rules for Meridian
 
-> Stage 0 foundation. Abstract, product-specific rules distilled from the Web Interface Guidelines + WCAG 2.2 AA floor, tuned for a **calm, dense, trustworthy finance tool**. These are commitments the UI must obey in every screen. Concrete values/look live in DESIGN_SYSTEM / COMPONENT_LIBRARY (Stage 1); this doc is the "why" and the musts.
+> Stage 0 foundation. Abstract, product-specific rules distilled from the Web Interface Guidelines + WCAG 2.2 AA floor, tuned for a **calm, dense, trustworthy finance tool**. These are commitments the UI must obey in every screen. Concrete values and the look live only in [meridian-ds/DESIGN.md](../../meridian-ds/DESIGN.md); this doc is the "why" and the musts (behaviour, accessibility, density).
 
 ## 1. Accessibility (hard floor, WCAG 2.2 AA)
 

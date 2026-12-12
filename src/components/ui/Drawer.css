@@ -15,8 +15,9 @@
   inset: 0;
   z-index: 70;
   background: var(--c-backdrop);
-  animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Meridian design system: the scrim fades in, linear (DESIGN.md, Motion). */
+  animation-duration: var(--m-dur-base);
+  animation-timing-function: linear;
   animation-fill-mode: both;
 }
 
@@ -39,19 +40,20 @@
   flex-direction: column;
   max-height: calc(100dvh - var(--space-12));
   padding: var(--space-2) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
-  border: 1px solid var(--c-border-strong);
+  border: 1px solid var(--m-border-strong);
   border-bottom: 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--c-surface-raised);
+  border-radius: var(--m-radius-card) var(--m-radius-card) 0 0;
+  background: var(--m-surface-raised);
   color: var(--c-text);
   box-shadow: var(--elev-3);
   outline: none;
   /* From vaul: the sheet follows the finger; it eases back when released. */
   touch-action: none;
   will-change: transform;
-  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
-  animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Slides up in 320ms on the sheet curve (DESIGN.md, Motion). */
+  transition: transform var(--m-dur-sheet) var(--m-ease-sheet);
+  animation-duration: var(--m-dur-sheet);
+  animation-timing-function: var(--m-ease-sheet);
   animation-fill-mode: both;
 }
 

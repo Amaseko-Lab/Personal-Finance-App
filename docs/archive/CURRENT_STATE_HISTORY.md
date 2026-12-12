@@ -27,8 +27,8 @@ The starting tree contained existing encrypted-backup planning edits, retained l
 
 ## Encrypted-backup planning investigation (2026-10-02–03)
 
-Documentation-only [plan, evidence and review gates](../roadmap/ENCRYPTED_BACKUP_PLAN.md)
-and [candidate container specification](../security/ENCRYPTED_BACKUP_FORMAT.md).
+Documentation-only [plan, evidence and review gates](secure-sync/ENCRYPTED_BACKUP_PLAN.md)
+and [candidate container specification](secure-sync/ENCRYPTED_BACKUP_FORMAT.md).
 No encrypted backup is implemented; existing export remains plaintext logical
 format 4 and restore accepts 1–4. Optional recovery-key planning reflects the
 owner's choice. Cryptographic specialist, dependency, parameter and browser
@@ -58,20 +58,20 @@ documented decision gates and separate authorization.
 
 | Roadmap stage | What it added | Report |
 |---|---|---|
-| 13 Import | OFX/QFX/QIF, CSV dialects, cross-source duplicates, reconciliation, import history | [STAGE13](../roadmap/STAGE13_IMPORT_REPORT.md) |
-| 14 Reporting | Income, cash flow, category trends, net-worth breakdown, drill-down | [STAGE14](../roadmap/STAGE14_REPORTING_REPORT.md) |
-| 15 Planning | Exact projection engine, `/plan` scenarios, events, milestones | [STAGE15](../roadmap/STAGE15_PLANNING_REPORT.md) |
-| 16 Investments | Cost basis, asset classes, flows, gains, market-value net worth; schema v8, backup format 4 | [STAGE16](../roadmap/STAGE16_INVESTMENTS_REPORT.md) |
-| 17 Dashboard | Overview as the unified dashboard; background refresh across routes | [STAGE17](../roadmap/STAGE17_DASHBOARD_REPORT.md) |
-| 18 Assistant | On-device assistant with sourced facts; optional consent-gated Claude | [STAGE18](../roadmap/STAGE18_ASSISTANT_REPORT.md) |
-| 19 UX polish | axe WCAG 2.2 AA gate (0 serious/critical), AA tokens, More menu, theme setting | [STAGE19](../roadmap/STAGE19_UX_REPORT.md) |
-| 20 Release | Code splitting, CSP and headers, size limits, migration chain, security review | [STAGE20](../roadmap/STAGE20_RELEASE_REPORT.md) |
+| 13 Import | OFX/QFX/QIF, CSV dialects, cross-source duplicates, reconciliation, import history | [STAGE13](release-1.0/STAGE13_IMPORT_REPORT.md) |
+| 14 Reporting | Income, cash flow, category trends, net-worth breakdown, drill-down | [STAGE14](release-1.0/STAGE14_REPORTING_REPORT.md) |
+| 15 Planning | Exact projection engine, `/plan` scenarios, events, milestones | [STAGE15](release-1.0/STAGE15_PLANNING_REPORT.md) |
+| 16 Investments | Cost basis, asset classes, flows, gains, market-value net worth; schema v8, backup format 4 | [STAGE16](release-1.0/STAGE16_INVESTMENTS_REPORT.md) |
+| 17 Dashboard | Overview as the unified dashboard; background refresh across routes | [STAGE17](release-1.0/STAGE17_DASHBOARD_REPORT.md) |
+| 18 Assistant | On-device assistant with sourced facts; optional consent-gated Claude | [STAGE18](release-1.0/STAGE18_ASSISTANT_REPORT.md) |
+| 19 UX polish | axe WCAG 2.2 AA gate (0 serious/critical), AA tokens, More menu, theme setting | [STAGE19](release-1.0/STAGE19_UX_REPORT.md) |
+| 20 Release | Code splitting, CSP and headers, size limits, migration chain, security review | [STAGE20](release-1.0/STAGE20_RELEASE_REPORT.md) |
 
 ## 1.0 release-candidate verification (verified in production; promoted to 1.0.0)
 
-See [`docs/roadmap/RC1_VERIFICATION_REPORT.md`](../roadmap/RC1_VERIFICATION_REPORT.md)
+See [`docs/archive/release-1.0/RC1_VERIFICATION_REPORT.md`](release-1.0/RC1_VERIFICATION_REPORT.md)
 and the completed independent audit in
-[`docs/INDEPENDENT_RELEASE_VERIFICATION.md`](../INDEPENDENT_RELEASE_VERIFICATION.md).
+[`docs/archive/release-1.0/INDEPENDENT_RELEASE_VERIFICATION.md`](release-1.0/INDEPENDENT_RELEASE_VERIFICATION.md).
 The release candidate was `1.0.0-rc.1`; it was promoted to `1.0.0` on
 2026-09-30 with no code change.
 
@@ -118,7 +118,7 @@ The release candidate was `1.0.0-rc.1`; it was promoted to `1.0.0` on
     pass.
   - Manifest, service worker and precache: pass.
   - Browser install control, checked by hand in Chrome: pass.
-  - Details: section 14 of `docs/INDEPENDENT_RELEASE_VERIFICATION.md`.
+  - Details: section 14 of `docs/archive/release-1.0/INDEPENDENT_RELEASE_VERIFICATION.md`.
 - **Still open:** nothing from the release audit. The version is `1.0.0`, tagged
   `v1.0.0`.
 
@@ -169,7 +169,7 @@ The release candidate was `1.0.0-rc.1`; it was promoted to `1.0.0` on
 > Overview / net-worth journey), Stage 11 local data ownership, Stage 12 ledger
 > CSV / spreadsheet export, Stage 13 PWA install / offline productization,
 > Stage 14 reports beyond the Overview, and **Stage 15 — investment holdings and
-> manual valuation — are complete. See `docs/STAGE15_REPORT.md`.**
+> manual valuation — are complete. See `docs/archive/stages/STAGE15_REPORT.md`.**
 > Repository Stage 16 was superseded by the owner's roadmap Stages 13–20 (above).
 
 ## What Stage 15 produced
@@ -225,7 +225,7 @@ VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=4 | PASS
 
 F2 (restore-refresh test), F3 (database currency-lock trigger) and F4
 (entry-point coverage) were repaired in scope; F1 (pre-existing jsdom timeouts)
-is deferred. Details in `docs/STAGE15_REPORT.md`.
+is deferred. Details in `docs/archive/stages/STAGE15_REPORT.md`.
 
 A fresh cycle-2 verifier then re-checked the repairs, the split test (every original assertion retained), the documentation and the test counts:
 
@@ -297,7 +297,7 @@ PASS WITH FOLLOW-UPS — Stage 14 may close; listed follow-ups remain outside sc
 A new minor F5 (collision disambiguation not visible) was repaired. Deferred:
 the pre-existing jsdom timeouts, the Budget net-refund display, the absence of a
 category filter in the `/transactions` URL contract, and the mobile entry point
-being the Overview link. Details in `docs/STAGE14_REPORT.md`.
+being the Overview link. Details in `docs/archive/stages/STAGE14_REPORT.md`.
 
 ## What Stage 13 produced (previous)
 
@@ -348,7 +348,7 @@ default, in files that do not render the PWA surface. The untouched Stage 12
 baseline fails the same way on the same machine, and the identical suite passes in
 full with `npx vitest run --maxWorkers=6` (78 files / 713 tests). Timeouts were not
 changed (that would retime existing tests outside the stage). Deferred as F1 in
-`docs/STAGE13_REPORT.md`.
+`docs/archive/stages/STAGE13_REPORT.md`.
 
 No existing test was weakened, deleted, skipped, relaxed or retimed.
 
@@ -366,7 +366,7 @@ PASS WITH FOLLOW-UPS — Stage 13 may close; listed follow-ups remain outside sc
 0 BLOCKER / 0 REQUIRED / 5 FOLLOW-UP: load-sensitive jsdom timeouts (pre-existing),
 a stale update banner in a second tab (multi-tab is a non-goal), silent first-install
 failure while online, cache version excluding template code, and SVG-only icons.
-Details in `docs/STAGE13_REPORT.md`.
+Details in `docs/archive/stages/STAGE13_REPORT.md`.
 
 ## What Stage 12 produced (previous)
 
@@ -380,7 +380,7 @@ Details in `docs/STAGE13_REPORT.md`.
   child allocation rows only, so spreadsheet sums cannot double-count the parent.
   The exact column names/order, missing-field rules, transfer counterparties,
   status/kind representation and child reconciliation rule live in
-  `docs/STAGE12_REPORT.md` and `.hermes/plans/STAGE12_LEDGER_CSV_EXPORT_PLAN.md`.
+  `docs/archive/stages/STAGE12_REPORT.md` and `docs/archive/plans/STAGE12_LEDGER_CSV_EXPORT_PLAN.md`.
 - **Exact financial representation:** `Amount` is `Money.toDecimalString()`
   signed fixed-two-decimal text, never a float or locale display. Stored `Kind`
   distinguishes income, expense, transfer and opening balance; `Status` preserves
@@ -421,7 +421,7 @@ It found **0 BLOCKER / 0 REQUIRED / 2 FOLLOW-UP**. The follow-ups are outside
 the acceptance boundary: existing compact-viewport coverage already exercises
 the new wrapping action but does not name it in a dedicated assertion, and the
 synchronous serialize/download handler cannot visibly paint its busy label. Full
-detail and evidence are in `docs/STAGE12_REPORT.md`.
+detail and evidence are in `docs/archive/stages/STAGE12_REPORT.md`.
 
 ## What Stage 11 produced (previous)
 
@@ -518,7 +518,7 @@ re-run, and a **second fresh agent re-verified the whole stage diff**:
 VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=0 | PASS — Stage 11 satisfies the approved acceptance boundary.
 ```
 
-Remaining limitations are recorded in `docs/STAGE11_REPORT.md`; none is an open
+Remaining limitations are recorded in `docs/archive/stages/STAGE11_REPORT.md`; none is an open
 finding against the approved boundary. Two are worth knowing: legacy v1 restore
 empties newer collections **by design**, and `validateBackup` does not require a
 categorization-provenance `transactionId` to exist in the payload (such a payload
@@ -661,14 +661,14 @@ reproduced the counts exactly, and returned:
 VERDICT: BLOCKER=0 REQUIRED=0 FOLLOW-UP=1 | PASS — Stage 10 satisfies the approved acceptance boundary.
 ```
 
-Its one FOLLOW-UP was a documentation inaccuracy in `docs/STAGE10_REPORT.md`
+Its one FOLLOW-UP was a documentation inaccuracy in `docs/archive/stages/STAGE10_REPORT.md`
 (a stale-async test's location described wrongly); the wording was corrected,
 along with a mismatch between the `MonthlyFlowPeriod.income` comment in
 `src/viz/models.ts` ("non-negative magnitude") and the **signed** value the
 application actually supplies (comment only, no behaviour change). Both repairs
 are documentation/comment-only and the full gate chain was re-run afterwards.
 
-Remaining FOLLOW-UP items are recorded in `docs/STAGE10_REPORT.md` and are all
+Remaining FOLLOW-UP items are recorded in `docs/archive/stages/STAGE10_REPORT.md` and are all
 outside the Stage 10 acceptance boundary — including the two that would require
 an explicit scope decision the stage forbids (`/net-worth` issuing its own
 snapshot rather than an app-wide cache, and the date-scoped-not-unique drill
@@ -817,7 +817,7 @@ over-stated the panel total). That finding was adjudicated valid
 (signed contributions, magnitude-of-sum reconciliation, sign-aware display), and
 re-verified green with two adversarial regression tests. Builder-side findings
 are 0 BLOCKER / 0 REQUIRED / 6 FOLLOW-UP (deferred, not repaired). A later
-documentation REQUIRED for stale pre-repair wording in `docs/STAGE8_REPORT.md`
+documentation REQUIRED for stale pre-repair wording in `docs/archive/stages/STAGE8_REPORT.md`
 was fixed without production changes. A fresh narrow independent re-verification
 confirmed both documents agree and returned **`PASS — Stage 8 satisfies the
 approved acceptance boundary.`** The Stage 8 repairs are included in the
@@ -944,7 +944,7 @@ src/domain/budget/{budget,rollover-policy,assignment,month,errors}.ts  # reused 
   retains historical Stage 5 framing; both predate Stage 10 and were deliberately
   left historical.
 - Full list, with each item re-checked against the implementation at closeout:
-  `docs/STAGE10_REPORT.md`.
+  `docs/archive/stages/STAGE10_REPORT.md`.
 
 ## Next recommended task
 

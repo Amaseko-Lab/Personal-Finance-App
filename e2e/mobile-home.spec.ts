@@ -60,7 +60,8 @@ for (const extraLarge of [false, true]) {
     await sheet.getByRole('button', { name: 'September 2026' }).click();
     const sticky = page.getByTestId('mobile-spend-sticky');
     await expect(sticky).toBeHidden();
-    await page.getByTestId('net-worth').scrollIntoViewIfNeeded();
+    // The hero and the left to spend card sit at the top; the Goals card is the last one on the screen.
+    await page.getByRole('link', { name: 'All goals' }).scrollIntoViewIfNeeded();
     await expect(sticky).toBeVisible();
     await expect(sticky).toContainText('Left to spend');
     await page.screenshot({ path: test.info().outputPath('scrolled-home.png') });

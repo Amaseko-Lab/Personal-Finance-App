@@ -25,7 +25,7 @@ test('picking Sky changes the accent at once and survives a reload', async ({ pa
   await openSettings(page);
   expect(await root(page, 'data-accent')).toBeNull();
   const previewButton = page.locator('[data-preview="button"]');
-  await expect(previewButton).toHaveCSS('background-color', 'rgb(62, 240, 196)');
+  await expect(previewButton).toHaveCSS('background-color', 'rgb(124, 134, 255)');
 
   await page.getByRole('radio', { name: 'Sky' }).check({ force: true });
   expect(await root(page, 'data-accent')).toBe('sky');
@@ -42,17 +42,17 @@ test('picking Sky changes the accent at once and survives a reload', async ({ pa
 test('the accent never recolours money: a positive amount stays green and an expense stays neutral', async ({ page }) => {
   await page.addInitScript(([key]) => localStorage.setItem(key!, 'rose'), [ACCENT_KEY]);
   await openSettings(page);
-  await expect(page.locator('[data-preview="amount"]')).toHaveCSS('color', 'rgb(173, 235, 195)');
+  await expect(page.locator('[data-preview="amount"]')).toHaveCSS('color', 'rgb(95, 230, 164)');
 });
 
 test('picking Extra large scales the text and survives a reload', async ({ page }) => {
   await openSettings(page);
   expect(await root(page, 'data-text-size')).toBeNull();
-  await expect(page.locator('body')).toHaveCSS('font-size', '17px');
+  await expect(page.locator('body')).toHaveCSS('font-size', '16px');
 
   await page.getByRole('radio', { name: 'Extra large' }).check({ force: true });
   expect(await root(page, 'data-text-size')).toBe('xl');
-  await expect(page.locator('body')).toHaveCSS('font-size', /^21(\.0\d*)?px$/);
+  await expect(page.locator('body')).toHaveCSS('font-size', /^19\.8\d*px$/);
 
   await page.reload();
   await waitForReadyState(page);
@@ -61,7 +61,7 @@ test('picking Extra large scales the text and survives a reload', async ({ page 
   await expect(page.getByRole('radio', { name: 'Extra large' })).toBeChecked();
 });
 
-test('Small keeps every piece of text at 14px or more', async ({ page }) => {
+test('Small never renders text under 12px', async ({ page }) => {
   await page.addInitScript(([key]) => localStorage.setItem(key!, 's'), [TEXT_SIZE_KEY]);
   await openSettings(page);
   const smallest = await page.evaluate(() => {
@@ -77,7 +77,7 @@ test('Small keeps every piece of text at 14px or more', async ({ page }) => {
     }
     return min;
   });
-  expect(smallest).toBeGreaterThanOrEqual(14);
+  expect(smallest).toBeGreaterThanOrEqual(12);
 });
 
 test('Settings › Appearance has no serious accessibility violations with Iris and Extra large chosen', async ({ page }) => {

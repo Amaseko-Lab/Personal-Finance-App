@@ -81,6 +81,7 @@
   color: var(--c-text-faint);
   font-size: var(--font-size-sm);
   font-weight: 600;
+  margin-bottom: var(--space-2); /* clears the focus ring around the figure */
 }
 
 .add-screen__figure {
@@ -156,7 +157,7 @@
   gap: var(--space-2);
   box-sizing: border-box;
   padding: 0 var(--space-4);
-  border: 1px solid var(--c-border-strong);
+  border: 1px solid var(--c-border-control);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--c-text);

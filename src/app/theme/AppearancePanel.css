@@ -40,7 +40,7 @@
   gap: var(--space-3);
   min-height: var(--row-height);
   padding: 0 var(--space-4);
-  border: 1px solid var(--c-border-strong);
+  border: 1px solid var(--c-border-control);
   border-radius: var(--radius-md);
   background: var(--c-surface);
   color: var(--c-text);
@@ -83,6 +83,7 @@
   box-shadow: 0 0 0 2px var(--c-surface);
 }
 
+.appearance__swatch--indigo { --swatch: var(--c-accent-indigo); }
 .appearance__swatch--mint { --swatch: var(--c-accent-mint); }
 .appearance__swatch--sky { --swatch: var(--c-accent-sky); }
 .appearance__swatch--iris { --swatch: var(--c-accent-iris); }

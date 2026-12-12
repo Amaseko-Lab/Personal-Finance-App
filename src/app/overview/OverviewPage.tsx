@@ -144,7 +144,7 @@ function LeadSection({ model }: { readonly model: OverviewModel }): ReactElement
   // Budget rows come overspent first, so the first overspent row is the biggest problem's place in line.
   const problem = model.budgetRows.find((row) => row.isOverspent);
   return (
-    <section className="overview-lead" aria-labelledby="overview-lead-title">
+    <section className="overview-lead m-card" aria-labelledby="overview-lead-title">
       <div className="overview-lead__main">
         <div className="overview-label-row">
           <h2 id="overview-lead-title" className="overview-label">Left to spend</h2>
@@ -274,7 +274,7 @@ function NetWorthSection({ model }: { readonly model: OverviewModel }): ReactEle
   const laterActivity = !model.monthEndNetWorth.equals(model.netWorth);
   const showMarket = model.investments !== null && model.market.marketAccountCount > 0;
   return (
-    <section className="overview-networth" aria-labelledby="net-worth-history">
+    <section className="overview-networth m-card" aria-labelledby="net-worth-history">
       <div className="overview-networth__head">
         <div className="overview-networth__lead" data-testid="net-worth-headline">
           <div className="overview-label-row">

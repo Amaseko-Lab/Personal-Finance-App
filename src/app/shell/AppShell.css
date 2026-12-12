@@ -307,17 +307,20 @@
     margin-left: 0;
   }
 
+  /* Meridian design system (meridian-ds/DESIGN.md): a floating bar, rounded 26px, on every phone screen. */
   .meridian-tabbar {
     display: block;
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: var(--c-page);
-    border-top: 1px solid var(--c-border);
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: var(--m-space-screen);
+    right: var(--m-space-screen);
+    background: var(--m-surface-nav);
+    border: 1px solid var(--m-border);
+    border-radius: var(--m-radius-nav);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     z-index: 20;
-    /* safe-area aware (UX_RULES §7) */
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    --c-text-muted: var(--m-text-nav);
   }
 
   /* While a text field has focus the on-screen keyboard is up: the fixed bar
@@ -354,6 +357,14 @@
   }
 
   /* Current tab: ink text, heavier weight and an accent icon; no tinted pill. */
+  /* Press feedback: scales to 0.97 while pressed (DESIGN.md, Motion). */
+  .meridian-nav__list--mobile .meridian-nav__link {
+    transition: transform var(--m-dur-press) var(--m-ease-out);
+  }
+  .meridian-nav__list--mobile .meridian-nav__link:active {
+    transform: scale(0.97);
+  }
+
   .meridian-nav__list--mobile .meridian-nav__link--active {
     background: transparent;
     color: var(--c-text);
@@ -524,8 +535,8 @@
   width: 56px;
   height: 32px;
   border-radius: 16px;
-  background: var(--c-accent);
-  color: var(--c-on-accent);
+  background: var(--m-accent-gradient);
+  color: var(--m-text);
 }
 
 .meridian-drawer .meridian-nav__list .meridian-nav__link {

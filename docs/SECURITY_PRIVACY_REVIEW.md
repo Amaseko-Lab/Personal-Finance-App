@@ -67,7 +67,7 @@ On the web, **Sign out of Google** and **Turn off sync** delete the access token
 and sign-in state from this device (the `meridian-sync` IndexedDB) but do not
 call Google to revoke anything. The owner chose on 2026-10-17 to accept this and
 say so, rather than add `https://oauth2.googleapis.com` to `connect-src`
-([sweep finding S-04](SECURITY_SWEEP_2026-10-14.md)). Reasons:
+([sweep finding S-04](archive/audits/SECURITY_SWEEP_2026-10-14.md)). Reasons:
 
 - The web flow gets an implicit-flow access token that lasts about an hour. It
   covers `drive.appdata` (Meridian's hidden Drive folder) plus `openid email`;
@@ -165,7 +165,7 @@ Verified by:
   could therefore erase a person's data on any host. They now run only on a
   loopback host (`localhost`, `127.0.0.1`, `[::1]`); anywhere else they do
   nothing (`src/app/store/seed-hosts.ts`, `src/test/security/seed-gate.test.ts`,
-  [`roadmap/RC1_VERIFICATION_REPORT.md`](roadmap/RC1_VERIFICATION_REPORT.md)).
+  [`roadmap/RC1_VERIFICATION_REPORT.md`](archive/release-1.0/RC1_VERIFICATION_REPORT.md)).
   `?forceBootFailure=1` only shows the database-failure screen, and the only
   way to replace data otherwise is restore, behind a typed confirmation.
 - **SQL** values are always bound parameters. The only string interpolation
@@ -214,7 +214,7 @@ Verified by:
   CSP. No new network destination was added for the assistant moving onto the
   shared providers.
 - Model output is displayed as labelled prose and never becomes a figure or a
-  write (`docs/roadmap/STAGE18_ASSISTANT_REPORT.md`).
+  write (`docs/archive/release-1.0/STAGE18_ASSISTANT_REPORT.md`).
 
 ## 5. Data at rest and recovery
 

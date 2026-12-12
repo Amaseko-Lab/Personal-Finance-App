@@ -302,7 +302,7 @@
 
 /* ---- Roadmap Stage 16: portfolio tracking ------------------------------ */
 .investments-portfolio { display: grid; gap: var(--space-4); min-width: 0; }
-.investments-portfolio h2 { padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-border-strong); }
+.investments-portfolio h2 { font: var(--m-h2); font-size: var(--font-size-section); }
 .investments-portfolio h3 { margin: 0 0 var(--space-2); font-size: var(--font-size-sm); color: var(--c-text-muted); font-weight: 600; }
 .investments-allocation { min-width: 0; }
 .investments-class { margin-left: var(--space-2); padding: 0 var(--space-1); border: 1px solid var(--c-border); border-radius: var(--radius-sm); color: var(--c-text-muted); font-size: var(--font-size-xs); font-weight: 500; }

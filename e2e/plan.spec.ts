@@ -83,7 +83,7 @@ for (const width of [375, 768, 1024, 1440]) {
     } else {
       expect(chartBox.y + chartBox.height).toBeLessThan(inputBox.y);
     }
-    expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe('17px');
+    expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
     if (width === 1440) {
       const labels = page.locator('.plan-form .meridian-field__label');
       for (const label of await labels.all()) {

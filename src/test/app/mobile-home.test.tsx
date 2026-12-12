@@ -378,3 +378,40 @@ it('on a phone, an account with no transactions has no guidance line above its b
   expect(screen.queryByText(/Record your first transaction/)).toBeNull();
   expect(screen.getByRole('link', { name: 'Add your first transaction' })).toBeDefined();
 });
+
+it('leads with the net worth hero, then four quick actions, in the design-system order', async () => {
+  show(await dataFor());
+  const hero = screen.getByRole('link', { name: /Net worth/ });
+  expect(hero.className).toContain('m-card--hero');
+  expect(hero.getAttribute('href')).toBe('/net-worth');
+  const tiles = within(screen.getByRole('navigation', { name: 'Quick actions' })).getAllByRole('link');
+  expect(tiles.map((tile) => [tile.textContent, tile.getAttribute('href')])).toEqual([
+    ['Add', '/add'], ['Budget', '/budget?month=2026-09'], ['Goals', '/goals?month=2026-09'], ['Reports', '/reports?month=2026-09'],
+  ]);
+  // One hero card on the screen, and the cards rise in order.
+  expect(document.querySelectorAll('.m-card--hero')).toHaveLength(1);
+  const indexes = [...document.querySelectorAll<HTMLElement>('.m-enter')].map((el) => Number(el.style.getPropertyValue('--i')));
+  expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
+  expect(new Set(indexes).size).toBe(indexes.length);
+});
+
+it('shows where the money went: the three biggest categories, the rest as Other, exact amounts and shares', async () => {
+  const data = await dataFor();
+  const item = (id: string, label: string, amount: string) => ({ categoryId: id, label, value: usd(amount) });
+  show({ ...data, model: { ...data.model!, spendingByCategory: [
+    item('a', 'Rent', '500.00'), item('b', 'Groceries', '250.00'), item('c', 'Dining', '125.00'), item('d', 'Fuel', '75.00'), item('e', 'Gifts', '50.00'),
+  ] } });
+  const legend = within(screen.getByRole('list', { name: 'Spending by category' }));
+  expect(legend.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+    'Rent$500.0050.00%', 'Groceries$250.0025.00%', 'Dining$125.0012.50%', 'Other$125.0012.50%',
+  ]);
+  expect(legend.getByRole('link', { name: 'Rent' }).getAttribute('href')).toContain('category=a');
+  expect(legend.queryByRole('link', { name: 'Other' })).toBeNull();
+});
+
+it('says so when nothing was spent this month, and draws no ring', async () => {
+  const data = await dataFor();
+  show({ ...data, model: { ...data.model!, spendingByCategory: [] } });
+  expect(screen.getByText('No cleared spending this month.')).toBeDefined();
+  expect(document.querySelector('.m-home__donut')).toBeNull();
+});
