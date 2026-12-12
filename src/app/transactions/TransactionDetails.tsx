@@ -7,11 +7,12 @@
  * opens the full form; Done closes. Every amount is the row's exact `Money`.
  */
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { Button, Dialog, FitFigure, MoneyText, SelectField } from '../../components/ui';
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
+import { X } from 'lucide-react';
+import { Button, Dialog, FitFigure, IconButton, MoneyText, SelectField } from '../../components/ui';
+import { billTint } from '../recurring/UpcomingBills';
 import type { Category } from '../../domain/categorization/category';
 import type { Transaction } from '../../domain/ledger/transaction';
-import { categoryColor } from '../../viz/category-colors';
 import { formatDate } from '../format/dates';
 import { initialOf } from '../format/initial';
 import { isCategorizable } from './categorization-commands';
@@ -70,7 +71,6 @@ export function TransactionDetails({
       .map((c) => ({ value: c.id, label: c.archived ? `${c.name} (archived)` : c.name })),
   ];
   const income = t.kind === 'income';
-  const ring = { '--ring': t.categoryId === undefined ? 'var(--m-icon)' : categoryColor(t.categoryId) } as CSSProperties;
 
   async function change(categoryId: string): Promise<void> {
     if (categoryId === '' || categoryId === t.categoryId) return;
@@ -90,12 +90,15 @@ export function TransactionDetails({
 
   return (
     <Dialog open={true} labelledBy={titleId} onDismiss={onClose} dismissible={!busy} className="meridian-dialog txn-details">
-      <h2 id={titleId} className="txn-details__title">Transaction details</h2>
+      <div className="txn-details__head">
+        <h2 id={titleId} className="txn-details__title">Transaction details</h2>
+        <IconButton label="Close" icon={X} className="txn-details__close" onClick={onClose} disabled={busy} />
+      </div>
       <div className="txn-details__hero m-fit-box">
-        <span className="txn-details__avatar" style={ring} aria-hidden="true">{initialOf(name)}</span>
+        <span className={`txn-details__avatar m-tint--${billTint(name)}`} aria-hidden="true">{initialOf(name)}</span>
         <p className="txn-details__name">{name}</p>
         <FitFigure value={t.amount} sign="signed" className="txn-details__amount">
-          <MoneyText value={t.amount} sign="signed" tone={t.transferId !== undefined ? 'muted' : income ? 'positive' : 'neutral'} testId="txn-details-amount" />
+          <MoneyText value={t.amount} sign="signed" quietCode={true} tone={t.transferId !== undefined ? 'muted' : income ? 'positive' : 'neutral'} testId="txn-details-amount" />
         </FitFigure>
         <p className="txn-details__when">
           <span>{formatDate(String(t.date))}</span>

@@ -131,7 +131,7 @@ function PhoneTabs(): ReactElement {
         </li>
       ))}
     </ul>
-      <Drawer open={moreOpen} onOpenChange={setMoreOpen} title="More" hideTitle={true}>
+      <Drawer open={moreOpen} onOpenChange={setMoreOpen} title="More">
         <nav aria-label="More destinations">
           <ul className="meridian-nav__list">
             {MOBILE_MORE_NAV.map(({ id, label, path, Icon }) => (
