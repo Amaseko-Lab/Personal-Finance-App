@@ -60,14 +60,16 @@
 .mobile-home__caption { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
 .mobile-home__where { margin-top: var(--m-gap); padding-top: var(--m-gap); border-top: 1px solid var(--m-divider); }
 .mobile-home__subhead { margin: 0 0 12px; font: var(--m-h2); font-size: calc(18px * var(--font-scale, 1)); color: var(--m-text); }
-.mobile-home__donut-row { display: flex; align-items: center; gap: var(--m-gap); }
+/* The legend sits beside the donut only when its names have room; otherwise it drops below, full width. */
+.mobile-home__donut-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--m-gap); }
 .m-home__donut { width: 112px; height: 112px; flex: none; }
 .m-home__slice { transition: stroke-dasharray var(--m-dur-chart) var(--m-ease-out); }
-.mobile-home__legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.mobile-home__legend li { display: flex; align-items: center; gap: 8px; min-height: var(--m-touch); }
+.mobile-home__legend { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mobile-home__legend li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: var(--m-touch); }
 .mobile-home__swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.mobile-home .mobile-home__legend-name { text-decoration: none; flex: 1; min-width: 0; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text); }
-.mobile-home__legend-amount { display: flex; flex-direction: column; align-items: flex-end; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 600; }
+/* Names keep at least one whole word of width (no min-width: 0), so they never break mid-word. */
+.mobile-home .mobile-home__legend-name { text-decoration: none; flex: 1 1 auto; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text); }
+.mobile-home__legend-amount { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 600; }
 .mobile-home__legend-share { font: var(--m-caption); font-size: calc(12px * var(--font-scale, 1)); font-weight: 500; color: var(--m-text-2); }
 
 /* Hairline rows: attention, upcoming bills, recent, goals. */
@@ -136,10 +138,12 @@
 .mobile-home ul.mobile-home__account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .mobile-home__account--wide { grid-column: 1 / -1; }
 .mobile-home a.mobile-home__account { display: flex; flex-direction: column; gap: 6px; height: 100%; text-decoration: none; color: var(--m-text); }
-.mobile-home__account-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.mobile-home__account-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
 .mobile-home__account-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: var(--m-radius-icon); background: var(--m-surface-raised); color: var(--m-icon); }
-.mobile-home__account-title { flex: 1; min-width: 0; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); font-weight: 600; }
-.mobile-home__count { min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px; background: var(--m-surface-raised); font: var(--m-caption); font-size: 12px; font-weight: 700; color: var(--m-text); }
+.mobile-home__account-title { flex: 1 1 auto; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); font-weight: 600; }
+.mobile-home__count { margin-left: auto; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px; background: var(--m-surface-raised); font: var(--m-caption); font-size: 12px; font-weight: 700; color: var(--m-text); }
+/* Half-width cards: icon and count on the first line, the name on its own line under them. */
+.mobile-home__account-grid > li:not(.mobile-home__account--wide) .mobile-home__account-title { order: 3; flex-basis: 100%; }
 .mobile-home__account-value { font: var(--m-h2); font-size: min(calc(20px * var(--font-scale, 1)), 6vw); }
 .m-home__bell-note { margin: 8px 0 0; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
 .m-home__name { font: inherit; }

@@ -321,3 +321,5 @@
 .investments-hero__chip { margin: 6px 0 0; padding: 6px 12px; border-radius: 999px; background: var(--m-surface-raised); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text); }
 .investments-allocation-card { display: grid; gap: 12px; }
 .investments-allocation-card h2 { margin: 0; font: var(--m-h2); font-size: calc(18px * var(--font-scale, 1)); color: var(--m-text); }
+/* Asset class names keep at least one whole word of width, so they never break mid-word on a phone. */
+.investments-allocation .meridian-composition__legend li { grid-template-columns: 10px minmax(min-content, 1fr) auto auto; }
