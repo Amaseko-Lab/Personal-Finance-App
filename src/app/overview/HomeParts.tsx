@@ -98,7 +98,7 @@ export function useNetWorthCountUp(target: Money): Money {
  */
 export function HomeHeader({ attention, onBell }: { readonly attention: number; readonly onBell: () => void }): ReactElement {
   const bellName = attention === 0 ? 'Nothing needs you' : `${attention} ${attention === 1 ? 'thing needs' : 'things need'} you`;
-  return <header className="m-home__top">
+  return <div className="m-home__top">
     <div className="m-home__titles">
       <p className="m-home__greeting">{greetingFor(new Date())}</p>
       <h1 className="m-home__title">Home</h1>
@@ -107,7 +107,7 @@ export function HomeHeader({ attention, onBell }: { readonly attention: number; 
       <Bell size={20} aria-hidden={true} />
       {attention > 0 && <span className="m-home__badge" aria-hidden="true">{attention}</span>}
     </button>
-  </header>;
+  </div>;
 }
 
 /** What stands in for an amount while balances are hidden. */

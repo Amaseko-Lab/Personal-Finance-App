@@ -83,9 +83,11 @@ test('Make repeating from an expense, then the phone home lists and stops it', a
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   expect((await waitForReadyState(page)).transactionCount).toBe(seeded.transactionCount);
-  const card = page.getByRole('region', { name: 'Upcoming bills', exact: true });
-  await expect(card.getByTestId('bills-still-to-pay')).toHaveText('$2,000.00');
-  await expect(card.getByTestId('upcoming-bill')).toContainText('Due Nov 2, 2026');
+  // Phone Home lists bills under "Coming up" as the redesign board's rows: payee, due date and amount.
+  const card = page.getByRole('region', { name: 'Coming up', exact: true });
+  await expect(card.getByTestId('upcoming-bill')).toContainText('Seed portfolio rent');
+  await expect(card.getByTestId('upcoming-bill')).toContainText('Due Mon, 2 Nov');
+  await expect(card.getByTestId('upcoming-bill')).toContainText('$2,000.00');
   for (const button of await card.getByRole('button').all()) {
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }

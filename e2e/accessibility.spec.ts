@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { waitForReadyState } from './helpers';
+import { settled, waitForReadyState } from './helpers';
 
 /**
  * Roadmap Stage 19 — an automated WCAG 2.2 A/AA audit (axe-core) of every
@@ -26,6 +26,7 @@ const ROUTES: readonly { readonly path: string; readonly ready: (page: Page) => 
 ];
 
 async function audit(page: Page, label: string): Promise<void> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();

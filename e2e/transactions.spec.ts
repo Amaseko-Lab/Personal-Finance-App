@@ -62,6 +62,8 @@ test('phone: a tap anywhere on a row opens its details, then Edit (or toggles it
   expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   // Tap the amount's pixel, not the payee: the stretched link sits on top, so a locator click would be "intercepted".
   const tapAmount = async () => {
+    // The amount sits on its own line under the details, so bring the whole row clear of the tab bar first.
+    await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     const box = (await row.locator('.txn-cell--amount').boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   };
@@ -130,7 +132,7 @@ test('phone rows are two lines, with checkboxes and the bulk bar only in Select 
   test('Import chooser and More support keyboard, focus, contrast and 375px layout', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await gotoSeededTransactions(page);
-    // The header is one line: the title and a bordered More, nothing else.
+    // The header is one line: the title, the Export icon and a bordered More, nothing else.
     const header = page.locator('.meridian-page-header');
     const moreButton = page.getByRole('main').getByRole('button', { name: 'More', exact: true });
     await expect(page.getByRole('main').getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
@@ -204,8 +206,10 @@ test('touch-only devices hide Shortcuts and show no row Delete or checkbox outsi
     await page.getByRole('main').focus();
     await expect(page.getByRole('button', { name: /^Delete Seed groceries/ })).toHaveCount(0);
     await expect(page.getByRole('checkbox')).toHaveCount(0);
+    // Export sits in the header on a phone (the redesign board); More still opens its sheet.
+    await expect(page.getByRole('main').getByRole('button', { name: 'Export transactions', exact: true })).toBeVisible();
     await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).tap();
-    await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Shortcuts' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Close', exact: true }).tap();
     await page.getByRole('button', { name: 'Select', exact: true }).tap();

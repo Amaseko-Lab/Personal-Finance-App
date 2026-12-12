@@ -710,3 +710,8 @@
     font-size: var(--font-size-section);
   }
 }
+
+/* Phone Activity header: the title, Export and More stay on one line (the board's header). */
+@media (max-width: 767px) {
+  .meridian-page-header:has(.txn-more) .meridian-page-header__text { flex-basis: 8rem; }
+}
