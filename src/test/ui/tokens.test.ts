@@ -217,6 +217,8 @@ describe('text size scale (Settings › Appearance › Text size)', () => {
 
   it('sets the body size from the scaled body token', () => {
     expect(read('src/design-system/global.css')).toMatch(/body \{[^}]*font-size: var\(--font-size-md\);/s);
+    // The quiet currency code (SGD before an amount) stays at 12px or more.
+    expect(read('src/design-system/global.css')).toMatch(/\.num__code \{ font-size: max\(12px, 0\.62em\);/);
   });
 });
 
