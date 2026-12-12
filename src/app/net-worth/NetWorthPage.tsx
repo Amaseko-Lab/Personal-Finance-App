@@ -267,7 +267,7 @@ function PhoneNetWorth({ data, model, selectedPoint, onSelect }: { readonly data
           const Icon = GROUP_ICONS[group.id];
           const to = group.id === 'portfolio' ? '/investments' : '/settings/accounts';
           return <li key={group.id}><Link className="networth-phone__part m-press" to={to}>
-            <span className="networth-phone__part-icon"><Icon size={20} aria-hidden={true} /></span>
+            <span className={`networth-phone__part-icon networth-phone__part-icon--${group.id}`}><Icon size={20} aria-hidden={true} /></span>
             <span className="networth-phone__part-text">
               <span className="networth-phone__part-name">{group.label}</span>
               <span className="networth-phone__when">{group.count} {group.count === 1 ? 'account' : 'accounts'}</span>

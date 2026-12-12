@@ -12,6 +12,8 @@
  * shown adjustment.
  */
 
+import { billTint } from '../recurring/UpcomingBills';
+import { initialOf } from '../format/initial';
 import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronUp, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
@@ -291,6 +293,8 @@ function HoldingRow({
   return (
     <tr>
       <th scope="row" className="investments-table__name" data-label="Holding">
+        {/* Board: a tinted ticker tile before each holding on a phone; decorative, the name says it. */}
+        {phone && <span className={`investments-tile m-tint--${billTint(name)}`} aria-hidden="true">{(row.holding.symbol ?? initialOf(name)).slice(0, 4)}</span>}
         {name}
         {row.holding.symbol !== undefined && <span className="investments-symbol">{row.holding.symbol}</span>}
         {!compact && row.holding.assetClass !== undefined && <span className="investments-class">{ASSET_CLASS_LABELS[row.holding.assetClass]}</span>}

@@ -328,3 +328,16 @@
   margin: 0;
   padding-left: var(--space-4);
 }
+/* Phone: the board's ticker tile, a tinted rounded square before the holding's name. */
+.investments-tile {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  margin-right: var(--space-3);
+  padding: 0 4px;
+  border-radius: var(--m-radius-icon);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  vertical-align: middle;
+}
