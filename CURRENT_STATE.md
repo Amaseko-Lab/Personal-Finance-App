@@ -1,4 +1,14 @@
-# Current state (2026-12-02)
+# Current state (2026-12-13)
+
+## 2026-12-13 — Phone screens and captured purchases
+
+- Activity previews waiting purchases on Android. Review them newest first
+  with Save & next or leave one for later. Each purchase still requires
+  confirmation and the existing duplicate check. New alerts wait for the next review.
+- Updated phone navigation and transaction details, added portfolio filters
+  and linked the selected net worth month to its account changes.
+- Tested with a simulated notification queue and Chromium phone layouts.
+  A physical Android device and manual screen reader checks remain unverified.
 
 ## 2026-12-02 — Repo cleanup
 

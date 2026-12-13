@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+- On Android, review captured purchases in sequence. Save & next checks for
+  duplicates and advances after confirmation. Later keeps the alert for review.
+
+### Changed
+- Refined phone navigation, Home, Activity, transaction details, Money in/out,
+  Portfolio and Net worth. Activity calculates filter counts in one pass.
+
 ### Maintenance
 - Docs reorganised: finished reports, audits and old plans moved into
   `docs/archive/`, and the old audit screenshots removed from the repo.
