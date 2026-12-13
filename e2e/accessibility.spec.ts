@@ -51,6 +51,11 @@ test('phone width: the dashboard and the More menu have no serious accessibility
   await page.goto('/?seed=portfolio');
   await waitForReadyState(page);
   await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible({ timeout: 45_000 });
+  // The heading is already visible over the skeleton. Require the seeded account
+  // cards to mount and finish their entrance before measuring text contrast.
+  const accounts = page.getByRole('region', { name: 'Your accounts' });
+  await expect(accounts.getByTestId('mobile-accounts-bank')).toBeVisible();
+  await expect(accounts).toHaveCSS('opacity', '1');
   await audit(page, 'phone-home');
   await page.getByRole('button', { name: 'More' }).click();
   await expect(page.getByRole('navigation', { name: 'More destinations' })).toBeVisible();
