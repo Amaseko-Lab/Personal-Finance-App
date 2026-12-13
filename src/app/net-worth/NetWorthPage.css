@@ -159,6 +159,19 @@
 
 /* ---- Phone layout (Meridian phone redesign, Net worth screen) ------------ */
 
+@media (max-width: 767px) {
+  .networth-page { padding-top: var(--space-1); gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+}
+.networth-phone__selection {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--m-text-2);
+  font-size: var(--font-size-sm);
+}
+.networth-phone__selection .num { color: var(--m-text); font-weight: 600; }
+.networth-phone__records { margin: 0; color: var(--m-text-2); font-size: var(--font-size-xs); }
 .networth-phone__lead { display: flex; flex-direction: column; gap: 6px; }
 .networth-phone__label { font: var(--m-caption); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
 .networth-phone__figure { font: var(--m-display); font-size: min(calc(34px * var(--font-scale, 1)), 10.5vw); --fit-max: calc(34px * var(--font-scale, 1)); color: var(--m-text); }
@@ -166,13 +179,13 @@
 .networth-phone__today { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
 .networth-phone__chart { gap: 12px; }
 .networth-phone__ranges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.networth-phone__range { min-height: var(--m-touch); border-radius: var(--m-radius-chip); border: 1px solid var(--m-border); background: var(--m-surface-tile); color: var(--m-text); font: var(--m-small); font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; cursor: pointer; }
-.networth-phone__range[aria-pressed="true"] { background: var(--m-accent-gradient); border-color: transparent; }
+.networth-phone__range { min-height: var(--m-touch); border-radius: var(--m-radius-pill); border: 1px solid var(--m-border-strong); background: transparent; color: var(--m-text); font: var(--m-small); font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; cursor: pointer; }
+.networth-phone__range[aria-pressed="true"] { background: var(--m-tint-indigo-bg); border-color: var(--m-accent); }
 .networth-phone__range:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }
 .networth-phone__extremes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .networth-phone__extreme { display: flex; flex-direction: column; gap: 4px; min-width: 0; font: var(--m-h2); font-size: min(calc(18px * var(--font-scale, 1)), 5.5vw); --fit-max: calc(18px * var(--font-scale, 1)); }
 .networth-phone__when { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 400; color: var(--m-text-2); }
-.networth-phone__parts { list-style: none; margin: 0; padding: 0; }
+.networth-phone__parts { list-style: none; margin: 0; padding: 0 var(--m-space-card); }
 .networth-phone__part { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 60px; padding-block: 8px; border-bottom: 1px solid var(--m-divider); color: var(--m-text); text-decoration: none; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); font-weight: 600; }
 .networth-phone__parts li:last-child .networth-phone__part { border-bottom: 0; }
 .networth-phone__part-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: var(--m-radius-icon); background: var(--m-surface-raised); color: var(--m-icon); }

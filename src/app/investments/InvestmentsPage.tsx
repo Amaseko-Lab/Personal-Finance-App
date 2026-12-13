@@ -14,7 +14,7 @@
 
 import { billTint } from '../recurring/UpcomingBills';
 import { initialOf } from '../format/initial';
-import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronUp, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { Badge, Button, Callout, ConfirmDialog, EmptyState, ErrorNote, IconButton, InfoTip, FitFigure, MoneyText, Readout, ReadoutRow, ScrollRegion, SelectField, Skeleton, TextField } from '../../components/ui';
@@ -422,6 +422,18 @@ function AccountSection({
   const deletedRef = useRef(false);
   const readOnly = section.archived;
   const { account } = section;
+  const performanceById = useMemo(() => new Map(
+    performance?.holdings.map((h) => [h.valuation.holding.id, h]),
+  ), [performance]);
+
+  // Filtering changes only the list. Totals and the editor always use the whole account.
+  const [filter, setFilter] = useState('all');
+  const classes = useMemo(() => [...new Set(section.holdings.map(
+    (row) => row.holding.assetClass ?? 'unclassified',
+  ))], [section.holdings]);
+  const selectedClass = phone && classes.length > 1 && classes.some((id) => filter === id) ? filter : 'all';
+  const visibleHoldings = selectedClass === 'all' ? section.holdings
+    : section.holdings.filter((row) => (row.holding.assetClass ?? 'unclassified') === selectedClass);
   const editing = section.holdings.find((h) => h.holding.id === editingId);
   const priced = section.holdings.find((h) => h.holding.id === pricesFor);
 
@@ -463,13 +475,29 @@ function AccountSection({
           </div>
         </dl>
       </div>
-      {performance !== undefined && <AccountFlows performance={performance} />}
+      {!phone && performance !== undefined && <AccountFlows performance={performance} />}
       {readOnly && (
         <p className="investments-note" role="note">
           {phone ? 'Read-only.' : 'This account is archived, so its holdings are read-only. Restore the account in Settings to change them.'}
         </p>
       )}
 
+      {phone && section.holdings.length > 0 && (
+        <div className="investments-list-head">
+          <h3>Holdings</h3>
+          <span>{plural(section.holdings.length, 'holding', 'holdings')}</span>
+          {classes.length > 1 && (
+            <div role="group" aria-label={`Filter holdings in ${account.name}`} className="investments-filters">
+              {(['all', ...classes] as const).map((id) => (
+                <button key={id} type="button" className="m-press" aria-pressed={selectedClass === id}
+                  onClick={() => setFilter(id)}>
+                  {id === 'all' ? 'All' : ASSET_CLASS_LABELS[id]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {section.holdings.length === 0 ? (
         <p className="investments-note">No holdings in this account yet.</p>
       ) : (
@@ -488,11 +516,11 @@ function AccountSection({
               </tr>
             </thead>
             <tbody>
-              {section.holdings.map((row) => (
+              {visibleHoldings.map((row) => (
                 <HoldingRow
                   key={row.holding.id}
                   row={row}
-                  perf={performance?.holdings.find((h) => h.valuation.holding.id === row.holding.id)}
+                  perf={performanceById.get(row.holding.id)}
                   readOnly={readOnly}
                   onEdit={() => { setEditingId(row.holding.id); setPricesFor(null); }}
                   onPrices={() => { setPricesFor(row.holding.id); setEditingId(null); }}
@@ -526,6 +554,7 @@ function AccountSection({
           </table>
         </ScrollRegion>
       )}
+      {phone && performance !== undefined && <AccountFlows performance={performance} />}
       {/* Board: "Add holding" is a full-width row under the holdings on a phone. */}
       {phone && !readOnly && (
         <Button ref={addRef} variant="ghost" fullWidth className="investments-add-row" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
@@ -629,7 +658,7 @@ function PhoneSummary({ model }: { readonly model: InvestmentsModel }): ReactEle
             </span>
           </InfoTip>
         </div>
-        <FitFigure value={model.total} className="investments-hero__figure"><MoneyText value={model.total} testId="investments-total" /></FitFigure>
+        <FitFigure value={model.total} className="investments-hero__figure"><MoneyText quietCode value={model.total} testId="investments-total" /></FitFigure>
         <p className="investments-hero__change" data-testid="investments-hero-gain">
           {arrow !== '' && <span aria-hidden="true">{arrow} </span>}
           <MoneyText value={p.gain} sign="signed" tone={p.gain.isNegative() ? 'negative' : p.gain.isPositive() ? 'positive' : 'neutral'} />
@@ -655,37 +684,19 @@ function Summary({ model }: { readonly model: InvestmentsModel }): ReactElement 
   if (phone) return <PhoneSummary model={model} />;
   return (
     <section className="investments-summary m-card" aria-labelledby="investments-total-heading">
-      <div className={phone ? 'meridian-with-info' : undefined}>
-        <h2 id="investments-total-heading" className="investments-summary__label">Total holdings value</h2>
-        {phone && (
-          <InfoTip label="net worth">
-            <span data-testid="investments-net-worth-note">
-              Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
-              figure, which counts each account&apos;s ledger balance, shown with every account below).
-            </span>
-          </InfoTip>
-        )}
-      </div>
+      <h2 id="investments-total-heading" className="investments-summary__label">Total holdings value</h2>
       <MoneyText value={model.total} testId="investments-total" />
-      {phone ? (
-        model.unpricedCount > 0 && (
-          <p className="investments-note">{plural(model.unpricedCount, 'holding', 'holdings')} {model.unpricedCount === 1 ? 'has' : 'have'} no price</p>
-        )
-      ) : (
-        <>
-          <p className="investments-note">
-            {plural(model.pricedCount, 'holding', 'holdings')} valued at the latest manual price
-            {model.unpricedCount > 0 && (
-              <> · <strong>{plural(model.unpricedCount, 'holding', 'holdings')} without a price {model.unpricedCount === 1 ? 'is' : 'are'} not included</strong></>
-            )}
-            .
-          </p>
-          <p className="investments-note" data-testid="investments-net-worth-note">
-            Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
-            figure, which counts each account&apos;s ledger balance, shown with every account below).
-          </p>
-        </>
-      )}
+      <p className="investments-note">
+        {plural(model.pricedCount, 'holding', 'holdings')} valued at the latest manual price
+        {model.unpricedCount > 0 && (
+          <> · <strong>{plural(model.unpricedCount, 'holding', 'holdings')} without a price {model.unpricedCount === 1 ? 'is' : 'are'} not included</strong></>
+        )}
+        .
+      </p>
+      <p className="investments-note" data-testid="investments-net-worth-note">
+        Holdings value is entered by you and is <strong>not included in net worth</strong> (the ledger&apos;s book
+        figure, which counts each account&apos;s ledger balance, shown with every account below).
+      </p>
     </section>
   );
 }
@@ -793,12 +804,16 @@ export function InvestmentsPage({ data, prices }: { readonly data: InvestmentsDa
     <>
     <PageHeader
       title={phone ? 'Portfolio' : 'Investments'}
+      homeLink={phone}
       {...(prices !== undefined && prices.hasKey
-        ? { actions: <Button variant="ghost" onClick={() => { if (!prices.running) prices.refresh(); }} aria-disabled={prices.running || undefined}><RefreshCw size={16} aria-hidden={true} /> {prices.running ? 'Refreshing…' : 'Refresh prices'}</Button> }
+        ? { actions: <ActionButton icon={RefreshCw} label={prices.running ? 'Refreshing…' : 'Refresh prices'} variant="ghost"
+            onClick={() => { if (!prices.running) prices.refresh(); }} aria-disabled={prices.running || undefined}>
+            <RefreshCw size={16} aria-hidden={true} /> {prices.running ? 'Refreshing…' : 'Refresh prices'}
+          </ActionButton> }
         : {})}
     />
     <div className="investments-page">
-      {prices !== undefined && model !== null && model.accounts.length > 0 && <PricesStatus prices={prices} />}
+      {prices !== undefined && (!phone || prices.hasKey) && model !== null && model.accounts.length > 0 && <PricesStatus prices={prices} />}
 
       {message !== null && message !== '' && <p role="status" className="investments-status">{message}</p>}
 
@@ -836,6 +851,7 @@ export function InvestmentsPage({ data, prices }: { readonly data: InvestmentsDa
               />
             ))
           )}
+          {phone && prices && !prices.hasKey && model.accounts.length > 0 && <PricesStatus prices={prices} />}
           {/* Holdings come straight after the one value; gains, allocation and the method follow. */}
           {model.accounts.length > 0 && <Portfolio model={model} />}
           <details className="calculation-details">

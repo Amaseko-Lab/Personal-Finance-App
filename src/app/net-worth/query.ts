@@ -131,7 +131,8 @@ export async function loadNetWorth(
     const from = monthStartDate(m);
     const to = monthEndDate(m);
     const flow = historical.flow(from, to);
-    const value = historical.asOf(to).netWorth;
+    const snapshot = historical.asOf(to);
+    const value = snapshot.netWorth;
     const point: MoneyTimeSeriesPoint = {
       id: `nw-${m}`,
       date: to,
@@ -148,7 +149,7 @@ export async function loadNetWorth(
     const delta = point.change;
 
     const openingBalances = historical.asOfBefore(from);
-    const closing = historical.asOf(to).balances;
+    const closing = snapshot.balances;
     const accountDeltas = orderedAccounts.map((account) => {
       const open = openingBalances.get(account.id) ?? Money.zero(currency);
       const close = closing.get(account.id) ?? Money.zero(currency);

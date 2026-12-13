@@ -15,6 +15,13 @@ it('draws a currency code quietly before the figure, keeping the same text', () 
   expect(money.querySelector('.num__code')!.textContent).toBe('SGD');
 });
 
+it('keeps large exact strings, signs and currencies distinct across repeated formatting', () => {
+  const amount = '9007199254740993.01';
+  expect(formatMoney(Money.fromDecimalString(amount, 'USD'), 'signed')).toBe('+$9,007,199,254,740,993.01');
+  expect(formatMoney(Money.fromDecimalString('-0.01', 'SGD'))).toMatch(/^−SGD\s0\.01$/);
+  expect(formatMoney(Money.fromDecimalString('0.02', 'USD'))).toBe('$0.02');
+});
+
 it('leaves a currency symbol as it is', () => {
   render(<MoneyText value={Money.fromDecimalString('5.00', 'USD')} quietCode={true} testId="m" />);
   expect(screen.getByTestId('m').textContent).toBe('$5.00');

@@ -18,7 +18,6 @@ import type { Store } from '../../store';
 import { currentGoalsMonth } from '../goals/useGoals';
 import { useDataRevision } from '../store/data-revision';
 import { loadNetWorth, type NetWorthModel, type NetWorthRange } from './query';
-import type { MoneyTimeSeries } from '../../viz/models';
 
 export interface NetWorthData {
   readonly model: NetWorthModel | null;
@@ -33,8 +32,8 @@ export interface NetWorthData {
   /** The phone chart's range (1M, 6M, 1Y or All); 1Y by default. */
   readonly range?: NetWorthRange;
   readonly setRange?: (range: NetWorthRange) => void;
-  /** For "All": the history from the first record, once it has loaded; null until then or for other ranges. */
-  readonly allHistory?: MoneyTimeSeries | null;
+  /** Includes account deltas for months outside the initial history window. */
+  readonly fullModel?: NetWorthModel | null;
 }
 
 function asError(error: unknown): Error {
@@ -65,38 +64,8 @@ export function useNetWorth(store: Store): NetWorthData {
   // A restore replaces the live database; this hook re-reads when it bumps.
   const revision = useDataRevision();
 
-  useEffect(() => {
-    const current = requestId.current + 1;
-    requestId.current = current;
-    setLoading(true);
-    setError(null);
-    setModel(null);
-    void (async () => {
-      try {
-        const next = await loadNetWorth(store, selected);
-        if (current !== requestId.current) return;
-        setModel(next);
-      } catch (caught) {
-        if (current !== requestId.current) return;
-        setError(asError(caught));
-      } finally {
-        if (current === requestId.current) setLoading(false);
-      }
-    })();
-  }, [store, selected, revision]);
-
   const [range, setRange] = useState<NetWorthRange>('1Y');
-  const [allHistory, setAllHistory] = useState<MoneyTimeSeries | null>(null);
-  useEffect(() => {
-    setAllHistory(null);
-    if (range !== 'All') return;
-    let active = true;
-    void loadNetWorth(store, selected, { sinceFirstRecord: true })
-      .then((next) => { if (active) setAllHistory(next.history); })
-      .catch(() => { /* The loaded history stays on screen; "All" then shows what is loaded. */ });
-    return () => { active = false; };
-  }, [store, selected, revision, range]);
-
+  const [expanded, setExpanded] = useState<{ base: NetWorthModel; full: NetWorthModel } | null>(null);
   const reload = useCallback(async (): Promise<void> => {
     const current = requestId.current + 1;
     requestId.current = current;
@@ -114,6 +83,30 @@ export function useNetWorth(store: Store): NetWorthData {
       if (current === requestId.current) setLoading(false);
     }
   }, [store, selected]);
+
+  useEffect(() => {
+    setExpanded(null);
+    void reload();
+    return () => { requestId.current++; };
+  }, [reload, revision]);
+
+  // Reuse the loaded snapshot when it covers every record, and retain a longer
+  // history across range changes only while the underlying model is current.
+  const fullModel = expanded?.base === model ? expanded.full : null;
+  useEffect(() => {
+    if (range !== 'All' || !model || fullModel || !model.earliestFactDate) return;
+    const firstMonth = model.earliestFactDate.slice(0, 7);
+    if (firstMonth >= model.range.from) {
+      const points = model.history.points.filter((p) => p.date.slice(0, 7) >= firstMonth);
+      if (points.length) setExpanded({ base: model, full: { ...model, history: { ...model.history, points } } });
+      return;
+    }
+    let active = true;
+    void loadNetWorth(store, selected, { sinceFirstRecord: true })
+      .then((full) => { if (active) setExpanded({ base: model, full }); })
+      .catch(() => { /* The initial window remains usable if the longer read fails. */ });
+    return () => { active = false; };
+  }, [store, selected, range, model, fullModel]);
 
   /** Set the selected month and mirror it into the URL (`?month=`), preserving other params. */
   const select = useCallback(
@@ -137,6 +130,6 @@ export function useNetWorth(store: Store): NetWorthData {
     reload,
     range,
     setRange,
-    allHistory,
+    fullModel,
   };
 }

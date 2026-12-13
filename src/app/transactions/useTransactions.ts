@@ -15,7 +15,7 @@
  * screen re-reads the Store instead of showing pre-restore rows.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Account } from '../../domain/ledger/account';
 import type { Transaction } from '../../domain/ledger/transaction';
 import type { Category } from '../../domain/categorization/category';
@@ -53,73 +53,56 @@ export interface TransactionsData {
   readonly revision: number;
 }
 
-/**
- * Load the transaction set and apply the current query.
- *
- * `reload` is the single refresh path used after every mutation, so a failed
- * write can never leave the list showing an optimistic row that was not
- * persisted.
- */
-export function useTransactions(
-  store: Store,
-  initialQuery?: TransactionQuery,
-  control?: QueryControl,
-): TransactionsData {
+/** Add needs these facts for category ranking, but never needs a sorted ledger page. */
+export function useTransactionFacts(store: Store) {
   const [accounts, setAccounts] = useState<readonly Account[]>([]);
   const [transactions, setTransactions] = useState<readonly Transaction[]>([]);
   const [categories, setCategories] = useState<readonly Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [localQuery, setLocalQuery] = useState<TransactionQuery>(initialQuery ?? DEFAULT_QUERY);
-  const query = control?.query ?? localQuery;
   // A restore replaces the live database; this hook re-reads when it bumps.
   const revision = useDataRevision();
 
+  const generation = useRef(0);
   const reload = useCallback(async () => {
+    const request = ++generation.current;
     try {
       const [nextAccounts, nextTransactions, nextCategories] = await Promise.all([
         store.accounts.list(),
         store.transactions.list(),
         store.categories.list(),
       ]);
+      if (request !== generation.current) return;
       setAccounts(nextAccounts);
       setTransactions(nextTransactions);
       setCategories(nextCategories);
       setError(null);
     } catch (err) {
+      if (request !== generation.current) return;
       setError(err instanceof Error ? err : new Error(String(err)));
     } finally {
-      setLoading(false);
+      if (request === generation.current) setLoading(false);
     }
   }, [store]);
 
   useEffect(() => {
-    let cancelled = false;
     setLoading(true);
-    void (async () => {
-      try {
-        const [nextAccounts, nextTransactions, nextCategories] = await Promise.all([
-          store.accounts.list(),
-          store.transactions.list(),
-          store.categories.list(),
-        ]);
-        if (cancelled) return;
-        setAccounts(nextAccounts);
-        setTransactions(nextTransactions);
-        setCategories(nextCategories);
-        setError(null);
-      } catch (err) {
-        if (cancelled) return;
-        setError(err instanceof Error ? err : new Error(String(err)));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [store, revision]);
+    void reload();
+    return () => { generation.current++; };
+  }, [reload, revision]);
 
+  return { accounts, transactions, categories, loading, error, reload, revision };
+}
+
+export function useTransactions(
+  store: Store,
+  initialQuery?: TransactionQuery,
+  control?: QueryControl,
+): TransactionsData {
+  const facts = useTransactionFacts(store);
+  const { transactions, accounts } = facts;
+  const [localQuery, setLocalQuery] = useState<TransactionQuery>(initialQuery ?? DEFAULT_QUERY);
+  const query = control?.query ?? localQuery;
   const onQueryChange = control?.onQueryChange;
   const patchQuery = useCallback(
     (patch: Partial<TransactionQuery>) => {
@@ -138,5 +121,5 @@ export function useTransactions(
     [transactions, accounts, query],
   );
 
-  return { accounts, transactions, categories, result, loading, error, query, patchQuery, reload, revision };
+  return { ...facts, result, query, patchQuery };
 }

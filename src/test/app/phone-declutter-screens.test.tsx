@@ -237,6 +237,27 @@ describe('Reports on a phone', () => {
 });
 
 describe('Investments on a phone', () => {
+  it('filters holdings locally without changing the account or portfolio totals', async () => {
+    const store = await newStore();
+    await store.accounts.create(createAccount({ id: 'inv', name: 'Brokerage', type: 'investment' }));
+    for (const id of ['stocks', 'bonds'] as const) {
+      await store.holdings.create(createHolding({
+        id, accountId: 'inv', assetClass: id, name: `My ${id}`, quantity: Quantity.fromDecimalString('2'), currency: 'USD',
+      }));
+      await store.holdingPrices.upsert(createHoldingPrice({ holdingId: id, date: '2026-09-01', price: UnitPrice.fromDecimalString('10', 'USD') }));
+    }
+    mount(store, '/investments', <InvestmentsRoute />);
+    const filters = within(await screen.findByRole('group', { name: 'Filter holdings in Brokerage' }));
+    const user = userEvent.setup();
+    await user.click(filters.getByRole('button', { name: 'Bonds' }));
+    expect(screen.queryByText('My stocks')).toBeNull();
+    expect(screen.getByText('My bonds')).toBeDefined();
+    expect(screen.getByTestId('investments-total').textContent).toBe('$40.00');
+    expect(screen.getByTestId('holdings-value-inv').textContent).toBe('$40.00');
+    await user.click(filters.getByRole('button', { name: 'All' }));
+    expect(screen.getByText('My stocks')).toBeDefined();
+  });
+
   it('opens Add holding from a + button and keeps the net-worth caveat behind Info', async () => {
     const store = await newStore();
     await store.accounts.create(createAccount({ id: 'inv', name: 'Brokerage', type: 'investment' }));
@@ -292,6 +313,28 @@ describe('Investments on a phone', () => {
 });
 
 describe('Net worth on a phone', () => {
+  it('shows the matching account movements for older points and reuses loaded history', async () => {
+    const store = await newStore();
+    await store.accounts.create(createAccount({ id: 'chk', name: 'Checking', type: 'checking' }));
+    await store.transactions.create(createTransaction({
+      id: 'ob', accountId: 'chk', date: '2023-01-01', amount: usd('1000.00'), kind: 'openingBalance',
+    }));
+    const reads = vi.spyOn(store.transactions, 'list');
+    mount(store, '/net-worth?month=2026-08', <NetWorthRoute />);
+    const user = userEvent.setup();
+    const all = await screen.findByRole('button', { name: 'All time' });
+    await user.click(all);
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(44));
+    screen.getByRole('listbox').focus();
+    await user.keyboard('{Home}');
+    expect(screen.getByTestId('deltas-panel').textContent).toContain('Jan 2023');
+    const loaded = reads.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: '1 month' }));
+    expect(screen.getByTestId('deltas-panel').textContent).toContain('Aug 2026');
+    await user.click(all);
+    expect(reads.mock.calls).toHaveLength(loaded);
+  });
+
   it('opens the newest month, shows Account and Change, and keeps Opening and Closing behind a tap', async () => {
     const store = await newStore();
     await store.accounts.create(createAccount({ id: 'chk', name: 'Checking', type: 'checking' }));

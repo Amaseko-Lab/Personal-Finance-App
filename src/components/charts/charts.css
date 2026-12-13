@@ -60,6 +60,17 @@
   stroke-width: 2;
 }
 
+.meridian-chart__svg--area { cursor: pointer; width: 100%; }
+.meridian-chart__svg--area .meridian-chart__series { stroke: var(--m-chart-line); }
+.meridian-chart__guide { stroke: var(--m-chart-line); stroke-dasharray: 3 4; }
+.meridian-chart__svg--area .meridian-chart__point:not(.meridian-chart__point--negative) {
+  fill: var(--m-chart-line);
+}
+.meridian-chart__svg--area .meridian-chart__point--selected {
+  stroke: var(--m-text);
+  stroke-width: 3;
+}
+
 /* Visually-hidden textual summary of first/last/min/max exact values. */
 .meridian-chart__sr-only {
   position: absolute;

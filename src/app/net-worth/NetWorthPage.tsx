@@ -11,7 +11,7 @@
  * No financial arithmetic happens here: every value is the model's `Money`.
  */
 
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronRight, ChevronUp, CreditCard, Landmark, TrendingUp, Wallet, type LucideIcon } from 'lucide-react';
 import type { Month } from '../../domain/budget/month';
@@ -55,6 +55,7 @@ function NetWorthHeader({ data, intro = false }: { readonly data: NetWorthData; 
   return (
     <PageHeader
       title="Net worth"
+      homeLink={phone}
       {...(intro && !phone
         ? { description: 'Month-by-month cleared net worth across every account, including liabilities and archived accounts.' }
         : {})}
@@ -217,23 +218,25 @@ function ChangeLine({ change, changeBp, words }: { readonly change: NetWorthMode
  */
 function PhoneNetWorth({ data, model, selectedPoint, onSelect }: { readonly data: NetWorthData; readonly model: NetWorthModel; readonly selectedPoint: string | undefined; readonly onSelect: (id: string) => void }): ReactElement {
   const range = data.range ?? '1Y';
-  const history = range === 'All' && data.allHistory != null ? data.allHistory : model.history;
-  const summary = netWorthRange(history, range);
+  const chartModel = range === 'All' ? data.fullModel ?? model : model;
+  const history = chartModel.history;
+  const summary = useMemo(() => netWorthRange(history, range), [history, range]);
   const latest = model.points[model.points.length - 1];
   const composition = latest === undefined ? [] : netWorthComposition(latest, model.currency);
-  const shownPoint = selectedPoint ?? latest?.point.id;
+  const points = summary.series.points;
+  const shownPoint = points.find((p) => p.id === selectedPoint) ?? points.at(-1);
   return <>
-    <section className="networth-phone__lead m-card m-card--hero m-fit-box" aria-label="Net worth" data-testid="net-worth-headline">
+    <section className="networth-phone__lead m-fit-box" aria-label="Net worth" data-testid="net-worth-headline">
       <span className="networth-phone__label">As of {shortDateLabel(model.asOfDate)}</span>
       <FitFigure value={model.monthEndNetWorth} className="networth-phone__figure">
-        <MoneyText value={model.monthEndNetWorth} sign="auto" tone={model.monthEndNetWorth.isNegative() ? 'negative' : 'neutral'} testId="net-worth" />
+        <MoneyText quietCode value={model.monthEndNetWorth} sign="auto" tone={model.monthEndNetWorth.isNegative() ? 'negative' : 'neutral'} testId="net-worth" />
       </FitFigure>
       <ChangeLine change={summary.change} changeBp={summary.changeBp} words={RANGE_WORDS[range]} />
       {!model.monthEndNetWorth.equals(model.netWorth) && (
         <small className="networth-phone__today" data-testid="net-worth-today">Today: <MoneyText value={model.netWorth} sign="auto" /></small>
       )}
     </section>
-    <section className="networth-section networth-phone__chart m-card" aria-labelledby="networth-chart">
+    <section className="networth-section networth-phone__chart" aria-labelledby="networth-chart">
       <h2 id="networth-chart" className="networth-visually-hidden">Net worth history</h2>
       <FinancialLineChart
         series={summary.series}
@@ -241,8 +244,15 @@ function PhoneNetWorth({ data, model, selectedPoint, onSelect }: { readonly data
         title="Net worth over time"
         onPointSelect={onSelect}
         tableHidden={true}
-        {...(shownPoint !== undefined && summary.series.points.some((p) => p.id === shownPoint) ? { selectedPointId: shownPoint } : {})}
+        area
+        width={360}
+        height={166}
+        {...(shownPoint && { selectedPointId: shownPoint.id })}
       />
+      {shownPoint && <div className="networth-phone__selection">
+        <span>{shownPoint.label}</span>
+        <MoneyText value={shownPoint.value} quietCode />
+      </div>}
       <div className="networth-phone__ranges" role="group" aria-label="Chart range">
         {NET_WORTH_RANGES.map((value) => <button key={value} type="button" className="networth-phone__range m-press"
           aria-pressed={range === value} aria-label={RANGE_NAMES[value]} onClick={() => data.setRange?.(value)}>{value}</button>)}
@@ -260,9 +270,9 @@ function PhoneNetWorth({ data, model, selectedPoint, onSelect }: { readonly data
         <span className="networth-phone__when">{summary.lowest.label}</span>
       </div>
     </div>}
-    {composition.length > 0 && <section className="networth-section m-card" aria-labelledby="networth-made-of">
+    {composition.length > 0 && <section className="networth-section" aria-labelledby="networth-made-of">
       <div className="networth-section__head"><h2 id="networth-made-of">What it&apos;s made of</h2></div>
-      <ul className="networth-phone__parts">
+      <ul className="networth-phone__parts m-card">
         {composition.map((group) => {
           const Icon = GROUP_ICONS[group.id];
           const to = group.id === 'portfolio' ? '/investments' : '/settings/accounts';
@@ -277,6 +287,9 @@ function PhoneNetWorth({ data, model, selectedPoint, onSelect }: { readonly data
         })}
       </ul>
     </section>}
+    <Section id="networth-deltas" title="Change by account">
+      <AccountDeltas model={chartModel} pointId={shownPoint?.id} />
+    </Section>
   </>;
 }
 
@@ -330,11 +343,11 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
         <>
           {phone ? <>
             {model.monthEndNetWorth.isNegative() && <Callout tone="negative" role="status" aria-label="Your net worth is negative" title="Debts exceed assets." />}
-            {sparse && <Callout tone="info">{`Records start ${dateLabel(model.earliestFactDate!)}.`}</Callout>}
+            {sparse && <p className="networth-phone__records">Records start {dateLabel(model.earliestFactDate!)}.</p>}
             <PhoneNetWorth data={data} model={model} selectedPoint={selectedPoint} onSelect={setSelectedPoint} />
           </> : <Section id="networth-chart" title="Net worth history" intro={`${model.range.months} months ending ${monthLabel(model.range.to)}.`}>
             <div className="networth-page__lead" data-testid="net-worth-headline">
-              {!phone && <span>Net worth</span>}
+              <span>Net worth</span>
               {/* F-M2b: "As of {month-end}" shows the figure through that date. */}
               <MoneyText
                 value={model.monthEndNetWorth}
@@ -342,28 +355,22 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
                 tone={model.monthEndNetWorth.isNegative() ? 'negative' : 'positive'}
                 testId="net-worth"
               />
-              <small>{phone ? `As of ${shortDateLabel(model.asOfDate)}` : `As of ${dateLabel(model.asOfDate)} · ${model.currency}`}</small>
+              <small>As of {dateLabel(model.asOfDate)} · {model.currency}</small>
               {!model.monthEndNetWorth.equals(model.netWorth) && (
                 <small data-testid="net-worth-today">
-                  Today: <MoneyText value={model.netWorth} sign="auto" />{!phone && <>, including cleared activity after {dateLabel(model.asOfDate)}</>}
+                  Today: <MoneyText value={model.netWorth} sign="auto" />, including cleared activity after {dateLabel(model.asOfDate)}
                 </small>
               )}
             </div>
             {model.monthEndNetWorth.isNegative() && (
-              phone ? (
-                <Callout tone="negative" role="status" aria-label="Your net worth is negative" title="Debts exceed assets." />
-              ) : (
-                <Callout tone="negative" role="status">
-                  Your net worth is negative: your cleared debts are larger than your cleared assets.
-                </Callout>
-              )
+              <Callout tone="negative" role="status">
+                Your net worth is negative: your cleared debts are larger than your cleared assets.
+              </Callout>
             )}
             {sparse && (
               <Callout tone="info">
-                {phone
-                  ? `Records start ${dateLabel(model.earliestFactDate!)}.`
-                  : <>Your records start on {dateLabel(model.earliestFactDate!)}, your first cleared
-                transaction. Earlier months in this range show zero because nothing was recorded then.</>}
+                Your records start on {dateLabel(model.earliestFactDate!)}, your first cleared
+                transaction. Earlier months in this range show zero because nothing was recorded then.
               </Callout>
             )}
             <FinancialLineChart
@@ -371,16 +378,13 @@ export function NetWorthPage({ data }: { readonly data: NetWorthData }): ReactEl
               tableId="net-worth-history-table"
               title="Net worth over time"
               onPointSelect={setSelectedPoint}
-              tableHidden={phone}
-              {...(selectedPoint !== undefined
-                ? { selectedPointId: selectedPoint }
-                : phone && model.points.length > 0 ? { selectedPointId: model.points[model.points.length - 1]!.point.id } : {})}
+              {...(selectedPoint !== undefined && { selectedPointId: selectedPoint })}
             />
           </Section>}
 
-          <Section id="networth-deltas" title="Change by account" intro="Each account's cleared balance at the start and end of the selected month.">
+          {!phone && <Section id="networth-deltas" title="Change by account" intro="Each account's cleared balance at the start and end of the selected month.">
             <AccountDeltas model={model} pointId={selectedPoint} />
-          </Section>
+          </Section>}
         </>
       )}
     </div>

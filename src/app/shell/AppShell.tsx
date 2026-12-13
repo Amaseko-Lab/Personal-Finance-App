@@ -26,7 +26,7 @@
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ArrowLeft, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { ASSISTANT_NAV, MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { useIsPhone } from './useIsPhone';
 import { PwaStatus } from '../pwa/PwaStatus';
@@ -98,7 +98,6 @@ export function moreDetail(id: string, model: OverviewModel | null): string {
 /** The phone bottom bar (`MOBILE_NAV`): links, the flat Add pill and the More sheet. */
 function PhoneTabs(): ReactElement {
   const [moreOpen, setMoreOpen] = useState(false);
-  const model = useOverviewOptional()?.model ?? null;
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => { setMoreOpen(false); }, [location.pathname]);
@@ -118,13 +117,13 @@ function PhoneTabs(): ReactElement {
             <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen}
               className={`meridian-nav__link${moreActive ? ' meridian-nav__link--active' : ''}`}
               onClick={() => setMoreOpen(true)}>
-              <Icon size={18} aria-hidden={true} />
+              <Icon size={20} aria-hidden={true} />
               <span className="meridian-nav__label">{label}</span>
             </button>
           ) : (
             <NavLink to={path} end={path === '/'}
               className={({ isActive }) => `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`}>
-              <Icon size={18} aria-hidden={true} />
+              <Icon size={20} aria-hidden={true} />
               <span className="meridian-nav__label">{label}</span>
             </NavLink>
           )}
@@ -132,25 +131,33 @@ function PhoneTabs(): ReactElement {
       ))}
     </ul>
       <Drawer open={moreOpen} onOpenChange={setMoreOpen} title="More">
-        <nav aria-label="More destinations">
-          <ul className="meridian-nav__list">
-            {MOBILE_MORE_NAV.map(({ id, label, path, Icon }) => (
-              <li key={id}>
-                {/* Closing in the same render drops the sheet's focus trap before the route-change focus runs. */}
-                <NavLink to={path} onClick={() => setMoreOpen(false)} aria-label={label} aria-describedby={`more-${id}-detail`}
-                  className={({ isActive }) => `meridian-nav__link meridian-more__row${isActive ? ' meridian-nav__link--active' : ''}`}>
-                  <span className={`meridian-more__icon meridian-more__icon--${id}`}><Icon size={20} aria-hidden={true} /></span>
-                  <span className="meridian-more__text">
-                    <span className="meridian-nav__label">{label}</span>
-                    <span className="meridian-more__detail" id={`more-${id}-detail`}>{moreDetail(id, model)}</span>
-                  </span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <MoreDestinations onNavigate={() => setMoreOpen(false)} />
       </Drawer>
     </>
+  );
+}
+
+/** Only mounted while the drawer is present, so a closed tab bar never formats balances. */
+function MoreDestinations({ onNavigate }: { onNavigate: () => void }): ReactElement {
+  const model = useOverviewOptional()?.model ?? null;
+  return (
+    <nav aria-label="More destinations">
+      <ul className="meridian-nav__list">
+        {MOBILE_MORE_NAV.map(({ id, label, path, Icon }) => (
+          <li key={id}>
+            <NavLink to={path} onClick={onNavigate} aria-label={label} aria-describedby={`more-${id}-detail`}
+              className={({ isActive }) => `meridian-nav__link meridian-more__row${isActive ? ' meridian-nav__link--active' : ''}`}>
+              <span className={`meridian-more__icon meridian-more__icon--${id}`}><Icon size={20} aria-hidden={true} /></span>
+              <span className="meridian-more__text">
+                <span className="meridian-nav__label">{label}</span>
+                <span className="meridian-more__detail" id={`more-${id}-detail`}>{moreDetail(id, model)}</span>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -326,11 +333,14 @@ export function AppShell({ children }: AppShellProps): ReactElement {
  */
 export function PageHeader({
   title,
+  homeLink = false,
   context,
   description,
   actions,
 }: {
   readonly title: string;
+  /** Phone detail screens have a centred title and a stable way back to Home. */
+  readonly homeLink?: boolean;
   /** Short metadata line (faint, tabular), e.g. what a figure covers. */
   readonly context?: ReactNode;
   /** One short paragraph saying what the page is for. */
@@ -338,7 +348,10 @@ export function PageHeader({
   readonly actions?: ReactNode;
 }): ReactElement {
   return (
-    <div className="meridian-page-header">
+    <div className={homeLink ? 'meridian-page-header meridian-page-header--detail' : 'meridian-page-header'}>
+      {homeLink && <Link className="meridian-page-header__back m-press" to="/" aria-label="Back to Home">
+        <ArrowLeft size={20} aria-hidden="true" />
+      </Link>}
       <div className="meridian-page-header__text">
         <h1 className="meridian-page-header__title">{title}</h1>
         {context !== undefined && <p className="meridian-page-header__context">{context}</p>}

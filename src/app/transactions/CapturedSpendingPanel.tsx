@@ -17,7 +17,9 @@ import type { Account } from '../../domain/ledger/account';
 import { calendarDate } from '../../domain/ledger/calendar-date';
 import type { Transaction } from '../../domain/ledger/transaction';
 import type { Store } from '../../store';
-import { X } from 'lucide-react';
+import { initialOf } from '../format/initial';
+import { billTint } from '../recurring/UpcomingBills';
+import { ChevronRight, X } from 'lucide-react';
 import { Button, Callout, Checkbox, Dialog, IconButton, InfoTip } from '../../components/ui';
 import { useIsPhone } from '../shell/useIsPhone';
 import { ReceiptDuplicateChoice, type DuplicateDecision } from './ReceiptDuplicateChoice';
@@ -94,6 +96,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const previewTrigger = useRef<HTMLButtonElement | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
@@ -117,6 +120,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   useEffect(() => { if (open) headingRef.current?.focus(); }, [open, step]);
   useEffect(() => {
     if (openRequest === undefined) return;
+    previewTrigger.current = null;
     setOpen(true);
     void refresh();
   }, [openRequest, refresh]);
@@ -245,10 +249,36 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     {!hideTrigger && <Button onClick={() => { void refresh(); setOpen(true); }}>
       {count > 0 ? `Captured spending (${count})` : 'Captured spending'}
     </Button>}
-    <Dialog open={open} label="Captured spending" onDismiss={close} dismissible={!busy} className="receipt-scan__panel"
-      {...(hideTrigger && returnFocus !== undefined ? { finalFocus: returnFocus } : {})}>
+    {phone && hideTrigger && count > 0 && (
+      <section className="capture-preview m-card" aria-label="To confirm">
+        <header>
+          <h2>To confirm <span>{count}</span></h2>
+          <Button variant="ghost" aria-haspopup="dialog" onClick={(event) => {
+            previewTrigger.current = event.currentTarget;
+            setOpen(true);
+            void refresh();
+          }}>Review all</Button>
+        </header>
+        {purchases.slice(0, 5).map((purchase) => {
+          const merchant = purchase.parsed?.merchant ?? 'Purchase details to check';
+          return <button key={purchase.alerts[0]!.id} type="button" className="capture-preview__row m-press"
+            disabled={busy} aria-haspopup="dialog" onClick={(event) => {
+              previewTrigger.current = event.currentTarget;
+              setOpen(true);
+              void review(purchase);
+            }}>
+            <span aria-hidden="true" className={`capture__avatar m-tint--${billTint(merchant)}`}>{initialOf(merchant)}</span>
+            <span className="capture-preview__name">{merchant}<small>{timeText(purchase.postedAt)}</small></span>
+            {purchase.parsed && <span className="num"><span className="num__code">{purchase.parsed.currency}</span> {purchase.parsed.total}</span>}
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>;
+        })}
+      </section>
+    )}
+    <Dialog open={open} label="Captured spending" onDismiss={close} dismissible={!busy} className="receipt-scan__panel capture-panel"
+      {...(hideTrigger && returnFocus !== undefined ? { finalFocus: () => previewTrigger.current?.isConnected ? previewTrigger.current : returnFocus() } : {})}>
       <div className="receipt-scan__head">
-        <h2>Captured spending</h2>
+        <h2>{phone ? 'To confirm' : 'Captured spending'}</h2>
         {phone
           ? <IconButton label="Close" icon={X} disabled={busy} onClick={close} />
           : <Button variant="ghost" disabled={busy} onClick={close}>Close</Button>}
@@ -278,6 +308,9 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
             {purchases.map((p) => (
               <li key={p.alerts[0]!.id} className="capture__item">
                 <div>
+                  {phone && p.parsed?.merchant && <span aria-hidden="true" className={`capture__avatar m-tint--${billTint(p.parsed.merchant)}`}>
+                    {initialOf(p.parsed.merchant)}
+                  </span>}
                   <strong>{purchaseTitle(p)}</strong>
                   <div className="capture__meta">
                     {timeText(p.postedAt)}
@@ -298,6 +331,15 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
       </>}
       {/* Kept mounted (hidden) while deciding about a duplicate, so "Back to details" keeps what was typed. */}
       {current !== null && (step === 'review' || step === 'duplicates') && <div hidden={step !== 'review'}>
+        {phone && current.parsed && <div className="capture__summary">
+          {current.parsed.merchant && <>
+            <span aria-hidden="true" className={`capture__avatar m-tint--${billTint(current.parsed.merchant)}`}>
+              {initialOf(current.parsed.merchant)}
+            </span>
+            <strong>{current.parsed.merchant}</strong>
+          </>}
+          <span className="num"><span className="num__code">{current.parsed.currency}</span> {current.parsed.total}</span>
+        </div>}
         <p className="receipt-scan__note">{phone ? 'From ' : 'From the '}{[...new Set(current.alerts.map((a) => SOURCE_LABEL[a.source]))].join(' and ')} alert.{phone ? '' : ' Check the details before saving.'}</p>
         <ReceiptReviewForm accounts={accounts} categories={categories} reading={purchaseReading(current)} suggestion={suggestion}
           initialAccountId={initialAccountId} busy={busy} onSubmit={(next) => void check(next)} onCancel={() => backToList(null)} />

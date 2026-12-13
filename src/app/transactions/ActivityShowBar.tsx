@@ -8,14 +8,12 @@
  * under the other filters.
  */
 
-import { useMemo, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { MonthNav } from '../../components/ui/MonthNav';
 import { month, monthEndDate, monthStartDate, nextMonth, previousMonth, type Month } from '../../domain/budget/month';
-import type { Account } from '../../domain/ledger/account';
-import type { Transaction } from '../../domain/ledger/transaction';
-import { queryTransactions, UNCATEGORIZED_FILTER, type TransactionQuery } from './query';
+import { type TransactionQueryResult, UNCATEGORIZED_FILTER, type TransactionQuery } from './query';
 import './ActivityShowBar.css';
 
 const MONTH_NAMES = [
@@ -60,22 +58,16 @@ const SHOW_PATCH: Readonly<Record<ShowChoice, Partial<TransactionQuery>>> = {
 const SHOW_LABEL: Readonly<Record<ShowChoice, string>> = { all: 'All', pending: 'Pending', review: 'Needs review' };
 
 export interface ActivityShowBarProps {
-  readonly transactions: readonly Transaction[];
-  readonly accounts: readonly Account[];
+  readonly counts: TransactionQueryResult['counts'];
   readonly query: TransactionQuery;
   readonly patchQuery: (patch: Partial<TransactionQuery>) => void;
   /** Today, for "All months" → this month. */
   readonly today: Date;
 }
 
-export function ActivityShowBar({ transactions, accounts, query, patchQuery, today }: ActivityShowBarProps): ReactElement {
+export function ActivityShowBar({ counts, query, patchQuery, today }: ActivityShowBarProps): ReactElement {
   const selected = wholeMonthOf(query);
   const choice = showChoiceOf(query);
-  const counts = useMemo(() => {
-    const count = (c: ShowChoice): number =>
-      queryTransactions(transactions, accounts, { ...query, ...SHOW_PATCH[c], page: 1 }).total;
-    return { all: count('all'), pending: count('pending'), review: count('review') };
-  }, [transactions, accounts, query]);
 
   const current = month(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`);
   const pick = (m: Month): void => patchQuery(monthRange(m));

@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
-import { X } from 'lucide-react';
+import { Pencil, X } from 'lucide-react';
 import { Button, Dialog, FitFigure, IconButton, MoneyText, SelectField } from '../../components/ui';
 import { billTint } from '../recurring/UpcomingBills';
 import type { Category } from '../../domain/categorization/category';
@@ -149,7 +149,7 @@ export function TransactionDetails({
       {error !== null && <p role="alert" className="meridian-dialog__error">{error}</p>}
 
       <div className="txn-details__actions">
-        <Button variant="secondary" onClick={onEdit} disabled={busy}>Edit</Button>
+        <Button variant="secondary" onClick={onEdit} disabled={busy}><Pencil size={18} aria-hidden="true" /> Edit</Button>
         <Button variant="primary" onClick={onClose} disabled={busy}>Done</Button>
       </div>
     </Dialog>
