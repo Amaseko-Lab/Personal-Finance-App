@@ -39,6 +39,13 @@ export const CARD_ACCOUNTS_KEY = 'meridian.capture.cardAccounts.v1';
 
 type Step = 'list' | 'review' | 'duplicates';
 
+// Keep only the identities of the groups the person chose to review.
+// If a new alert joins a group, leave that changed purchase for the list.
+interface Batch { readonly keys: readonly string[]; readonly index: number }
+function purchaseKey(purchase: CapturedPurchase): string {
+  return JSON.stringify(purchase.alerts.map((alert) => alert.id).sort());
+}
+
 export interface CapturedSpendingPanelProps {
   readonly store: Store;
   readonly accounts: readonly Account[];
@@ -88,6 +95,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   const [status, setStatus] = useState<CaptureStatus | null>(null);
   const [purchases, setPurchases] = useState<CapturedPurchase[]>([]);
   const [step, setStep] = useState<Step>('list');
+  const [batch, setBatch] = useState<Batch | null>(null);
   const [current, setCurrent] = useState<CapturedPurchase | null>(null);
   const [suggestion, setSuggestion] = useState<CategorySuggestion | undefined>(undefined);
   const [values, setValues] = useState<ReceiptReviewValues | null>(null);
@@ -98,15 +106,18 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previewTrigger = useRef<HTMLButtonElement | null>(null);
 
-  const refresh = useCallback(async (): Promise<void> => {
+  const refresh = useCallback(async () => {
     try {
       const [nextStatus, alerts] = await Promise.all([queue.status(), queue.list()]);
       const { kept, dropped } = filterQueuedAlerts(alerts);
       if (dropped.length > 0) await queue.remove(dropped.map((alert) => alert.id));
       setStatus({ ...nextStatus, queued: Math.max(0, nextStatus.queued - dropped.length) });
-      setPurchases(groupAlerts(kept));
+      const next = groupAlerts(kept);
+      setPurchases(next);
+      return next;
     } catch (caught) {
       setError(`Captured alerts could not be read: ${errorText(caught)}`);
+      return undefined;
     }
   }, [queue]);
 
@@ -117,7 +128,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [refresh]);
-  useEffect(() => { if (open) headingRef.current?.focus(); }, [open, step]);
+  useEffect(() => { if (open) headingRef.current?.focus(); }, [open, step, current]);
   useEffect(() => {
     if (openRequest === undefined) return;
     previewTrigger.current = null;
@@ -140,23 +151,44 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   }
 
   function backToList(message: string | null): void {
+    setBatch(null);
     setStep('list'); setCurrent(null); setSuggestion(undefined); setValues(null); setMatches([]); setOutcome(message);
   }
   function close(): void { setOpen(false); backToList(null); setError(null); }
 
   async function finish(purchase: CapturedPurchase, message: string): Promise<void> {
     await queue.remove(purchase.alerts.map((a) => a.id));
-    await refresh();
+    const remaining = await refresh();
+    await advance(remaining ?? [], message);
+  }
+
+  async function advance(remaining: readonly CapturedPurchase[], message: string): Promise<void> {
+    if (batch) {
+      const byKey = new Map(remaining.map((p) => [purchaseKey(p), p]));
+      for (let index = batch.index + 1; index < batch.keys.length; index++) {
+        const next = byKey.get(batch.keys[index]!);
+        if (next) {
+          await review(next, { keys: batch.keys, index }, message);
+          return;
+        }
+      }
+    }
     backToList(message);
   }
 
-  async function review(purchase: CapturedPurchase): Promise<void> {
-    setBusy(true); setError(null); setOutcome(null);
+  async function review(purchase: CapturedPurchase, sequence: Batch | null = null, message: string | null = null): Promise<void> {
+    setBusy(true); setError(null);
     try {
-      setSuggestion(await suggestReceiptCategory(store, purchase.parsed?.merchant));
+      const nextSuggestion = await suggestReceiptCategory(store, purchase.parsed?.merchant);
+      setSuggestion(nextSuggestion);
+      setBatch(sequence);
+      setOutcome(message);
+      setValues(null);
+      setMatches([]);
       setCurrent(purchase);
       setStep('review');
     } catch (caught) {
+      backToList(message);
       setError(errorText(caught));
     } finally {
       setBusy(false);
@@ -283,9 +315,15 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
           ? <IconButton label="Close" icon={X} disabled={busy} onClick={close} />
           : <Button variant="ghost" disabled={busy} onClick={close}>Close</Button>}
       </div>
-      <h3 ref={headingRef} tabIndex={-1} className={phone && step === 'list' ? 'meridian-visually-hidden' : undefined}>{step === 'list' ? 'Purchases to confirm' : step === 'review' ? 'Check the details' : 'Possible duplicate'}</h3>
+      <h3 ref={headingRef} tabIndex={-1} className={phone && step === 'list' ? 'meridian-visually-hidden' : undefined}>{step === 'list' ? 'Purchases to confirm' : step === 'duplicates' ? 'Possible duplicate'
+        : batch ? `Purchase ${batch.index + 1} of ${batch.keys.length}` : 'Check the details'}</h3>
       {error !== null && <p role="alert" className="receipt-scan__error">{error}</p>}
+      {outcome !== null && step !== 'duplicates' && <p role="status" className="capture__outcome">{outcome}</p>}
       {step === 'list' && <>
+        {phone && count > 1 && <Button variant="primary" fullWidth disabled={busy || !accounts.some((a) => !a.archived)}
+          onClick={() => void review(purchases[0]!, { keys: purchases.map(purchaseKey), index: 0 })}>
+          Review {count} in order
+        </Button>}
         {statusLine()}
         {status?.remindersEnabled === true && status.notificationsGranted === false && <Callout tone="attention" title="Notifications are off" role="note">
           <p>Meridian can still capture alerts. Turn on notifications to know when a purchase is waiting to confirm.</p>
@@ -301,9 +339,8 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
             : <Checkbox label="Remind me about purchases to confirm" checked={status.remindersEnabled} disabled={busy}
               onChange={(event) => void setReminders(event.target.checked)} hint={REMINDERS_HINT} />}
         </div>}
-        {outcome !== null && <p role="status">{outcome}</p>}
         {count === 0
-          ? <p className="receipt-scan__hint">{phone ? 'None' : 'No captured purchases waiting. New DBS card alerts appear here.'}</p>
+          ? <p className="receipt-scan__hint">{phone ? 'No purchases left to review.' : 'No captured purchases waiting. New DBS card alerts appear here.'}</p>
           : <ul className="capture__list" aria-label="Captured purchases">
             {purchases.map((p) => (
               <li key={p.alerts[0]!.id} className="capture__item">
@@ -331,7 +368,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
       </>}
       {/* Kept mounted (hidden) while deciding about a duplicate, so "Back to details" keeps what was typed. */}
       {current !== null && (step === 'review' || step === 'duplicates') && <div hidden={step !== 'review'}>
-        {phone && current.parsed && <div className="capture__summary">
+        {phone && current.parsed && <div className={batch ? 'capture__summary capture__summary--batch' : 'capture__summary'}>
           {current.parsed.merchant && <>
             <span aria-hidden="true" className={`capture__avatar m-tint--${billTint(current.parsed.merchant)}`}>
               {initialOf(current.parsed.merchant)}
@@ -340,9 +377,16 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
           </>}
           <span className="num"><span className="num__code">{current.parsed.currency}</span> {current.parsed.total}</span>
         </div>}
-        <p className="receipt-scan__note">{phone ? 'From ' : 'From the '}{[...new Set(current.alerts.map((a) => SOURCE_LABEL[a.source]))].join(' and ')} alert.{phone ? '' : ' Check the details before saving.'}</p>
-        <ReceiptReviewForm accounts={accounts} categories={categories} reading={purchaseReading(current)} suggestion={suggestion}
-          initialAccountId={initialAccountId} busy={busy} onSubmit={(next) => void check(next)} onCancel={() => backToList(null)} />
+        {batch && !current.parsed && <p className="capture__raw">
+          {current.alerts.map((alert) => [alert.title, alert.text].filter(Boolean).join(' · ')).join(' / ')}
+        </p>}
+        <p className="receipt-scan__note">{batch && `${timeText(current.postedAt)} · `}{phone ? 'From ' : 'From the '}{[...new Set(current.alerts.map((a) => SOURCE_LABEL[a.source]))].join(' and ')} alert.{phone ? '' : ' Check the details before saving.'}</p>
+        <ReceiptReviewForm key={purchaseKey(current)} accounts={accounts} categories={categories} reading={purchaseReading(current)} suggestion={suggestion}
+          initialAccountId={initialAccountId} busy={busy} onSubmit={(next) => void check(next)} onCancel={() => backToList(null)}
+          {...(batch && {
+            hasNext: batch.index + 1 < batch.keys.length,
+            onLater: () => void advance(purchases, 'Left in the list for later.'),
+          })} />
       </div>}
       {step === 'duplicates' && <ReceiptDuplicateChoice matches={matches} accountName={accountName} categories={categories}
         busy={busy} onDecide={(decision) => void decide(decision)} onBack={() => setStep('review')} />}
