@@ -129,7 +129,7 @@ describe('SettingsPage Stage 7 journeys', () => {
     const user = userEvent.setup();
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['accounts', 'categories', 'rules', 'data', 'sync', 'ai-providers', 'appearance'].map((id) => `/settings/${id}`));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['accounts', 'categories', 'rules', 'data', 'sync', 'ai-providers', 'appearance', 'security'].map((id) => `/settings/${id}`));
     // Only the list shows: no section's controls are on the page yet.
     expect(screen.queryByLabelText('Account name')).toBeNull();
     await user.click(within(nav).getByRole('link', { name: /^Rules/ }));
