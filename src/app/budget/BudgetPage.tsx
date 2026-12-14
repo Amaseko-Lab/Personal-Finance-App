@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useId, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, Ellipsis, X } from 'lucide-react';
+import { Ellipsis, X } from 'lucide-react';
 import { Money } from '../../domain/money/money';
 import { ROLLOVER_POLICIES, type RolloverPolicy } from '../../domain/budget/rollover-policy';
 import { previousMonth } from '../../domain/budget/month';
@@ -11,7 +11,7 @@ import { formatMonth } from '../format/dates';
 import { basisPointsText } from '../../viz/format';
 import { budgetTone } from '../overview/DashboardSections';
 import { useIsPhone } from '../shell/useIsPhone';
-import { ActionButton, MoreFigures } from '../phone-ui/PhoneUi';
+import { ActionButton } from '../phone-ui/PhoneUi';
 import { categorySpendingTransactions } from './spending-query';
 import { coverAmount } from './commands';
 import type { BudgetData } from './useBudget';
@@ -45,7 +45,9 @@ import {
   formatMoney,
   useToast,
 } from '../../components/ui';
+import { BudgetHero, PhoneCategoryRow, monthPace } from './PhoneBudget';
 import './BudgetPage.css';
+import './PhoneBudget.css';
 
 const POLICY_LABELS: Readonly<Record<RolloverPolicy, string>> = {
   none: 'Start fresh',
@@ -181,43 +183,6 @@ function RowMenu({ row, onPolicy, onClear }: {
   );
 }
 
-/**
- * Phone row (issue 146): one tap target that reads like Monarch's two-figure
- * list and opens the edit sheet, as YNAB, Copilot and Goodbudget do on phones.
- */
-function PhoneRow({ row, onOpen }: { readonly row: BudgetRow; readonly onOpen: () => void }): ReactElement {
-  const unset = row.assignment === undefined && row.available.isZero() && row.spent.isZero();
-  return (
-    <li>
-      <button type="button" className="meridian-budget__row" aria-haspopup="dialog" onClick={onOpen}>
-        <span className="meridian-budget__row-head">
-          <span className="meridian-budget__category"><CategoryChip categoryId={row.categoryId} name={row.name} /></span>
-          {row.archived && <Badge tone="neutral">archived</Badge>}
-          <StatusBadge row={row} />
-          {/* Keeps the name and figures apart in the button's accessible name. */}
-          {' '}
-          {/* One status: what is left or over, then the budget it is measured against. */}
-          <span className="meridian-budget__row-figures">
-            {unset ? <span className="meridian-budget__row-of">No budget yet</span> : <>
-              <span className={row.isOverspent ? 'meridian-budget__row-over' : undefined}>
-                <MoneyText value={row.remaining.abs()} /> {row.isOverspent ? 'over' : 'left'}
-              </span>
-              {row.available.isPositive() && <>{' '}<span className="meridian-budget__row-of">of <MoneyText value={row.available} /></span></>}
-            </>}
-          </span>
-          <ChevronRight size={18} aria-hidden={true} className="meridian-budget__row-chevron" />
-        </span>
-        {/* The status says what the bar shows; a bar inside a button would be read twice. */}
-        {!unset && row.usedBp !== null && (
-          <span aria-hidden={true}>
-            <Meter label={`${row.name} budget used`} valueBp={row.usedBp} valueText={`${basisPointsText(row.usedBp)} used`} tone={budgetTone(row)} />
-          </span>
-        )}
-      </button>
-    </li>
-  );
-}
-
 /** The phone edit sheet: one amount, last month's figures as quick fills, and the month-end choice. */
 function BudgetSheet({ row, currency, monthName, previousName, error, onSave, onClear, spending }: {
   readonly row: BudgetRow;
@@ -326,6 +291,8 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
   } = data;
   const toast = useToast();
   const phone = useIsPhone();
+  const categoriesId = useId();
+  const pace = monthPace(String(selected), new Date());
   // Menu actions must follow a blur save, including its authoritative reload.
   const pendingAssignments = useRef(new Map<string, { amount: Money; saved: Promise<boolean> }>());
   // Phone sheet: the row stays set while the sheet animates closed.
@@ -440,18 +407,9 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
     <section className="meridian-budget" aria-label={`Budget for ${formatMonthLabel(selected)}`}>
       {phone ? (
         <>
-          <ReadoutRow minWidth="9rem" testId="budget-summary">
-            {leftReadout}
-            {readyReadout}
-          </ReadoutRow>
-          <div className="meridian-budget__phone-bar">
-            <MoreFigures className="meridian-budget__more">
-              <ReadoutRow minWidth="9rem" testId="budget-summary-more">
-                {assignedReadout}
-                {carryReadout}
-                {spentReadout}
-              </ReadoutRow>
-            </MoreFigures>
+          <BudgetHero rows={rows} currency={model.currency} monthName={formatMonth(selected).split(' ')[0]!} pace={pace} />
+          <div className="m-card phone-budget__ready">
+            <ReadoutRow minWidth="9rem" testId="budget-ready">{readyReadout}</ReadoutRow>
             {model.copyable.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -508,11 +466,18 @@ export function BudgetPage({ data }: { readonly data: BudgetData }): ReactElemen
       )}
 
       {phone ? (
-        <ul className="meridian-budget__list" aria-label="Categories">
-          {rows.map((row) => (
-            <PhoneRow key={row.categoryId} row={row} onOpen={() => { setEditId(row.categoryId); setSheetOpen(true); }} />
-          ))}
-        </ul>
+        <section className="phone-budget__categories" aria-labelledby={categoriesId}>
+          <div className="phone-budget__section-head">
+            <h2 id={categoriesId} className="phone-budget__section-title">By category</h2>
+            <span className="phone-budget__section-hint">Tap one to change it</span>
+          </div>
+          <ul className="m-card phone-budget__list" aria-label="Categories">
+            {rows.map((row) => (
+              <PhoneCategoryRow key={row.categoryId} row={row} pace={pace} onOpen={() => { setEditId(row.categoryId); setSheetOpen(true); }} />
+            ))}
+          </ul>
+          {pace !== null && <p className="phone-budget__note">The white mark shows how far through the month you are.</p>}
+        </section>
       ) : <Table>
         <THead>
           <TR>
@@ -694,14 +659,4 @@ function SpendingList({ contributions, phone }: {
       </ul>
     </>
   );
-}
-
-/**
- * Only "carried deficit" says something the phone row's own figures do not (the
- * table shows it as a negative Carry in), so it is the one status badge left.
- */
-function StatusBadge({ row }: { readonly row: BudgetRow }): ReactElement | null {
-  if (row.assignment === undefined && row.spent.isZero()) return null;
-  if (row.isOverspent || (row.remaining.isZero() && !row.spent.isZero())) return null;
-  return row.carryIn.isNegative() ? <Badge tone="attention">carried deficit</Badge> : null;
 }

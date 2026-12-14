@@ -120,7 +120,7 @@ test('budget list stays within the viewport at a compact width (no horizontal ov
   await page.setViewportSize({ width: 360, height: 800 });
   await goBudget(page);
   await goToSeedMonth(page);
-  await expect(phoneRow(page, 'Groceries')).toContainText('$150.00 over');
+  await expect(phoneRow(page, 'Groceries').getByRole('button')).toHaveAccessibleName('Groceries $150.00 over');
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
@@ -145,14 +145,18 @@ test('shared summary, month jump and the edit sheet work at 375px', async ({ pag
   const controls = page.getByRole('group', { name: 'Budget month controls' });
   await pickMonth(page, 'budget-month', '2026-08');
   await expect(controls.getByText('August 2026')).toBeVisible();
+  // Approved board (Budget.dc.html): the hero says what is left, or how far over.
   const summary = page.getByTestId('budget-summary');
-  await expect(summary).toContainText('$150.00');
-  await expect(summary).toContainText('−$150.00');
+  const left = page.getByTestId('budget-left');
+  await expect(summary).toContainText('Over budget in August');
+  await expect(left).toHaveText('150');
+  // Owner's choice: Ready to assign stays on the phone page.
+  await expect(page.getByTestId('budget-ready')).toContainText('Ready to assign');
   // No boxes in the list: the row is one button that opens the sheet.
   const row = phoneRow(page, 'Groceries');
   await expect(row.getByRole('textbox')).toHaveCount(0);
-  await expect(row).toContainText('$150.00 over');
   const open = row.getByRole('button');
+  await expect(open).toHaveAccessibleName('Groceries $150.00 over');
   await open.click();
   const sheet = page.getByRole('dialog', { name: 'Groceries' });
   const amount = sheet.getByLabel('Budget for August');
@@ -167,22 +171,22 @@ test('shared summary, month jump and the edit sheet work at 375px', async ({ pag
   await sheet.getByRole('button', { name: 'Save' }).click();
   await expect(sheet).toBeHidden();
   await expect(open).toBeFocused();
-  // Phone: Assigned is one of the figures behind More figures.
-  await expect(page.getByTestId('budget-summary-more')).toContainText('$200.00');
-  await expect(summary).toContainText('+$50.00');
-  await expect(row).toContainText('$50.00 left of $200.00');
+  await expect(summary).toContainText('Left to spend in August');
+  await expect(summary).toContainText('spent of 200');
+  await expect(left).toHaveText('50');
+  await expect(open).toHaveAccessibleName('Groceries $50.00 left of $200.00');
   // The amount and the month-end choice were saved together and survive a reload.
   await page.goto('/budget');
   await waitForReadyState(page);
   await pickMonth(page, 'budget-month', '2026-08');
-  await expect(row).toContainText('$50.00 left of $200.00');
+  await expect(open).toHaveAccessibleName('Groceries $50.00 left of $200.00');
   await open.click();
   await expect(amount).toHaveValue('200.00');
   await expect(sheet.getByRole('radio', { name: /Keep what’s left or over/ })).toBeChecked();
   await sheet.getByRole('button', { name: 'Clear budget' }).click();
   await expect(sheet).toBeHidden();
-  await expect(summary).toContainText('−$150.00');
-  await expect(row).toContainText('$150.00 over');
+  await expect(left).toHaveText('150');
+  await expect(open).toHaveAccessibleName('Groceries $150.00 over');
   await page.evaluate(() => document.documentElement.setAttribute('data-text-size', 'xl'));
   await open.click();
   await expect(amount).toHaveValue('');
@@ -282,7 +286,9 @@ for (const width of [375, 768, 1024, 1440]) {
     // Nearly used: one attention-toned meter and "$50.00 left", no badge.
     const groceries = phone ? phoneRow(page, 'Groceries') : groceriesRow(page);
     await expect(groceries.locator('.meridian-badge')).toHaveCount(0);
-    await expect(groceries.locator('.meridian-meter')).toHaveClass(/meridian-meter--attention/);
+    // Phone rows follow the board: a bar that turns amber only when over or ahead of the month's pace.
+    if (phone) await expect(groceries.locator('.phone-budget__row-bar')).toHaveAttribute('data-state', 'ok');
+    else await expect(groceries.locator('.meridian-meter')).toHaveClass(/meridian-meter--attention/);
     for (const size of ['default', 'xl']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-text-size', value), size);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);

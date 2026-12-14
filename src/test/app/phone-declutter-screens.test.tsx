@@ -68,7 +68,7 @@ function mount(store: Store, path: string, children: ReactElement): void {
 }
 
 describe('Budget on a phone', () => {
-  it('keeps two figures, puts the rest behind More figures, and drops the total row and description', async () => {
+  it('shows the board hero and Ready to assign, and drops the total row and description', async () => {
     const store = await newStore();
     await store.accounts.create(createAccount({ id: 'chk', name: 'Checking', type: 'checking' }));
     await store.categories.create(createCategory({ id: 'food', name: 'Food' }));
@@ -80,13 +80,18 @@ describe('Budget on a phone', () => {
     mount(store, '/budget', <BudgetRoute initialMonth={month('2026-03')} />);
     await screen.findByRole('list', { name: 'Categories' });
 
-    const primary = screen.getByTestId('budget-summary');
-    expect(within(primary).getByText('Left to spend')).toBeTruthy();
-    expect(within(primary).getByText('Ready to assign')).toBeTruthy();
-    expect(within(primary).queryByText('Assigned')).toBeNull();
-    const more = screen.getByText('More figures').closest('details')!;
-    expect(more.open).toBe(false);
-    for (const label of ['Assigned', 'Carry in', 'Spent']) expect(within(more).getByText(label)).toBeTruthy();
+    // Approved board (Budget.dc.html): one hero with what is left, then the categories.
+    const hero = screen.getByTestId('budget-summary');
+    expect(within(hero).getByText('Left to spend in March')).toBeTruthy();
+    expect(screen.getByTestId('budget-left').textContent).toBe('70');
+    expect(within(hero).getByRole('img', { name: '30% of budget used' })).toBeTruthy();
+    expect(hero.textContent!.replace(/\s/g, ' ')).toContain('$30.00 spent of 100');
+    // A past month has no pace line.
+    expect(within(hero).queryByText(/^Day /)).toBeNull();
+    // Owner's choice: Ready to assign stays on the phone page.
+    expect(within(screen.getByTestId('budget-ready')).getByText('Ready to assign')).toBeTruthy();
+    expect(screen.queryByText('More figures')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'By category', level: 2 })).toBeTruthy();
 
     expect(screen.queryByText('Total')).toBeNull();
     expect(document.querySelector('.meridian-page-header__description')).toBeNull();
