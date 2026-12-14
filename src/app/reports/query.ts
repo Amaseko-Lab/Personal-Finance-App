@@ -32,6 +32,7 @@
 
 import { month, monthEndDate, monthStartDate, shiftMonth, type Month } from '../../domain/budget/month';
 import type { Account, AccountType } from '../../domain/ledger/account';
+import type { Category } from '../../domain/categorization/category';
 import type { CalendarDate } from '../../domain/ledger/calendar-date';
 import { HistoricalBalances } from '../../domain/ledger/historical';
 import { Ledger } from '../../domain/ledger/ledger';
@@ -224,6 +225,8 @@ export interface ReportsModel {
   /** The same snapshot the model was folded from, for exact drill-through. */
   readonly transactions: readonly Transaction[];
   readonly accounts: readonly Account[];
+  /** The categories in the same snapshot, for the CSV export. */
+  readonly categories?: readonly Category[];
   readonly hasAnyTransaction: boolean;
 }
 
@@ -485,6 +488,7 @@ export async function loadReports(
     },
     transactions,
     accounts,
+    categories,
     hasAnyTransaction: transactions.length > 0,
   };
 }

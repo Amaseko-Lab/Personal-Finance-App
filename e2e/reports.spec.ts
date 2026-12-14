@@ -20,7 +20,8 @@ const AUGUST_ROWS = [
   ['Net spending, all categories', '$731.11', 'Spending'],
 ];
 
-for (const width of [375, 768, 1024, 1440]) {
+// A phone shows the board's monthly list instead (see the phone tests below); these charts are its More charts.
+for (const width of [768, 1024, 1440]) {
   test(`Reports controls sit below the intro and numeric columns align at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/reports?seed=portfolio');
@@ -51,19 +52,49 @@ for (const width of [375, 768, 1024, 1440]) {
   });
 }
 
-test('Reports fits at 375px with Extra large text and phone touch targets', async ({ page }) => {
+test('Reports on a phone follows the board: monthly list, one month report and export, with Extra large text', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-09-15T10:00:00'));
   await page.setViewportSize({ width: 375, height: 800 });
   await page.addInitScript(() => localStorage.setItem('meridian.textsize.v1', 'xl'));
-  await page.goto('/reports?seed=portfolio');
+  await page.goto('/reports?seed=reports');
   await waitForReadyState(page);
-  await expect(page.getByTestId('category-trends')).toBeVisible({ timeout: 45_000 });
-  for (const control of await page.locator('.reports-header button, .reports-page button').all()) {
-    // Rounded to 0.01px: Firefox reports a 48px box at a fractional y as 47.99998px.
-    const box = (await control.boundingBox())!;
-    expect(Math.round(box.height * 100) / 100).toBeGreaterThanOrEqual(48);
-    expect(Math.round(box.width * 100) / 100).toBeGreaterThanOrEqual(48);
-  }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const august = page.getByRole('list', { name: 'Monthly reports' }).getByRole('button', { name: 'August 2026: kept 81.7%' });
+  await expect(august).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId('reports-average-kept')).toBeVisible();
+  await expect(page.getByText("September's report is ready on 1 October.")).toBeVisible();
+  const touchTargets = async (): Promise<void> => {
+    for (const control of await page.locator('.phone-reports-screen button, .phone-reports-screen a').all()) {
+      if (!(await control.isVisible())) continue;
+      // Rounded to 0.01px: Firefox reports a box at a fractional y a hair under its size.
+      const box = (await control.boundingBox())!;
+      expect(Math.round(box.height * 100) / 100).toBeGreaterThanOrEqual(44);
+      expect(Math.round(box.width * 100) / 100).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
+  };
+  await touchTargets();
+
+  await august.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'August 2026' })).toBeVisible();
+  await expect(page.getByTestId('report-kept')).toHaveText('3,268.89');
+  await expect(page.getByTestId('report-in')).toHaveText('4,000');
+  await expect(page.getByTestId('report-out')).toHaveText('731.11');
+  await expect(page.getByText('81.7% of what came in')).toBeVisible();
+  await touchTargets();
+  await page.screenshot({ path: test.info().outputPath('reports-phone-report.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Export this report' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Export report' });
+  await expect(sheet.getByRole('button', { name: 'Create file' })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Create file' }).click();
+  expect((await download).suggestedFilename()).toBe('Meridian-August-2026.csv');
+  await sheet.getByRole('button', { name: 'Done' }).click();
+
+  await page.getByRole('link', { name: 'More charts' }).click();
+  await expect(page).toHaveURL(/\/reports\?month=2026-08&view=spending$/);
+  await expect(page.getByTestId('report-total')).toHaveText('$731.11');
 });
 
 async function mixRows(page: Page): Promise<string[][]> {
@@ -177,7 +208,8 @@ test('Reports is reachable from the Overview and the sidebar, and agrees with Ov
 });
 
 test('reports stay within a compact viewport with no horizontal overflow', async ({ page }) => {
-  await page.goto('/reports?month=2026-08&seed=reports');
+  // At phone widths these charts open from a report's More charts link, which names the view.
+  await page.goto('/reports?month=2026-08&seed=reports&view=spending');
   await waitForReadyState(page);
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 800 });

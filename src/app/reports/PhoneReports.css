@@ -1,0 +1,144 @@
+/* Phone Reports in the approved board's look (meridian-ds/board/Reports, Report, ReportExport). Tokens only. */
+
+.phone-reports-screen .meridian-page-header__title { text-align: center; }
+.phone-reports__back { display: inline-flex; align-items: center; justify-content: center; width: var(--m-touch); height: var(--m-touch); border: none; border-radius: var(--m-radius-icon); background: transparent; color: var(--m-text); cursor: pointer; }
+.phone-reports__export { color: var(--m-icon-action); }
+
+.phone-reports { display: flex; flex-direction: column; gap: 18px; padding: 12px 0 24px; color: var(--m-text); font-variant-numeric: tabular-nums; }
+
+/* Tabs and chips */
+.phone-reports__tabs { display: flex; gap: 8px; margin: -4px 0; }
+.phone-reports__chip {
+  /* A 44px tap area around the board's 36px pill. */
+  position: relative; isolation: isolate; height: var(--m-touch); padding: 0 16px; border: none; background: transparent;
+  color: var(--m-text-2); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; white-space: nowrap;
+}
+.phone-reports__chip::before {
+  content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 4px; bottom: 4px;
+  border-radius: 18px; border: 1px solid var(--m-border-strong); background: transparent;
+}
+.phone-reports__chip[aria-pressed='true'], .phone-reports__chip--on { color: var(--m-text); font-weight: 600; }
+.phone-reports__chip[aria-pressed='true']::before, .phone-reports__chip--on::before {
+  border-color: var(--m-accent-strong); background: var(--m-tint-indigo-bg);
+}
+.phone-reports__chip:focus-visible { outline: none; }
+.phone-reports__chip:focus-visible::before { outline: 3px solid var(--m-accent); outline-offset: 2px; }
+
+/* Hero */
+.phone-reports__hero, .phone-reports__year { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; }
+.phone-reports__label, .phone-reports__meta { font-size: 15px; color: var(--m-text-label); }
+.phone-reports__meta { font-size: 14px; }
+.phone-reports__year .phone-reports__meta { font-size: 15px; }
+.phone-reports__big { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* Month list */
+.phone-reports__months { list-style: none; margin: 0; padding: 0; border-radius: var(--m-radius-card); background: var(--m-surface); border: 1px solid var(--m-border); overflow: hidden; }
+.phone-reports__months li + li { border-top: 1px solid var(--m-divider); }
+.phone-reports__month {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: var(--m-touch);
+  padding: 14px 16px; border: none; background: transparent; color: var(--m-text); font: inherit; text-align: left; cursor: pointer;
+}
+.phone-reports__month:focus-visible { outline: 3px solid var(--m-accent); outline-offset: -3px; }
+.phone-reports__month-text { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.phone-reports__month-name { font-size: 16px; font-weight: 600; }
+.phone-reports__month-sub, .phone-reports__rate-sub { font-size: 13px; color: var(--m-text-2); }
+.phone-reports__rate-sub { font-size: 12px; }
+.phone-reports__month-rate { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.phone-reports__rate { font-size: 16px; font-weight: 700; }
+.phone-reports__rate--good { color: var(--m-positive); }
+.phone-reports__rate--ok { color: var(--m-text); }
+.phone-reports__rate--low { color: var(--m-warning); }
+.phone-reports__chevron { color: var(--m-text-min); flex-shrink: 0; }
+.phone-reports__note { margin: 0 4px; font-size: 13px; line-height: 1.5; color: var(--m-text-2); }
+
+/* Yearly */
+.phone-reports__year { border: 1px solid var(--m-border-hero); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.phone-reports__year:focus-visible { outline: 3px solid var(--m-accent); outline-offset: 2px; }
+.phone-reports__year-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.phone-reports__year-name { font-size: 18px; font-weight: 700; }
+.phone-reports__info { display: flex; align-items: center; gap: 12px; padding: 16px; color: var(--m-text-label); font-size: 15px; }
+.phone-reports__info svg { flex-shrink: 0; color: var(--m-icon-action); }
+
+/* One report */
+.phone-reports__summary { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.phone-reports__summary-top { display: flex; flex-direction: column; gap: 4px; }
+.phone-reports__figure { display: flex; align-items: baseline; gap: 6px; }
+.phone-reports__currency { font-size: 16px; color: var(--m-text-label); }
+.phone-reports__amount { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.phone-reports__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.phone-reports__tile { border-radius: var(--m-radius-icon); background: rgb(20 22 31 / 0.55); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.phone-reports__tile-label { font-size: 13px; color: var(--m-text-label); }
+.phone-reports__tile-value { font-size: 16px; font-weight: 600; }
+.phone-reports__tile-value--in { color: var(--m-tint-green); }
+
+.phone-reports__section { display: flex; flex-direction: column; gap: 10px; }
+.phone-reports__h2 { margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600; }
+.phone-reports__card { list-style: none; margin: 0; border-radius: var(--m-radius-card); background: var(--m-surface); border: 1px solid var(--m-border); }
+
+.phone-reports__notes { padding: 4px 16px; }
+.phone-reports__note-row { display: flex; gap: 12px; align-items: center; padding: 12px 0; font-size: 15px; line-height: 1.45; }
+.phone-reports__note-row + .phone-reports__note-row { border-top: 1px solid var(--m-divider); }
+.phone-reports__note-icon { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+
+.phone-reports__cats { padding: 8px 16px; }
+.phone-reports__cat { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; min-height: var(--m-touch); color: var(--m-text); text-decoration: none; }
+.phone-reports__cat:focus-visible { outline: 3px solid var(--m-accent); outline-offset: 2px; border-radius: 8px; }
+.phone-reports__cat-head { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.phone-reports__cat-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.phone-reports__cat-amt { font-weight: 600; }
+.phone-reports__dot { width: 10px; height: 10px; border-radius: 5px; flex-shrink: 0; }
+.phone-reports__cat-bar { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--m-border); overflow: hidden; }
+.phone-reports__cat-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.phone-reports__dot--indigo { background: var(--m-tint-indigo); }
+.phone-reports__dot--green { background: var(--m-tint-green); }
+.phone-reports__dot--amber { background: var(--m-tint-amber); }
+.phone-reports__dot--rose { background: var(--m-tint-rose); }
+.phone-reports__dot--teal { background: var(--m-tint-teal); }
+.phone-reports__dot--violet { background: var(--m-tint-violet); }
+.phone-reports__dot--grey { background: var(--m-tint-grey); }
+
+.phone-reports__places { padding: 0; overflow: hidden; }
+.phone-reports__place { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 16px; }
+.phone-reports__place + .phone-reports__place { border-top: 1px solid var(--m-divider); }
+.phone-reports__place-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.phone-reports__place-name { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.phone-reports__place-sub { font-size: 13px; color: var(--m-text-2); }
+.phone-reports__place-amt { font-size: 15px; font-weight: 600; }
+
+/* Export sheet */
+dialog.report-export {
+  position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: none; max-height: 90dvh; overflow-y: auto;
+  box-sizing: border-box; padding: 10px 20px calc(28px + env(safe-area-inset-bottom));
+  border: none; border-top: 1px solid var(--m-border); border-radius: var(--m-radius-hero) var(--m-radius-hero) 0 0;
+  background: var(--m-surface); color: var(--m-text);
+}
+dialog.report-export::backdrop { background: rgb(4 5 9 / 0.66); }
+.report-export__grip { width: 40px; height: 5px; border-radius: 3px; background: var(--m-handle); margin: 0 auto 6px; }
+.report-export__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.report-export__title { margin: 0; font-size: 20px; font-weight: 700; }
+.report-export__body { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
+.report-export__group { display: flex; flex-direction: column; gap: 8px; }
+.report-export__label { font-size: 14px; font-weight: 500; color: var(--m-text-label); }
+.report-export__chips { display: flex; flex-wrap: wrap; gap: 0 8px; margin: -4px 0; }
+.report-export__desc { margin: 0; font-size: 14px; line-height: 1.45; color: var(--m-text-label); }
+.report-export__error { margin: 0; color: var(--m-negative); font-size: 14px; }
+.report-export__done { margin: 0; font-size: 15px; color: var(--m-text-label); }
+.report-export__cta {
+  height: 54px; border-radius: var(--m-radius-card); border: none; background: var(--m-accent-gradient); color: var(--m-on-accent);
+  font: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+}
+.report-export__cta:disabled { opacity: 0.7; cursor: default; }
+.report-export__cta:focus-visible { outline: 3px solid var(--m-accent); outline-offset: 2px; }
+.report-export__file { display: flex; align-items: center; gap: 14px; }
+.report-export__file-icon { flex-shrink: 0; width: 48px; height: 48px; border-radius: 14px; background: var(--m-tint-indigo-bg); color: var(--m-tint-indigo); display: flex; align-items: center; justify-content: center; }
+.report-export__file-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.report-export__file-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.report-export__file-size { font-size: 13px; color: var(--m-text-2); }
+
+.phone-reports__more {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--m-touch);
+  padding: 12px 16px; border-radius: var(--m-radius-card); border: 1px solid var(--m-border); background: var(--m-surface);
+  color: var(--m-link-soft); font-size: 15px; font-weight: 600; text-decoration: none;
+}
+.phone-reports__more:focus-visible { outline: 3px solid var(--m-accent); outline-offset: 2px; }

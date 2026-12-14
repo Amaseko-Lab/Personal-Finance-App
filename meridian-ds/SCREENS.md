@@ -80,9 +80,9 @@ When a board screen and anything else disagree, the board screen wins (see [DESI
 | `GoalAddMoney.dc.html` | Add money to a goal | `/goals` |
 | `GoalDone.dc.html` | Goal reached | `/goals` |
 | `Plan.dc.html` | Plan (look only: keeps the long-term projections, see DESIGN.md) | `/plan` |
-| `Reports.dc.html` | Reports | `/reports` |
-| `Report.dc.html` | One month's report | `/reports` |
-| `ReportExport.dc.html` | Export a report | `/reports` |
+| `Reports.dc.html` | Reports (phone: `PhoneReports.tsx`) | `/reports` |
+| `Report.dc.html` | One month's report (ends with a More charts link to the older detailed charts, `?view=spending`) | `/reports` |
+| `ReportExport.dc.html` | Export a report (CSV only for now: the app has no PDF maker) | `/reports` |
 | `Settings.dc.html` | Settings | `/settings` |
 | `SettingsAppearance.dc.html` | Appearance | `/settings/appearance` |
 | `SettingsAccounts.dc.html` | Accounts and sync | `/settings/accounts`, `/settings/sync` |

@@ -251,10 +251,50 @@ describe('Plan page order on a phone', () => {
 });
 
 describe('Reports on a phone', () => {
-  it('uses short period and tab names, chevron row buttons and a collapsed account-type table', async () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('follows the board: monthly list, one month report, export and More charts', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 15));
     const store = await newStore();
     await seedReports(store);
-    mount(store, '/reports?month=2026-08', <ReportsRoute />);
+    mount(store, '/reports', <ReportsRoute />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reports' })).toBeTruthy();
+    const tabs = within(await screen.findByRole('group', { name: 'Report period' }, { timeout: 4000 }));
+    expect(tabs.getByRole('button', { name: 'Monthly' }).getAttribute('aria-pressed')).toBe('true');
+    const months = within(await screen.findByRole('list', { name: 'Monthly reports' }));
+    const august = months.getByRole('button', { name: 'August 2026: kept 81.7%' });
+    expect(august.textContent).toContain('In 4,000 · Out 731.11');
+    expect(screen.getByText("September's report is ready on 1 October.")).toBeTruthy();
+
+    await user.click(august);
+    expect(await screen.findByRole('heading', { level: 1, name: 'August 2026' })).toBeTruthy();
+    expect((await screen.findByTestId('report-kept')).textContent).toBe('3,268.89');
+    expect(screen.getByText('81.7% of what came in')).toBeTruthy();
+    expect(screen.getByTestId('report-in').textContent).toBe('4,000');
+    expect(screen.getByTestId('report-out').textContent).toBe('731.11');
+    expect(screen.getByRole('heading', { level: 2, name: 'Where it went' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Groceries USD [\d,.]+, open in Activity$/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'More charts' }).getAttribute('href')).toBe('/reports?month=2026-08&view=spending');
+
+    await user.click(screen.getByRole('button', { name: 'Export this report' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Export report' }));
+    expect(sheet.getByRole('button', { name: 'August 2026' }).getAttribute('aria-pressed')).toBe('true');
+    expect(sheet.getByRole('button', { name: 'Create file' })).toBeTruthy();
+    await user.click(sheet.getByRole('button', { name: 'Close' }));
+
+    await user.click(screen.getByRole('button', { name: 'Back to Reports' }));
+    expect(await screen.findByRole('list', { name: 'Monthly reports' })).toBeTruthy();
+    await user.click(within(screen.getByRole('group', { name: 'Report period' })).getByRole('button', { name: 'Yearly' }));
+    expect(await screen.findByRole('button', { name: /^Open the report for / })).toBeTruthy();
+  });
+
+  it('keeps the detailed charts behind More charts, with short period and tab names', async () => {
+    const store = await newStore();
+    await seedReports(store);
+    mount(store, '/reports?month=2026-08&view=spending', <ReportsRoute />);
     await screen.findByTestId('category-mix');
     const user = userEvent.setup();
 
