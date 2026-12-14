@@ -97,7 +97,7 @@ test.describe('Extra large at 375px', () => {
 
   const ROUTES = ['/', '/transactions', '/budget', '/goals', '/plan', '/reports', '/investments', '/assistant', '/settings', '/settings/accounts', '/settings/categories', '/settings/rules', '/settings/data', '/settings/sync', '/settings/ai-providers', '/settings/appearance'];
 
-  test('no route scrolls sideways and the tab bar labels still fit', async ({ page }) => {
+  test('no route scrolls sideways and the tab bar icons still fit', async ({ page }) => {
     test.setTimeout(180_000);
     await page.addInitScript(([key]) => localStorage.setItem(key!, 'xl'), [TEXT_SIZE_KEY]);
     for (const route of ROUTES) {
@@ -107,21 +107,19 @@ test.describe('Extra large at 375px', () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `horizontal overflow on ${route}`).toBeLessThanOrEqual(0);
 
+      // The bar is icons only (approved board): each icon slot sits inside its tab, and every tab is on screen.
       const clipped = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.meridian-tabbar .meridian-nav__link')].flatMap((link) => {
           const linkBox = link.getBoundingClientRect();
-          const text = [...link.querySelectorAll<HTMLElement>('span')].find((span) => (span.textContent ?? '').trim() !== '');
-          if (text === undefined) return [];
-          const range = document.createRange();
-          range.selectNodeContents(text);
-          const textBox = range.getBoundingClientRect();
-          // Inside its own tab, and the tab itself on screen: five tabs must share the width.
+          const icon = link.querySelector<HTMLElement>('.meridian-nav__icon, .meridian-nav__add-pill');
+          if (icon === null) return [`${link.getAttribute('aria-label') ?? link.textContent} has no icon`];
+          const iconBox = icon.getBoundingClientRect();
           const onScreen = linkBox.left >= -0.5 && linkBox.right <= window.innerWidth + 0.5;
-          const fits = onScreen && textBox.left >= linkBox.left - 0.5 && textBox.right <= linkBox.right + 0.5 && text.scrollWidth <= text.clientWidth + 1;
-          return fits ? [] : [`${text.textContent} (${Math.round(textBox.width)}px in ${Math.round(linkBox.width)}px)`];
+          const fits = onScreen && iconBox.left >= linkBox.left - 0.5 && iconBox.right <= linkBox.right + 0.5;
+          return fits ? [] : [`${link.textContent} (${Math.round(iconBox.width)}px in ${Math.round(linkBox.width)}px)`];
         }),
       );
-      expect(clipped, `tab bar labels on ${route}`).toEqual([]);
+      expect(clipped, `tab bar icons on ${route}`).toEqual([]);
     }
   });
 });
