@@ -170,7 +170,7 @@
   min-height: 120px;
 }
 
-/* Wider screens (Meridian redesign): the ledger sits on a card, like the phone's day groups. */
+/* Wider screens use a card. Phone day bands run across the screen. */
 @media (min-width: 768px) {
   .txn-ledger {
     padding: var(--space-2) var(--space-3);
@@ -483,8 +483,8 @@
   }
 }
 
-/* ---- Phone (under 768px): Activity, grouped by day, two lines per row ----
- * Line 1: payee and amount. Line 2, muted: dot, "Category · Account".
+/* ---- Phone (under 768px): Activity, grouped by day ----
+ * Payee and category above the right-aligned amount.
  * The table is turned into blocks; the header row stays in the accessibility
  * tree but not on screen.
  */
@@ -538,17 +538,13 @@
   /* Day header band (the board puts each day on a darker strip across the card). */
   .txn-ledger .txn-day > th {
     display: block;
-    margin: 0 calc(-1 * var(--space-4));
-    padding: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: var(--space-2) var(--space-5);
     background: var(--m-surface-nav);
     border-block: 1px solid var(--m-divider, var(--m-border));
     text-align: left;
   }
 
-  .txn-ledger tbody:first-of-type .txn-day > th {
-    border-top: none;
-    border-radius: var(--m-radius-card) var(--m-radius-card) 0 0;
-  }
 
   .txn-day__title {
     margin: 0;
@@ -566,7 +562,7 @@
   .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--payee {
     flex: 1 1 0;
     min-width: 0;
-    padding-block: var(--space-2);
+    padding-block: var(--space-3);
   }
 
   .txn-ledger .txn-cell__link {
@@ -647,8 +643,6 @@
 }
 
 
-/* Meridian: the ledger sits on one card (no overflow clip, so the sticky header keeps working). */
-.txn-ledger { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-card); padding: 0 var(--space-2); }
 
 /* Phone Activity rows (Meridian phone redesign, Activity screen): the payee's initial in a round tile on the left. */
 .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--with-avatar {
@@ -671,7 +665,9 @@
 }
 /* Phone: rows keep the card's inner margin, so amounts never sit against the card edge. */
 @media (max-width: 767px) {
-  .txn-ledger { padding-inline: var(--space-4); }
+  .txn-ledger { margin-inline: calc(-1 * var(--m-space-screen)); }
+  .txn-ledger .meridian-table tr[data-ledger-row] { padding-inline: var(--space-5); }
+  .txn-filters { border: 0; padding-bottom: 0; margin-bottom: var(--space-2); }
 }
 
 /* Phone Activity: Pending (amber) and Review (indigo) badges after the payee. */
@@ -713,5 +709,10 @@
 
 /* Phone Activity header: the title, Export and More stay on one line (the board's header). */
 @media (max-width: 767px) {
+  .meridian-page-header:has(.txn-more) {
+    align-items: center;
+    padding-top: 0;
+    margin-bottom: var(--space-2);
+  }
   .meridian-page-header:has(.txn-more) .meridian-page-header__text { flex-basis: 8rem; }
 }

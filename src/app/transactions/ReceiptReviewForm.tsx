@@ -41,6 +41,9 @@ export interface ReceiptReviewFormProps {
   readonly onCancel: () => void;
   /** Phone scanner: the header's X already cancels. Captured spending keeps it (Cancel goes back to the list). */
   readonly hideCancel?: boolean;
+  /** Consecutive purchase review only. Later leaves the original alert queued. */
+  readonly onLater?: () => void;
+  readonly hasNext?: boolean;
 }
 
 interface Errors { account?: string; date?: string; amount?: string }
@@ -49,7 +52,7 @@ export function currencyMismatch(reading: ReceiptReading, account: Account | und
   return reading.currency !== undefined && account !== undefined && reading.currency !== account.currency;
 }
 
-export function ReceiptReviewForm({ accounts, categories, reading, suggestion, initialAccountId, busy, onSubmit, onCancel, hideCancel = false }: ReceiptReviewFormProps): ReactElement {
+export function ReceiptReviewForm({ accounts, categories, reading, suggestion, initialAccountId, busy, onSubmit, onCancel, onLater, hasNext, hideCancel = false }: ReceiptReviewFormProps): ReactElement {
   // Phone (under 768px): no helper lines, "Save" (issue 139).
   const phone = useIsPhone();
   const activeAccounts = accounts.filter((a) => !a.archived);
@@ -98,6 +101,16 @@ export function ReceiptReviewForm({ accounts, categories, reading, suggestion, i
     onSubmit({ accountId: account.id, date, amount: kind === 'expense' ? magnitude.negated() : magnitude, kind, status, categoryId, memo: memo.trim() });
   }
 
+  const typeField = (
+      <SelectField label="Type" value={kind} onChange={(e) => setKind(e.target.value === 'income' ? 'income' : 'expense')}
+        options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income (refund)' }]} />
+  );
+  const memoAndStatus = <>
+      <TextArea label="Memo" rows={2} value={memo} onChange={(e) => setMemo(e.target.value)} helper={phone ? undefined : 'The merchant name from the receipt; edit freely.'} />
+      <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value === 'pending' ? 'pending' : 'cleared')}
+        options={[{ value: 'cleared', label: 'Cleared' }, { value: 'pending', label: 'Pending' }]} />
+  </>;
+
   return (
     <form ref={formRef} className="txn-form receipt-scan__form" aria-label="Receipt details" onSubmit={submit} noValidate={true}>
       <SelectField label="Account" value={accountId} onChange={(e) => setAccountId(e.target.value)}
@@ -114,18 +127,22 @@ export function ReceiptReviewForm({ accounts, categories, reading, suggestion, i
         {...(account !== undefined ? { suffix: account.currency } : {})}
         helper={phone ? undefined : 'The final total paid. The type below sets whether money went out or came back.'}
         validation={errors.amount !== undefined ? 'invalid' : 'default'} {...(errors.amount !== undefined ? { error: errors.amount } : {})} />
-      <SelectField label="Type" value={kind} onChange={(e) => setKind(e.target.value === 'income' ? 'income' : 'expense')}
-        options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income (refund)' }]} />
+      {!onLater && typeField}
       <SelectField label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
         options={[{ value: '', label: 'Uncategorized' }, ...categories.filter((c) => !c.archived).map((c) => ({ value: c.id, label: c.name }))]}
         {...(suggestion !== undefined && categoryId === suggestion.categoryId ? { helper: `Suggested by your rule "${suggestion.rulePattern}".` } : {})} />
-      <TextArea label="Memo" rows={2} value={memo} onChange={(e) => setMemo(e.target.value)} helper={phone ? undefined : 'The merchant name from the receipt; edit freely.'} />
-      <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value === 'pending' ? 'pending' : 'cleared')}
-        options={[{ value: 'cleared', label: 'Cleared' }, { value: 'pending', label: 'Pending' }]} />
+      {onLater ? (
+        <details className="capture__details" open={!reading.merchant}>
+          <summary>{kind === 'expense' ? 'Expense' : 'Refund'} · {status === 'cleared' ? 'Cleared' : 'Pending'} · Edit details</summary>
+          {typeField}
+          {memoAndStatus}
+        </details>
+      ) : memoAndStatus}
       <div ref={errorRef} tabIndex={-1} />
       <div className="txn-form__actions">
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Checking…' : phone ? 'Save' : 'Check and save'}</Button>
-        {!(phone && hideCancel) && <Button type="button" onClick={onCancel} disabled={busy}>Cancel</Button>}
+        <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Checking…' : hasNext ? 'Save & next' : phone ? 'Save' : 'Check and save'}</Button>
+        {onLater ? <Button type="button" onClick={onLater} disabled={busy}>Later</Button>
+          : !(phone && hideCancel) && <Button type="button" onClick={onCancel} disabled={busy}>Cancel</Button>}
       </div>
     </form>
   );

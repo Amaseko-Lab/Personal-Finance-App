@@ -99,6 +99,8 @@ export interface TransactionListItem {
 }
 
 export interface TransactionQueryResult {
+  /** Activity chips replace status and category, retaining every other filter. */
+  readonly counts: Readonly<{ all: number; pending: number; review: number }>;
   readonly items: readonly TransactionListItem[];
   /** Rows matching the filter, before pagination. */
   readonly total: number;
@@ -186,12 +188,10 @@ export function compareTransactions(a: Transaction, b: Transaction): number {
   return a.id < b.id ? -1 : 1; // id ASC
 }
 
-/** True when `transaction` passes every non-search filter in `query`. */
-function passesFilters(
+/** The filters common to the results and all three Activity counts. */
+function passesSharedFilters(
   transaction: Transaction,
   query: TransactionQuery,
-  accountName: string,
-  counterpartyName: string,
 ): boolean {
   if (query.accountId !== '' && transaction.accountId !== query.accountId) return false;
   if (query.kinds.length > 0 && !query.kinds.includes(transaction.kind)) return false;
@@ -206,15 +206,6 @@ function passesFilters(
   if (query.fromDate !== '' && transaction.date < query.fromDate) return false;
   if (query.toDate !== '' && transaction.date > query.toDate) return false;
 
-  if (query.status !== '' && transaction.status !== query.status) return false;
-
-  if (!matchesCategory(transaction, query.categoryId ?? '')) return false;
-
-  if (query.search.trim() !== '') {
-    const needle = query.search.trim().toLowerCase();
-    const hay = haystack(transaction, accountName, counterpartyName);
-    if (!hay.includes(needle)) return false;
-  }
   return true;
 }
 
@@ -232,44 +223,45 @@ export function queryTransactions(
   const accountsById = new Map(accounts.map((a) => [a.id, a] as const));
   const counterparties = buildCounterpartyIndex(transactions, accountsById);
 
-  const items: TransactionListItem[] = [];
-  for (const transaction of transactions) {
-    const account = accountsById.get(transaction.accountId);
-    const counterpartyAccount =
-      transaction.transferId !== undefined
-        ? counterparties.get(`${transaction.transferId}:${transaction.accountId}`)
-        : undefined;
+  const needle = query.search.trim().toLowerCase();
+  const counts = { all: 0, pending: 0, review: 0 };
+  const matches: Transaction[] = [];
+  const otherAccount = (t: Transaction) => t.transferId === undefined
+    ? undefined
+    : counterparties.get(`${t.transferId}:${t.accountId}`);
 
-    if (
-      !passesFilters(
-        transaction,
-        query,
-        account?.name ?? '',
-        counterpartyAccount?.name ?? '',
-      )
-    ) {
-      continue;
+  for (const transaction of transactions) {
+    if (!passesSharedFilters(transaction, query)) continue;
+    if (needle !== '') {
+      const name = accountsById.get(transaction.accountId)?.name ?? '';
+      const other = otherAccount(transaction)?.name ?? '';
+      if (!haystack(transaction, name, other).includes(needle)) continue;
     }
 
-    items.push({
-      transaction,
-      account,
-      counterpartyAccount,
-      isTransferSource: transaction.amount.isNegative(),
-      isSplit: transaction.splits.length > 0,
-    });
+    counts.all++;
+    if (transaction.status === 'pending') counts.pending++;
+    if (matchesCategory(transaction, UNCATEGORIZED_FILTER)) counts.review++;
+
+    if (query.status !== '' && transaction.status !== query.status) continue;
+    if (matchesCategory(transaction, query.categoryId ?? '')) matches.push(transaction);
   }
 
-  items.sort((a, b) => compareTransactions(a.transaction, b.transaction));
-
-  const total = items.length;
+  matches.sort(compareTransactions);
+  const total = matches.length;
   const pageSize = Math.max(1, Math.floor(query.pageSize));
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(Math.max(1, Math.floor(query.page)), pageCount);
   const start = (page - 1) * pageSize;
 
   return {
-    items: items.slice(start, start + pageSize),
+    counts,
+    items: matches.slice(start, start + pageSize).map((transaction) => ({
+      transaction,
+      account: accountsById.get(transaction.accountId),
+      counterpartyAccount: otherAccount(transaction),
+      isTransferSource: transaction.amount.isNegative(),
+      isSplit: transaction.splits.length > 0,
+    })),
     total,
     page,
     pageCount,

@@ -41,7 +41,6 @@ function shortMonth(label: string): string {
   return label.slice(0, 3);
 }
 
-/** A category's colour ring, or the neutral one for "no category". */
 function payeeOf(memo: string | undefined, fallback: string): string {
   return memo !== undefined && memo.trim() !== '' ? memo : fallback;
 }
@@ -60,16 +59,23 @@ export function PhoneMoneyInOut({ model, data, monthControl }: {
     const first = shiftMonth(model.month, -(BAR_MONTHS - 1));
     const periods = model.cashFlow.periods.filter((p) => compareMonths(p.month, first) >= 0 && compareMonths(p.month, model.month) <= 0);
     // Geometry only: the tallest bar of the six fills the chart.
-    let max = 0;
-    for (const p of periods) max = Math.max(max, Math.abs(Number(p.income.minorUnits)), Math.abs(Number(p.spending.minorUnits)));
-    const height = (value: Money): number => (max === 0 ? 0 : Math.max(2, Math.round((Math.abs(Number(value.minorUnits)) / max) * 100)));
+    let max = 0n;
+    for (const period of periods) {
+      for (const value of [period.income, period.spending]) {
+        const amount = value.abs().minorUnits;
+        if (amount > max) max = amount;
+      }
+    }
+    const height = (value: Money): number => {
+      if (value.isZero() || max === 0n) return 0;
+      const percent = (value.abs().minorUnits * 100n + max / 2n) / max;
+      return Math.max(2, Number(percent));
+    };
     return periods.map((p) => ({ period: p, inPct: height(p.income), outPct: height(p.spending) }));
   }, [model]);
 
-  const rows: readonly BreakdownRow[] = side === 'out'
-    ? model.categoryMix.items.map((i) => ({ id: i.id, categoryId: i.categoryId, label: i.label, value: i.value }))
-    : model.incomeMix.items.map((i) => ({ id: i.id, categoryId: i.categoryId, label: i.label, value: i.value }));
-  const shares = shareTexts(rows, currency);
+  const rows: readonly BreakdownRow[] = side === 'out' ? model.categoryMix.items : model.incomeMix.items;
+  const shares = useMemo(() => shareTexts(rows, currency), [rows, currency]);
   const shown = showAll ? rows : rows.slice(0, ROWS_SHOWN);
 
   const categoryNames = useMemo(() => {
@@ -100,13 +106,13 @@ export function PhoneMoneyInOut({ model, data, monthControl }: {
       <section className="money-flow__net m-fit-box" aria-label="Net cash flow" data-testid="money-flow-net">
         <span className="money-flow__label">Net cash flow</span>
         <FitFigure value={summary.net} sign="signed" className="money-flow__figure">
-          <MoneyText value={summary.net} sign="signed" tone={summary.net.isNegative() ? 'negative' : 'neutral'} />
+          <MoneyText quietCode value={summary.net} sign="signed" tone={summary.net.isNegative() ? 'negative' : 'neutral'} />
         </FitFigure>
         <span className="money-flow__period">{model.range.label}</span>
       </section>
 
       {bars.length > 0 && (
-        <section className="money-flow__chart m-card" aria-labelledby="money-flow-chart">
+        <section className="money-flow__chart" aria-labelledby="money-flow-chart">
           <h2 id="money-flow-chart" className="money-flow__hidden">Money in and out, last {bars.length} months</h2>
           <div className="money-flow__bars" role="group" aria-label="Choose a month">
             {bars.map(({ period, inPct, outPct }) => {
@@ -128,13 +134,13 @@ export function PhoneMoneyInOut({ model, data, monthControl }: {
       )}
 
       <div className="money-flow__switch" role="group" aria-label="Show breakdown for">
-        <button type="button" className="money-flow__side m-press" aria-pressed={side === 'in'} onClick={() => { setSide('in'); setShowAll(false); }}>
+        <button type="button" className="money-flow__side m-fit-box m-press" aria-pressed={side === 'in'} onClick={() => { setSide('in'); setShowAll(false); }}>
           <span className="money-flow__side-name"><span className="money-flow__dot money-flow__dot--in" aria-hidden="true" />Money in</span>
-          <MoneyText value={summary.income} sign="auto" testId="money-flow-in" />
+          <FitFigure value={summary.income}><MoneyText quietCode value={summary.income} sign="auto" testId="money-flow-in" /></FitFigure>
         </button>
-        <button type="button" className="money-flow__side m-press" aria-pressed={side === 'out'} onClick={() => { setSide('out'); setShowAll(false); }}>
+        <button type="button" className="money-flow__side m-fit-box m-press" aria-pressed={side === 'out'} onClick={() => { setSide('out'); setShowAll(false); }}>
           <span className="money-flow__side-name"><span className="money-flow__dot money-flow__dot--out" aria-hidden="true" />Money out</span>
-          <MoneyText value={summary.spending} sign="auto" testId="money-flow-out" />
+          <FitFigure value={summary.spending}><MoneyText quietCode value={summary.spending} sign="auto" testId="money-flow-out" /></FitFigure>
         </button>
       </div>
 

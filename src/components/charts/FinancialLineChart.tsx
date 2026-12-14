@@ -44,6 +44,8 @@ export interface FinancialLineChartProps {
   readonly tableMaxHeight?: number;
   /** Hide the exact table visually (it stays in the accessibility tree). */
   readonly tableHidden?: boolean;
+  /** Phone history fills to zero and lets a tap anywhere select the nearest month. */
+  readonly area?: boolean;
 }
 
 const POINT_RADIUS = 3.5;
@@ -57,6 +59,7 @@ export function FinancialLineChart({
   width,
   height,
   tableMaxHeight,
+  area = false,
   tableHidden = false,
 }: FinancialLineChartProps): ReactElement {
   const geometry = useMemo(
@@ -83,7 +86,7 @@ export function FinancialLineChart({
   };
   const activeIndex = selectedPointId !== undefined
     ? Math.max(0, indexOfPoint(selectedPointId))
-    : internalIndex;
+    : internalIndex < count ? internalIndex : -1;
   const activeId = count === 0 || activeIndex < 0 ? undefined : `option-${geometry.points[activeIndex]!.id}`;
 
   const select = (pointId: string): void => {
@@ -93,6 +96,8 @@ export function FinancialLineChart({
     }
   };
 
+  const active = geometry.points[activeIndex];
+  const gradientId = `${tableId}-fill`;
   const onKeyDown = (event: ReactKeyboardEvent): void => {
     const key = event.key;
     if (count === 0) {
@@ -138,10 +143,30 @@ export function FinancialLineChart({
           width={geometry.width}
           height={geometry.height}
           viewBox={`0 0 ${geometry.width} ${geometry.height}`}
-          className="meridian-chart__svg"
+          className={area ? 'meridian-chart__svg meridian-chart__svg--area' : 'meridian-chart__svg'}
+          onClick={area && count > 0 ? (event) => {
+            const svg = event.currentTarget;
+            const matrix = svg.getScreenCTM();
+            if (!matrix) return;
+            const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+            const nearest = geometry.points.reduce((best, p) => Math.abs(p.x - x) < Math.abs(best.x - x) ? p : best);
+            select(nearest.id);
+          } : undefined}
         >
           {count === 0 ? null : (
             <>
+              {area && geometry.path && <>
+                <defs>
+                  <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="var(--m-chart-area-top)" />
+                    <stop offset="1" stopColor="var(--m-chart-area-bottom)" />
+                  </linearGradient>
+                </defs>
+                <path fill={`url(#${gradientId})`}
+                  d={`${geometry.path} L${geometry.points[count - 1]!.x},${geometry.zeroY} L${geometry.points[0]!.x},${geometry.zeroY} Z`} />
+              </>}
+              {area && active && <line className="meridian-chart__guide"
+                x1={active.x} x2={active.x} y1={active.y} y2={geometry.zeroY} />}
               {/* Explicit zero baseline, always present. */}
               <line
                 className="meridian-chart__baseline"
@@ -165,7 +190,7 @@ export function FinancialLineChart({
                     cx={point.x}
                     cy={point.y}
                     r={POINT_RADIUS}
-                    onClick={() => select(point.id)}
+                    onClick={area ? undefined : () => select(point.id)}
                   />
                 );
               })}

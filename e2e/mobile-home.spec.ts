@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { waitForReadyState } from './helpers';
+import { settled, waitForReadyState } from './helpers';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -17,6 +17,9 @@ for (const extraLarge of [false, true]) {
     // Quick actions and header buttons are at least 44px targets.
     const actions = page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link');
     await expect(actions).toHaveCount(4);
+    // Measure resting targets after the entrance transform stops moving them
+    // through fractional pixels. Keep the full 44px minimum on both axes.
+    await settled(page);
     for (const target of [...await actions.all(), page.getByRole('button', { name: 'Nothing needs you' }), page.getByRole('button', { name: 'Hide balances' })]) {
       const box = (await target.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);

@@ -42,8 +42,8 @@
   padding: var(--space-2) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
   border: 1px solid var(--m-border-strong);
   border-bottom: 0;
-  border-radius: var(--m-radius-card) var(--m-radius-card) 0 0;
-  background: var(--m-surface-raised);
+  border-radius: var(--m-radius-hero) var(--m-radius-hero) 0 0;
+  background: var(--m-surface);
   color: var(--c-text);
   box-shadow: var(--elev-3);
   outline: none;

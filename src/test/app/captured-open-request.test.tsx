@@ -66,6 +66,21 @@ describe('notification tap on a phone', () => {
     expect(await within(sheet).findByRole('button', { name: 'Captured spending (1)' })).toBeDefined();
   });
 
+  it('opens an Activity purchase for review without saving and returns focus to the row', async () => {
+    const { user } = await mount(true);
+    const preview = await screen.findByRole('region', { name: 'To confirm' });
+    const purchase = within(preview).getByRole('button', { name: /FairPrice.*9.57/i });
+    await user.click(purchase);
+    const dialog = await screen.findByRole('dialog', { name: 'Captured spending' });
+    expect(await within(dialog).findByRole('form', { name: 'Receipt details' })).toBeDefined();
+    expect(dialog.querySelector('.capture__summary')?.textContent).toContain('9.57');
+    expect(await store!.transactions.list()).toHaveLength(0);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement).toBe(purchase));
+    await user.click(within(preview).getByRole('button', { name: 'Review all' }));
+    expect(await screen.findByRole('list', { name: 'Captured purchases' })).toBeDefined();
+  });
+
   it('opens nothing on the web', async () => {
     const { tap } = await mount(false);
     tap('k1');

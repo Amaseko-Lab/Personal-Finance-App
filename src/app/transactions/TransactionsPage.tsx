@@ -137,20 +137,13 @@ function CategoryCell({
 /** The first letter or digit of a name, upper-cased, for the row's initial tile; "·" when there is none. */
 export { initialOf } from '../format/initial';
 
-/**
- * A row's second line: dot, "Category · Account", then Pending (phone only; wider
- * screens show Pending after the payee). From 768px it is rendered too, and CSS
- * shows either it (768–1023px) or the Category and Account columns (1024px up),
- * never both, so each fact is on screen and in the accessibility tree once.
- */
+/** Category and account share a second line on phones and tablets. */
 function PhoneDetail({
   item,
   categories,
-  showPending,
 }: {
   readonly item: TransactionListItem;
   readonly categories: readonly Category[];
-  readonly showPending: boolean;
 }): ReactElement {
   const t = item.transaction;
   const kind = categoryKindOf(t);
@@ -165,7 +158,6 @@ function PhoneDetail({
       <Dot kind={kind} categoryId={t.categoryId} />
       <span className="txn-cell__detail-text">
         {label} · {item.account?.name ?? '—'}
-        {showPending && t.status === 'pending' && <> · <span className="txn-pending">Pending</span></>}
       </span>
     </span>
   );
@@ -451,12 +443,18 @@ export function TransactionsPage({
     setDetailsId(transaction.id);
   }
 
-  /** Details' Edit: close the sheet, put focus back on the row, then open the form from there. */
-  function editFromDetails(transaction: Transaction): void {
-    setDetailsId(null);
-    detailsOpener.current?.focus();
-    openEdit(transaction);
-  }
+  // TransactionDetails unmounts on close. Its opener is inert until the
+  // modal has left the DOM, including when Edit needs to capture that opener.
+  const editAfterClose = useRef<Transaction | null>(null);
+  useEffect(() => {
+    if (detailsId !== null) return;
+    const opener = detailsOpener.current;
+    const pendingEdit = editAfterClose.current;
+    detailsOpener.current = null;
+    editAfterClose.current = null;
+    if (opener) (opener.isConnected ? opener : mainContent())?.focus();
+    if (pendingEdit) openEdit(pendingEdit);
+  }, [detailsId]);
 
   /** What the details sheet calls the row: the payee, the transfer route, or the category. */
   function detailsName(transaction: Transaction): string {
@@ -880,7 +878,7 @@ export function TransactionsPage({
             )}
             {!isPhone && route !== undefined && <span className="txn-cell__route">{route}</span>}
             {!isPhone && t.status === 'pending' && <span className="txn-pending">Pending</span>}
-            {isNarrow && <PhoneDetail item={item} categories={data.categories} showPending={false} />}
+            {isNarrow && <PhoneDetail item={item} categories={data.categories} />}
           </TD>
           {!isNarrow && (
             <TD className="txn-cell--category">
@@ -969,6 +967,10 @@ export function TransactionsPage({
   }
 
   const bulkNet = selectionNet(resolved.rows);
+  const capturePanel = isNativeApp() && (
+    <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
+      openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} onCountChange={setCaptureCount} />
+  );
 
   // Phone: Select / Done is an icon in the filters row, once there are rows to select.
   const canSelect = isPhone && !data.loading && data.error === null && !result.isEmptySource && !result.isEmptyByFilter;
@@ -988,8 +990,7 @@ export function TransactionsPage({
             <ReceiptScanPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
               openRequest={receiptOpenRequest} onType={openAdd} hideTrigger={isPhone} triggerVariant="ghost"
               returnFocus={receiptFocus} />
-            {isNativeApp() && <CapturedSpendingPanel store={store} accounts={data.accounts} categories={data.categories} reload={data.reload}
-              openRequest={captureTap} hideTrigger={isPhone} returnFocus={() => moreButtonRef.current} onCountChange={setCaptureCount} />}
+            {!isPhone && capturePanel}
             {/* Phone: Export sits in the header beside More, as on the board. */}
             {isPhone && <IconButton label={exporting ? 'Preparing export' : 'Export transactions'} icon={Download}
               disabled={data.loading || data.error !== null || exporting} onClick={() => void exportCsv()} />}
@@ -1010,6 +1011,8 @@ export function TransactionsPage({
           </>
         }
       />
+
+      {isPhone && capturePanel}
 
       <Dialog open={importChooserOpen} label="Import transactions" onDismiss={() => setImportChooserOpen(false)} finalFocus={triggerFocus}>
         <h2 className="meridian-dialog__title">Import transactions</h2>
@@ -1114,7 +1117,7 @@ export function TransactionsPage({
             name={detailsName(t)}
             accountName={data.accounts.find((a) => a.id === t.accountId)?.name ?? 'Unknown account'}
             categories={data.categories}
-            onEdit={() => editFromDetails(t)}
+            onEdit={() => { editAfterClose.current = t; setDetailsId(null); }}
             onClose={() => setDetailsId(null)}
             onCategoryChange={async (categoryId) => {
               await categorizeTransaction(store, t, categoryId);
@@ -1141,7 +1144,7 @@ export function TransactionsPage({
       />
 
       {isPhone && !data.loading && data.error === null && !result.isEmptySource && (
-        <ActivityShowBar transactions={data.transactions} accounts={data.accounts} query={query} patchQuery={patchQuery} today={now()} />
+        <ActivityShowBar counts={result.counts} query={query} patchQuery={patchQuery} today={now()} />
       )}
 
       {selection.keys.size > 0 && (

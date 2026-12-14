@@ -3,7 +3,7 @@
 .money-flow {
   display: flex;
   flex-direction: column;
-  gap: var(--m-gap);
+  gap: var(--space-3);
 }
 
 .money-flow__hidden {
@@ -64,7 +64,7 @@
 
 .money-flow__bar[aria-pressed='true'] {
   border-color: var(--m-border-strong);
-  background: var(--m-surface-raised);
+  background: var(--m-surface-pill);
   color: var(--m-text);
 }
 
@@ -73,7 +73,8 @@
   align-items: flex-end;
   justify-content: center;
   gap: 4px;
-  height: 120px;
+  height: 140px;
+  border-bottom: 1px solid var(--m-chart-grid);
   width: 100%;
 }
 
@@ -111,7 +112,7 @@
   align-items: flex-start;
   gap: 4px;
   min-height: var(--m-touch);
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid transparent;
   border-radius: var(--m-radius-chip);
   background: transparent;
@@ -125,7 +126,7 @@
 
 .money-flow__side[aria-pressed='true'] {
   border-color: var(--m-border-strong);
-  background: var(--m-surface-raised);
+  background: var(--m-surface-pill);
 }
 
 .money-flow__side-name {

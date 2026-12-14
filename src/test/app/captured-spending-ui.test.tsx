@@ -44,7 +44,7 @@ beforeEach(async () => {
   await store.categorizationRules.create(createCategorizationRule({ id: 'rule-ntuc', payeePattern: 'ntuc', categoryId: 'groceries', order: 1 }));
   reload = vi.fn<() => void>();
 });
-afterEach(async () => { cleanup(); localStorage.clear(); await store.close(); });
+afterEach(async () => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); await store.close(); });
 
 async function mount(queue: CaptureQueue): Promise<ReturnType<typeof userEvent.setup>> {
   const user = userEvent.setup();
@@ -54,6 +54,49 @@ async function mount(queue: CaptureQueue): Promise<ReturnType<typeof userEvent.s
 }
 
 describe('captured spending', () => {
+  async function startBatch() {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const older = { ...walletAlert, id: 'older', title: 'Coffee shop', postedAt: at(10, 15), text: 'SGD4.20 with DBS Visa Plat' };
+    const queue = fakeQueue([dbsAlert, walletAlert, older]);
+    const user = await mount(queue);
+    await user.click(await screen.findByRole('button', { name: 'Review 2 in order' }));
+    await screen.findByText('Purchase 1 of 2');
+    return { queue, user };
+  }
+
+  it('checks one purchase at a time, starts a fresh form and leaves deferred and incoming alerts queued', async () => {
+    const { queue, user } = await startBatch();
+    queue.alerts.push({ ...walletAlert, id: 'new', postedAt: at(20, 5) });
+    expect(await store.transactions.list()).toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText('Account'), 'visa');
+    await user.click(screen.getByRole('button', { name: 'Save & next' }));
+    await screen.findByText('Purchase 2 of 2');
+    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('4.20');
+    expect((screen.getByLabelText('Category') as HTMLSelectElement).value).toBe('');
+    await user.click(screen.getByText('Expense · Cleared · Edit details'));
+    expect((screen.getByLabelText('Memo') as HTMLTextAreaElement).value).toBe('Coffee shop');
+    await user.click(screen.getByRole('button', { name: 'Later' }));
+    await screen.findByRole('list', { name: 'Captured purchases' });
+    expect(queue.alerts.map((a) => a.id)).toEqual(['older', 'new']);
+    expect((await store.transactions.list()).map((t) => t.amount.minorUnits)).toEqual([-957n]);
+  });
+
+  it('pauses on duplicates and keeps the next alert queued when the batch closes', async () => {
+    const { queue, user } = await startBatch();
+    await store.transactions.create(createTransaction({
+      id: 'existing', accountId: 'visa', date: '2026-10-11', amount: Money.fromDecimalString('-9.57', 'SGD'), kind: 'expense',
+    }));
+    await user.selectOptions(screen.getByLabelText('Account'), 'visa');
+    await user.click(screen.getByRole('button', { name: 'Save & next' }));
+    await screen.findByRole('list', { name: 'Possible duplicates' });
+    expect(queue.alerts).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await screen.findByText('Purchase 2 of 2');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(queue.alerts.map((a) => a.id)).toEqual(['older']);
+    expect(await store.transactions.list()).toHaveLength(1);
+  });
+
   it('offers a keyboard-accessible notification permission action alongside access setup', async () => {
     const queue = fakeQueue([dbsAlert], { accessGranted: false, notificationsGranted: false });
     const user = await mount(queue);

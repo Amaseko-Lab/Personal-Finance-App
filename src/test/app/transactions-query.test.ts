@@ -72,6 +72,24 @@ function q(patch: Partial<TransactionQuery> = {}): TransactionQuery {
 }
 
 describe('transaction query — ordering & pagination', () => {
+  it('counts Activity choices before paging, respecting search and all filters except status and category', () => {
+    const unassigned = createTransaction({
+      id: 't-new', accountId: checking.id, date: '2026-08-04', amount: usd('-12.00'),
+      kind: 'expense', status: 'pending', memo: 'Market',
+    });
+    const rows = [...txns, unassigned];
+    const result = queryTransactions(rows, accounts, q({
+      search: ' CHECKING ', accountId: checking.id, fromDate: '2026-08-02',
+      status: 'cleared', categoryId: 'cat-groceries', pageSize: 1,
+    }));
+    expect(result.items.map(({ transaction }) => transaction.id)).toEqual(['t-groceries']);
+    expect(result.counts).toEqual({ all: 4, pending: 2, review: 1 });
+    expect(queryTransactions(rows, accounts, q({ search: 'savings' })).counts)
+      .toEqual({ all: 2, pending: 0, review: 0 });
+    expect(queryTransactions(rows, accounts, q({ search: 'not found' })).counts)
+      .toEqual({ all: 0, pending: 0, review: 0 });
+  });
+
   it('orders newest first with a total, stable tiebreak on id', () => {
     const result = queryTransactions(txns, accounts, q());
     expect(result.total).toBe(5);

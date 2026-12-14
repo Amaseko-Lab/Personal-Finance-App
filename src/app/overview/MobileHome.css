@@ -3,7 +3,7 @@
  * Colours, radii, spacing and type come from meridian-tokens.css: nothing is hard-coded here.
  */
 
-.meridian-content:has(.m-home) { animation: none; } /* the cards rise one by one instead (.m-enter) */
+.meridian-content:has(.m-home) { padding-top: calc(var(--m-space-screen) + env(safe-area-inset-top, 0px)); animation: none; } /* the cards rise one by one instead (.m-enter) */
 
 .m-home { min-width: 0; }
 /* Arrival only runs once: afterwards the press feedback (.m-press) owns transform. */
@@ -26,7 +26,7 @@
 .mobile-home a { color: var(--m-text); text-decoration: none; }
 .mobile-home .m-card { min-width: 0; }
 .mobile-home__label { font: var(--m-caption); font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
-.mobile-home__grow { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mobile-home__grow { flex: 1 1 6em; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mobile-home__payee { font-size: calc(16px * var(--font-scale, 1)); font-weight: 600; overflow-wrap: break-word; }
 .mobile-home__detail { font: var(--m-small); font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
 .mobile-home__amount { flex: none; font-size: calc(18px * var(--font-scale, 1)); font-weight: 600; white-space: nowrap; }
@@ -57,7 +57,7 @@
 .m-home__action:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; border-radius: 12px; }
 
 /* Sections: a 17px title with a quiet link or icon on the right. */
-.mobile-home__section { display: flex; flex-direction: column; gap: 12px; }
+.mobile-home__section { display: flex; flex-direction: column; gap: var(--space-2); }
 .mobile-home__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; }
 .mobile-home__head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--m-title); font-size: calc(17px * var(--font-scale, 1)); color: var(--m-text); }
 .mobile-home .mobile-home__quiet { display: inline-flex; align-items: center; min-height: var(--m-touch); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 500; color: var(--m-link); }
@@ -65,7 +65,7 @@
 
 /* Money in and money out, side by side. */
 .mobile-home a.mobile-home__flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; overflow: hidden; color: var(--m-text); }
-.mobile-home__flow-side { display: flex; flex-direction: column; gap: 6px; padding: 16px; min-width: 0; }
+.mobile-home__flow-side { display: flex; flex-direction: column; gap: 4px; padding: 15px 16px; min-width: 0; }
 .mobile-home__flow-side + .mobile-home__flow-side { border-left: 1px solid var(--m-border); }
 .mobile-home__flow-label { display: flex; align-items: center; gap: 8px; font: var(--m-caption); font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
 .mobile-home__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
@@ -96,7 +96,7 @@
 .mobile-home__confirm:focus-visible { outline: 3px solid var(--m-link); }
 .mobile-home__confirm .mobile-home__head { padding: 0; }
 .mobile-home__confirm .mobile-home__head h2 { font-size: calc(16px * var(--font-scale, 1)); }
-.mobile-home__confirm-row { display: flex; align-items: center; gap: 12px; }
+.mobile-home__confirm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .mobile-home__avatar { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; font-weight: 600; font-size: 16px; }
 .mobile-home .mobile-home__confirm-btn { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: var(--m-radius-chip); background: var(--c-primary); color: var(--c-on-primary); font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; }
 .mobile-home__confirm-btn:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }

@@ -1,25 +1,28 @@
 /* Phone Activity: month pill, then "Show" chips with counts (Meridian phone redesign, Activity). */
 .activity-show {
   display: grid;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .activity-show .meridian-month-nav,
 .activity-show__all-months {
-  justify-self: center;
+  justify-self: start;
 }
 
 .activity-show .meridian-month-nav__stepper {
-  padding: 2px;
-  border: 1px solid var(--m-border);
-  border-radius: var(--m-radius-pill, 999px);
   background: var(--m-surface);
+  border-radius: var(--m-radius-pill);
+}
+
+.activity-show .meridian-month-nav__stepper > button {
+  border-radius: var(--m-radius-pill);
+  border-color: var(--m-border-strong);
 }
 
 .activity-show__all-months {
   min-height: var(--tap-target);
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill);
   gap: var(--space-2);
 }
 
@@ -34,10 +37,10 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap-target);
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-2);
   border: 1px solid var(--m-border);
-  border-radius: 999px;
-  background: var(--m-surface);
+  border-radius: var(--m-radius-pill);
+  background: transparent;
   color: var(--m-text);
   font: inherit;
   font-size: var(--font-size-sm);
@@ -47,9 +50,9 @@
 }
 
 .activity-show__chip[aria-pressed='true'] {
-  border-color: var(--c-primary);
-  background: var(--c-primary);
-  color: var(--c-on-primary);
+  border-color: var(--m-text);
+  background: var(--m-text);
+  color: var(--m-bg);
 }
 
 .activity-show__chip:focus-visible {
@@ -60,9 +63,10 @@
 .activity-show__count {
   min-width: 1.5em;
   padding: 0 6px;
-  border-radius: 999px;
-  background: var(--m-surface-pill);
-  color: var(--m-text);
+  border-radius: var(--m-radius-pill);
+  background: var(--m-tint-amber-bg);
+  color: var(--m-tint-amber);
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-align: center;
 }
@@ -70,5 +74,5 @@
 .activity-show__chip[aria-pressed='true'] .activity-show__count {
   background: transparent;
   box-shadow: inset 0 0 0 1px currentColor;
-  color: var(--c-on-primary);
+  color: inherit;
 }

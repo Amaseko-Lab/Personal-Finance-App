@@ -35,7 +35,7 @@
   color: var(--c-text-muted);
 }
 
-.investments-summary .num {
+.investments-summary > .num {
   font-size: var(--font-size-title);
 }
 
@@ -315,7 +315,35 @@
 
 /* Phone Portfolio hero (Meridian phone redesign, Portfolio screen): the total centred, its gain, the invested share. */
 .investments-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.investments-hero__head { justify-content: center; }
+.investments-hero__head { justify-content: center; margin-top: calc(-1 * var(--space-3)); }
+.investments-hero__figure .num__code { font-size: max(12px, 0.42em); }
+.investments-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--m-small);
+  color: var(--m-text-2);
+}
+.investments-list-head h3 { margin: 0; color: var(--m-text); font-size: var(--font-size-section); }
+.investments-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); width: 100%; }
+.investments-filters button {
+  min-height: var(--m-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--m-border-strong);
+  border-radius: var(--m-radius-pill);
+  background: transparent;
+  color: var(--m-text-2);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.investments-filters button[aria-pressed=true] {
+  background: var(--m-tint-indigo-bg);
+  border-color: var(--m-accent);
+  font-weight: 600;
+  color: var(--m-text);
+}
 .investments-hero__figure { font: var(--m-display); font-size: min(calc(34px * var(--font-scale, 1)), 10.5vw); --fit-max: calc(34px * var(--font-scale, 1)); color: var(--m-text); }
 .investments-hero__change { margin: 0; font: var(--m-small); font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; color: var(--m-text); }
 .investments-hero__chip { margin: 6px 0 0; padding: 6px 12px; border-radius: 999px; background: var(--m-surface-raised); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text); }
@@ -345,6 +373,23 @@
 /* Phone holdings as the board's rows: tile, name over "SYM · N units", and the value over its ▲ or ▼ change.
    Quantity, price, cost basis and gain stay behind the row's Details tap. */
 @media (max-width: 767px) {
+  .investments-page { gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
+  .investments-account__title { padding-bottom: 0; border: none; }
+  .investments-account__figures { gap: var(--space-3); }
+  .investments-allocation-card .meridian-composition__legend {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  }
+  .investments-allocation-card .meridian-composition__legend li {
+    grid-template-columns: 10px minmax(min-content, 1fr);
+    gap: var(--space-1);
+    padding: 0;
+  }
+  .investments-allocation-card .meridian-composition__value,
+  .investments-allocation-card .meridian-composition__share {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
   .investments-table tr.investments-holding {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -363,6 +408,7 @@
     min-width: 0;
     padding: 0;
   }
+  .investments-table tr.investments-holding > td[hidden] { display: none; }
   .investments-table tr.investments-holding > td { grid-column: 1 / -1; width: auto; }
   .investments-table tr.investments-holding > td[data-label="Value"] {
     grid-column: 2;

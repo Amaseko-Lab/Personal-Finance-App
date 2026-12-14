@@ -22,7 +22,7 @@ import { useStore } from '../store/StoreProvider';
 import { ADD_TRANSACTION_STATE } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
 import { formatShortMonth } from '../format/dates';
-import { useTransactions } from './useTransactions';
+import { useTransactionFacts } from './useTransactions';
 import { addTransfer, saveTransaction } from './commands';
 import { todayIso } from './TransactionForm';
 import { ReceiptScanPanel } from './ReceiptScanPanel';
@@ -92,7 +92,7 @@ export function AddRoute(): ReactElement {
 
 function AddScreen(): ReactElement {
   const store = useStore();
-  const data = useTransactions(store);
+  const data = useTransactionFacts(store);
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();

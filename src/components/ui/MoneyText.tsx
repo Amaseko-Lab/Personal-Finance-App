@@ -54,6 +54,19 @@ export interface MoneyTextProps {
   readonly testId?: string;
 }
 
+// Reuse the locale rules across rows. Only the currency is cached, never an amount.
+const formatters = new Map<CurrencyCode, Intl.NumberFormat>();
+
+function currencyParts(magnitude: Money): Intl.NumberFormatPart[] {
+  let formatter = formatters.get(magnitude.currency);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: magnitude.currency });
+    formatters.set(magnitude.currency, formatter);
+  }
+  // Intl accepts exact decimal strings. The type assertion does not convert to a float.
+  return formatter.formatToParts(magnitude.toDecimalString() as unknown as number);
+}
+
 /**
  * The same text {@link MoneyText} renders, as a plain string — for accessible
  * names and messages ("Select Whole Foods, 2026-08-02, −$150.00").
@@ -62,11 +75,7 @@ export function formatMoney(value: Money, sign: 'auto' | 'signed' = 'auto'): str
   const negative = value.minorUnits < 0n;
   const magnitude = negative ? value.negated() : value;
   const signGlyph = negative ? '−' : sign === 'signed' ? '+' : '';
-  const formatted = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: value.currency,
-    currencySign: 'standard',
-  }).formatToParts(magnitude.toDecimalString() as unknown as number)
+  const formatted = currencyParts(magnitude)
     .map((p) => p.value)
     .join('');
   return `${signGlyph}${formatted}`;
@@ -90,11 +99,7 @@ export function MoneyText({
   const signGlyph = negative ? '−' : sign === 'signed' ? '+' : '';
   const effectiveTone: Tone =
     mutedZero && value.isZero() ? 'muted' : tone;
-  const parts = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: value.currency,
-    currencySign: 'standard',
-  }).formatToParts(magnitude.toDecimalString() as unknown as number);
+  const parts = currencyParts(magnitude);
   const isCode = (part: Intl.NumberFormatPart): boolean => part.type === 'currency' && /^[A-Z]{3}$/.test(part.value);
   const formatted = quietCode && parts.some(isCode)
     ? parts.map((part, index) => isCode(part) ? <span key={index} className="num__code">{part.value}</span> : part.value)
@@ -160,10 +165,7 @@ export function DeltaText({ value, positiveIsGood = true, signed = true }: Delta
   const tone: Tone = zero ? 'muted' : negative ? (positiveIsGood ? 'negative' : 'positive') : positiveIsGood ? 'positive' : 'negative';
   const arrow = zero ? '·' : negative ? '↓' : '↑';
   const signGlyph = zero ? '' : negative ? '−' : signed ? '+' : '';
-  const formatted = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: value.currency,
-  }).formatToParts(magnitude.toDecimalString() as unknown as number)
+  const formatted = currencyParts(magnitude)
     .map((p) => p.value)
     .join('');
   return (
