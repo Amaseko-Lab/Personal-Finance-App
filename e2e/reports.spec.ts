@@ -32,7 +32,10 @@ for (const width of [375, 768, 1024, 1440]) {
     expect(controls.y).toBeGreaterThanOrEqual(intro.y + intro.height);
     const month = (await page.getByRole('group', { name: 'Reports month controls' }).boundingBox())!;
     expect(month.y).toBeGreaterThanOrEqual(intro.y + intro.height);
-    expect(month.x).toBe(intro.x);
+    // A phone's header centres the title beside the back arrow (approved board), so the controls line up
+    // with the header's left edge there; wider screens line them up with the intro.
+    const left = width < 768 ? (await page.locator('.reports-header .meridian-page-header').boundingBox())!.x : intro.x;
+    expect(month.x).toBe(left);
     const table = page.getByTestId('category-trends');
     const textSize = await table.locator('tbody td').first().evaluate((el) => getComputedStyle(el).fontSize);
     if (width >= 768) expect(await table.locator('caption').evaluate((el) => getComputedStyle(el).fontSize)).toBe(textSize);
