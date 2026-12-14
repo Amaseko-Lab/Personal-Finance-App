@@ -43,7 +43,8 @@ export interface ReportsData {
   readonly setPeriod?: (value: ReportPeriod) => void;
   /** The visible view, reflected in `?view=` (absent means `spending`). */
   readonly view?: ReportView;
-  readonly setView?: (value: ReportView) => void;
+  /** `keep` writes `view=spending` into the URL too, so a phone stays on the detailed charts. */
+  readonly setView?: (value: ReportView, keep?: boolean) => void;
 }
 
 function asError(error: unknown): Error {
@@ -117,7 +118,7 @@ export function useReports(store: Store): ReportsData {
   );
 
   const setParam = useCallback(
-    (key: 'period' | 'view', value: string, fallback: string): void => {
+    (key: 'period' | 'view', value: string, fallback: string | null): void => {
       const sp = new URLSearchParams(searchParams.toString());
       if (value === fallback) sp.delete(key); else sp.set(key, value);
       sp.set('month', String(selected));
@@ -138,6 +139,6 @@ export function useReports(store: Store): ReportsData {
     period,
     setPeriod: (value) => setParam('period', value, 'month'),
     view,
-    setView: (value) => setParam('view', value, 'spending'),
+    setView: (value, keep = false) => setParam('view', value, keep ? null : 'spending'),
   };
 }

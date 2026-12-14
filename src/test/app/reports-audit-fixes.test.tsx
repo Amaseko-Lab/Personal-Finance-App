@@ -97,7 +97,8 @@ describe('Cash flow month selection on a phone (A04)', () => {
 describe('Spending on Reports (A05, A16)', () => {
   it.each([false, true])('has the date range caption as the first child of the category table (phone: %s)', async (phone) => {
     stubViewport(phone);
-    await renderReports('/reports?month=2026-08');
+    // A phone opens these charts from a report's More charts link, which names the view.
+    await renderReports(phone ? '/reports?month=2026-08&view=spending' : '/reports?month=2026-08');
     const table = await screen.findByTestId('category-mix');
     const caption = table.firstElementChild as HTMLElement;
     expect(caption.tagName).toBe('CAPTION');
@@ -107,7 +108,8 @@ describe('Spending on Reports (A05, A16)', () => {
 
   it.each([false, true])('shows one category list by default, with the share legend behind a disclosure (phone: %s)', async (phone) => {
     stubViewport(phone);
-    await renderReports('/reports?month=2026-08');
+    // A phone opens these charts from a report's More charts link, which names the view.
+    await renderReports(phone ? '/reports?month=2026-08&view=spending' : '/reports?month=2026-08');
     const table = await screen.findByTestId('category-mix');
     // The visible list carries labels, exact values and drill buttons.
     const rows = [...table.querySelectorAll<HTMLElement>('tbody [data-testid^="mix-row-"]')];

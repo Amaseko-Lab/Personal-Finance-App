@@ -18,7 +18,7 @@
  */
 
 import { useMemo, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ChevronDown, ChevronRight, ChevronUp, X } from 'lucide-react';
 import type { Month } from '../../domain/budget/month';
 import type { Money } from '../../domain/money/money';
@@ -54,6 +54,7 @@ import {
 } from './query';
 import { shareTexts } from './shares';
 import { PhoneMoneyInOut } from './PhoneMoneyInOut';
+import { PhoneReports } from './PhoneReports';
 import { DateText } from '../format/DateText';
 import { ACCOUNT_TYPE_LABELS } from '../format/account-types';
 import type { ReportsData, ReportView } from './useReports';
@@ -207,7 +208,7 @@ function ViewTabs({ data }: { readonly data: ReportsData }): ReactElement | null
     const target = event.key === 'Home' ? 0 : event.key === 'End' ? VIEWS.length - 1 : (index + delta + VIEWS.length) % VIEWS.length;
     if (delta === 0 && event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
-    data.setView?.(VIEWS[target]!.id);
+    data.setView?.(VIEWS[target]!.id, phone);
     document.getElementById(`reports-tab-${VIEWS[target]!.id}`)?.focus();
   };
   return (
@@ -222,7 +223,7 @@ function ViewTabs({ data }: { readonly data: ReportsData }): ReactElement | null
           aria-selected={current === view.id}
           aria-controls="reports-panel"
           tabIndex={current === view.id ? 0 : -1}
-          onClick={() => data.setView?.(view.id)}
+          onClick={() => data.setView?.(view.id, phone)}
           onKeyDown={(event) => onKeyDown(event, index)}
         >
           {phone && view.id === 'cashflow' ? 'Cash flow' : view.label}
@@ -770,6 +771,10 @@ function NetWorthView({ model }: { readonly model: ReportsModel }): ReactElement
 
 export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElement {
   const phone = useIsPhone();
+  // On a phone, Reports is the board's monthly list and one-period report. A link that names a view
+  // (Money in/out from Home, or "More charts" from a report) keeps the detailed screens.
+  const [params] = useSearchParams();
+  if (phone && !params.has('view')) return <PhoneReports data={data} />;
   if (data.error !== null) {
     return (
       <>
