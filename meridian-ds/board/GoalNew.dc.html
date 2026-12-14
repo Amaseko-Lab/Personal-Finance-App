@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New goal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="Goals.dc.html" class="mp" aria-label="Close without saving" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">New goal</h1>
+<span></span>
+</header>
+<main style="flex: 1; overflow-y: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 18px">
+<label style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #C9CDD8">What are you saving for?</span>
+<input type="text" value="{{ name }}" onInput="{{ setName }}" placeholder="For example, New laptop" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px; outline-color: #7C86FF"></label>
+<label style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #C9CDD8">Amount (SGD)</span>
+<input type="text" inputmode="decimal" value="{{ amount }}" onInput="{{ setAmount }}" placeholder="0" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px; outline-color: #7C86FF"></label>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #C9CDD8">By when?</span>
+<div role="group" style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ whens }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #C9CDD8">Keep the money in</span>
+<div role="group" style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ accts }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div></div>
+<section aria-live="polite" style="border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; color: #C9CDD8">To get there in time, put aside</span>
+<span style="font-size: 26px; font-weight: 700">{{ monthly }}</span>
+<span style="font-size: 14px; color: #C9CDD8">{{ fit }}</span>
+</section>
+</main>
+<div style="padding: 12px 16px 24px; border-top: 1px solid #262A39; background: #14161F">
+<button type="button" class="mp" onClick="{{ create }}" style="width: 100%; height: 54px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer">Create goal</button>
+<sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 10px 0 0; text-align: center; font-size: 14px; color: #FF9C9C">Add a name and an amount first.</p></sc-if>
+</div>
+<sc-if value="{{ created }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(4, 5, 9, 0.66); animation: mfade 160ms ease-out both"></div>
+<section role="status" style="position: absolute; left: 0; right: 0; bottom: 0; background: #1C202C; border-top: 1px solid #303647; border-radius: 22px 22px 0 0; padding: 28px 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; animation: msheet 260ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="width: 64px; height: 64px; border-radius: 32px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center; animation: mpop 320ms cubic-bezier(0.23,1,0.32,1) 80ms both"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<h2 style="margin: 6px 0 0; font-size: 20px; font-weight: 700">Goal created</h2>
+<p style="margin: 0 0 10px; font-size: 15px; line-height: 1.45; color: #C9CDD8">{{ createdText }}</p>
+<div style="align-self: stretch; display: flex; flex-direction: column; gap: 10px"><a href="Goals.dc.html" class="mp" style="height: 54px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer">See my goals</a></div>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { name: 'New laptop', amount: '2400', when: 6, acct: 'Savings', created: false, err: false }; }
+  renderVals() {
+    var fmt = function (v) { var neg = v < 0; v = Math.abs(v); var s = v.toFixed(2).split('.'); return (neg ? '− ' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1]; };
+    var fmt0 = function (v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+    var s = this.state;
+    var amt = parseFloat(String(s.amount).replace(/,/g, '')) || 0;
+    var per = amt / s.when;
+    var labels = { 3: 'In 3 months', 6: 'In 6 months', 12: 'In 1 year', 24: 'In 2 years' };
+    return {
+      name: s.name, amount: s.amount,
+      setName: (e) => this.setState({ name: e.target.value, err: false }),
+      setAmount: (e) => this.setState({ amount: e.target.value, err: false }),
+      whens: [3, 6, 12, 24].map((m) => ({ label: labels[m], on: s.when === m, off: s.when !== m, pick: () => this.setState({ when: m }) })),
+      accts: ['Savings', 'Everyday', 'Multiplier'].map((a) => ({ label: a, on: s.acct === a, off: s.acct !== a, pick: () => this.setState({ acct: a }) })),
+      monthly: amt > 0 ? 'SGD ' + fmt0(Math.ceil(per)) + ' a month' : 'Enter an amount',
+      fit: amt > 0 ? (per > 855 ? 'That is more than you saved in November (SGD 855.58).' : 'You saved SGD 855.58 in November, so this fits.') : 'We will work it out as you type.',
+      err: s.err, created: s.created,
+      createdText: (s.name || 'Your goal') + ' for SGD ' + fmt0(amt) + ' is set up. We will track it in your ' + s.acct + ' account.',
+      create: () => { if (!s.name || amt <= 0) { this.setState({ err: true }); } else { this.setState({ created: true }); } }
+    };
+  }
+}
+</script>
+</body>
+</html>

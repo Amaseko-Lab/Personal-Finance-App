@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export or delete data</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="Settings.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Export or delete data</h1>
+<span></span>
+</header>
+<main style="flex: 1; overflow-y: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{ hasData }}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="ex-h" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="ex-h" style="margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600">Download everything</h2>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 15px; line-height: 1.45; color: #C9CDD8">1,284 transactions, 2 goals, 7 holdings and your budget, from June 2026 to today.</span>
+<span style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<button type="button" class="mp" onClick="{{ csv }}" style="height: 50px; border-radius: 14px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>CSV</button>
+<button type="button" class="mp" onClick="{{ json }}" style="height: 50px; border-radius: 14px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>JSON</button>
+</span>
+</div>
+</section>
+<section aria-labelledby="del-h" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="del-h" style="margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600">Delete everything</h2>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #5A2A33; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 15px; line-height: 1.45; color: #C9CDD8">Removes all your data from this phone. This cannot be undone, so download a copy first.</span>
+<button type="button" class="mp" onClick="{{ ask }}" style="height: 50px; border-radius: 14px; border: 1px solid #FF8F8F; background: #3A1C22; color: #FFB3B3; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>Delete all data</button>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ wiped }}" hint-placeholder-val="{{ false }}">
+<section role="status" style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; animation: mrise 220ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="flex-shrink: 0; width: 56px; height: 56px; border-radius: 28px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<h2 style="margin: 6px 0 0; font-size: 20px; font-weight: 700">All data deleted</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #C9CDD8">Meridian is empty, as if you just installed it.</p>
+<button type="button" class="mp" onClick="{{ reset }}" style="margin-top: 6px; align-self: stretch; height: 50px; border-radius: 14px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer">Reset the prototype</button>
+</section>
+</sc-if>
+</main>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 100px; border-radius: 14px; background: #303547; padding: 14px 16px; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; animation: mrise 220ms cubic-bezier(0.23,1,0.32,1) both"><span style="color: #5FE0A2; display: flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>{{ toastText }}</div></sc-if>
+<sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(4, 5, 9, 0.7); animation: mfade 160ms ease-out both"></div>
+<section role="alertdialog" aria-modal="true" aria-labelledby="cf-h" style="position: absolute; left: 0; right: 0; bottom: 0; background: #1C202C; border-top: 1px solid #303647; border-radius: 22px 22px 0 0; padding: 24px 20px 28px; display: flex; flex-direction: column; gap: 12px; animation: msheet 260ms cubic-bezier(0.23,1,0.32,1) both">
+<h2 id="cf-h" style="margin: 0; font-size: 20px; font-weight: 700">Delete all data?</h2>
+<p style="margin: 0 0 6px; font-size: 15px; line-height: 1.45; color: #C9CDD8">1,284 transactions, goals, budget and holdings will be gone for good.</p>
+<button type="button" class="mp" onClick="{{ wipe }}" style="height: 54px; border-radius: 16px; border: none; background: #E0505F; color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Delete all data</button>
+<button type="button" class="mp" onClick="{{ cancel }}" style="height: 50px; border-radius: 14px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer">Keep my data</button>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { confirm: false, wiped: false, toast: '' }; }
+  renderVals() {
+    var s = this.state;
+    return {
+      hasData: !s.wiped, wiped: s.wiped, confirming: s.confirm,
+      csv: () => this.setState({ toast: 'meridian-export.csv saved to Files' }),
+      json: () => this.setState({ toast: 'meridian-export.json saved to Files' }),
+      toast: !!s.toast && !s.confirm, toastText: s.toast,
+      ask: () => this.setState({ confirm: true, toast: '' }), cancel: () => this.setState({ confirm: false }),
+      wipe: () => this.setState({ confirm: false, wiped: true }), reset: () => this.setState({ wiped: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

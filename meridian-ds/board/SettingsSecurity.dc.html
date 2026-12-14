@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Security</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="Settings.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Security</h1>
+<span></span>
+</header>
+<main style="flex: 1; overflow-y: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid #282C3A"><span style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; background: #3A2C14; color: #F5B451; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span id="lk-l" style="font-size: 16px; font-weight: 500">App lock</span><span style="font-size: 13px; color: #B4B9C9">Fingerprint or phone PIN</span></span><sc-if value="{{ lockOn }}" hint-placeholder-val="{{ true }}"><button type="button" role="switch" aria-checked="true" aria-labelledby="lk-l" onClick="{{ toggleLock }}" style="flex-shrink: 0; width: 52px; height: 32px; border-radius: 16px; border: none; background: #5B66F0; padding: 3px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span></button></sc-if>
+<sc-if value="{{ lockOff }}" hint-placeholder-val="{{ false }}"><button type="button" role="switch" aria-checked="false" aria-labelledby="lk-l" onClick="{{ toggleLock }}" style="flex-shrink: 0; width: 52px; height: 32px; border-radius: 16px; border: 1px solid #4A5270; background: #303647; padding: 2px; display: flex; justify-content: flex-start; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: #B4B9C9"></span></button></sc-if></div>
+<sc-if value="{{ lockOn }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #282C3A">
+<span style="font-size: 14px; font-weight: 500; color: #C9CDD8">Lock again after</span>
+<div role="group" style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ afters }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; "><span style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path><path d="m2 2 20 20"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span id="hb-l" style="font-size: 16px; font-weight: 500">Hide balances when opening</span><span style="font-size: 13px; color: #B4B9C9">Tap a balance to show it</span></span><sc-if value="{{ hideOn }}" hint-placeholder-val="{{ true }}"><button type="button" role="switch" aria-checked="true" aria-labelledby="hb-l" onClick="{{ toggleHide }}" style="flex-shrink: 0; width: 52px; height: 32px; border-radius: 16px; border: none; background: #5B66F0; padding: 3px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span></button></sc-if>
+<sc-if value="{{ hideOff }}" hint-placeholder-val="{{ false }}"><button type="button" role="switch" aria-checked="false" aria-labelledby="hb-l" onClick="{{ toggleHide }}" style="flex-shrink: 0; width: 52px; height: 32px; border-radius: 16px; border: 1px solid #4A5270; background: #303647; padding: 2px; display: flex; justify-content: flex-start; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: #B4B9C9"></span></button></sc-if></div>
+</div>
+<section aria-label="Preview" style="border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; color: #C9CDD8">Home will open like this</span>
+<span style="font-size: 15px; color: #C9CDD8">Net worth</span>
+<span style="font-size: 30px; font-weight: 700; letter-spacing: {{ spacing }}">{{ preview }}</span>
+</section>
+</main>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" class="mp" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #ECEEF4; font-weight: 600"><span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { lock: true, after: 'Right away', hide: false }; }
+  renderVals() {
+    var s = this.state;
+    return {
+      lockOn: s.lock, lockOff: !s.lock, hideOn: s.hide, hideOff: !s.hide,
+      toggleLock: () => this.setState({ lock: !this.state.lock }), toggleHide: () => this.setState({ hide: !this.state.hide }),
+      afters: ['Right away', '1 minute', '5 minutes'].map((l) => ({ label: l, on: s.after === l, off: s.after !== l, pick: () => this.setState({ after: l }) })),
+      preview: s.hide ? 'SGD ••••••' : 'SGD 124,580.40', spacing: s.hide ? '0.08em' : '-0.02em'
+    };
+  }
+}
+</script>
+</body>
+</html>

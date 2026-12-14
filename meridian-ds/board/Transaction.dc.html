@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transaction details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<span></span>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Transaction details</h1>
+<a href="Activity.dc.html" aria-label="Close" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #A6ACBD; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+</a>
+</header>
+
+<main style="flex: 1; overflow-y: auto; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 24px">
+
+<section aria-label="Summary" style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 4px">
+<span style="width: 64px; height: 64px; border-radius: 32px; background: #3A1C22; color: #FF8F8F; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; margin-bottom: 8px">M</span>
+<span style="font-size: 18px; font-weight: 600">McDonald's</span>
+<span style="display: flex; align-items: baseline; gap: 6px; margin-top: 2px">
+<span style="font-size: 15px; color: #A6ACBD">SGD</span>
+<span style="font-size: 36px; font-weight: 600; letter-spacing: -0.02em">− 9.45</span>
+</span>
+<span style="font-size: 14px; color: #A6ACBD">Tue, 2 Dec 2026, 12:41 PM</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: #3DD68C"><span style="width: 6px; height: 6px; border-radius: 3px; background: #3DD68C"></span>Settled</span>
+</section>
+
+<dl style="margin: 0; flex-shrink: 0; border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<div style="padding: 14px 16px; border-bottom: 1px solid #282C3A; display: flex; flex-direction: column; gap: 4px">
+<dt style="font-size: 13px; color: #A6ACBD">Category</dt>
+<dd style="margin: 0">
+<button type="button" onClick="{{ openSheet }}" style="width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 32px; border: none; background: none; padding: 0; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{ catDot }}"></span>{{ category }}</span>
+<span style="display: flex; align-items: center; gap: 2px; color: #7C86FF; font-size: 14px; font-weight: 500">Change<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+</button>
+</dd>
+</div>
+<div style="padding: 14px 16px; border-bottom: 1px solid #282C3A; display: flex; flex-direction: column; gap: 4px">
+<dt style="font-size: 13px; color: #A6ACBD">Account</dt>
+<dd style="margin: 0; font-size: 15px">Everyday account</dd>
+</div>
+<div style="padding: 14px 16px; border-bottom: 1px solid #282C3A; display: flex; flex-direction: column; gap: 4px">
+<dt style="font-size: 13px; color: #A6ACBD">Bank description</dt>
+<dd style="margin: 0; font-size: 15px; line-height: 1.45; color: #D5D8E2">McDonald's Bukit Timah · Card purchase</dd>
+</div>
+<div style="padding: 14px 16px; border-bottom: 1px solid #282C3A; display: flex; flex-direction: column; gap: 4px">
+<dt style="font-size: 13px; color: #A6ACBD">Added from</dt>
+<dd style="margin: 0; font-size: 15px">Bank alert, matched automatically</dd>
+</div>
+<div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+<dt style="font-size: 13px; color: #A6ACBD">Note</dt>
+<dd style="margin: 0"><button type="button" style="border: none; background: none; padding: 0; min-height: 32px; color: #7C86FF; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Add a note</button></dd>
+</div>
+</dl>
+
+<div style="flex-shrink: 0; border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<a href="TransactionSplit.dc.html" style="display: grid; grid-template-columns: 40px 1fr 20px; gap: 14px; align-items: center; min-height: 64px; padding: 10px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M8 3H3v5"></path><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"></path><path d="m15 9 6-6"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500">Split</span><span style="font-size: 14px; color: #B4B9C9">Across categories or with friends</span></span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</a>
+<div style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; min-height: 64px; padding: 10px 16px">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #3A2C14; color: #F5B451; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></span>
+<span id="excl-l" style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500">Exclude from budget</span><span style="font-size: 14px; color: #B4B9C9">{{ exclHelp }}</span></span>
+<sc-if value="{{ excluded }}" hint-placeholder-val="{{ false }}"><button type="button" role="switch" aria-checked="true" aria-labelledby="excl-l" onClick="{{ toggleExcl }}" style="width: 52px; height: 32px; border-radius: 16px; border: none; background: #5B66F0; padding: 3px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span></button></sc-if>
+<sc-if value="{{ included }}" hint-placeholder-val="{{ true }}"><button type="button" role="switch" aria-checked="false" aria-labelledby="excl-l" onClick="{{ toggleExcl }}" style="width: 52px; height: 32px; border-radius: 16px; border: 1px solid #4A5270; background: #303647; padding: 2px; display: flex; justify-content: flex-start; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: #B4B9C9"></span></button></sc-if>
+</div>
+</div>
+
+</main>
+
+<footer style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 16px 20px; border-top: 1px solid #282C3A; background: #14161F">
+<a href="TransactionEdit.dc.html" style="height: 48px; border-radius: 12px; border: 1px solid #3A4160; background: transparent; color: #ECEEF4; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg>Edit</a>
+<a href="Activity.dc.html" style="height: 48px; border-radius: 12px; background: #5B66F0; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Done</a>
+</footer>
+
+<sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close category picker" onClick="{{ closeSheet }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.66); cursor: pointer"></button>
+<section role="dialog" aria-labelledby="cat-h" style="position: relative; display: flex; flex-direction: column; max-height: 80%; background: #1C202C; border-top: 1px solid #303647; border-radius: 20px 20px 0 0; padding-top: 8px">
+<span style="display: block; width: 36px; height: 4px; border-radius: 2px; background: #3A4160; margin: 4px auto 12px"></span>
+<h2 id="cat-h" style="margin: 0; padding: 0 20px 8px; font-size: 17px; font-weight: 600">{{ catTitle }}</h2>
+<sc-if value="{{ catAdding }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A6ACBD">Name
+<input value="{{ newName }}" onChange="{{ onNewName }}" placeholder="For example: Pets" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px">
+</label>
+<sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: -8px 0 0; font-size: 13px; color: #FF8F8F">{{ err }}</p></sc-if>
+<fieldset style="margin: 0; padding: 0; border: none">
+<legend style="padding: 0; margin-bottom: 8px; font-size: 13px; color: #A6ACBD">Colour</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 4px">
+<sc-for list="{{ swatches }}" as="w" hint-placeholder-count="7">
+<sc-if value="{{ w.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" aria-label="{{ w.name }}" onClick="{{ w.pick }}" style="width: 44px; height: 44px; border-radius: 22px; border: 2px solid #ECEEF4; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: {{ w.color }}"></span></button></sc-if>
+<sc-if value="{{ w.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" aria-label="{{ w.name }}" onClick="{{ w.pick }}" style="width: 44px; height: 44px; border-radius: 22px; border: 2px solid transparent; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: {{ w.color }}"></span></button></sc-if>
+</sc-for>
+</div>
+</fieldset>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px">
+<button type="button" onClick="{{ cancelNew }}" style="height: 48px; border-radius: 12px; border: 1px solid #3A4054; background: transparent; color: #C9CDD8; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Back</button>
+<button type="button" onClick="{{ addNew }}" style="height: 48px; border-radius: 12px; border: none; background: #5B66F0; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Add and use</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ catPicking }}" hint-placeholder-val="{{ true }}">
+<div style="overflow-y: auto; padding-bottom: 16px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+<sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{ c.pick }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 17px; border: none; border-left: 3px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left">
+<span style="width: 10px; height: 10px; border-radius: 5px; background: {{ c.dot }}"></span><span style="flex: 1">{{ c.label }}</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C86FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+</button>
+</sc-if>
+<sc-if value="{{ c.off }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{ c.pick }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border: none; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer; text-align: left">
+<span style="width: 10px; height: 10px; border-radius: 5px; background: {{ c.dot }}"></span><span style="flex: 1">{{ c.label }}</span>
+</button>
+</sc-if>
+</sc-for>
+<button type="button" onClick="{{ startNew }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border: none; border-top: 1px solid #282C3A; background: transparent; color: #A3AAFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New category</button>
+</div>
+</sc-if>
+</section>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { excluded: false, sheet: false, category: 'Dining', adding: false, newName: '', newColor: 0, extra: [], err: '' };
+  }
+  renderVals() {
+    var s = this.state;
+    var base = [['Dining', '#FF8F8F'], ['Groceries', '#F5B451'], ['Transport', '#5FD3DE'], ['Shopping', '#A3AAFF'], ['Bills and utilities', '#C1A2FF'], ['Health', '#5FE0A2'], ['Entertainment', '#F28CC0'], ['Travel', '#7FB2FF'], ['Transfers out', '#A6ACBD'], ['Others', '#A6ACBD']];
+    var swatches = [['Rose', '#FF8F8F'], ['Amber', '#F5B451'], ['Teal', '#5FD3DE'], ['Green', '#5FE0A2'], ['Violet', '#C1A2FF'], ['Indigo', '#A3AAFF'], ['Pink', '#F28CC0']];
+    var list = base.concat(s.extra);
+    var dotOf = function (name) { var hit = list.filter(function (c) { return c[0] === name; })[0]; return hit ? hit[1] : '#A6ACBD'; };
+    return {
+      excluded: this.state.excluded, included: !this.state.excluded, toggleExcl: () => this.setState({ excluded: !this.state.excluded }), exclHelp: this.state.excluded ? 'Not counted in your ' + this.state.category + ' budget' : 'Counts toward your ' + this.state.category + ' budget',
+      category: s.category, catDot: dotOf(s.category),
+      sheetOpen: s.sheet,
+      openSheet: () => this.setState({ sheet: true, adding: false, err: '' }),
+      closeSheet: () => this.setState({ sheet: false, adding: false }),
+      catTitle: s.adding ? 'New category' : 'Category',
+      catAdding: s.adding, catPicking: !s.adding,
+      startNew: () => this.setState({ adding: true, newName: '', newColor: 0, err: '' }),
+      cancelNew: () => this.setState({ adding: false, err: '' }),
+      newName: s.newName,
+      onNewName: (e) => this.setState({ newName: e.target.value, err: '' }),
+      hasErr: !!s.err, err: s.err,
+      swatches: swatches.map((w, k) => ({ name: w[0], color: w[1], on: k === s.newColor, off: k !== s.newColor, pick: () => this.setState({ newColor: k }) })),
+      addNew: () => {
+        var name = this.state.newName.trim();
+        if (!name) { this.setState({ err: 'Enter a name for the category.' }); return; }
+        var clash = list.filter(function (c) { return c[0].toLowerCase() === name.toLowerCase(); })[0];
+        if (clash) { this.setState({ err: 'You already have a category called ' + clash[0] + '.' }); return; }
+        this.setState({ extra: this.state.extra.concat([[name, swatches[this.state.newColor][1]]]), category: name, sheet: false, adding: false });
+      },
+      cats: list.map((c) => ({
+        label: c[0], dot: c[1], on: s.category === c[0], off: s.category !== c[0],
+        pick: () => this.setState({ category: c[0], sheet: false })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

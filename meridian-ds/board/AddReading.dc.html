@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reading receipt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 14px 16px 8px">
+<a href="AddCamera.dc.html" class="mp" aria-label="Retake" style="width: 44px; height: 44px; border-radius: 22px; background: #1C202C; color: #ECEEF4; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 18px; font-weight: 600">Reading receipt</h1>
+<span style="width: 44px"></span>
+</header>
+<main style="flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 8px 20px 20px">
+<div style="display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 18px; background: #1C202C; border: 1px solid #303647">
+<span aria-hidden="true" style="width: 56px; height: 84px; flex: none; border-radius: 4px; background: #F2EFE6; transform: rotate(-3deg); display: flex; flex-direction: column; gap: 5px; padding: 8px 7px; box-sizing: border-box"><span style="height: 3px; background: #888"></span><span style="height: 2px; background: #BBB"></span><span style="height: 2px; background: #BBB"></span><span style="height: 2px; background: #BBB"></span><span style="height: 2px; background: #BBB"></span><span style="height: 3px; background: #888"></span></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 16px; font-weight: 600">{{ status }}</span>
+<span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}" aria-label="Reading progress" style="height: 8px; border-radius: 4px; background: #303647; overflow: hidden"><span style="display: block; height: 100%; width: {{ pct }}%; border-radius: 4px; background: linear-gradient(90deg, #5B66F0, #A3AAFF); transition: width 400ms cubic-bezier(0.23,1,0.32,1)"></span></span>
+</span>
+</div>
+<ul aria-live="polite" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ found }}" as="f" hint-placeholder-count="5">
+<li style="display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; min-height: 56px; padding: 0 16px; border-radius: 14px; background: #1C202C; border: 1px solid #303647; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) both">
+<sc-if value="{{ f.done }}" hint-placeholder-val="{{ true }}"><span style="width: 28px; height: 28px; border-radius: 14px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center; animation: mpop 320ms cubic-bezier(0.23,1,0.32,1) both"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></sc-if>
+<sc-if value="{{ f.busy }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 22px; height: 22px; margin: 3px; border-radius: 11px; border: 3px solid #3A4160; border-top-color: #A3AAFF; animation: mspin 800ms linear infinite"></span></sc-if>
+<span style="font-size: 15px; color: #B4B9C9">{{ f.label }}</span>
+<span style="font-size: 16px; font-weight: 600">{{ f.value }}</span>
+</li>
+</sc-for>
+</ul>
+<p style="margin: 0; font-size: 14px; color: #B4B9C9">You'll check everything before it's saved.</p>
+</main>
+<div style="padding: 12px 16px 24px">
+<sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}"><a href="Confirm.dc.html" class="mp" style="height: 54px; border-radius: 16px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; animation: mrise 240ms cubic-bezier(0.23,1,0.32,1) both">Check details</a></sc-if>
+<sc-if value="{{ notReady }}" hint-placeholder-val="{{ false }}"><span style="height: 54px; border-radius: 16px; background: #282C3A; color: #B4B9C9; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center">Reading…</span></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: 1 }; }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (this.state.step >= 6) { clearInterval(this.timer); return; }
+      this.setState({ step: this.state.step + 1 });
+    }, 550);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    var all = [['Shop', 'FairPrice Finest'], ['Total', 'SGD 62.35'], ['Date', 'Today, 9:10 AM'], ['Paid with', 'Visa ending 4417'], ['Category', 'Groceries']];
+    var s = this.state.step;
+    var found = all.slice(0, Math.min(s, all.length)).map(function (f, i) {
+      var done = i < s - 1 || s > all.length;
+      return { label: f[0], value: done ? f[1] : '', done: done, busy: !done };
+    });
+    var ready = s > all.length;
+    return { found: found, ready: ready, notReady: !ready, pct: Math.min(100, Math.round((s - 1) / all.length * 100)), status: ready ? 'All read' : 'Reading the receipt…' };
+  }
+}
+</script>
+</body>
+</html>

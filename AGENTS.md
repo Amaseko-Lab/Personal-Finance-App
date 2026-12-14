@@ -11,8 +11,11 @@ Drive sync (encrypted) or send something to an AI provider they chose.
 1. [CURRENT_STATE.md](CURRENT_STATE.md): what is on `main`, what is verified,
    known issues.
 2. [docs/NEXT_STAGES_PLAN.md](docs/NEXT_STAGES_PLAN.md): candidate work.
-   [meridian-ds/DESIGN.md](meridian-ds/DESIGN.md): the design system, the
-   only source for how the app looks (colour, type, shape, motion).
+   [meridian-ds/DESIGN.md](meridian-ds/DESIGN.md): the design system, and
+   [meridian-ds/SCREENS.md](meridian-ds/SCREENS.md): the owner's approved
+   screens (2026-12-14), one board file each in `meridian-ds/board/`. These
+   are the only source for how the app looks. For any UI change, open the
+   board file for that screen and match it.
 3. The architecture doc for the area you touch, in `docs/architecture/`
    (`FINANCIAL_ENGINE.md`, `DATABASE.md`, `AI_ARCHITECTURE.md`, ...), and
    [docs/design/UX_RULES.md](docs/design/UX_RULES.md) for any UI.
@@ -69,6 +72,9 @@ regression.
   `src/app/shell/AppShell.tsx` for behaviour. Plain language, no engine jargon;
   WCAG 2.2 AA (keyboard, focus, labels, contrast, 44px targets). Keep the 375px
   layout working. Do not restore older looks from git history or archived docs.
+  When the approved board screen and the current code or a UI test disagree,
+  the board wins: change the code, and update the test to the board in the
+  same change (an approved design change, not a weakened test).
 - **Tests:** add or strengthen tests for every behaviour change. Never weaken
   or delete a valid test to make it pass.
 - **Docs:** on a task branch (a GitHub issue), do **not** edit

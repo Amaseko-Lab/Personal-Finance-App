@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reports</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="More.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Reports</h1>
+<span></span>
+</header>
+<main style="flex: 1; overflow-y: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 18px">
+<div role="group" style="display: flex; gap: 8px">
+<sc-for list="{{ tabs }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div>
+<sc-if value="{{ monthly }}" hint-placeholder-val="{{ true }}">
+<section aria-label="Average" style="border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; color: #C9CDD8">You kept, on average, June to November</span>
+<span style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">32.4%</span>
+<span style="font-size: 14px; color: #C9CDD8">of what came in each month</span>
+</section>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ months }}" as="m" hint-placeholder-count="6">
+<a href="Report.dc.html" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 16px; font-weight: 600">{{ m.name }}</span><span style="font-size: 13px; color: #B4B9C9">In {{ m.inA }} · Out {{ m.outA }}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font-size: 16px; font-weight: 700; color: {{ m.color }}">{{ m.rate }}</span><span style="font-size: 12px; color: #B4B9C9">kept</span></span>
+<span style="color: #A6ACBD; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+</a>
+</sc-for>
+</div>
+<p style="margin: 0 4px; font-size: 13px; line-height: 1.5; color: #B4B9C9">December's report is ready on 1 January.</p>
+</sc-if>
+<sc-if value="{{ yearly }}" hint-placeholder-val="{{ false }}">
+<a href="Report.dc.html" class="mp" style="border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; color: #ECEEF4; text-decoration: none">
+<span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; font-weight: 700">June to November 2026</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C2C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+<span style="font-size: 15px; color: #C9CDD8">In SGD 15,468.31 · Out SGD 10,377.31</span>
+<span style="font-size: 15px; color: #C9CDD8">Kept SGD 5,091.00 (32.9%)</span>
+</a>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; padding: 16px; display: flex; align-items: center; gap: 12px; color: #C9CDD8; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>Meridian has your data from June 2026, so this year starts there.</div>
+</sc-if>
+</main>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" class="mp" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #ECEEF4; font-weight: 600"><span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'Monthly' }; }
+  renderVals() {
+    var fmt = function (v) { var neg = v < 0; v = Math.abs(v); var s = v.toFixed(2).split('.'); return (neg ? '− ' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1]; };
+    var fmt0 = function (v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+    var names = ['November 2026', 'October 2026', 'September 2026', 'August 2026', 'July 2026', 'June 2026'];
+    var inC = [256442, 292944, 261875, 290520, 231050, 214000];
+    var outC = [170884, 94142, 203560, 241890, 196015, 131240];
+    var t = this.state.tab;
+    return {
+      tabs: ['Monthly', 'Yearly'].map((l) => ({ label: l, on: t === l, off: t !== l, pick: () => this.setState({ tab: l }) })),
+      monthly: t === 'Monthly', yearly: t === 'Yearly',
+      months: names.map((n, k) => {
+        var r = (inC[k] - outC[k]) / inC[k];
+        return { name: n, inA: fmt(inC[k] / 100), outA: fmt(outC[k] / 100), rate: (r * 100).toFixed(1) + '%', color: r >= 0.3 ? '#3DD68C' : (r >= 0.2 ? '#ECEEF4' : '#F5B451') };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Activity</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#A6ACBD}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 4px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em">Activity</h1>
+<div style="display: flex; margin-right: -10px">
+<button type="button" aria-label="Search transactions" aria-expanded="{{ searchExpanded }}" onClick="{{ toggleSearch }}" style="width: 44px; height: 44px; border: none; background: none; color: #A6ACBD; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+</button>
+<button type="button" aria-label="Export transactions" style="width: 44px; height: 44px; border: none; background: none; color: #A6ACBD; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+</button>
+<a href="ActivityFilters.dc.html" aria-label="Filter and sort" style="width: 44px; height: 44px; color: #C2C7FF; display: flex; align-items: center; justify-content: center; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>
+</a>
+</div>
+</header>
+
+<sc-if value="{{ searchOpen }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 16px 0">
+<label style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; background: #1C202C; border: 1px solid #3A4160; color: #A6ACBD">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search transactions</span>
+<input type="search" placeholder="Search all months" style="flex: 1; min-width: 0; border: none; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 15px; outline-offset: 4px">
+</label>
+</div>
+</sc-if>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px 0">
+<button type="button" onClick="{{ openMonths }}" aria-haspopup="dialog" aria-label="{{ monthAria }}" style="height: 40px; padding: 0 12px 0 14px; border-radius: 20px; border: 1px solid #3A4054; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer">{{ monthLabel }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A6ACBD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+<div style="display: flex; gap: 6px">
+<button type="button" onClick="{{ older }}" aria-label="Previous month" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid #303647; background: transparent; color: #C9CDD8; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+<sc-if value="{{ canNewer }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ newer }}" aria-label="Next month" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid #303647; background: transparent; color: #C9CDD8; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+</sc-if>
+<sc-if value="{{ atNewest }}" hint-placeholder-val="{{ true }}">
+<button type="button" disabled aria-label="Next month" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid #252935; background: transparent; color: #3A4160; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+</sc-if>
+</div>
+</div>
+
+<div role="group" aria-label="Quick sort and show" style="display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto">
+<button type="button" onClick="{{ cycleSort }}" aria-label="{{ sortAria }}" style="flex: none; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-4 4-4-4"></path><path d="M17 20V4"></path><path d="m3 8 4-4 4 4"></path><path d="M7 4v16"></path></svg>{{ sortLabel }}</button>
+<sc-for list="{{ chips }}" as="chip" hint-placeholder-count="3">
+<sc-if value="{{ chip.on }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{ chip.pick }}" style="flex: none; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #ECEEF4; background: #ECEEF4; color: #14161F; font-family: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer">{{ chip.label }}<sc-if value="{{ chip.hasCount }}" hint-placeholder-val="{{ false }}"><span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #14161F; color: #ECEEF4; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ chip.count }}</span></sc-if></button>
+</sc-if>
+<sc-if value="{{ chip.off }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{ chip.pick }}" style="flex: none; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #C9CDD8; font-family: inherit; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px; cursor: pointer">{{ chip.label }}<sc-if value="{{ chip.hasCount }}" hint-placeholder-val="{{ false }}"><span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #2A2213; color: #F5B451; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ chip.count }}</span></sc-if></button>
+</sc-if>
+</sc-for>
+</div>
+
+<main style="flex: 1; overflow-y: auto">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<section>
+<h2 style="margin: 0; padding: 10px 20px; background: #191C27; border-top: 1px solid #282C3A; border-bottom: 1px solid #282C3A; font-size: 13px; font-weight: 500; color: #A6ACBD">{{ g.day }}</h2>
+<sc-for list="{{ g.items }}" as="t" hint-placeholder-count="2">
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; padding: 16px 20px; border-bottom: 1px solid #252935; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.ini }}</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<span style="display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 500"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.name }}</span>
+<sc-if value="{{ t.pending }}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; font-weight: 600; color: #F5B451; border: 1px solid #5A4520; border-radius: 6px; padding: 1px 6px">Pending</span></sc-if>
+<sc-if value="{{ t.review }}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; font-weight: 600; color: #A3AAFF; border: 1px solid #3A4160; border-radius: 6px; padding: 1px 6px">Review</span></sc-if>
+</span>
+<span style="font-size: 13px; color: #A6ACBD">{{ t.meta }}</span>
+</span>
+<span style="grid-column: 2; justify-self: end; display: flex; align-items: baseline; gap: 4px">
+<span style="font-size: 12px; color: #A6ACBD">SGD</span>
+<sc-if value="{{ t.credit }}" hint-placeholder-val="{{ false }}"><span style="font-size: 17px; font-weight: 600; color: #3DD68C">+ {{ t.amt }}</span></sc-if>
+<sc-if value="{{ t.debit }}" hint-placeholder-val="{{ true }}"><span style="font-size: 17px; font-weight: 600">− {{ t.amt }}</span></sc-if>
+</span>
+</a>
+</sc-for>
+</section>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 48px 32px; font-size: 15px; color: #A6ACBD; text-align: center">{{ emptyText }}</p>
+</sc-if>
+<p style="margin: 0; padding: 20px; font-size: 13px; color: #A6ACBD; text-align: center">Updated 2 Dec 2026, 12:41 PM</p>
+</main>
+
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #ECEEF4; font-size: 11px; font-weight: 600">
+<span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+
+<sc-if value="{{ monthsOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close month picker" onClick="{{ closeMonths }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.66); cursor: pointer"></button>
+<section role="dialog" aria-labelledby="month-h" style="position: relative; display: flex; flex-direction: column; max-height: 72%; background: #1C202C; border-top: 1px solid #303647; border-radius: 20px 20px 0 0; padding-top: 8px">
+<span style="display: block; width: 36px; height: 4px; border-radius: 2px; background: #3A4160; margin: 4px auto 12px"></span>
+<h2 id="month-h" style="margin: 0; padding: 0 20px 4px; font-size: 17px; font-weight: 600">Month</h2>
+<div style="overflow-y: auto; padding-bottom: 16px">
+<sc-for list="{{ years }}" as="y" hint-placeholder-count="2">
+<h3 style="margin: 0; padding: 14px 20px 6px; font-size: 13px; font-weight: 500; color: #A6ACBD">{{ y.year }}</h3>
+<sc-for list="{{ y.months }}" as="m" hint-placeholder-count="4">
+<sc-if value="{{ m.on }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{ m.pick }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 17px; border: none; border-left: 3px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left"><span style="flex: 1">{{ m.label }}</span><span style="font-size: 13px; font-weight: 400; color: #A6ACBD">{{ m.count }}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C86FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></button>
+</sc-if>
+<sc-if value="{{ m.off }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{ m.pick }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 38px 0 20px; border: none; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer; text-align: left"><span style="flex: 1">{{ m.label }}</span><span style="font-size: 13px; color: #A6ACBD">{{ m.count }}</span></button>
+</sc-if>
+</sc-for>
+</sc-for>
+</div>
+</section>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { month: 0, chip: 'All', months: false, search: false, sort: 0 };
+  }
+  renderVals() {
+    var s = this.state;
+    var tint = {
+      indigo: ['#262C5A', '#A3AAFF'], green: ['#12332A', '#5FE0A2'], amber: ['#3A2C14', '#F5B451'],
+      rose: ['#3A1C22', '#FF8F8F'], teal: ['#11313A', '#5FD3DE'], violet: ['#2B1F45', '#C1A2FF']
+    };
+    var row = function (ini, name, meta, amt, credit, color, pending, review) {
+      return { ini: ini, name: name, meta: meta, amt: amt, credit: !!credit, debit: !credit, pending: !!pending, review: !!review, bg: tint[color][0], fg: tint[color][1] };
+    };
+    var names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var monthAt = function (k) { var m = 11 - (k % 12); var y = 2026 - Math.floor(k / 12); return { name: names[m], year: y, label: names[m] + ' ' + y }; };
+    var total = 24;
+    var cur = monthAt(s.month);
+    var data;
+    if (s.month === 0) {
+      data = [
+        { day: 'Today, 2 Dec 2026', items: [
+          row('M', "McDonald's", 'Dining · Everyday account', '9.45', false, 'rose'),
+          row('G', 'Grab ride', 'Transport · Credit card', '14.20', false, 'teal', true)
+        ] },
+        { day: 'Yesterday, 1 Dec 2026', items: [
+          row('A', 'Salary · Acme Pte Ltd', 'Income · Everyday account', '4,820.00', true, 'green'),
+          row('B', 'Bank transfer in', 'No category yet · Everyday account', '200.00', true, 'indigo', false, true),
+          row('F', 'FairPrice Finest', 'Groceries · Credit card', '62.35', false, 'amber'),
+          row('I', 'Insurance premium', 'Insurance · GIRO', '118.00', false, 'violet')
+        ] }
+      ];
+    } else if (s.month === 1) {
+      data = [
+        { day: 'Fri, 28 Nov 2026', items: [
+          row('K', 'Kopi & Toast', 'Dining · Wallet', '5.80', false, 'rose'),
+          row('S', 'Shopee', 'Shopping · Credit card', '36.90', false, 'indigo')
+        ] },
+        { day: 'Tue, 25 Nov 2026', items: [
+          row('A', 'Salary · Acme Pte Ltd', 'Income · Everyday account', '4,820.00', true, 'green')
+        ] }
+      ];
+    } else {
+      data = [
+        { day: '15 ' + cur.name + ' ' + cur.year, items: [
+          row('F', 'FairPrice Finest', 'Groceries · Credit card', '48.10', false, 'amber'),
+          row('T', 'SimplyGo', 'Transport · Credit card', '3.42', false, 'teal')
+        ] }
+      ];
+    }
+    var all = [];
+    data.forEach(function (g) { all = all.concat(g.items); });
+    var nPending = all.filter(function (t) { return t.pending; }).length;
+    var nReview = all.filter(function (t) { return t.review; }).length;
+    var keep = function (t) { return s.chip === 'All' || (s.chip === 'Money in' && t.credit) || (s.chip === 'Money out' && t.debit) || (s.chip === 'Pending' && t.pending) || (s.chip === 'Needs review' && t.review); };
+    var groups = data.map(function (g) { return { day: g.day, items: g.items.filter(keep) }; }).filter(function (g) { return g.items.length > 0; });
+    var SORTS = ['Newest', 'Largest', 'Smallest'];
+    if (s.sort > 0) {
+      var num = function (t) { return parseFloat(String(t.amt).replace(/,/g, '')); };
+      var flat = all.filter(keep).slice().sort(function (a, b) { return s.sort === 1 ? num(b) - num(a) : num(a) - num(b); });
+      groups = flat.length ? [{ day: (s.sort === 1 ? 'Largest first' : 'Smallest first') + ' · ' + cur.label, items: flat }] : [];
+    }
+    var chipDefs = [['All', 0], ['Money in', 0], ['Money out', 0], ['Pending', nPending], ['Needs review', nReview]];
+    var years = [];
+    for (var k = 0; k < total; k++) {
+      var mk = monthAt(k);
+      if (!years.length || years[years.length - 1].year !== mk.year) years.push({ year: mk.year, months: [] });
+      (function (idx, info) {
+        years[years.length - 1].months.push({ label: info.name, count: (24 + (idx * 7) % 31) + ' transactions', on: idx === s.month, off: idx !== s.month, pick: () => this.setState({ month: idx, months: false }) });
+      }).call(this, k, mk);
+    }
+    return {
+      searchOpen: s.search, searchExpanded: s.search ? 'true' : 'false',
+      toggleSearch: () => this.setState({ search: !this.state.search }),
+      monthLabel: cur.label, monthAria: 'Month: ' + cur.label + '. Change month',
+      openMonths: () => this.setState({ months: true }),
+      closeMonths: () => this.setState({ months: false }),
+      older: () => this.setState({ month: Math.min(total - 1, this.state.month + 1) }),
+      newer: () => this.setState({ month: Math.max(0, this.state.month - 1) }),
+      canNewer: s.month > 0, atNewest: s.month === 0,
+      sortLabel: SORTS[s.sort], sortAria: 'Sort: ' + SORTS[s.sort] + '. Tap to change', cycleSort: () => this.setState({ sort: (this.state.sort + 1) % 3 }),
+      chips: chipDefs.map((c) => ({ label: c[0], count: c[1], hasCount: c[1] > 0, on: s.chip === c[0], off: s.chip !== c[0], pick: () => this.setState({ chip: c[0] }) })),
+      groups: groups,
+      empty: groups.length === 0,
+      emptyText: 'Nothing to show for ' + s.chip.toLowerCase() + ' in ' + cur.label,
+      monthsOpen: s.months,
+      years: years
+    };
+  }
+}
+</script>
+</body>
+</html>

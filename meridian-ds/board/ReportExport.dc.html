@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export report</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<dc-import name="Report" hint-size="390px,844px"></dc-import>
+<a href="Report.dc.html" aria-label="Close" style="position: absolute; inset: 0; background: rgba(4, 5, 9, 0.66); animation: mfade 160ms ease-out both"></a>
+<section role="dialog" aria-modal="true" aria-labelledby="ex-h" style="position: absolute; left: 0; right: 0; bottom: 0; background: #1C202C; border-top: 1px solid #303647; border-radius: 22px 22px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 16px; animation: msheet 260ms cubic-bezier(0.23,1,0.32,1) both">
+<span aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #4A5270"></span>
+<sc-if value="{{ choosing }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="ex-h" style="margin: 0; font-size: 20px; font-weight: 700">Export report</h2>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #C9CDD8">File type</span><div role="group" style="display: flex; gap: 8px">
+<sc-for list="{{ types }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #C9CDD8">Period</span><div role="group" style="display: flex; gap: 8px">
+<sc-for list="{{ ranges }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div></div>
+<span style="font-size: 14px; line-height: 1.45; color: #C9CDD8">{{ desc }}</span>
+<button type="button" class="mp" onClick="{{ make }}" style="height: 54px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer">Create file</button>
+</div>
+</sc-if>
+<sc-if value="{{ ready }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px; animation: mrise 220ms cubic-bezier(0.23,1,0.32,1) both">
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="flex-shrink: 0; width: 48px; height: 48px; border-radius: 14px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span id="ex-h2" style="font-size: 17px; font-weight: 600">{{ fname }}</span><span style="font-size: 14px; color: #C9CDD8">{{ fsize }}</span></span>
+</div>
+<button type="button" class="mp" onClick="{{ share }}" style="height: 54px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"></path><path d="m16 6-4-4-4 4"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path></svg>Share</button>
+<button type="button" class="mp" onClick="{{ save }}" style="height: 50px; border-radius: 14px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>Save to phone</button>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; text-align: center; font-size: 14px; color: #5FE0A2">{{ toastText }}</p></sc-if>
+</div>
+</sc-if>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { type: 'PDF', range: 'November', ready: false, toast: '' }; }
+  renderVals() {
+    var s = this.state;
+    var nov = s.range === 'November';
+    return {
+      types: ['PDF', 'CSV'].map((l) => ({ label: l, on: s.type === l, off: s.type !== l, pick: () => this.setState({ type: l }) })),
+      ranges: ['November', 'June to November'].map((l) => ({ label: l, on: s.range === l, off: s.range !== l, pick: () => this.setState({ range: l }) })),
+      desc: s.type === 'PDF' ? 'A summary with charts, easy to read or print.' : 'Every transaction as rows, for a spreadsheet.',
+      choosing: !s.ready, ready: s.ready,
+      make: () => this.setState({ ready: true }),
+      fname: 'Meridian-' + (nov ? 'Nov-2026' : 'Jun-Nov-2026') + '.' + s.type.toLowerCase(),
+      fsize: s.type === 'PDF' ? (nov ? '3 pages · 412 KB' : '11 pages · 1.4 MB') : (nov ? '87 rows · 9 KB' : '462 rows · 44 KB'),
+      share: () => this.setState({ toast: 'Share sheet opened' }),
+      save: () => this.setState({ toast: 'Saved to Files' }),
+      toast: !!s.toast, toastText: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

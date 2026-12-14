@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="More.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Goals</h1>
+<a href="GoalNew.dc.html" class="mp" aria-label="New goal" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #C2C7FF; text-decoration: none"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></a>
+</header>
+<main style="flex: 1; overflow-y: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 18px">
+<section aria-label="All goals" style="border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; color: #C9CDD8">Saved toward active goals</span>
+<span style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 16px; color: #C9CDD8">SGD</span><span style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">13,050.00</span></span>
+<span style="font-size: 14px; color: #C9CDD8">of SGD 16,000 across 2 goals</span>
+</section>
+<div role="group" style="display: flex; gap: 8px">
+<sc-for list="{{ tabs }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div>
+<sc-if value="{{ showActive }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ active }}" as="g" hint-placeholder-count="2">
+<a href="Goal.dc.html" class="mp" style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; padding: 16px; display: flex; flex-direction: column; gap: 12px; color: #ECEEF4; text-decoration: none; animation: mrise 220ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="display: flex; align-items: center; gap: 12px">
+<span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: {{ g.bg }}; color: {{ g.fg }}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">{{ g.name }}</span><span style="font-size: 13px; color: #B4B9C9">{{ g.by }}</span></span>
+<span style="font-size: 16px; font-weight: 700">{{ g.pct }}</span>
+</span>
+<span role="img" aria-label="{{ g.aria }}" style="position: relative; display: block; height: 8px; border-radius: 4px; background: #303647; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ g.pct }}; border-radius: 4px; background: linear-gradient(90deg, #5B66F0, #A3AAFF)"></span></span>
+<span style="display: flex; justify-content: space-between; font-size: 14px; color: #C9CDD8"><span>SGD {{ g.saved }} of {{ g.target }}</span><span>{{ g.monthly }}</span></span>
+</a>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ showDone }}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; padding: 16px; display: flex; align-items: center; gap: 12px">
+<span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">Taiwan holiday</span><span style="font-size: 13px; color: #B4B9C9">SGD 2,500 reached in August 2026</span></span>
+</div>
+<p style="margin: 0 4px; font-size: 14px; line-height: 1.5; color: #B4B9C9">Goals you finish move here, so you can look back on them.</p>
+</sc-if>
+</main>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" class="mp" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #ECEEF4; font-weight: 600"><span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'Active' }; }
+  renderVals() {
+    var t = this.state.tab;
+    return {
+      tabs: ['Active', 'Done'].map((l) => ({ label: l, on: t === l, off: t !== l, pick: () => this.setState({ tab: l }) })),
+      showActive: t === 'Active', showDone: t === 'Done',
+      active: [
+        { name: 'Emergency fund', by: 'By March 2027 · Savings account', pct: '96%', aria: 'Emergency fund 96% saved', saved: '9,600.00', target: '10,000', monthly: 'About SGD 134 a month', bg: '#12332A', fg: '#5FE0A2' },
+        { name: 'Japan trip', by: 'By June 2027 · Everyday account', pct: '58%', aria: 'Japan trip 58% saved', saved: '3,450.00', target: '6,000', monthly: 'About SGD 425 a month', bg: '#262C5A', fg: '#A3AAFF' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

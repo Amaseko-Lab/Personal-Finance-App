@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask Meridian</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px 20px">
+<div style="display: flex; align-items: center; gap: 10px"><svg width="32" height="21" viewBox="260 360 740 490" aria-hidden="true"><path d="M 315 822 L 395 822 Q 415 822 430 805 L 555 640 Q 590 605 625 632 L 668 662 L 602 582 Q 542 528 480 582 L 296 785 Q 285 822 315 822 Z" fill="#919CF9"></path><path d="M 578 822 L 660 822 Q 680 822 695 805 L 878 568 Q 912 532 938 558 C 930 520 905 490 865 490 C 840 490 818 500 800 518 L 562 790 Q 552 822 578 822 Z" fill="#919CF9"></path><circle cx="934" cy="429" r="44" fill="#3DD68C"></circle></svg><h1 style="margin: 0; font-size: 22px; font-weight: 700">Ask Meridian</h1></div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" class="mp" aria-haspopup="dialog" aria-label="Answer with: {{ modeLabel }}. Change" onClick="{{ openMode }}" style="height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{ modeDot }}"></span>{{ modeShort }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{ inChat }}" hint-placeholder-val="{{ false }}"><button type="button" class="mp" aria-label="New chat" onClick="{{ reset }}" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #1C202C; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path></svg></button></sc-if>
+</div>
+</header>
+<main style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 8px 16px 16px">
+<sc-if value="{{ atStart }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 12px 8px 8px; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="width: 72px; height: 72px; border-radius: 24px; background: linear-gradient(135deg, #2A3080 0%, #1C202C 100%); border: 1px solid #2E3570; display: flex; align-items: center; justify-content: center"><svg width="44" height="29" viewBox="260 360 740 490" aria-hidden="true"><path d="M 315 822 L 395 822 Q 415 822 430 805 L 555 640 Q 590 605 625 632 L 668 662 L 602 582 Q 542 528 480 582 L 296 785 Q 285 822 315 822 Z" fill="#919CF9"></path><path d="M 578 822 L 660 822 Q 680 822 695 805 L 878 568 Q 912 532 938 558 C 930 520 905 490 865 490 C 840 490 818 500 800 518 L 562 790 Q 552 822 578 822 Z" fill="#919CF9"></path><circle cx="934" cy="429" r="44" fill="#3DD68C"></circle></svg></span>
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">What do you want to know?</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #B4B9C9">{{ intro }}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ suggestions }}" as="q" hint-placeholder-count="4">
+<button type="button" class="mp" onClick="{{ q.ask }}" style="display: grid; grid-template-columns: 36px 1fr 20px; gap: 12px; align-items: center; min-height: 60px; padding: 10px 14px; border-radius: 16px; border: 1px solid #303647; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="width: 36px; height: 36px; border-radius: 12px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path></svg></span>
+<span>{{ q.text }}</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="0">
+<sc-if value="{{ m.isUser }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-end; max-width: 80%; padding: 12px 16px; border-radius: 20px 20px 6px 20px; background: linear-gradient(135deg, #5B66F0 0%, #4651D9 100%); color: #FFFFFF; font-size: 16px; line-height: 1.45; animation: mrise 240ms cubic-bezier(0.23,1,0.32,1) both">{{ m.text }}</div>
+</sc-if>
+<sc-if value="{{ m.isThinking }}" hint-placeholder-val="{{ false }}">
+<div role="status" aria-label="Meridian is thinking" style="align-self: flex-start; display: flex; gap: 6px; padding: 16px 18px; border-radius: 6px 20px 20px 20px; background: #1C202C; border: 1px solid #303647">
+<span style="width: 8px; height: 8px; border-radius: 4px; background: #A3AAFF; animation: mfade 600ms ease-in-out infinite alternate"></span>
+<span style="width: 8px; height: 8px; border-radius: 4px; background: #A3AAFF; animation: mfade 600ms ease-in-out 200ms infinite alternate"></span>
+<span style="width: 8px; height: 8px; border-radius: 4px; background: #A3AAFF; animation: mfade 600ms ease-in-out 400ms infinite alternate"></span>
+</div>
+</sc-if>
+<sc-if value="{{ m.isAnswer }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-start; max-width: 92%; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 6px 20px 20px 20px; background: #1C202C; border: 1px solid #303647; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.03em; color: {{ m.byColor }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path></svg>{{ m.by }}</span>
+<p style="margin: 0; font-size: 16px; line-height: 1.5">{{ m.text }}</p>
+<sc-if value="{{ m.hasBars }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: #14161F">
+<sc-for list="{{ m.bars }}" as="b" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #C9CDD8">{{ b.label }}</span><span style="font-weight: 600">{{ b.value }}</span></span>
+<span style="height: 10px; border-radius: 5px; background: #282C3A; overflow: hidden"><span style="display: block; height: 100%; width: {{ b.w }}%; border-radius: 5px; background: {{ b.color }}; transition: width 600ms cubic-bezier(0.23,1,0.32,1)"></span></span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ m.hasList }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; border-radius: 14px; background: #14161F; overflow: hidden">
+<sc-for list="{{ m.list }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-bottom: 1px solid #282C3A"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">{{ r.name }}</span><span style="font-size: 13px; color: #B4B9C9">{{ r.sub }}</span></span><span style="font-size: 15px; font-weight: 600">{{ r.amt }}</span></div>
+</sc-for>
+</div>
+</sc-if>
+<a href="Activity.dc.html" style="align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 32px; color: #C2C7FF; font-size: 14px; font-weight: 600; text-decoration: none">{{ m.source }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ m.actions }}" as="x" hint-placeholder-count="2">
+<button type="button" class="mp" onClick="{{ x.go }}" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #4A5270; background: transparent; color: #D9DCFF; font-family: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path></svg>{{ x.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ m.isConsent }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: stretch; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: #1C202C; border: 1px solid #6A5326; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: #F5C67A">BEFORE I SEND ANYTHING</span>
+<p style="margin: 0; font-size: 16px; line-height: 1.5">To answer with Claude Opus 5.5, Meridian sends Anthropic a summary with each question: monthly totals, spending by category, your budget, and goal and plan names. No account names, shops or single transactions. This is asked once per session.</p>
+<sc-if value="{{ m.showSent }}" hint-placeholder-val="{{ false }}">
+<pre style="margin: 0; padding: 12px; border-radius: 12px; background: #14161F; color: #D5D8E2; font-size: 12px; line-height: 1.5; white-space: pre-wrap; font-family: ui-monospace, monospace">{{ m.sent }}</pre>
+</sc-if>
+<button type="button" onClick="{{ m.toggleSent }}" style="align-self: flex-start; min-height: 36px; padding: 0; border: none; background: none; color: #C2C7FF; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ m.sentLabel }}</button>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px">
+<button type="button" class="mp" onClick="{{ m.no }}" style="height: 48px; border-radius: 14px; border: 1px solid #4A5270; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Use built-in</button>
+<button type="button" class="mp" onClick="{{ m.yes }}" style="height: 48px; border-radius: 14px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Agree for this session</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ m.isProposal }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: stretch; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: #C2C7FF">CHECK BEFORE I DO THIS</span>
+<span style="font-size: 18px; font-weight: 700">{{ m.title }}</span>
+<sc-if value="{{ m.hasPick }}" hint-placeholder-val="{{ false }}">
+<div role="radiogroup" aria-label="Amount" style="display: flex; gap: 8px">
+<sc-for list="{{ m.picks }}" as="p" hint-placeholder-count="3">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #A3AAFF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" onClick="{{ p.pick }}" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #4A5270; background: rgba(12, 14, 20, 0.4); color: #D5D8E2; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ m.rows }}" as="r" hint-placeholder-count="2">
+<span style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span style="color: #C9CDD8">{{ r.k }}</span><span style="font-weight: 600; text-align: right">{{ r.v }}</span></span>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px">
+<button type="button" class="mp" onClick="{{ m.no }}" style="height: 48px; border-radius: 14px; border: 1px solid #4A5270; background: rgba(12, 14, 20, 0.4); color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Not now</button>
+<button type="button" class="mp" onClick="{{ m.yes }}" style="height: 48px; border-radius: 14px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Confirm</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ m.isDone }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #12332A; border: 1px solid #1F5A43; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #12935F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; animation: mpop 360ms cubic-bezier(0.23,1,0.32,1) both"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<span style="flex: 1; font-size: 15px; font-weight: 600; color: #C8F5DD">{{ m.text }}</span>
+<button type="button" onClick="{{ m.undo }}" style="height: 40px; padding: 0 12px; border: none; border-radius: 10px; background: #1F5A43; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Undo</button>
+</div>
+</sc-if>
+<sc-if value="{{ m.isNote }}" hint-placeholder-val="{{ false }}">
+<p style="align-self: flex-start; margin: 0; padding: 12px 16px; border-radius: 6px 20px 20px 20px; background: #1C202C; border: 1px solid #303647; font-size: 15px; color: #D5D8E2; animation: mrise 240ms cubic-bezier(0.23,1,0.32,1) both">{{ m.text }}</p>
+</sc-if>
+</sc-for>
+</main>
+<form onSubmit="{{ send }}" style="display: flex; align-items: center; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid #303647">
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 6px 0 16px; border-radius: 25px; background: #1C202C; border: 1px solid #3A4160">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Ask about your money</span>
+<input type="text" placeholder="Ask about your money" style="flex: 1; min-width: 0; border: none; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 16px">
+<button type="button" aria-label="Speak" style="width: 40px; height: 40px; border-radius: 20px; border: none; background: transparent; color: #C9CDD8; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg></button>
+</label>
+<button type="button" class="mp" aria-label="Send" onClick="{{ send }}" style="width: 50px; height: 50px; flex: none; border-radius: 25px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"></path><path d="m21.854 2.147-10.94 10.939"></path></svg></button>
+</form>
+<sc-if value="{{ modeOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close" onClick="{{ closeMode }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.72); cursor: pointer; animation: mfade 200ms linear both"></button>
+<section role="dialog" aria-labelledby="mode-h" style="position: relative; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 24px 24px 0 0; background: #1C202C; border-top: 1px solid #303647; animation: msheet 320ms cubic-bezier(0.32,0.72,0,1) both">
+<span style="display: block; width: 40px; height: 5px; border-radius: 3px; background: #4A5270; margin: 4px auto 6px"></span>
+<h2 id="mode-h" style="margin: 0 4px; font-size: 20px; font-weight: 700">Answer with</h2>
+<div role="radiogroup" aria-labelledby="mode-h" style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ modes }}" as="o" hint-placeholder-count="2">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" style="display: grid; grid-template-columns: 1fr 24px; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 2px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{ o.title }}</span><span style="font-size: 14px; color: #D5D8E2">{{ o.sub }}</span></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" onClick="{{ o.pick }}" style="display: grid; grid-template-columns: 1fr 24px; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid #3A4160; background: transparent; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{ o.title }}</span><span style="font-size: 14px; color: #B4B9C9">{{ o.sub }}</span></span><span></span></button></sc-if>
+</sc-for>
+</div>
+<a href="AiSettings.dc.html" class="mp" style="display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; border-radius: 14px; background: #14161F; color: #C2C7FF; font-size: 15px; font-weight: 600; text-decoration: none"><span>Change provider, model or key</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+</section>
+</div>
+</sc-if>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a href="Main.dc.html" aria-label="Home" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 12px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a href="ActivityQueue.dc.html" aria-label="Activity, 3 to confirm" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 12px; font-weight: 500">
+<span style="position: relative; height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><span aria-hidden="true" style="position: absolute; top: 0; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #5B66F0; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></span></a>
+<a href="AddAmount.dc.html" class="hv2-press" aria-label="Add transaction" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 12px; font-weight: 500">
+<span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a href="Ask.dc.html" aria-current="page" aria-label="Ask Meridian" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #ECEEF4; font-size: 12px; font-weight: 600">
+<span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a href="More.dc.html" aria-label="More" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 12px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: null, phase: 'idle', act: null, actPhase: null, pick: 1, mode: 'ai', consented: false, modeOpen: false, showSent: false }; this.timers = []; }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  renderVals() {
+    var s = this.state;
+    var Q = [
+      { q: 'How much did I spend on dining this month?',
+        text: 'You’ve spent SGD 96.40 on dining from 1 to 6 December. That’s 18% more than the same days in November.',
+        bars: [['1 to 6 Nov', '81.70', 85, '#5A60B0'], ['1 to 6 Dec', '96.40', 100, '#7C86FF']],
+        list: [['Din Tai Fung', 'Sat, 30 Nov', '38.20'], ['Kopi & Toast', 'Today', '12.50'], ['McDonald’s', 'Today', '9.45']],
+        source: 'From 7 dining transactions', actions: [['Set a dining budget', 'budget']] },
+      { q: 'Can I afford a SGD 1,200 trip in March?',
+        text: 'Yes, if you start now. After bills you usually have about SGD 2,100 left each month. Putting aside SGD 400 a month from January gets you there by March.',
+        bars: [['End of January', '400', 33, '#5A60B0'], ['End of February', '800', 67, '#7C86FF'], ['End of March', '1,200', 100, '#A3AAFF']],
+        list: [], source: 'Based on your last 3 months', actions: [['Make it a goal', 'goal']] },
+      { q: 'What bills are coming up?',
+        text: 'Three bills in the next 30 days, SGD 2,460.80 in total. Your bank balance covers all of them.',
+        bars: [], list: [['Rent', 'Mon, 8 Dec · Bank transfer', '2,300.00'], ['Insurance premium', 'Thu, 1 Jan · GIRO', '118.00'], ['Singtel mobile', 'Fri, 2 Jan · Credit card', '42.80']],
+        source: 'From your repeating payments', actions: [['Remind me the day before', 'remind']] },
+      { q: 'Where can I cut back?',
+        text: 'Dining and shopping are up the most compared with your 3-month average. Cutting dining back to normal would save about SGD 80 this month.',
+        bars: [['Dining', '+18%', 100, '#FF8F8F'], ['Shopping', '+12%', 67, '#F5B451'], ['Transport', '−5%', 28, '#5FD3DE']],
+        list: [], source: 'Compared with Sep to Nov', actions: [['Set a dining budget', 'budget']] }
+    ];
+    var picks = ['200', '300', '400'];
+    var A = {
+      budget: { ask: 'Set a dining budget', title: 'Dining budget, every month', hasPick: true,
+        rows: [['Used so far in December', '96.40 (' + Math.round(9640 / (picks[s.pick] * 1)) + '%)'], ['Alerts', 'At 80% and 100%']],
+        done: 'Dining budget set to SGD ' + picks[s.pick] + ' a month.' },
+      goal: { ask: 'Make it a goal', title: 'Goal: March trip', hasPick: false,
+        rows: [['Target', 'SGD 1,200 by 1 Mar 2027'], ['Each month', 'SGD 400 to Savings'], ['First transfer', '1 Jan 2027']],
+        done: 'Goal “March trip” created.' },
+      remind: { ask: 'Remind me the day before', title: 'Bill reminders', hasPick: false,
+        rows: [['Bills', 'Rent, Insurance, Singtel'], ['When', 'The day before, 9 AM']],
+        done: 'Reminders on for 3 bills.' }
+    };
+    var run = () => { this.setState({ phase: 'thinking' }); this.later(() => this.setState({ phase: 'answered' }), 1100); };
+    var ask = (i) => () => {
+      this.timers.forEach(clearTimeout); this.timers = [];
+      this.setState({ q: i, act: null, actPhase: null, pick: 1, showSent: false });
+      if (this.state.mode === 'ai' && !this.state.consented) { this.setState({ phase: 'consent' }); return; }
+      run();
+    };
+    var ai = s.mode === 'ai';
+    var doAct = (k) => () => {
+      this.setState({ act: k, actPhase: 'thinking' });
+      this.later(() => this.setState({ actPhase: 'proposed' }), 900);
+    };
+    var msgs = [];
+    var blank = { isUser: false, isThinking: false, isAnswer: false, isConsent: false, isProposal: false, isDone: false, isNote: false };
+    var add = function (o) { msgs.push(Object.assign({}, blank, o)); };
+    if (s.q !== null) {
+      var d = Q[s.q];
+      add({ isUser: true, text: d.q });
+      if (s.phase === 'consent') add({ isConsent: true, showSent: s.showSent, sentLabel: s.showSent ? 'Hide what\u2019s sent' : 'See exactly what\u2019s sent',
+        sent: 'Currency: SGD \u00b7 Month: December 2026\nThis month: income 4,820.00, spending 486.30\nBy category: Groceries 164.20, Insurance 118.00, Dining 96.40, Transport 58.70, Other 49.00\nBudget: 2,000.00, left 1,513.70\nGoals: Emergency fund, Japan trip\nQuestion: ' + d.q,
+        toggleSent: () => this.setState({ showSent: !this.state.showSent }),
+        yes: () => { this.setState({ consented: true }); run(); },
+        no: () => { this.setState({ mode: 'builtin' }); run(); } });
+      if (s.phase === 'thinking') add({ isThinking: true });
+      if (s.phase === 'answered') {
+        add({ isAnswer: true, text: d.text, by: ai ? 'AI-GENERATED \u00b7 CLAUDE OPUS 5.5' : 'WORKED OUT ON THIS DEVICE', byColor: ai ? '#C2C7FF' : '#9BF0C6', hasBars: d.bars.length > 0, hasList: d.list.length > 0, source: d.source,
+          bars: d.bars.map(function (b) { return { label: b[0], value: b[1], w: b[2], color: b[3] }; }),
+          list: d.list.map(function (r) { return { name: r[0], sub: r[1], amt: r[2] }; }),
+          actions: s.act ? [] : d.actions.map(function (x) { return { label: x[0], go: doAct(x[1]) }; }) });
+        if (s.act) {
+          var a = A[s.act];
+          add({ isUser: true, text: a.ask });
+          if (s.actPhase === 'thinking') add({ isThinking: true });
+          if (s.actPhase === 'proposed') add({ isProposal: true, title: a.title, hasPick: a.hasPick,
+            picks: picks.map((p, i) => ({ label: 'SGD ' + p, on: s.pick === i, off: s.pick !== i, pick: () => this.setState({ pick: i }) })),
+            rows: a.rows.map(function (r) { return { k: r[0], v: r[1] }; }),
+            yes: () => this.setState({ actPhase: 'done' }), no: () => this.setState({ actPhase: 'dismissed' }) });
+          if (s.actPhase === 'done') add({ isDone: true, text: a.done, undo: () => this.setState({ actPhase: 'proposed' }) });
+          if (s.actPhase === 'dismissed') add({ isNote: true, text: 'Okay, nothing changed.' });
+        }
+      }
+    }
+    return {
+      atStart: s.q === null, inChat: s.q !== null,
+      modeShort: ai ? 'Claude Opus 5.5' : 'Built-in', modeLabel: ai ? 'AI provider, Anthropic Claude Opus 5.5' : 'Built-in, on this device', modeDot: ai ? '#A3AAFF' : '#3DD68C',
+      intro: ai ? 'Answers come from Claude Opus 5.5 using a summary of your figures. I\u2019ll ask before sending anything, and before changing anything.' : 'Answers are worked out on this device from your own numbers. Nothing leaves your phone.',
+      modeOpen: s.modeOpen, openMode: () => this.setState({ modeOpen: true }), closeMode: () => this.setState({ modeOpen: false }),
+      modes: [['builtin', 'Built-in', 'Worked out on this device. Nothing leaves it.'], ['ai', 'AI provider', 'Anthropic \u00b7 Claude Opus 5.5, with your own key']].map((m) => ({ title: m[1], sub: m[2], on: s.mode === m[0], off: s.mode !== m[0], pick: () => this.setState({ mode: m[0], modeOpen: false }) })),
+      suggestions: Q.map(function (d, i) { return { text: d.q, ask: ask(i) }; }),
+      msgs: msgs,
+      reset: () => { this.timers.forEach(clearTimeout); this.timers = []; this.setState({ q: null, phase: 'idle', act: null, actPhase: null }); },
+      send: (e) => { if (e && e.preventDefault) e.preventDefault(); if (this.state.q === null) ask(0)(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

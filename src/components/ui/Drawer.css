@@ -42,7 +42,7 @@
   padding: var(--space-2) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
   border: 1px solid var(--m-border-strong);
   border-bottom: 0;
-  border-radius: var(--m-radius-hero) var(--m-radius-hero) 0 0;
+  border-radius: var(--m-radius-sheet) var(--m-radius-sheet) 0 0;
   background: var(--m-surface);
   color: var(--c-text);
   box-shadow: var(--elev-3);

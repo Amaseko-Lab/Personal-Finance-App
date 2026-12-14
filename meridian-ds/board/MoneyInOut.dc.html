@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Money in and out</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="Main.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+</a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Money in/out</h1>
+<button type="button" aria-label="About money in and out" style="width: 44px; height: 44px; border: none; background: none; color: #A6ACBD; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+</button>
+</header>
+
+<main style="flex: 1; overflow-y: auto; padding-bottom: 24px">
+
+<div style="margin: 8px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #3A4054; border-radius: 12px; overflow: hidden">
+<button type="button" onClick="{{ openAccounts }}" aria-haspopup="dialog" style="height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 14px; border: none; border-right: 1px solid #3A4054; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer">
+<span>{{ accountsLabel }}</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A6ACBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+</button>
+<button type="button" onClick="{{ openMonth }}" aria-haspopup="dialog" style="height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 14px; border: none; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer">
+<span>{{ monthFull }}</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A6ACBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+</button>
+</div>
+
+<section aria-label="Net cashflow" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px 8px">
+<span style="font-size: 14px; color: #A6ACBD">Net cashflow</span>
+<span style="display: flex; align-items: baseline; gap: 6px">
+<span style="font-size: 15px; color: #A6ACBD">SGD</span>
+<span style="font-size: 34px; font-weight: 600; letter-spacing: -0.02em">{{ net }}</span>
+</span>
+<span style="font-size: 13px; color: #A6ACBD">{{ period }}</span>
+</section>
+
+<figure style="margin: 12px 16px 0; display: flex; gap: 8px" aria-label="Money in and out for the last six months">
+<div aria-hidden="true" style="width: 26px; height: 140px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: #A6ACBD; text-align: right; line-height: 1; transform: translateY(-5px)">
+<span>3K</span><span>2K</span><span>1K</span><span>0</span>
+</div>
+<div style="flex: 1; position: relative">
+<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; border-top: 1px solid #252935"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 46px; border-top: 1px solid #252935"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 93px; border-top: 1px solid #252935"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 140px; border-top: 1px solid #3A4054"></span>
+<div style="position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{ months }}" as="m" hint-placeholder-count="6">
+<sc-if value="{{ m.on }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" aria-label="{{ m.aria }}" onClick="{{ m.pick }}" style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 0 6px; border: none; border-radius: 10px; background: #262A39; font-family: inherit; cursor: pointer">
+<span style="height: 140px; display: flex; align-items: flex-end; gap: 4px"><span style="width: 8px; border-radius: 4px 4px 0 0; background: #3DD68C; height: {{ m.inH }}px"></span><span style="width: 8px; border-radius: 4px 4px 0 0; background: #FF6B6B; height: {{ m.outH }}px"></span></span>
+<span style="font-size: 12px; font-weight: 700; color: #ECEEF4">{{ m.short }}</span>
+</button>
+</sc-if>
+<sc-if value="{{ m.off }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" aria-label="{{ m.aria }}" onClick="{{ m.pick }}" style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 0 6px; border: none; border-radius: 10px; background: transparent; font-family: inherit; cursor: pointer">
+<span style="height: 140px; display: flex; align-items: flex-end; gap: 4px"><span style="width: 8px; border-radius: 4px 4px 0 0; background: #2F8F62; height: {{ m.inH }}px"></span><span style="width: 8px; border-radius: 4px 4px 0 0; background: #A84B4F; height: {{ m.outH }}px"></span></span>
+<span style="font-size: 12px; font-weight: 500; color: #A6ACBD">{{ m.short }}</span>
+</button>
+</sc-if>
+</sc-for>
+</div>
+</div>
+</figure>
+
+<div role="group" aria-label="Show breakdown for" style="margin: 16px 16px 0; padding: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; border-radius: 14px; background: #191C27; border: 1px solid #303647">
+<sc-if value="{{ inOn }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{ pickIn }}" style="padding: 10px 12px; border-radius: 10px; border: 1px solid #3A4054; background: #262A39; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A6ACBD"><span style="width: 8px; height: 8px; border-radius: 4px; background: #3DD68C"></span>Money in</span>
+<span style="font-size: 16px; font-weight: 600">SGD {{ inAmt }}</span>
+</button>
+</sc-if>
+<sc-if value="{{ inOff }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{ pickIn }}" style="padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A6ACBD"><span style="width: 8px; height: 8px; border-radius: 4px; background: #3DD68C"></span>Money in</span>
+<span style="font-size: 16px; font-weight: 600; color: #C9CDD8">SGD {{ inAmt }}</span>
+</button>
+</sc-if>
+<sc-if value="{{ outOn }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="true" onClick="{{ pickOut }}" style="padding: 10px 12px; border-radius: 10px; border: 1px solid #3A4054; background: #262A39; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A6ACBD"><span style="width: 8px; height: 8px; border-radius: 4px; background: #FF6B6B"></span>Money out</span>
+<span style="font-size: 16px; font-weight: 600">SGD {{ outAmt }}</span>
+</button>
+</sc-if>
+<sc-if value="{{ outOff }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="false" onClick="{{ pickOut }}" style="padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A6ACBD"><span style="width: 8px; height: 8px; border-radius: 4px; background: #FF6B6B"></span>Money out</span>
+<span style="font-size: 16px; font-weight: 600; color: #C9CDD8">SGD {{ outAmt }}</span>
+</button>
+</sc-if>
+</div>
+
+<section aria-label="Breakdown" style="margin: 12px 16px 0; border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<a href="{{ r.href }}" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; background: {{ r.bg }}; color: {{ r.fg }}">{{ r.ini }}</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<span style="font-size: 15px; font-weight: 500">{{ r.name }}</span>
+<span style="font-size: 13px; color: #A6ACBD">{{ r.share }}</span>
+</span>
+<span style="display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600">SGD {{ r.amt }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A6ACBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+</a>
+</sc-for>
+<sc-if value="{{ canMore }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ toggleMore }}" aria-expanded="{{ showAll }}" style="width: 100%; height: 48px; border: none; background: none; color: #7C86FF; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ moreLabel }}</button>
+</sc-if>
+</section>
+
+<section aria-labelledby="latest-h" style="margin: 28px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="latest-h" style="margin: 0; font-size: 17px; font-weight: 600">Latest transactions</h2>
+<span style="font-size: 13px; color: #A6ACBD">As of 2 Dec 2026</span>
+</div>
+</div>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; padding: 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #3A1C22; color: #FF8F8F; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">M</span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 500">McDonald's</span><span style="font-size: 13px; color: #A6ACBD">Dining · Everyday account</span></span>
+<span style="grid-column: 2; justify-self: end; font-size: 17px; font-weight: 600"><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">SGD </span>− 9.45</span>
+</a>
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; padding: 16px; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">A</span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 500">Salary · Acme Pte Ltd</span><span style="font-size: 13px; color: #A6ACBD">Income · Everyday account</span></span>
+<span style="grid-column: 2; justify-self: end; font-size: 17px; font-weight: 600; color: #3DD68C"><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">SGD </span>+ 4,820.00</span>
+</a>
+</div>
+</section>
+
+</main>
+
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #ECEEF4; font-size: 11px; font-weight: 600">
+<span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+
+<sc-if value="{{ accountsOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close account picker" onClick="{{ closeSheet }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.66); cursor: pointer"></button>
+<section role="dialog" aria-label="Choose accounts" style="position: relative; background: #1C202C; border-top: 1px solid #303647; border-radius: 20px 20px 0 0; padding: 8px 0 16px">
+<span style="display: block; width: 36px; height: 4px; border-radius: 2px; background: #3A4160; margin: 4px auto 12px"></span>
+<h2 style="margin: 0; padding: 0 20px 4px; font-size: 17px; font-weight: 600">Accounts</h2>
+<sc-for list="{{ accountGroups }}" as="ag" hint-placeholder-count="3">
+<h3 style="margin: 0; padding: 14px 20px 4px; font-size: 13px; font-weight: 500; color: #A6ACBD">{{ ag.title }}</h3>
+<sc-for list="{{ ag.items }}" as="a" hint-placeholder-count="2">
+<label style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 20px; font-size: 15px; cursor: pointer">
+<input type="checkbox" checked="{{ a.checked }}" onChange="{{ a.toggle }}" style="width: 20px; height: 20px; margin: 0; accent-color: #7C86FF">
+<span>{{ a.name }}</span>
+</label>
+</sc-for>
+</sc-for>
+<div style="padding: 16px 20px 0">
+<button type="button" onClick="{{ closeSheet }}" style="width: 100%; height: 48px; border: none; border-radius: 12px; background: #5B66F0; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Show results</button>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{ monthOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close month picker" onClick="{{ closeSheet }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.66); cursor: pointer"></button>
+<section role="dialog" aria-label="Choose a month" style="position: relative; background: #1C202C; border-top: 1px solid #303647; border-radius: 20px 20px 0 0; padding: 8px 0 16px">
+<span style="display: block; width: 36px; height: 4px; border-radius: 2px; background: #3A4160; margin: 4px auto 12px"></span>
+<h2 style="margin: 0; padding: 0 20px 8px; font-size: 17px; font-weight: 600">Month</h2>
+<sc-for list="{{ monthList }}" as="ml" hint-placeholder-count="6">
+<sc-if value="{{ ml.on }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{ ml.pick }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px 0 17px; border: none; border-left: 3px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left">{{ ml.full }}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C86FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></button>
+</sc-if>
+<sc-if value="{{ ml.off }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{ ml.pick }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; padding: 0 20px; border: none; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer; text-align: left">{{ ml.full }}</button>
+</sc-if>
+</sc-for>
+</section>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      month: 5, tab: 'out', showAll: false, sheet: null,
+      acc: { everyday: true, savings: true, card: true, wallet: true, manual: true }
+    };
+  }
+  renderVals() {
+    var s = this.state;
+    var fmt = function (cents) {
+      var neg = cents < 0; var c = Math.abs(cents);
+      var whole = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      var frac = String(c % 100); if (frac.length < 2) frac = '0' + frac;
+      return (neg ? '− ' : '') + whole + '.' + frac;
+    };
+    var split = function (total, shares) {
+      var parts = shares.map(function (x) { return Math.round(total * x); });
+      var used = 0; for (var i = 0; i < parts.length - 1; i++) used += parts[i];
+      parts[parts.length - 1] = total - used; return parts;
+    };
+    var names = ['June', 'July', 'August', 'September', 'October', 'November'];
+    var inC = [214000, 231050, 290520, 261875, 292944, 256442];
+    var outC = [131240, 196015, 241890, 203560, 94142, 170884];
+    var outCats = [['Dining', 'D', '#3A1C22', '#FF8F8F', 0.2413], ['Bills and utilities', 'B', '#2B1F45', '#C1A2FF', 0.2352], ['Groceries', 'G', '#3A2C14', '#F5B451', 0.2084], ['Shopping', 'S', '#262C5A', '#A3AAFF', 0.1288], ['Transport', 'T', '#11313A', '#5FD3DE', 0.1102], ['Others', 'O', '#262A39', '#A6ACBD', 0.0761]];
+    var inCats = [['Salary', 'S', '#12332A', '#5FE0A2', 0.936], ['Transfers in', 'T', '#11313A', '#5FD3DE', 0.0584], ['Interest', 'I', '#262C5A', '#A3AAFF', 0.0056]];
+    var i = s.month;
+    var isOut = s.tab === 'out';
+    var cats = isOut ? outCats : inCats;
+    var total = isOut ? outC[i] : inC[i];
+    var parts = split(total, cats.map(function (c) { return c[4]; }));
+    var all = cats.map(function (c, k) {
+      return { href: isOut && c[0] === 'Dining' ? 'Category.dc.html' : 'Activity.dc.html', name: c[0], ini: c[1], bg: c[2], fg: c[3], amt: fmt(parts[k]), share: Math.round(parts[k] / total * 100) + '% of money ' + (isOut ? 'out' : 'in') };
+    });
+    var rows = s.showAll ? all : all.slice(0, 4);
+    var h = function (c) { return Math.max(4, Math.round(c / 300000 * 140)); };
+    var accDefs = [
+      { title: 'Bank accounts', items: [['everyday', 'Everyday account'], ['savings', 'Savings account']] },
+      { title: 'Cards', items: [['card', 'Credit card']] },
+      { title: 'Wallets and other', items: [['wallet', 'E-wallet'], ['manual', 'Cash and manual entries']] }
+    ];
+    var keys = Object.keys(s.acc); var on = keys.filter(function (k) { return s.acc[k]; }).length;
+    return {
+      accountsLabel: on === keys.length ? 'All accounts' : (on + ' of ' + keys.length + ' accounts'),
+      monthFull: names[i] + ' 2026',
+      net: (inC[i] - outC[i] >= 0 ? '+ ' : '') + fmt(inC[i] - outC[i]),
+      period: '1–' + (i === 0 || i === 3 || i === 5 ? '30 ' : '31 ') + names[i].slice(0, 3) + ' 2026',
+      months: names.map((n, k) => ({
+        short: n.slice(0, 3), on: k === i, off: k !== i, inH: h(inC[k]), outH: h(outC[k]),
+        aria: n + ' 2026: money in SGD ' + fmt(inC[k]) + ', money out SGD ' + fmt(outC[k]),
+        pick: () => this.setState({ month: k })
+      })),
+      inAmt: fmt(inC[i]), outAmt: fmt(outC[i]),
+      inOn: !isOut, inOff: isOut, outOn: isOut, outOff: !isOut,
+      pickIn: () => this.setState({ tab: 'in', showAll: false }),
+      pickOut: () => this.setState({ tab: 'out', showAll: false }),
+      rows: rows,
+      canMore: all.length > 4, showAll: s.showAll,
+      moreLabel: s.showAll ? 'Show less' : 'Show more',
+      toggleMore: () => this.setState({ showAll: !this.state.showAll }),
+      openAccounts: () => this.setState({ sheet: 'accounts' }),
+      openMonth: () => this.setState({ sheet: 'month' }),
+      closeSheet: () => this.setState({ sheet: null }),
+      accountsOpen: s.sheet === 'accounts', monthOpen: s.sheet === 'month',
+      accountGroups: accDefs.map((g) => ({ title: g.title, items: g.items.map((it) => ({
+        name: it[1], checked: !!s.acc[it[0]],
+        toggle: () => { var next = Object.assign({}, this.state.acc); next[it[0]] = !next[it[0]]; this.setState({ acc: next }); }
+      })) })),
+      monthList: names.slice().reverse().map((n, r) => {
+        var k = names.length - 1 - r;
+        return { full: n + ' 2026', on: k === i, off: k !== i, pick: () => this.setState({ month: k, sheet: null }) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

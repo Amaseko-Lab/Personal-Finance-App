@@ -5,8 +5,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0C0E14",
-  "theme_color": "#0C0E14",
+  "background_color": "#14161F",
+  "theme_color": "#14161F",
   "description": "A local-first personal finance application.",
   "icons": [
     {

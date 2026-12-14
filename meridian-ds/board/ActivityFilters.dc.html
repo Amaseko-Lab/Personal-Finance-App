@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Filters</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<dc-import name="Activity" hint-size="390px,844px"></dc-import>
+<a href="Activity.dc.html" aria-label="Close filters" style="position: absolute; inset: 0; background: rgba(4, 5, 9, 0.72); animation: mfade 240ms linear both"></a>
+<section role="dialog" aria-labelledby="flt-h" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; animation: msheet 320ms cubic-bezier(0.32,0.72,0,1) both; background: #1C202C; border-top: 1px solid #303647; border-radius: 24px 24px 0 0; display: flex; flex-direction: column">
+<span style="display: block; width: 40px; height: 5px; border-radius: 3px; background: #4A5270; margin: 10px auto 6px"></span>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 16px 8px 20px">
+<h2 id="flt-h" style="margin: 0; font-size: 22px; font-weight: 700">Filter and sort</h2>
+<a href="Activity.dc.html" class="mp" aria-label="Close" style="width: 44px; height: 44px; border-radius: 22px; background: #282C3A; color: #ECEEF4; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+</div>
+<div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; padding: 8px 20px 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span id="g-sort" style="font-size: 15px; font-weight: 600">Sort by</span>
+<div role="radiogroup" aria-labelledby="g-sort" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ sorts }}" as="o" hint-placeholder-count="4">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" class="mp" onClick="{{ o.pick }}" style="height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{ o.name }}</button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" class="mp" onClick="{{ o.pick }}" style="height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid #3A4054; background: transparent; color: #D5D8E2; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{ o.name }}</button></sc-if>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span id="g-type" style="font-size: 15px; font-weight: 600">Show</span>
+<div role="radiogroup" aria-labelledby="g-type" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ types }}" as="o" hint-placeholder-count="4">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" class="mp" onClick="{{ o.pick }}" style="height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{ o.name }}</button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" class="mp" onClick="{{ o.pick }}" style="height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid #3A4054; background: transparent; color: #D5D8E2; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{ o.name }}</button></sc-if>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span id="g-acc" style="font-size: 15px; font-weight: 600">Accounts</span>
+<div role="group" aria-labelledby="g-acc" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ accts }}" as="o" hint-placeholder-count="4">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="checkbox" aria-checked="true" class="mp" onClick="{{ o.pick }}" style="height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{ o.name }}</button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="checkbox" aria-checked="false" class="mp" onClick="{{ o.pick }}" style="height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid #3A4054; background: transparent; color: #D5D8E2; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{ o.name }}</button></sc-if>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span id="g-cat" style="font-size: 15px; font-weight: 600">Categories</span>
+<div role="group" aria-labelledby="g-cat" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ cats }}" as="o" hint-placeholder-count="4">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="checkbox" aria-checked="true" class="mp" onClick="{{ o.pick }}" style="height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{ o.name }}</button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="checkbox" aria-checked="false" class="mp" onClick="{{ o.pick }}" style="height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid #3A4054; background: transparent; color: #D5D8E2; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{ o.name }}</button></sc-if>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 15px; font-weight: 600">Amount (SGD)</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #B4B9C9">From<input type="text" inputmode="decimal" placeholder="0" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #B4B9C9">To<input type="text" inputmode="decimal" placeholder="Any" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px"></label>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 10px; padding: 12px 16px 24px; border-top: 1px solid #303647">
+<button type="button" class="mp" onClick="{{ clear }}" style="height: 54px; border-radius: 16px; border: 1px solid #3A4160; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Clear all</button>
+<a href="Activity.dc.html" class="mp" style="height: 54px; border-radius: 16px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none"><span>Show {{ count }} results</span></a>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sort: 'Newest', type: 'All', accts: {}, cats: {} }; }
+  renderVals() {
+    var s = this.state;
+    var one = (list, key) => list.map((n) => ({ name: n, on: s[key] === n, off: s[key] !== n, pick: () => { var o = {}; o[key] = n; this.setState(o); } }));
+    var many = (list, key) => list.map((n) => ({ name: n, on: !!s[key][n], off: !s[key][n], pick: () => { var m = Object.assign({}, this.state[key]); m[n] = !m[n]; var o = {}; o[key] = m; this.setState(o); } }));
+    var nA = Object.keys(s.accts).filter(function (k) { return s.accts[k]; }).length;
+    var nC = Object.keys(s.cats).filter(function (k) { return s.cats[k]; }).length;
+    var count = 42;
+    if (s.type === 'Money in') count = 6; else if (s.type === 'Money out') count = 36;
+    if (nA) count = Math.max(1, Math.round(count * nA / 3));
+    if (nC) count = Math.max(1, Math.round(count * nC / 8));
+    return {
+      sorts: one(['Newest', 'Oldest', 'Largest', 'Smallest'], 'sort'),
+      types: one(['All', 'Money in', 'Money out'], 'type'),
+      accts: many(['Everyday account', 'Savings', 'Credit card'], 'accts'),
+      cats: many(['Dining', 'Groceries', 'Transport', 'Shopping', 'Bills', 'Insurance', 'Income', 'Other'], 'cats'),
+      count: count,
+      clear: () => this.setState({ sort: 'Newest', type: 'All', accts: {}, cats: {} })
+    };
+  }
+}
+</script>
+</body>
+</html>

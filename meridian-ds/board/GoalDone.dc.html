@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goal reached</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<div style="position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 24px; text-align: center">
+<span aria-hidden="true" style="position: absolute; left: 60px; top: 120px; width: 10px; height: 6px; border-radius: 3px; background: #A3AAFF; transform: rotate(20deg); animation: mpop 500ms cubic-bezier(0.23,1,0.32,1) 100ms both"></span><span aria-hidden="true" style="position: absolute; left: 300px; top: 100px; width: 8px; height: 8px; border-radius: 3px; background: #5FE0A2; transform: rotate(0deg); animation: mpop 500ms cubic-bezier(0.23,1,0.32,1) 160ms both"></span><span aria-hidden="true" style="position: absolute; left: 90px; top: 230px; width: 6px; height: 10px; border-radius: 3px; background: #F5B451; transform: rotate(40deg); animation: mpop 500ms cubic-bezier(0.23,1,0.32,1) 220ms both"></span><span aria-hidden="true" style="position: absolute; left: 290px; top: 220px; width: 10px; height: 6px; border-radius: 3px; background: #FF8F8F; transform: rotate(-30deg); animation: mpop 500ms cubic-bezier(0.23,1,0.32,1) 120ms both"></span><span aria-hidden="true" style="position: absolute; left: 40px; top: 330px; width: 8px; height: 8px; border-radius: 3px; background: #5FD3DE; transform: rotate(0deg); animation: mpop 500ms cubic-bezier(0.23,1,0.32,1) 260ms both"></span><span aria-hidden="true" style="position: absolute; left: 330px; top: 320px; width: 6px; height: 10px; border-radius: 3px; background: #C1A2FF; transform: rotate(15deg); animation: mpop 500ms cubic-bezier(0.23,1,0.32,1) 200ms both"></span><span aria-hidden="true" style="position: absolute; left: 170px; top: 80px; width: 8px; height: 8px; border-radius: 3px; background: #F5B451; transform: rotate(45deg); animation: mpop 500ms cubic-bezier(0.23,1,0.32,1) 300ms both"></span><span aria-hidden="true" style="position: absolute; left: 230px; top: 150px; width: 6px; height: 10px; border-radius: 3px; background: #A3AAFF; transform: rotate(-20deg); animation: mpop 500ms cubic-bezier(0.23,1,0.32,1) 180ms both"></span>
+<span style="width: 104px; height: 104px; border-radius: 52px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center; animation: mpop 420ms cubic-bezier(0.23,1,0.32,1) both"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.8 11.3 2 22l10.7-3.79"></path><path d="M4 3h.01"></path><path d="M22 8h.01"></path><path d="M15 2h.01"></path><path d="M22 20h.01"></path><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"></path><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17"></path><path d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7"></path><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"></path></svg></span>
+<h1 style="margin: 10px 0 0; font-size: 28px; font-weight: 700">Emergency fund reached</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: #C9CDD8">You saved SGD 10,000, three months before March 2027.</p>
+</div>
+<section aria-labelledby="next-h" style="padding: 0 16px 12px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="next-h" style="margin: 0 4px; font-size: 16px; font-weight: 600">What next?</h2>
+<div role="radiogroup" aria-labelledby="next-h" style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ opts }}" as="o" hint-placeholder-count="2">
+<button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: none; border-bottom: 1px solid #282C3A; background: none; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer">
+<span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 11px; border: 2px solid {{ o.ring }}; display: flex; align-items: center; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{ o.dot }}"></span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{ o.title }}</span><span style="font-size: 13px; color: #B4B9C9">{{ o.sub }}</span></span>
+</button>
+</sc-for>
+</div>
+</section>
+<div style="padding: 4px 16px 24px">
+<a href="Goals.dc.html" class="mp" style="height: 54px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer">{{ cta }}</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { pick: 0 }; }
+  renderVals() {
+    var list = [
+      ['Mark as done', 'It moves to Done. The money stays in Savings.', 'Mark as done'],
+      ['Move the SGD 134 a month to Japan trip', 'Japan trip would then need about SGD 291 a month from you.', 'Move and mark as done']
+    ];
+    var p = this.state.pick;
+    return {
+      opts: list.map((o, k) => ({ title: o[0], sub: o[1], on: p === k ? 'true' : 'false', ring: p === k ? '#7C86FF' : '#6B7290', dot: p === k ? '#7C86FF' : 'transparent', pick: () => this.setState({ pick: k }) })),
+      cta: list[p][2]
+    };
+  }
+}
+</script>
+</body>
+</html>

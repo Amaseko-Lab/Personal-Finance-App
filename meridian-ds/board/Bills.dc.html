@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upcoming bills</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="Main.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Upcoming bills</h1>
+<span></span>
+</header>
+<main style="flex: 1; overflow-y: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 18px">
+<section aria-label="Total due" style="border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; color: #C9CDD8">Still to pay in the next 30 days</span>
+<span style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 16px; color: #C9CDD8">SGD</span><span style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">{{ total }}</span></span>
+<span style="font-size: 14px; color: #C9CDD8">{{ countText }}</span>
+</section>
+<div role="group" style="display: flex; gap: 8px">
+<sc-for list="{{ tabs }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; padding: 0 4px; font-size: 16px; font-weight: 600; color: #C9CDD8">{{ g.title }}</h2>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ g.items }}" as="b" hint-placeholder-count="2">
+<div style="border-bottom: 1px solid #282C3A">
+<button type="button" onClick="{{ b.toggle }}" aria-expanded="{{ b.open }}" style="width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border: none; background: none; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: {{ b.bg }}; color: {{ b.fg }}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">{{ b.ini }}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px; font-weight: 500">{{ b.name }}</span><span style="font-size: 14px; color: {{ b.subColor }}">{{ b.sub }}</span></span>
+<span style="font-size: 16px; font-weight: 600">{{ b.amt }}</span>
+</button>
+<sc-if value="{{ b.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 16px 16px 70px; display: flex; flex-direction: column; gap: 12px; animation: mrise 200ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="font-size: 14px; line-height: 1.45; color: #C9CDD8">{{ b.history }}</span>
+<sc-if value="{{ b.unpaid }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" class="mp" onClick="{{ b.pay }}" style="height: 40px; padding: 0 14px; border-radius: 20px; border: none; background: #262C5A; color: #C2C7FF; font-family: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Mark as paid</button>
+<button type="button" class="mp" onClick="{{ b.remind }}" aria-pressed="{{ b.reminded }}" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #3A4160; background: none; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>{{ b.remindLabel }}</button>
+</span>
+</sc-if>
+<sc-if value="{{ b.paid }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="mp" onClick="{{ b.unpay }}" style="align-self: flex-start; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #3A4160; background: none; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Move back to upcoming</button>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 4px; font-size: 15px; color: #C9CDD8">{{ emptyText }}</p></sc-if>
+<p style="margin: 0 4px; font-size: 13px; line-height: 1.5; color: #B4B9C9">Meridian finds bills from payments that repeat each month. Tap a bill for its history.</p>
+</main>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 100px; border-radius: 14px; background: #303547; padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; animation: mrise 220ms cubic-bezier(0.23,1,0.32,1) both"><span style="color: #5FE0A2; display: flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1">{{ toastText }}</span><button type="button" onClick="{{ undo }}" style="height: 36px; padding: 0 12px; border: none; border-radius: 18px; background: #1C202C; color: #A3AAFF; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Undo</button></div></sc-if><nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #ECEEF4; font-weight: 600"><span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" class="mp" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'Upcoming', open: 'Singtel mobile', paid: {}, remind: { 'Rent': true }, last: null }; }
+  renderVals() {
+    var fmt = function (v) { var neg = v < 0; v = Math.abs(v); var s = v.toFixed(2).split('.'); return (neg ? '− ' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1]; };
+    var fmt0 = function (v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+    var bills = [
+      ['Singtel mobile', 'S', '#11313A', '#5FD3DE', 42.80, 7, 'Credit card', 'week', 'Last 3 months: 42.80, 42.80, 45.10'],
+      ['Rent', 'R', '#3A2C14', '#F5B451', 2300.00, 8, 'Bank transfer', 'week', 'Same amount every month since June'],
+      ['SP Group', 'S', '#2B1F45', '#C1A2FF', 182.40, 15, 'GIRO from Everyday', 'later', 'Last 3 months: 182.40, 168.25, 175.90'],
+      ['Netflix', 'N', '#3A1C22', '#FF8F8F', 19.98, 18, 'Credit card', 'later', 'Same amount every month since June'],
+      ['Credit card bill', 'C', '#262C5A', '#A3AAFF', 1204.30, 28, 'From Everyday', 'later', 'November: 1,708.84 paid in full on 28 Nov'],
+      ['Anytime Fitness', 'A', '#12332A', '#5FE0A2', 128.00, 32, 'Credit card', 'jan', 'Same amount every month since June']
+    ];
+    var s = this.state;
+    var titles = { week: 'This week', later: 'Later in December', jan: 'January' };
+    var mkItem = (b) => {
+      var isPaid = !!s.paid[b[0]];
+      var day = b[5] > 31 ? (b[5] - 31) + ' Jan' : b[5] + ' Dec';
+      var inDays = b[5] - 6;
+      return {
+        name: b[0], ini: b[1], bg: b[2], fg: b[3], amt: fmt(b[4]), history: b[8],
+        sub: isPaid ? 'Paid · was due ' + day : 'Due ' + day + (inDays <= 2 ? (inDays === 1 ? ' · tomorrow' : ' · in ' + inDays + ' days') : '') + ' · ' + b[6],
+        subColor: !isPaid && inDays <= 2 ? '#F5B451' : '#B4B9C9',
+        open: s.open === b[0], paid: isPaid, unpaid: !isPaid,
+        reminded: s.remind[b[0]] ? 'true' : 'false',
+        remindLabel: s.remind[b[0]] ? 'Reminder on' : 'Remind me',
+        toggle: () => this.setState({ open: this.state.open === b[0] ? null : b[0] }),
+        pay: () => { var p = Object.assign({}, this.state.paid); p[b[0]] = true; this.setState({ paid: p, last: b[0], open: null }); },
+        unpay: () => { var p = Object.assign({}, this.state.paid); delete p[b[0]]; this.setState({ paid: p, last: null }); },
+        remind: () => { var r = Object.assign({}, this.state.remind); r[b[0]] = !r[b[0]]; this.setState({ remind: r }); }
+      };
+    };
+    var up = bills.filter(function (b) { return !s.paid[b[0]]; });
+    var done = bills.filter(function (b) { return s.paid[b[0]]; });
+    var groups;
+    if (s.tab === 'Upcoming') {
+      groups = ['week', 'later', 'jan'].map(function (k) { return { title: titles[k], items: up.filter(function (b) { return b[7] === k; }).map(mkItem) }; }).filter(function (g) { return g.items.length; });
+    } else {
+      groups = done.length ? [{ title: 'Paid this month', items: done.map(mkItem) }] : [];
+    }
+    var total = up.reduce(function (a, b) { return a + b[4]; }, 0);
+    return {
+      total: fmt(total), countText: up.length + (up.length === 1 ? ' bill' : ' bills') + ', up to 5 January',
+      tabs: ['Upcoming', 'Paid'].map((l) => ({ label: l, on: s.tab === l, off: s.tab !== l, pick: () => this.setState({ tab: l }) })),
+      groups: groups, empty: groups.length === 0,
+      emptyText: s.tab === 'Paid' ? 'Nothing marked as paid yet. Tap a bill, then Mark as paid.' : 'All bills are paid. Nice.',
+      toast: !!s.last && !!s.paid[s.last], toastText: (s.last || '') + ' marked as paid',
+      undo: () => { var p = Object.assign({}, this.state.paid); delete p[this.state.last]; this.setState({ paid: p, last: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
