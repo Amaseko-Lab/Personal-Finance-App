@@ -323,3 +323,45 @@ describe('transaction query — applyQueryPatch', () => {
     expect(applyQueryPatch(q({ page: 2, search: 'a' }), { page: 3 })).toEqual(q({ page: 3, search: 'a' }));
   });
 });
+describe('sort and amount range (phone Activity "Filter and sort")', () => {
+  const ids = (query: Partial<TransactionQuery>): string[] =>
+    queryTransactions(txns, accounts, { ...DEFAULT_QUERY, pageSize: 100, ...query }).items.map((i) => i.transaction.id);
+
+  it('orders oldest first, or by the size of the amount either way, staying a total order', () => {
+    const newest = ids({});
+    expect(ids({ sort: 'newest' })).toEqual(newest);
+    expect(ids({ sort: 'oldest' })[0]).toBe('t-salary');
+    expect(ids({ sort: 'largest' })[0]).toBe('t-salary');
+    const smallest = ids({ sort: 'smallest' });
+    expect(smallest[smallest.length - 1]).toBe('t-salary');
+    // Equal sizes (both transfer legs) fall back to the newest-first order, so pages never repeat a row.
+    const legs = ids({ sort: 'largest' }).filter((id) => id.startsWith('t-transfer'));
+    expect(legs).toEqual(newest.filter((id) => id.startsWith('t-transfer')));
+  });
+
+  it('keeps rows whose size is inside the inclusive range, money in or out', () => {
+    expect(ids({ amountFrom: '1000', amountTo: '1000' }).sort()).toEqual(['t-transfer-in', 't-transfer-out']);
+    expect(ids({ amountFrom: '4999.99' })).toEqual(['t-salary']);
+    expect(ids({ amountTo: '150' })).toContain('t-groceries');
+    expect(ids({ amountTo: '150' })).not.toContain('t-salary');
+    // A half-typed or non-number bound is ignored rather than hiding everything.
+    expect(ids({ amountFrom: '12.' })).toEqual(ids({}));
+    expect(hasActiveFilters({ ...DEFAULT_QUERY, amountFrom: '10' })).toBe(true);
+    expect(hasActiveFilters({ ...DEFAULT_QUERY, sort: 'largest' })).toBe(false);
+  });
+
+  it('round-trips sort, min and max through the URL, and drops bad values', () => {
+    const query: TransactionQuery = { ...DEFAULT_QUERY, categoryId: '', sort: 'smallest', amountFrom: '10', amountTo: '99.5' };
+    const params = queryToSearchParams(query);
+    expect(params.toString()).toBe('sort=smallest&min=10&max=99.5');
+    expect(queryFromSearchParams(params)).toEqual(query);
+    const bad = queryFromSearchParams(new URLSearchParams('sort=sideways&min=abc&max=-5'));
+    expect(bad).toEqual({ ...DEFAULT_QUERY, categoryId: '' });
+    expect(queryToSearchParams({ ...DEFAULT_QUERY, sort: 'newest' }).toString()).toBe('');
+  });
+
+  it('goes back to page 1 when the sort or the range changes', () => {
+    expect(applyQueryPatch({ ...DEFAULT_QUERY, page: 3 }, { sort: 'largest' }).page).toBe(1);
+    expect(applyQueryPatch({ ...DEFAULT_QUERY, page: 3 }, { amountTo: '5' }).page).toBe(1);
+  });
+});

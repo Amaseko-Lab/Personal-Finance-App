@@ -45,7 +45,7 @@ async function renderAt(phone: boolean, detailsRequest?: string): Promise<Return
       </MemoryRouter>
     </StoreProvider>,
   );
-  await screen.findByLabelText('Search');
+  await screen.findByRole('heading', { level: 1 });
   await waitFor(() => expect(screen.queryByText('Loading transactions…')).toBeNull());
   return userEvent.setup();
 }

@@ -32,7 +32,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
-import { Check, ChevronLeft, ChevronRight, Download, Ellipsis, ListChecks, ScanLine, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Download, ListChecks, ScanLine, Search, SlidersHorizontal, X } from 'lucide-react';
 import { PageHeader } from '../shell/AppShell';
 import { useIsNarrow, useIsPhone } from '../shell/useIsPhone';
 import {
@@ -67,7 +67,7 @@ import { groupByDay, localIsoDate } from './day-groups';
 import { hasActiveFilters, PAGE_SIZES, type TransactionListItem, type TransactionQuery } from './query';
 import { initialOf } from '../format/initial';
 import { billTint } from '../recurring/UpcomingBills';
-import { ActivityShowBar } from './ActivityShowBar';
+import { ActivityShowBar, monthLabel, wholeMonthOf } from './ActivityShowBar';
 import { TransactionDetails } from './TransactionDetails';
 import { TransactionForm, type FormCarryOver, type TransactionFormValues } from './TransactionForm';
 import { RecurringItemDialog, seedFromTransaction } from '../recurring/RecurringItemDialog';
@@ -309,6 +309,12 @@ export function TransactionsPage({
   const pendingUndo = useRef<PendingUndo | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // Phone (board: Activity): Search shows the field; "Filter and sort" opens the sheet.
+  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  useEffect(() => {
+    if (phoneSearchOpen) searchRef.current?.focus();
+  }, [phoneSearchOpen]);
   const ledgerRef = useRef<HTMLDivElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
   const editorFocus = useReturnFocus();
@@ -948,7 +954,17 @@ export function TransactionsPage({
             </tr>
           </THead>
           {isPhone ? (
-            groupByDay(result.items, (item) => String(item.transaction.date), localIsoDate(now())).map((group) => (
+            // Sorted by size, the board shows one list under "Largest first" (or "Smallest first") and the month.
+            (query.sort === 'largest' || query.sort === 'smallest'
+              ? [{
+                  date: query.sort,
+                  label: `${query.sort === 'largest' ? 'Largest' : 'Smallest'} first${(() => {
+                    const m = wholeMonthOf(query);
+                    return m === undefined ? '' : ` · ${monthLabel(m)}`;
+                  })()}`,
+                  items: result.items,
+                }]
+              : groupByDay(result.items, (item) => String(item.transaction.date), localIsoDate(now()))).map((group) => (
               <TBody key={group.date}>
                 <tr className="txn-day">
                   <th colSpan={columns} scope="rowgroup">
@@ -991,11 +1007,14 @@ export function TransactionsPage({
               openRequest={receiptOpenRequest} onType={openAdd} hideTrigger={isPhone} triggerVariant="ghost"
               returnFocus={receiptFocus} />
             {!isPhone && capturePanel}
-            {/* Phone: Export sits in the header beside More, as on the board. */}
+            {/* Phone (board: Activity): Search, Export, then Filter and sort, all icons. */}
+            {isPhone && <IconButton label="Search transactions" icon={Search} aria-expanded={phoneSearchOpen}
+              onClick={() => setPhoneSearchOpen((v) => !v)} />}
             {isPhone && <IconButton label={exporting ? 'Preparing export' : 'Export transactions'} icon={Download}
               disabled={data.loading || data.error !== null || exporting} onClick={() => void exportCsv()} />}
             {isPhone
-              ? <IconButton ref={moreButtonRef} label="More" icon={Ellipsis} className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
+              ? <IconButton ref={moreButtonRef} label="Filter and sort" icon={SlidersHorizontal} className="txn-filter-sort"
+                  aria-haspopup="dialog" onClick={() => setFilterSheetOpen(true)} />
               : <Button ref={moreButtonRef} variant="ghost" className="txn-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>More</Button>}
             {/* The phone bar's raised Add opens the same add-by-typing form, so the header drops its copy there. */}
             {!isPhone && (
@@ -1140,11 +1159,22 @@ export function TransactionsPage({
         patchQuery={patchQuery}
         accounts={data.accounts}
         categories={data.categories}
-        {...(selectToggle !== null ? { trailing: selectToggle } : {})}
+        {...(selectToggle !== null && !isPhone ? { trailing: selectToggle } : {})}
+        phoneSearchOpen={phoneSearchOpen}
+        phoneSheetOpen={filterSheetOpen}
+        onPhoneSheetClose={() => setFilterSheetOpen(false)}
+        phoneFiltersButton={() => moreButtonRef.current}
+        resultCount={result.total}
+        phoneMoreActions={
+          <Button className="txn-more" aria-haspopup="dialog" onClick={() => { setFilterSheetOpen(false); setMoreOpen(true); }}>
+            More actions
+          </Button>
+        }
       />
 
       {isPhone && !data.loading && data.error === null && !result.isEmptySource && (
-        <ActivityShowBar counts={result.counts} query={query} patchQuery={patchQuery} today={now()} />
+        <ActivityShowBar counts={result.counts} query={query} patchQuery={patchQuery} today={now()}
+          {...(selectToggle !== null ? { trailing: selectToggle } : {})} />
       )}
 
       {selection.keys.size > 0 && (

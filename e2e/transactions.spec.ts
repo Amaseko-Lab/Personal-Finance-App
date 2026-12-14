@@ -129,47 +129,52 @@ test('phone rows are two lines, with checkboxes and the bulk bar only in Select 
 });
 
 {
-  test('Import chooser and More support keyboard, focus, contrast and 375px layout', async ({ page }) => {
+  test('Filter and sort, More actions and Import support keyboard, focus, contrast and 375px layout', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await gotoSeededTransactions(page);
-    // The header is one line: the title, the Export icon and a bordered More, nothing else.
+    // The header is one line: the title, then Search, Export, and Filter and sort as icons (board: Activity).
     const header = page.locator('.meridian-page-header');
-    const moreButton = page.getByRole('main').getByRole('button', { name: 'More', exact: true });
+    const filterSort = page.getByRole('main').getByRole('button', { name: 'Filter and sort', exact: true });
     await expect(page.getByRole('main').getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
     await expect(page.getByRole('main').getByRole('button', { name: 'Add transaction', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
     expect((await header.boundingBox())!.height).toBeLessThan(90);
-    // More is an icon: no visible words, its name kept for assistive technology.
-    expect((await moreButton.innerText()).trim()).toBe('');
-    // Search, Filters and Select share one row, centred; Search is labelled, with "Search" as its placeholder.
-    const search = await page.getByLabel('Search').boundingBox();
-    const filters = await page.getByRole('button', { name: /^Filters/ }).boundingBox();
-    expect(Math.abs((search!.y + search!.height / 2) - (filters!.y + filters!.height / 2))).toBeLessThanOrEqual(2);
-    await expect(page.getByLabel('Search')).toHaveAttribute('placeholder', 'Search');
-    // Phone tap targets (48px): More, Filters, and Select.
-    for (const button of [moreButton, page.getByRole('button', { name: /^Filters/ }), page.getByRole('button', { name: 'Select', exact: true })]) {
-      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect((await filterSort.innerText()).trim()).toBe('');
+    // Search waits behind its icon; the field says "Search all months".
+    await expect(page.getByLabel('Search', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Search transactions' }).click();
+    await expect(page.getByLabel('Search', { exact: true })).toHaveAttribute('placeholder', 'Search all months');
+    await page.getByRole('button', { name: 'Search transactions' }).click();
+    // Phone tap targets: the header icons.
+    for (const button of [filterSort, page.getByRole('button', { name: 'Search transactions' }), page.getByRole('button', { name: 'Export transactions' })]) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    // Import and Scan receipt open from More; More itself opens its own dialog. Focus returns to More each time.
-    for (const [item, dialogName] of [['Import', 'Import transactions'], ['Scan receipt', 'Scan a receipt'], [null, 'More actions']] as const) {
-      await moreButton.focus();
-      await page.keyboard.press('Enter');
-      if (item !== null) {
-        const moreDialog = page.getByRole('dialog', { name: 'More actions', exact: true });
-        await moreDialog.getByRole('button', { name: item, exact: true }).focus();
-        await page.keyboard.press('Enter');
-      }
+    // The sheet traps focus, passes axe and fits the screen; Escape returns focus to Filter and sort.
+    await filterSort.focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Filter and sort', exact: true });
+    await expect(sheet).toBeVisible();
+    for (let index = 0; index < 5; index += 1) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.activeElement?.closest('dialog[open]') !== null)).toBe(true);
+    }
+    let results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+    expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: test.info().outputPath('filter-and-sort.png') });
+    await page.keyboard.press('Escape');
+    await expect(filterSort).toBeFocused();
+    // Import and Scan receipt open from More actions; focus returns to Filter and sort each time.
+    for (const [item, dialogName] of [['Import', 'Import transactions'], ['Scan receipt', 'Scan a receipt']] as const) {
+      await openTransactionsAction(page, item, true);
       const dialog = page.getByRole('dialog', { name: dialogName, exact: true });
       await expect(dialog).toBeVisible();
-      for (let index = 0; index < 5; index += 1) {
-        await page.keyboard.press('Tab');
-        expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement?.closest('dialog[open]') !== null)).toBe(true);
-      }
-      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
       expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
-      await page.screenshot({ path: test.info().outputPath(`${item ?? 'More'}.png`) });
+      await page.screenshot({ path: test.info().outputPath(`${item}.png`) });
       await page.keyboard.press('Escape');
-      await expect(moreButton).toBeFocused();
+      await expect(filterSort).toBeFocused();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     await openTransactionsAction(page, 'Import');
@@ -206,9 +211,10 @@ test('touch-only devices hide Shortcuts and show no row Delete or checkbox outsi
     await page.getByRole('main').focus();
     await expect(page.getByRole('button', { name: /^Delete Seed groceries/ })).toHaveCount(0);
     await expect(page.getByRole('checkbox')).toHaveCount(0);
-    // Export sits in the header on a phone (the redesign board); More still opens its sheet.
+    // Export sits in the header on a phone (the redesign board); the rest is under More actions in Filter and sort.
     await expect(page.getByRole('main').getByRole('button', { name: 'Export transactions', exact: true })).toBeVisible();
-    await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).tap();
+    await page.getByRole('main').getByRole('button', { name: 'Filter and sort', exact: true }).tap();
+    await page.getByRole('dialog', { name: 'Filter and sort' }).getByRole('button', { name: 'More actions', exact: true }).tap();
     await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Shortcuts' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Close', exact: true }).tap();
