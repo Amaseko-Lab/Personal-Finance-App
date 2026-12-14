@@ -15,6 +15,8 @@ describe('phone Budget helpers (approved board: Budget.dc.html)', () => {
     expect(dailyAllowance(usd('1513.70'), { day: 6, days: 31 })).toBe('About $58 a day for the rest of the month');
     expect(dailyAllowance(usd('0.00'), { day: 6, days: 31 })).toBeNull();
     expect(dailyAllowance(usd('-5.00'), { day: 6, days: 31 })).toBeNull();
+    // Exact integer arithmetic: a very large amount never rounds up past what is left.
+    expect(dailyAllowance(usd('9007199254740991.99'), { day: 31, days: 31 })).toBe('About $9,007,199,254,740,991 a day for the rest of the month');
   });
 
   it('flags a category more than ten points ahead of the month', () => {

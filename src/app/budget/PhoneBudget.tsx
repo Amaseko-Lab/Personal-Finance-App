@@ -7,6 +7,7 @@
 import type { ReactElement } from 'react';
 import { CalendarDays, ChevronRight } from 'lucide-react';
 import { Money } from '../../domain/money/money';
+import { divideRoundHalfAway, ratioBasisPoints } from '../../domain/money/ratio';
 import type { BudgetRow } from './query';
 import { formatMoney, MoneyText } from '../../components/ui';
 import { plainAmount } from '../overview/MobileHome';
@@ -29,17 +30,18 @@ export function monthPace(selected: string, now: Date): MonthPace | null {
 export function dailyAllowance(remaining: Money, pace: MonthPace): string | null {
   if (!remaining.isPositive()) return null;
   const daysLeft = pace.days - pace.day + 1;
-  const perDay = Math.floor(Number(remaining.toDecimalString()) / daysLeft);
-  if (perDay < 1) return null;
-  const amount = formatMoney(Money.fromDecimalString(`${perDay}.00`, remaining.currency)).replace(/\.00$/, '');
+  // Whole units per day, floored, in exact integer minor units (every supported currency has two decimals).
+  const wholePerDay = remaining.minorUnits / BigInt(daysLeft) / 100n;
+  if (wholePerDay < 1n) return null;
+  const amount = formatMoney(Money.fromMinorUnits(wholePerDay * 100n, remaining.currency)).replace(/\.00$/, '');
   return `About ${amount} a day for the rest of the month`;
 }
 
 /** Share of a budget used, as a whole percent from 0 to 100. */
 function usedPercent(spent: Money, available: Money): number {
   if (!available.isPositive()) return spent.isPositive() ? 100 : 0;
-  const share = Number(spent.toDecimalString()) / Number(available.toDecimalString());
-  return Math.max(0, Math.min(100, Math.round(share * 100)));
+  const basisPoints = ratioBasisPoints(spent, available) ?? 0n;
+  return Number(basisPoints < 0n ? 0n : basisPoints > 10_000n ? 100n : divideRoundHalfAway(basisPoints, 100n));
 }
 
 /** A category is ahead of pace when it has used more than 10 points more of its budget than of the month. */
@@ -72,7 +74,7 @@ export function BudgetHero({ rows, currency, monthName, pace }: {
         <span className={over ? 'phone-budget__bar-fill phone-budget__bar-fill--over' : 'phone-budget__bar-fill'} style={{ width: `${percent}%` }} />
       </span>
       <span className="phone-budget__hero-meta">
-        <span>{spent.isNegative() ? 'Refunded' : <><MoneyText value={spent.abs()} /> spent of {plainAmount(available)}</>}</span>
+        <span>{spent.isNegative() ? <>Refunded <MoneyText value={spent.abs()} />, budget {plainAmount(available)}</> : <><MoneyText value={spent.abs()} /> spent of {plainAmount(available)}</>}</span>
         {pace !== null && <span>Day {pace.day} of {pace.days}</span>}
       </span>
       {allowance !== null && (
@@ -102,7 +104,7 @@ export function PhoneCategoryRow({ row, pace, onOpen }: {
           <span className="phone-budget__row-text">
             <span className="phone-budget__row-name">{row.name}{row.archived && <span className="phone-budget__archived"> · archived</span>}</span>
             <span className="phone-budget__row-sub">
-              {unset ? 'No budget yet' : <><MoneyText value={row.spent.abs()} /> of {plainAmount(row.available)}</>}
+              {unset ? 'No budget yet' : <>{row.spent.isNegative() && 'Refunded '}<MoneyText value={row.spent.abs()} /> of {plainAmount(row.available)}</>}
               {row.carryIn.isNegative() && ' · carried deficit'}
             </span>
           </span>
