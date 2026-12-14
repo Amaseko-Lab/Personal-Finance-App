@@ -1,0 +1,47 @@
+/* Phone Budget in the approved board's look (meridian-ds/board/Budget.dc.html). */
+
+.phone-budget__hero { display: flex; flex-direction: column; gap: 10px; }
+.phone-budget__hero-label { font-size: 15px; color: var(--m-text-label); }
+.phone-budget__figure { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.phone-budget__currency { font-size: 16px; color: var(--m-text-label); }
+.phone-budget__amount { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.phone-budget__amount--over { color: var(--m-warning); }
+.phone-budget__bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--m-border); overflow: hidden; }
+.phone-budget__bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--m-bar-gradient); }
+.phone-budget__bar-fill--over { background: var(--m-warning); }
+.phone-budget__hero-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 14px; color: var(--m-text-label); }
+.phone-budget__allowance { margin-top: 4px; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--m-text); }
+.phone-budget__allowance svg { flex: none; color: var(--m-link-soft); }
+
+.phone-budget__ready { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.phone-budget__ready .meridian-readout-row { flex: 1 1 auto; min-width: 0; }
+
+.phone-budget__categories { display: flex; flex-direction: column; gap: 12px; }
+.phone-budget__section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 0 4px; }
+.phone-budget__section-title { margin: 0; font-size: 18px; font-weight: 600; color: var(--m-text); }
+.phone-budget__section-hint { font-size: 13px; color: var(--m-text-2); }
+.phone-budget__list { margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.phone-budget__item + .phone-budget__item { border-top: 1px solid var(--m-divider); }
+.phone-budget__row {
+  width: 100%; min-height: 48px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px;
+  border: 0; background: none; color: var(--m-text); font: inherit; text-align: left; cursor: pointer;
+}
+.phone-budget__row:focus-visible { outline: 2px solid var(--m-accent); outline-offset: -2px; }
+.phone-budget__row-head { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+.phone-budget__initial { flex: none; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+.phone-budget__row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.phone-budget__row-name { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.phone-budget__archived { color: var(--m-text-2); font-weight: 400; }
+.phone-budget__row-sub { font-size: 13px; color: var(--m-text-2); overflow-wrap: anywhere; }
+.phone-budget__row-left { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.phone-budget__row-amount { font-size: 15px; font-weight: 600; }
+.phone-budget__row-amount--over { color: var(--m-warning); }
+.phone-budget__row-state { font-size: 12px; color: var(--m-text-2); }
+.phone-budget__row-state--ahead, .phone-budget__row-state--over { font-weight: 600; color: var(--m-warning); }
+.phone-budget__chevron { flex: none; color: var(--m-text-2); }
+.phone-budget__row-bar { position: relative; display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--m-border); }
+.phone-budget__row-fill { position: absolute; inset: 0 auto 0 0; max-width: 100%; border-radius: 4px; background: var(--m-bar-gradient); }
+.phone-budget__row-bar[data-state='ahead'] .phone-budget__row-fill,
+.phone-budget__row-bar[data-state='over'] .phone-budget__row-fill { background: var(--m-warning); }
+.phone-budget__pace { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--m-text); opacity: 0.55; }
+.phone-budget__note { margin: 0 4px; font-size: 13px; line-height: 1.5; color: var(--m-text-2); }

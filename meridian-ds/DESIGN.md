@@ -12,6 +12,7 @@ The owner approved the "Meridian phone redesign" board on 2026-12-14. Its screen
 - Never bring back a look from git history, `docs/archive/`, design rounds 1 to 4, the "dark navy and mint" redesign, or the board screens marked not approved in SCREENS.md.
 - The board is a phone design (390 x 844). Phone screens (under 768px) match it exactly. The web (768px and up) keeps its sidebar, but uses the same tokens, cards, section order and wording as the phone screen for the same route, laid out wider, until a web board is approved.
 - If something you need is not on the board, use the nearest board pattern and say so in the PR. Don't invent a new look.
+- **Owner's exceptions (2026-12-14): Budget and Plan keep their features.** Build their look from `Budget.dc.html` and `Plan.dc.html`, but keep what the board leaves out: Budget keeps month switching and "Ready to assign" (with covering overspending), and Plan keeps the long-term projections. Never remove these to match the board; restyle them with board patterns instead.
 
 ## Look
 

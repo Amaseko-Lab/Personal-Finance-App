@@ -71,7 +71,7 @@ When a board screen and anything else disagree, the board screen wins (see [DESI
 | `HoldingFind.dc.html` | Add holding | `/investments` |
 | `HoldingUnits.dc.html` | Units and price | `/investments` |
 | `HoldingEdit.dc.html` | Record a buy or sale | `/investments` |
-| `Budget.dc.html` | Budget | `/budget` |
+| `Budget.dc.html` | Budget (look only: keeps month switching and Ready to assign, see DESIGN.md) | `/budget` |
 | `BudgetEdit.dc.html` | Edit budget | `/budget` |
 | `BudgetAlert.dc.html` | Budget warning | `/budget` |
 | `Goals.dc.html` | Goals | `/goals` |
@@ -79,7 +79,7 @@ When a board screen and anything else disagree, the board screen wins (see [DESI
 | `Goal.dc.html` | One goal | `/goals` |
 | `GoalAddMoney.dc.html` | Add money to a goal | `/goals` |
 | `GoalDone.dc.html` | Goal reached | `/goals` |
-| `Plan.dc.html` | Plan (cash forecast) | `/plan` |
+| `Plan.dc.html` | Plan (look only: keeps the long-term projections, see DESIGN.md) | `/plan` |
 | `Reports.dc.html` | Reports | `/reports` |
 | `Report.dc.html` | One month's report | `/reports` |
 | `ReportExport.dc.html` | Export a report | `/reports` |

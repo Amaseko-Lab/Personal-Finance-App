@@ -1,0 +1,38 @@
+/* Phone Plan in the approved board's look (meridian-ds/board/Plan.dc.html). */
+
+.phone-plan__hero { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 14px; }
+.phone-plan__label { font-size: 15px; color: var(--m-text-label); }
+.phone-plan__figure { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.phone-plan__currency { font-size: 16px; color: var(--m-text-label); }
+.phone-plan__amount { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: var(--m-text); overflow-wrap: anywhere; }
+.phone-plan__amount--negative { color: var(--m-warning); }
+.phone-plan__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 14px; color: var(--m-text-label); }
+
+/* The projection chart sits inside the forecast card, on the card's gradient. */
+.phone-plan__chart { margin-top: 10px; min-width: 0; }
+.phone-plan__chart .meridian-projection { gap: 8px; }
+.phone-plan__chart .meridian-flowchart__head { display: none; }
+.phone-plan__chart .meridian-projection__plot { height: 160px; background: transparent; }
+.phone-plan__chart .meridian-projection__base { stroke: var(--m-chart-line); stroke-width: 2.5; }
+.phone-plan__chart .meridian-projection__band { fill: var(--m-accent); opacity: 0.22; }
+.phone-plan__chart .meridian-projection__axis { color: var(--m-text-label); font-size: 12px; }
+.phone-plan__chart .meridian-projection__legend { font-size: 13px; color: var(--m-text-label); }
+.phone-plan__chart .meridian-projection__dot { border-color: var(--m-bg); background: var(--m-chart-line); }
+
+.phone-plan__fi { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--m-text); }
+.phone-plan__fi-dot { flex: none; width: 10px; height: 10px; border-radius: 5px; border: 3px solid var(--m-link-soft); box-sizing: border-box; }
+.phone-plan__fi--short { color: var(--m-warning); }
+.phone-plan__fi--short .phone-plan__fi-dot { border-color: var(--m-warning); }
+
+.phone-plan__section { display: flex; flex-direction: column; gap: 10px; }
+.phone-plan__section-title { margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600; color: var(--m-text); }
+.phone-plan__list { margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.phone-plan__row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; padding: 13px 16px; }
+.phone-plan__row + .phone-plan__row { border-top: 1px solid var(--m-divider); }
+.phone-plan__when { font-size: 13px; font-weight: 600; color: var(--m-text-label); font-variant-numeric: tabular-nums; }
+.phone-plan__when--warning { color: var(--m-warning); }
+.phone-plan__row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.phone-plan__row-name { font-size: 15px; font-weight: 500; color: var(--m-text); overflow-wrap: anywhere; }
+.phone-plan__row-sub { font-size: 13px; color: var(--m-text-2); }
+.phone-plan__empty { margin: 0; font-size: 15px; color: var(--m-text-2); }
+.phone-plan__note { margin: 0 4px; font-size: 13px; line-height: 1.5; color: var(--m-text-2); }
