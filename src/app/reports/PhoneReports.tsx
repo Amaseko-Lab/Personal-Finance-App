@@ -143,8 +143,9 @@ function YearlyCard({ model, nowMonth, onOpen }: {
   }
   const zero = Money.zero(cur);
   const income = active.reduce((sum, p) => sum.plus(p.income), zero);
-  const spending = active.reduce((sum, p) => sum.plus(p.spending), zero);
   const net = active.reduce((sum, p) => sum.plus(p.net), zero);
+  // Each month's spending is a magnitude, so a refund month can't be summed; add the signed flows, then take the size.
+  const spending = income.minus(net).abs();
   const first = active[0]!.month;
   const last = active[active.length - 1]!.month;
   const span = first === last ? formatMonthLabel(first) : `${monthName(first)} to ${monthName(last)} ${year}`;
