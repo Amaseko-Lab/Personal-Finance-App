@@ -718,7 +718,7 @@ export function PlanPage({ data }: { readonly data: PlanData }): ReactElement {
   const aboutPlan = 'Long-term projections from your real starting point. A projection is arithmetic on the assumptions you choose — not a prediction, and not financial advice.';
   const header = phone ? (
     <>
-      <PageHeader title="Plan" />
+      <PageHeader title="Plan" back="more" />
       <div className="meridian-with-info plan-disclaimer">
         <p className="plan-note">Not financial advice.</p>
         <InfoTip label="this plan">{aboutPlan}</InfoTip>

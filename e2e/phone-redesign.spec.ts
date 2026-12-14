@@ -59,3 +59,27 @@ for (const width of [375, 390]) {
     await expect(opener).toBeFocused();
   });
 }
+
+test('every page on More goes back to More on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 812 });
+  await page.goto('/?seed=portfolio&month=2026-09');
+  await waitForReadyState(page);
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+  // Approved board: each page listed on More has a back arrow to More and a centred title.
+  for (const [label, heading] of [
+    ['Portfolio', 'Portfolio'], ['Budget', 'Budget'], ['Goals', 'Goals'],
+    ['Plan', 'Plan'], ['Reports', 'Reports'], ['Settings', 'Settings'],
+  ] as const) {
+    await nav.getByRole('link', { name: 'More' }).click();
+    await page.getByRole('navigation', { name: 'More destinations' }).getByRole('link', { name: label, exact: true }).click();
+    await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+    const back = page.getByRole('link', { name: 'Back to More' });
+    await expect(back).toHaveAttribute('href', '/more');
+    await back.click();
+    await expect(page.getByRole('heading', { name: 'More', level: 1 })).toBeVisible();
+  }
+  // The board's Portfolio header has no refresh button; prices still refresh when the page opens.
+  await page.getByRole('link', { name: 'Portfolio', exact: true }).click();
+  await expect(page.getByTestId('investments-total')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Refresh prices/ })).toHaveCount(0);
+});
