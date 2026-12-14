@@ -245,7 +245,8 @@ async function renderPage(seed?: (store: Store) => Promise<void>): Promise<Store
       </MemoryRouter>
     </StoreProvider>,
   );
-  await screen.findByLabelText('Search');
+  // A phone keeps search behind the header's Search button (board: Activity).
+  await screen.findByRole('heading', { level: 1 });
   // The page loads its rows in an effect; wait for the skeleton to clear.
   await waitFor(() => {
     expect(screen.queryByText('Loading transactions…')).toBeNull();

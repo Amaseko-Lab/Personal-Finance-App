@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { filterSortButton, openMoreActions } from './activity-phone';
 import { MemoryRouter } from 'react-router';
 import { TransactionsPage } from '../../app/transactions/TransactionsPage';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
@@ -34,7 +35,7 @@ async function renderPhone(seed: boolean): Promise<ReturnType<typeof userEvent.s
       </MemoryRouter>
     </StoreProvider>,
   );
-  await screen.findByLabelText('Search');
+  await screen.findByRole('heading', { level: 1 });
   await waitFor(() => expect(screen.queryByText('Loading transactions…')).toBeNull());
   return userEvent.setup();
 }
@@ -52,31 +53,49 @@ describe('phone ledger', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Activity');
   });
 
-  it('puts Filters and Select in the search row as icons, with Rows per page inside the panel', async () => {
+  it('keeps search behind the header Search icon, and filters, sort and Rows per page in the Filter and sort sheet', async () => {
     const user = await renderPhone(true);
-    expect(screen.getByPlaceholderText('Search')).toBeDefined();
-    const filters = screen.getByRole('button', { name: 'Filters' });
-    expect(filters.textContent).toBe('');
+    expect(screen.queryByLabelText('Search')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Search transactions' }));
+    expect(screen.getByPlaceholderText('Search all months')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Search transactions' }).getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('button', { name: 'Select' }).textContent).toBe('');
-    const rowsPerPage = screen.getByLabelText('Rows per page');
-    expect(rowsPerPage.closest('.txn-filters__panel')).not.toBeNull();
-    expect(rowsPerPage.closest('.txn-pagination')).toBeNull();
-    // Movement and Direction wait behind "More filters".
-    const movement = screen.getByLabelText('Movement');
-    expect(movement.closest('[hidden]')).not.toBeNull();
+    const filters = filterSortButton();
+    expect(filters.textContent).toBe('');
     await user.click(filters);
-    await user.click(screen.getByRole('button', { name: 'More filters' }));
-    expect(screen.getByLabelText('Movement').closest('[hidden]')).toBeNull();
-    expect(screen.getByLabelText('Direction').closest('[hidden]')).toBeNull();
+    const sheet = screen.getByRole('dialog', { name: 'Filter and sort' });
+    for (const group of ['Sort by', 'Show']) expect(within(sheet).getByRole('radiogroup', { name: group })).toBeDefined();
+    for (const group of ['Accounts', 'Categories']) expect(within(sheet).getByRole('group', { name: group })).toBeDefined();
+    expect(within(sheet).getByLabelText('From', { selector: 'input[inputmode="decimal"]' })).toBeDefined();
+    // Filters the board leaves out wait behind "More filters".
+    expect(within(sheet).queryByLabelText('Rows per page')).toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: 'More filters' }));
+    expect(within(sheet).getByLabelText('Rows per page')).toBeDefined();
+    expect(within(sheet).getByLabelText('Movement')).toBeDefined();
+    expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeDefined();
   });
 
   it('chips drop the self-explanatory prefix; their name keeps it', async () => {
     const user = await renderPhone(true);
-    await user.click(screen.getByRole('button', { name: 'Filters' }));
-    await user.selectOptions(screen.getByLabelText('Account'), 'acc');
+    await user.click(filterSortButton());
+    const sheet = screen.getByRole('dialog', { name: 'Filter and sort' });
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Checking' }));
+    await user.click(within(sheet).getByRole('button', { name: /^Show \d+ results?$/ }));
     const chip = await screen.findByRole('button', { name: 'Remove filter Account: Checking' });
     expect(chip.textContent).toBe('Checking×');
-    expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeDefined();
+  });
+
+  it('filters by amount and sorts from the sheet', async () => {
+    const user = await renderPhone(true);
+    await user.click(filterSortButton());
+    const sheet = screen.getByRole('dialog', { name: 'Filter and sort' });
+    await user.click(within(sheet).getByRole('radio', { name: 'Largest' }));
+    expect(within(sheet).getByRole('radio', { name: 'Largest' }).getAttribute('aria-checked')).toBe('true');
+    await user.type(within(sheet).getByLabelText('From', { selector: 'input[inputmode="decimal"]' }), '500');
+    await waitFor(() => expect(within(sheet).getByRole('button', { name: 'Show 1 result' })).toBeDefined());
+    await user.click(within(sheet).getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeDefined());
+    expect(within(sheet).getByRole('radio', { name: 'Newest' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('pages as "Page 1 of 1" between Previous and Next icons', async () => {
@@ -111,8 +130,7 @@ describe('phone ledger', () => {
 
   it('the scanner shows icons, short picks and no duplicate hint on its file step', async () => {
     const user = await renderPhone(false);
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    await user.click(screen.getByRole('button', { name: 'Scan receipt' }));
+    await user.click(within(await openMoreActions(user)).getByRole('button', { name: 'Scan receipt' }));
     const scanner = screen.getByRole('dialog', { name: 'Scan a receipt' });
     expect(within(scanner).getByRole('button', { name: 'Type instead' }).textContent).toBe('');
     expect(within(scanner).getByRole('button', { name: 'Cancel' }).textContent).toBe('');
@@ -127,8 +145,7 @@ describe('phone ledger', () => {
 
   it('the CSV import shows "Step 1 of 5" and an X instead of the step list', async () => {
     const user = await renderPhone(false);
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(within(await openMoreActions(user)).getByRole('button', { name: 'Import' }));
     await user.click(screen.getByRole('button', { name: 'CSV' }));
     const panel = screen.getByRole('dialog', { name: 'Import transactions from CSV' });
     expect(within(panel).getByText('Step 1 of 5')).toBeDefined();

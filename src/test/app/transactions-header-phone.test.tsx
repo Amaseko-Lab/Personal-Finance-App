@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { filterSortButton, openMoreActions } from './activity-phone';
 import { MemoryRouter } from 'react-router';
 import { TransactionsPage } from '../../app/transactions/TransactionsPage';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
@@ -50,20 +51,21 @@ async function renderPhone(nativeApp: boolean): Promise<ReturnType<typeof userEv
       </MemoryRouter>
     </StoreProvider>,
   );
-  await screen.findByLabelText('Search');
+  await screen.findByRole('heading', { level: 1 });
   await waitFor(() => expect(screen.queryByText('Loading transactions…')).toBeNull());
   return userEvent.setup();
 }
 
 describe('phone header', () => {
-  it('shows Export and More, as on the board; every other action is inside More (no Captured spending on the web)', async () => {
+  it('shows Search, Export, and Filter and sort, as on the board; every other action is under More actions in the sheet (no Captured spending on the web)', async () => {
     const user = await renderPhone(false);
-    expect(screen.getByRole('button', { name: 'Export transactions' })).toBeDefined();
-    for (const name of ['Import', 'Scan receipt', 'Export', 'Export CSV', 'Add transaction']) {
+    const header = document.querySelector<HTMLElement>('.meridian-page-header__actions')!;
+    expect(within(header).getAllByRole('button').filter((b) => b.closest('dialog') === null).map((b) => b.getAttribute('aria-label')))
+      .toEqual(['Search transactions', 'Export transactions', 'Filter and sort']);
+    for (const name of ['Import', 'Scan receipt', 'Export', 'Export CSV', 'Add transaction', 'More']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    const more = screen.getByRole('dialog', { name: 'More actions' });
+    const more = await openMoreActions(user);
     expect(within(more).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
       'Import', 'Scan receipt', 'Suggest categories', 'Shortcuts', 'Close',
     ]);
@@ -74,31 +76,28 @@ describe('phone header', () => {
 
   it('lists Captured spending in More in the native app', async () => {
     const user = await renderPhone(true);
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    const more = screen.getByRole('dialog', { name: 'More actions' });
+    const more = await openMoreActions(user);
     expect(within(more).getByRole('button', { name: 'Captured spending' })).toBeDefined();
     await user.click(within(more).getByRole('button', { name: 'Captured spending' }));
     const panel = await screen.findByRole('dialog', { name: 'Captured spending' });
     await user.click(within(panel).getByRole('button', { name: 'Close' }));
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'More' }));
+    expect(document.activeElement).toBe(filterSortButton());
   });
 
   it('shows the waiting purchase count on Captured spending in More', async () => {
     native.alerts = [{ id: 'w1', source: 'wallet', packageName: 'com.google.android.apps.walletnfcrel', title: 'NTUC FairPrice App Payment', text: 'SGD9.57 with DBS Visa Plat', postedAt: Date.now() }];
     const user = await renderPhone(true);
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    const more = screen.getByRole('dialog', { name: 'More actions' });
+    const more = await openMoreActions(user);
     expect(await within(more).findByRole('button', { name: 'Captured spending (1)' })).toBeDefined();
   });
 
   it.each([
     ['Import', 'Import transactions'],
     ['Scan receipt', 'Scan a receipt'],
-  ])('returns focus to More after %s closes', async (item, dialogName) => {
+  ])('returns focus to Filter and sort after %s closes', async (item, dialogName) => {
     const user = await renderPhone(false);
-    const more = screen.getByRole('button', { name: 'More' });
-    await user.click(more);
-    await user.click(within(screen.getByRole('dialog', { name: 'More actions' })).getByRole('button', { name: item }));
+    const more = filterSortButton();
+    await user.click(within(await openMoreActions(user)).getByRole('button', { name: item }));
     expect(screen.getByRole('dialog', { name: dialogName })).toBeDefined();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(document.activeElement).toBe(more));
@@ -106,8 +105,7 @@ describe('phone header', () => {
 
   it('the Import chooser has no hints; the statement button keeps its full name and Cancel is an icon', async () => {
     const user = await renderPhone(false);
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(within(await openMoreActions(user)).getByRole('button', { name: 'Import' }));
     const chooser = screen.getByRole('dialog', { name: 'Import transactions' });
     expect(within(chooser).getByRole('button', { name: 'CSV' }).getAttribute('aria-describedby')).toBeNull();
     expect(chooser.textContent).not.toContain('A spreadsheet export');

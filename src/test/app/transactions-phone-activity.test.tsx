@@ -45,7 +45,7 @@ async function renderAt(matches: (query: string) => boolean): Promise<ReturnType
       </MemoryRouter>
     </StoreProvider>,
   );
-  await screen.findByLabelText('Search');
+  await screen.findByRole('heading', { level: 1 });
   await waitFor(() => expect(screen.queryByText('Loading transactions…')).toBeNull());
   return userEvent.setup();
 }
@@ -172,12 +172,19 @@ describe('phone Activity initial tiles', () => {
 });
 
 describe('phone Activity month pill and Show chips', () => {
-  const chip = (name: RegExp): HTMLElement => within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name });
+  const chip = (name: RegExp): HTMLElement => within(screen.getByRole('group', { name: 'Quick sort and show' })).getByRole('button', { name });
 
-  it('shows All, Pending and Needs review with counts, and filters the rows', async () => {
+  it('shows the sort chip, then All, Money in, Money out, and Pending and Needs review with counts, and filters the rows', async () => {
     const user = await renderPhone();
+    const group = screen.getByRole('group', { name: 'Quick sort and show' });
+    expect(within(group).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Newest', 'All', 'Money in', 'Money out', 'Pending1', 'Needs review1', '']);
     expect(chip(/^All/).getAttribute('aria-pressed')).toBe('true');
-    expect(chip(/^All/).textContent).toBe('All6');
+    await user.click(chip(/^Money in/));
+    await waitFor(() => expect(document.querySelectorAll('tr[data-ledger-row]')).toHaveLength(2));
+    expect(chip(/^Money in/).getAttribute('aria-pressed')).toBe('true');
+    await user.click(chip(/^All/));
+    await waitFor(() => expect(document.querySelectorAll('tr[data-ledger-row]')).toHaveLength(6));
     expect(chip(/^Pending/).textContent).toBe('Pending1');
     // Transfer legs never take a category, so only the Bookshop row needs review.
     expect(chip(/^Needs review/).textContent).toBe('Needs review1');
@@ -205,5 +212,22 @@ describe('phone Activity month pill and Show chips', () => {
     expect(screen.queryByText(/^From:/)).toBeNull();
     await user.click(screen.getByRole('button', { name: /previous month/i }));
     await screen.findByText('October 2026');
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    await screen.findByText('November 2026');
+    // The board stops at the newest month.
+    expect((screen.getByRole('button', { name: 'Next month' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('steps the quick sort through Newest, Largest and Smallest', async () => {
+    const user = await renderPhone();
+    const ids = (): string[] => [...document.querySelectorAll<HTMLElement>('tr[data-ledger-row]')].map((r) => r.dataset.ledgerRow!);
+    await user.click(screen.getByRole('button', { name: 'Sort: Newest. Tap to change' }));
+    await waitFor(() => expect(ids()[0]).toBe('pay'));
+    expect(screen.getByRole('heading', { level: 2, name: 'Largest first' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Sort: Largest. Tap to change' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Sort: Largest. Tap to change' }));
+    await waitFor(() => expect(ids()[0]).toBe('book'));
+    await user.click(screen.getByRole('button', { name: 'Sort: Smallest. Tap to change' }));
+    await waitFor(() => expect(ids()[0]).toBe('noodle'));
   });
 });

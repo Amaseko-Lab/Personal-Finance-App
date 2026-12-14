@@ -215,8 +215,12 @@ export async function openTransactionsAction(page: Page, name: 'Import' | 'Scan 
     await expect(control).toBeFocused();
     await page.keyboard.press('Enter');
   };
-  const header = page.getByRole('main').getByRole('button', { name: phone ? 'More' : name, exact: true });
+  // Phone (board: Activity): the ledger's other actions sit under "More actions" in the Filter and sort sheet.
+  const header = page.getByRole('main').getByRole('button', { name: phone ? 'Filter and sort' : name, exact: true });
   await press(header);
-  if (phone) await press(page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name, exact: true }));
+  if (phone) {
+    await press(page.getByRole('dialog', { name: 'Filter and sort' }).getByRole('button', { name: 'More actions', exact: true }));
+    await press(page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name, exact: true }));
+  }
   return header;
 }

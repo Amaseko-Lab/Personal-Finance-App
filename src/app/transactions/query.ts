@@ -23,6 +23,10 @@ import type {
 export type TransferScope = 'all' | 'only' | 'exclude';
 /** Filter on the sign of the amount: money in (positive) vs money out (negative). */
 export type AmountDirection = 'all' | 'in' | 'out';
+/** Row order: newest first (the default), oldest first, or by size of the amount. */
+export type TransactionSort = 'newest' | 'oldest' | 'largest' | 'smallest';
+
+export const TRANSACTION_SORTS: readonly TransactionSort[] = ['newest', 'oldest', 'largest', 'smallest'];
 
 export interface TransactionQuery {
   /** Free-text search across payee/memo, category, account, kind, status, date, amount. */
@@ -44,6 +48,14 @@ export interface TransactionQuery {
    * split child's category, is that id (roadmap Stage 14 report drill).
    */
   readonly categoryId?: string;
+  /** Row order; missing means newest first. */
+  readonly sort?: TransactionSort;
+  /**
+   * Size of the amount, either sign, as a plain decimal ("12.50"); `''` or
+   * missing means no bound. Both ends are inclusive.
+   */
+  readonly amountFrom?: string;
+  readonly amountTo?: string;
   /** 1-based. */
   readonly page: number;
   readonly pageSize: number;
@@ -188,6 +200,41 @@ export function compareTransactions(a: Transaction, b: Transaction): number {
   return a.id < b.id ? -1 : 1; // id ASC
 }
 
+const AMOUNT_RE = /^\d{1,13}(\.\d{1,2})?$/;
+
+/** A plain decimal amount as minor units, or undefined when it is empty or not a number. */
+export function amountBound(value: string | undefined): bigint | undefined {
+  const text = (value ?? '').trim().replace(/,/g, '');
+  if (!AMOUNT_RE.test(text)) return undefined;
+  const [whole, fraction = ''] = text.split('.');
+  return BigInt(whole!) * 100n + BigInt(fraction.padEnd(2, '0'));
+}
+
+function sizeOf(transaction: Transaction): bigint {
+  const minor = transaction.amount.minorUnits;
+  return minor < 0n ? -minor : minor;
+}
+
+/** The order for a sort choice; every choice ends on the newest-first order, so it stays total. */
+export function comparatorFor(sort: TransactionSort | undefined): (a: Transaction, b: Transaction) => number {
+  switch (sort) {
+    case 'oldest':
+      return (a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : compareTransactions(a, b));
+    case 'largest':
+      return (a, b) => {
+        const x = sizeOf(a), y = sizeOf(b);
+        return x !== y ? (x > y ? -1 : 1) : compareTransactions(a, b);
+      };
+    case 'smallest':
+      return (a, b) => {
+        const x = sizeOf(a), y = sizeOf(b);
+        return x !== y ? (x < y ? -1 : 1) : compareTransactions(a, b);
+      };
+    default:
+      return compareTransactions;
+  }
+}
+
 /** The filters common to the results and all three Activity counts. */
 function passesSharedFilters(
   transaction: Transaction,
@@ -205,6 +252,14 @@ function passesSharedFilters(
 
   if (query.fromDate !== '' && transaction.date < query.fromDate) return false;
   if (query.toDate !== '' && transaction.date > query.toDate) return false;
+
+  const from = amountBound(query.amountFrom);
+  const to = amountBound(query.amountTo);
+  if (from !== undefined || to !== undefined) {
+    const size = sizeOf(transaction);
+    if (from !== undefined && size < from) return false;
+    if (to !== undefined && size > to) return false;
+  }
 
   return true;
 }
@@ -246,7 +301,7 @@ export function queryTransactions(
     if (matchesCategory(transaction, query.categoryId ?? '')) matches.push(transaction);
   }
 
-  matches.sort(compareTransactions);
+  matches.sort(comparatorFor(query.sort));
   const total = matches.length;
   const pageSize = Math.max(1, Math.floor(query.pageSize));
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -294,6 +349,9 @@ export const QUERY_PARAM_NAMES: readonly string[] = [
   'to',
   'search',
   'category',
+  'sort',
+  'min',
+  'max',
   'page',
   'size',
 ];
@@ -321,6 +379,11 @@ export function queryFromSearchParams(params: URLSearchParams): TransactionQuery
     const value = params.get(name);
     return value !== null && ISO_DATE_RE.test(value) ? value : '';
   };
+  const sortRaw = params.get('sort');
+  const amount = (name: string): string => {
+    const value = params.get(name);
+    return value !== null && amountBound(value) !== undefined ? value : '';
+  };
   const pageRaw = Number(params.get('page'));
   const sizeRaw = Number(params.get('size'));
   return {
@@ -334,6 +397,11 @@ export function queryFromSearchParams(params: URLSearchParams): TransactionQuery
     toDate: date('to'),
     search: params.get('search') ?? '',
     categoryId: params.get('category') ?? '',
+    ...(sortRaw !== null && sortRaw !== 'newest' && (TRANSACTION_SORTS as readonly string[]).includes(sortRaw)
+      ? { sort: sortRaw as TransactionSort }
+      : {}),
+    ...(amount('min') !== '' ? { amountFrom: amount('min') } : {}),
+    ...(amount('max') !== '' ? { amountTo: amount('max') } : {}),
     page: Number.isInteger(pageRaw) && pageRaw > 0 ? pageRaw : 1,
     pageSize: PAGE_SIZES.includes(sizeRaw) ? sizeRaw : PAGE_SIZE,
   };
@@ -355,6 +423,9 @@ export function queryToSearchParams(query: TransactionQuery): URLSearchParams {
   if (query.toDate !== '') params.set('to', query.toDate);
   if (query.search !== '') params.set('search', query.search);
   if ((query.categoryId ?? '') !== '') params.set('category', query.categoryId!);
+  if (query.sort !== undefined && query.sort !== 'newest') params.set('sort', query.sort);
+  if ((query.amountFrom ?? '') !== '') params.set('min', query.amountFrom!);
+  if ((query.amountTo ?? '') !== '') params.set('max', query.amountTo!);
   if (query.page > 1) params.set('page', String(query.page));
   if (query.pageSize !== PAGE_SIZE) params.set('size', String(query.pageSize));
   return params;
@@ -370,6 +441,9 @@ const FILTER_KEYS: readonly (keyof TransactionQuery)[] = [
   'toDate',
   'status',
   'categoryId',
+  'sort',
+  'amountFrom',
+  'amountTo',
   'pageSize',
 ];
 
@@ -398,6 +472,8 @@ export function hasActiveFilters(query: TransactionQuery): boolean {
     query.fromDate !== '' ||
     query.toDate !== '' ||
     query.status !== '' ||
-    (query.categoryId ?? '') !== ''
+    (query.categoryId ?? '') !== '' ||
+    amountBound(query.amountFrom) !== undefined ||
+    amountBound(query.amountTo) !== undefined
   );
 }

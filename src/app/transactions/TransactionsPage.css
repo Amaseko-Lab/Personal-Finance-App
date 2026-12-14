@@ -707,12 +707,53 @@
   }
 }
 
-/* Phone Activity header: the title, Export and More stay on one line (the board's header). */
+/* Phone Activity header: the title, then Search, Export and Filter and sort stay on one line (the board's header). */
 @media (max-width: 767px) {
-  .meridian-page-header:has(.txn-more) {
+  .meridian-page-header:has(.txn-more),
+  .meridian-page-header:has(.txn-filter-sort) {
     align-items: center;
     padding-top: 0;
     margin-bottom: var(--space-2);
   }
-  .meridian-page-header:has(.txn-more) .meridian-page-header__text { flex-basis: 8rem; }
+  .meridian-page-header:has(.txn-more) .meridian-page-header__text,
+  .meridian-page-header:has(.txn-filter-sort) .meridian-page-header__text { flex-basis: 8rem; }
+  .meridian-page-header:has(.txn-filter-sort) .meridian-page-header__actions { flex-wrap: nowrap; }
+}
+
+/* Phone Activity rows and day bands at the board's sizes (Activity.dc.html):
+   initial, then name and detail, then the amount on its own line at the right. */
+@media (max-width: 767px) {
+  .txn-ledger .txn-day > th {
+    padding: 10px 20px;
+    border-block: 1px solid var(--m-divider);
+  }
+  .txn-day__title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--m-text-min);
+  }
+  .txn-ledger .meridian-table tr[data-ledger-row] {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 16px 20px;
+    border-bottom-color: var(--m-divider);
+  }
+  .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--payee {
+    padding-block: 0;
+  }
+  .txn-ledger .txn-cell__link {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .txn-ledger .txn-cell__detail {
+    font-size: 13px;
+    color: var(--m-text-min);
+  }
+  .txn-ledger .meridian-table tr[data-ledger-row] > .txn-cell--amount {
+    flex: 1 0 100%;
+    padding-left: 54px;
+    text-align: right;
+    font-size: 17px;
+    font-weight: 600;
+  }
 }

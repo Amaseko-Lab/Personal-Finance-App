@@ -13,6 +13,7 @@ The owner approved the "Meridian phone redesign" board on 2026-12-14. Its screen
 - The board is a phone design (390 x 844). Phone screens (under 768px) match it exactly. The web (768px and up) keeps its sidebar, but uses the same tokens, cards, section order and wording as the phone screen for the same route, laid out wider, until a web board is approved.
 - If something you need is not on the board, use the nearest board pattern and say so in the PR. Don't invent a new look.
 - **Owner's exceptions (2026-12-14): Budget and Plan keep their features.** Build their look from `Budget.dc.html` and `Plan.dc.html`, but keep what the board leaves out: Budget keeps month switching and "Ready to assign" (with covering overspending), and Plan keeps the long-term projections. Never remove these to match the board; restyle them with board patterns instead.
+- **Activity keeps its other actions.** The header is Search, Export, and Filter and sort, as on `Activity.dc.html`. Filters the board leaves out (movement, status, type, dates, rows per page) sit under "More filters" in the sheet, and Import, Scan receipt, Suggest categories and Captured spending under "More actions" at its foot. Select sits at the end of the quick chip row. Never bring back a More button in the header.
 
 ## Look
 

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { filterSortButton, openMoreActions } from './activity-phone';
 import { MemoryRouter } from 'react-router';
 import { TransactionsPage } from '../../app/transactions/TransactionsPage';
 import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
@@ -44,14 +45,14 @@ async function mount(nativeApp: boolean): Promise<{ user: ReturnType<typeof user
       <ToastProvider><Harness /></ToastProvider>
     </StoreReady></MemoryRouter>
   </StoreProvider>);
-  await screen.findByLabelText('Search');
+  await screen.findByRole('heading', { level: 1 });
   return { user: userEvent.setup(), tap: (k) => { act(() => setKey(k)); } };
 }
 
 describe('notification tap on a phone', () => {
-  it('opens Captured spending, returns focus to More, reopens on a new request, and counts waiting purchases', async () => {
+  it('opens Captured spending, returns focus to Filter and sort, reopens on a new request, and counts waiting purchases', async () => {
     const { user, tap } = await mount(true);
-    const more = screen.getByRole('button', { name: 'More' });
+    const more = filterSortButton();
     tap('k1');
     const panel = await screen.findByRole('dialog', { name: 'Captured spending' });
     await user.click(within(panel).getByRole('button', { name: 'Close' }));
@@ -61,8 +62,7 @@ describe('notification tap on a phone', () => {
     expect(await screen.findByRole('dialog', { name: 'Captured spending' })).toBeDefined();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Captured spending' })).toBeNull());
-    await user.click(more);
-    const sheet = screen.getByRole('dialog', { name: 'More actions' });
+    const sheet = await openMoreActions(user);
     expect(await within(sheet).findByRole('button', { name: 'Captured spending (1)' })).toBeDefined();
   });
 

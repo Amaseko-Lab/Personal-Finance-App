@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { filterSortButton, openMoreActions } from './activity-phone';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { AppShell } from '../../app/shell/AppShell';
 import { OverviewProvider } from '../../app/overview/OverviewProvider';
@@ -29,7 +30,7 @@ async function mount(phone: boolean, addRequest = false): Promise<ReturnType<typ
       </StoreReady>
     </StoreProvider>
   </MemoryRouter>);
-  await screen.findByLabelText('Search');
+  await screen.findByRole('heading', { level: 1, name: /^(Activity|Transactions)$/ });
   return userEvent.setup();
 }
 
@@ -57,11 +58,10 @@ describe('receipt scan focus return', () => {
     await waitFor(() => expect(document.activeElement).toBe(headerAdd));
   });
 
-  it('phone: Scan receipt from More still returns to More', async () => {
+  it('phone: Scan receipt from More actions returns to Filter and sort', async () => {
     const user = await mount(true);
-    const more = screen.getAllByRole('button', { name: 'More' }).find((b) => b.classList.contains('txn-more'))!;
-    await user.click(more);
-    await user.click(within(screen.getByRole('dialog', { name: 'More actions' })).getByRole('button', { name: 'Scan receipt' }));
+    const more = filterSortButton();
+    await user.click(within(await openMoreActions(user)).getByRole('button', { name: 'Scan receipt' }));
     await user.keyboard('{Escape}');
     await waitFor(() => expect(document.activeElement).toBe(more));
   });
