@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Net worth</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="Main.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+</a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Net worth</h1>
+<span></span>
+</header>
+
+<main style="flex: 1; overflow-y: auto; padding-bottom: 24px; display: flex; flex-direction: column; gap: 24px">
+
+<section aria-label="Net worth over time" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 16px 20px 0">
+<span style="font-size: 14px; color: #A6ACBD">{{ headLabel }}</span>
+<span style="display: flex; align-items: baseline; gap: 6px">
+<span style="font-size: 15px; color: #A6ACBD">SGD</span>
+<span style="font-size: 36px; font-weight: 600; letter-spacing: -0.02em">{{ headValue }}</span>
+</span>
+<span style="font-size: 14px; font-weight: 500; color: #3DD68C">▲ SGD {{ change }} (+{{ pct }}%) <span style="color: #A6ACBD; font-weight: 400">{{ rangeLabel }}</span></span>
+</div>
+
+<div style="position: relative; height: 232px; margin: 0 16px">
+<sc-for list="{{ grid }}" as="g" hint-placeholder-count="3">
+<span style="position: absolute; left: 0; right: 0; top: {{ g.y }}px; border-top: 1px solid #282C3A"></span>
+<span style="position: absolute; right: 0; top: {{ g.ly }}px; font-size: 12px; color: #A6ACBD">{{ g.label }}</span>
+</sc-for>
+<svg width="358" height="200" viewBox="0 0 358 200" role="img" aria-label="{{ chartLabel }}" style="position: absolute; left: 0; top: 0; overflow: visible">
+<defs>
+<linearGradient id="nwArea" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#5B66F0" stop-opacity="0.55"></stop>
+<stop offset="0.55" stop-color="#2A3080" stop-opacity="0.45"></stop>
+<stop offset="1" stop-color="#2A3080" stop-opacity="0"></stop>
+</linearGradient>
+</defs>
+<path d="{{ areaPath }}" fill="url(#nwArea)"></path>
+<path d="{{ linePath }}" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+<line x1="{{ sel.x }}" x2="{{ sel.x }}" y1="0" y2="200" stroke="#3A4160" stroke-width="1" stroke-dasharray="3 3"></line>
+<circle cx="{{ sel.x }}" cy="{{ sel.y }}" r="6" fill="#A3AAFF" stroke="#14161F" stroke-width="2"></circle>
+</svg>
+<div style="position: absolute; left: 0; top: 0; width: 318px; height: 200px; display: flex">
+<sc-for list="{{ hits }}" as="h" hint-placeholder-count="13">
+<button type="button" aria-label="{{ h.label }}" onClick="{{ h.pick }}" style="flex: 1; height: 100%; border: none; background: transparent; padding: 0; cursor: pointer; width: 22px"></button>
+</sc-for>
+</div>
+<div style="position: absolute; top: -6px; left: {{ tipLeft }}px; width: 132px; padding: 8px 10px; box-sizing: border-box; border-radius: 10px; background: #262C5A; border: 1px solid #2E3570; display: flex; flex-direction: column; gap: 2px; pointer-events: none">
+<span style="font-size: 12px; color: #C4C8D6">{{ sel.date }}</span>
+<span style="font-size: 14px; font-weight: 600">SGD {{ sel.val }}</span>
+</div>
+<div style="position: absolute; left: 0; right: 40px; top: 210px; display: flex; justify-content: space-between; font-size: 12px; color: #A6ACBD">
+<span>{{ xFirst }}</span><span>{{ xMid }}</span><span>{{ xLast }}</span>
+</div>
+</div>
+
+<div role="group" aria-label="Time range" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 16px">
+<sc-for list="{{ pills }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 40px; border-radius: 20px; border: 1px solid #5B66F0; background: linear-gradient(115deg, #262C5A 30%, #2A3080 100%); color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button>
+</sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 40px; border-radius: 20px; border: 1px solid #3A4054; background: transparent; color: #A6ACBD; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Range summary" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 16px">
+<div style="padding: 16px; border-radius: 16px; background: #1C202C; border: 1px solid #303647; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: #A6ACBD">Highest</span>
+<span style="font-size: 17px; font-weight: 600"><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">SGD </span>{{ hi }}</span>
+</div>
+<div style="padding: 16px; border-radius: 16px; background: #1C202C; border: 1px solid #303647; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: #A6ACBD">Lowest</span>
+<span style="font-size: 17px; font-weight: 600"><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">SGD </span>{{ lo }}</span>
+</div>
+</section>
+
+<section aria-labelledby="mix-h" style="display: flex; flex-direction: column; gap: 12px; padding: 0 16px">
+<h2 id="mix-h" style="margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600">What it's made of</h2>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<a href="Portfolio.dc.html" style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg></span>
+<span style="font-size: 15px; font-weight: 500">Portfolio</span>
+<span style="font-size: 15px; font-weight: 600">86,233.95</span>
+</a>
+<a href="NetWorthPart.dc.html" style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #11313A; color: #5FD3DE; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M5 21V10"></path><path d="M19 21V10"></path><path d="M9 21V10"></path><path d="M15 21V10"></path><path d="m2 10 10-7 10 7"></path></svg></span>
+<span style="font-size: 15px; font-weight: 500">Bank accounts</span>
+<span style="font-size: 15px; font-weight: 600">18,402.11</span>
+</a>
+<div style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #282C3A">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8"></path><path d="M8 12h8"></path></svg></span>
+<span style="font-size: 15px; font-weight: 500">Other assets</span>
+<span style="font-size: 15px; font-weight: 600">21,148.64</span>
+</div>
+<a href="Activity.dc.html" style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #3A1E24; color: #FF8A8A; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg></span>
+<span style="font-size: 15px; font-weight: 500">Credit cards</span>
+<span style="font-size: 15px; font-weight: 600">−1,204.30</span>
+</a>
+</div>
+</section>
+
+</main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { range: '1Y', sel: null };
+  }
+  renderVals() {
+    var END = 124580.40;
+    var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var today = new Date(2026, 11, 6);
+    var cfg = {
+      '1M': { n: 31, start: 123340.28, amp: 260, step: 'day', label: 'this month', x: ['6 Nov', '21 Nov', '6 Dec'] },
+      '6M': { n: 27, start: 112940.10, amp: 900, step: 'week', label: 'past 6 months', x: ['Jun', 'Sep', 'Dec'] },
+      '1Y': { n: 13, start: 98420.55, amp: 1800, step: 'month', label: 'past year', x: ["Dec '25", 'Jun', "Dec '26"] },
+      'All': { n: 37, start: 61210.00, amp: 2400, step: 'month', label: 'since Dec 2023', x: ['2024', '2025', '2026'] }
+    };
+    var c = cfg[this.state.range];
+    var fmt = function (v) { return v.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var vals = [];
+    for (var i = 0; i < c.n; i++) {
+      var t = i / (c.n - 1);
+      var w = (i === 0 || i === c.n - 1) ? 0 : c.amp * (Math.sin(i * 1.7) + 0.5 * Math.sin(i * 0.6));
+      vals.push(c.start + (END - c.start) * Math.pow(t, 1.15) + w);
+    }
+    var dateOf = function (i) {
+      var back = c.n - 1 - i;
+      var d = new Date(today);
+      if (c.step === 'day') d.setDate(d.getDate() - back);
+      if (c.step === 'week') d.setDate(d.getDate() - back * 7);
+      if (c.step === 'month') d.setMonth(d.getMonth() - back);
+      return c.step === 'month' ? MON[d.getMonth()] + ' ' + d.getFullYear() : d.getDate() + ' ' + MON[d.getMonth()];
+    };
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var tick = hi - lo > 20000 ? 20000 : (hi - lo > 5000 ? 5000 : 1000);
+    var yMin = Math.floor(lo / tick) * tick, yMax = Math.ceil(hi / tick) * tick;
+    if (yMax === yMin) yMax = yMin + tick;
+    var W = 318, H = 200;
+    var px = function (i) { return (i / (c.n - 1)) * W; };
+    var py = function (v) { return H - ((v - yMin) / (yMax - yMin)) * (H - 16) - 4; };
+    var line = vals.map(function (v, i) { return (i ? 'L ' : 'M ') + px(i).toFixed(1) + ' ' + py(v).toFixed(1); }).join(' ');
+    var area = line + ' L ' + W + ' ' + H + ' L 0 ' + H + ' Z';
+    var grid = [];
+    var mid = Math.round((yMin + yMax) / 2 / tick) * tick;
+    [yMax, mid, yMin].forEach(function (g) {
+      var y = py(g);
+      grid.push({ y: y, ly: y - 16, label: Math.round(g / 1000) + 'k' });
+    });
+    var si = this.state.sel == null || this.state.sel >= c.n ? c.n - 1 : this.state.sel;
+    var sx = px(si);
+    var isLatest = si === c.n - 1;
+    var change = END - vals[0];
+    return {
+      headLabel: 'Net worth today',
+      headValue: fmt(END),
+      change: fmt(change),
+      pct: (change / vals[0] * 100).toFixed(1),
+      rangeLabel: c.label,
+      areaPath: area,
+      linePath: line,
+      grid: grid,
+      sel: { x: sx, y: py(vals[si]), date: isLatest ? 'Today' : dateOf(si), val: fmt(vals[si]) },
+      tipLeft: Math.max(0, Math.min(358 - 132, sx - 66)),
+      chartLabel: 'Net worth ' + c.label + ', from SGD ' + fmt(vals[0]) + ' to SGD ' + fmt(END),
+      hits: vals.map((v, i) => ({ label: dateOf(i) + ': SGD ' + fmt(v), pick: () => this.setState({ sel: i }) })),
+      xFirst: c.x[0], xMid: c.x[1], xLast: c.x[2],
+      hi: fmt(hi), lo: fmt(lo),
+      pills: ['1M', '6M', '1Y', 'All'].map((l) => ({ label: l, on: this.state.range === l, off: this.state.range !== l, pick: () => this.setState({ range: l, sel: null }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

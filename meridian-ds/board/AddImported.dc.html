@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Imported</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: flex; justify-content: flex-end; padding: 14px 16px 8px"><a href="Main.dc.html" class="mp" aria-label="Done, back to Home" style="width: 44px; height: 44px; border-radius: 22px; background: #1C202C; color: #ECEEF4; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a></header>
+<main style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 16px 20px 20px; text-align: center">
+<span style="width: 96px; height: 96px; border-radius: 48px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center; animation: mpop 480ms cubic-bezier(0.23,1,0.32,1) both"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 8px; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) 200ms both">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">36 transactions added</h1>
+<p style="margin: 0; font-size: 16px; color: #B4B9C9">From DBS, 1 to 30 November 2026</p>
+</div>
+<div style="width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) 280ms both; text-align: left">
+<div style="padding: 16px; border-radius: 16px; background: #1C202C; border: 1px solid #303647; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #B4B9C9">▲ Money in</span><span style="font-size: 20px; font-weight: 700">4,820.00</span></div>
+<div style="padding: 16px; border-radius: 16px; background: #1C202C; border: 1px solid #303647; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #B4B9C9">▼ Money out</span><span style="font-size: 20px; font-weight: 700">2,341.10</span></div>
+</div>
+<a href="ActivityQueue.dc.html" class="mp" style="width: 100%; box-sizing: border-box; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) 360ms both; display: grid; grid-template-columns: 44px 1fr 20px; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: #2A2213; border: 1px solid #6A5326; color: #ECEEF4; text-decoration: none; text-align: left">
+<span style="width: 44px; height: 44px; border-radius: 22px; background: #3A2C14; color: #F5B451; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">Need a category</span><span style="font-size: 14px; color: #E5D3B0">Sort them now, takes a minute</span></span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5B451" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</a>
+</main>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 24px">
+<a href="Activity.dc.html" class="mp" style="height: 54px; border-radius: 16px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none">See in Activity</a>
+<a href="Main.dc.html" class="mp" style="height: 50px; border-radius: 16px; border: 1px solid #3A4160; color: #ECEEF4; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Done</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

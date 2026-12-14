@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Split</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 14px 16px 8px">
+<a href="Transaction.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; background: #1C202C; color: #ECEEF4; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 18px; font-weight: 600">Split payment</h1>
+<span style="width: 44px"></span>
+</header>
+<main style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 16px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 16px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">McDonald&#39;s</span><span style="font-size: 14px; color: #C9CDD8">Tue, 2 Dec</span></span>
+<span style="font-size: 24px; font-weight: 700">9.45</span>
+</div>
+<div role="tablist" aria-label="How to split" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: #1C202C; border: 1px solid #303647">
+<sc-for list="{{ modes }}" as="m" hint-placeholder-count="2">
+<sc-if value="{{ m.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="tab" aria-selected="true" style="height: 42px; border-radius: 10px; border: none; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">{{ m.name }}</button></sc-if>
+<sc-if value="{{ m.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="tab" aria-selected="false" onClick="{{ m.pick }}" style="height: 42px; border-radius: 10px; border: none; background: transparent; color: #C9CDD8; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{ m.name }}</button></sc-if>
+</sc-for>
+</div>
+<p style="margin: 0; padding: 0 4px; font-size: 15px; line-height: 1.45; color: #B4B9C9">{{ help }}</p>
+<div style="flex-shrink: 0; border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ parts }}" as="p" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #282C3A">
+<span style="width: 12px; height: 12px; border-radius: 6px; background: {{ p.dot }}"></span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px; font-weight: 500">{{ p.name }}</span><span style="font-size: 13px; color: #B4B9C9">{{ p.sub }}</span></span>
+<span style="display: flex; align-items: center; gap: 6px">
+<button type="button" class="mp" aria-label="Less for {{ p.name }}" onClick="{{ p.dec }}" style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid #3A4160; background: #282C3A; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<span style="min-width: 64px; text-align: center; font-size: 18px; font-weight: 700">{{ p.amt }}</span>
+<button type="button" class="mp" aria-label="More for {{ p.name }}" onClick="{{ p.inc }}" style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid #3A4160; background: #282C3A; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+</span>
+</div>
+</sc-for>
+<button type="button" class="mp" onClick="{{ addPart }}" style="width: 100%; min-height: 52px; border: none; background: transparent; color: #C2C7FF; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg><span>{{ addLabel }}</span></button>
+</div>
+<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: {{ statusBg }}; border: 1px solid {{ statusBd }}">
+<span style="flex: 1; font-size: 15px; font-weight: 600; color: {{ statusFg }}">{{ statusText }}</span>
+</div>
+</main>
+<div style="padding: 12px 16px 24px; border-top: 1px solid #303647">
+<sc-if value="{{ ok }}" hint-placeholder-val="{{ true }}"><a href="Transaction.dc.html" class="mp" style="height: 54px; border-radius: 16px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>Save split</span></a></sc-if>
+<sc-if value="{{ notOk }}" hint-placeholder-val="{{ false }}"><span aria-disabled="true" style="height: 54px; border-radius: 16px; background: #282C3A; color: #9EA4B6; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center">Amounts must add up to 9.45</span></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'cat', cat: [['Dining', 645, '#FF8F8F'], ['Other', 300, '#8F95A8']], ppl: [['You', 473, '#A3AAFF'], ['Alex', 472, '#5FD3DE']] };
+  }
+  renderVals() {
+    var TOTAL = 945, s = this.state, key = s.mode === 'cat' ? 'cat' : 'ppl';
+    var list = s[key];
+    var f = function (c) { return (c / 100).toFixed(2); };
+    var sum = list.reduce(function (a, p) { return a + p[1]; }, 0);
+    var left = TOTAL - sum;
+    var change = (i, d) => () => { var l = this.state[key].map(function (p) { return p.slice(); }); l[i][1] = Math.max(0, l[i][1] + d); var o = {}; o[key] = l; this.setState(o); };
+    var extraCats = [['Groceries', '#F5B451'], ['Transport', '#5FD3DE'], ['Shopping', '#C1A2FF']];
+    var extraPpl = [['Sam', '#F5B451'], ['Jo', '#C1A2FF']];
+    var add = () => {
+      var l = this.state[key].map(function (p) { return p.slice(); });
+      var pool = key === 'cat' ? extraCats : extraPpl;
+      var next = pool.filter(function (e) { return !l.some(function (p) { return p[0] === e[0]; }); })[0];
+      if (!next || l.length >= 4) return;
+      l.push([next[0], 0, next[1]]); var o = {}; o[key] = l; this.setState(o);
+    };
+    var parts = list.map(function (p, i) {
+      var sub = key === 'cat' ? 'Counts toward ' + p[0] + ' budget' : (p[0] === 'You' ? 'Your share stays in your spending' : 'Owes you SGD ' + f(p[1]));
+      return { name: p[0], amt: f(p[1]), dot: p[2], sub: sub, dec: change(i, -50), inc: change(i, 50) };
+    });
+    var ok = left === 0;
+    return {
+      modes: [['cat', 'By category'], ['ppl', 'With friends']].map((m) => ({ name: m[1], on: s.mode === m[0], off: s.mode !== m[0], pick: () => this.setState({ mode: m[0] }) })),
+      help: key === 'cat' ? 'Split one payment across categories, like food and household items on one receipt.' : 'Only your share counts as your spending. Meridian keeps track of who owes you.',
+      parts: parts, addPart: add, addLabel: key === 'cat' ? 'Add category' : 'Add person',
+      ok: ok, notOk: !ok,
+      statusText: ok ? 'Adds up to SGD 9.45' : (left > 0 ? 'SGD ' + f(left) + ' left to split' : 'SGD ' + f(-left) + ' too much'),
+      statusBg: ok ? '#12332A' : '#2A2213', statusBd: ok ? '#1F5A43' : '#6A5326', statusFg: ok ? '#9BF0C6' : '#F5C67A'
+    };
+  }
+}
+</script>
+</body>
+</html>

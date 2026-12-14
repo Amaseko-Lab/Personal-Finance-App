@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Saved</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 8px 20px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">Activity</h1>
+<a href="Main.dc.html" class="mp" aria-label="Back to Home" style="width: 44px; height: 44px; border-radius: 22px; background: #1C202C; color: #ECEEF4; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+</header>
+<main style="flex: 1; overflow-y: auto">
+<h2 style="margin: 8px 0 0; padding: 10px 20px; background: #191C27; border-top: 1px solid #282C3A; border-bottom: 1px solid #282C3A; font-size: 14px; font-weight: 500; color: #B4B9C9">Today</h2>
+<sc-if value="{{ kept }}" hint-placeholder-val="{{ true }}">
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #252935; color: #ECEEF4; text-decoration: none; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) both, mglow 1600ms cubic-bezier(0.23,1,0.32,1) 280ms both">
+<span style="width: 44px; height: 44px; border-radius: 22px; background: #3A1C22; color: #FF8F8F; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">K</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 16px; font-weight: 500">Kopi &amp; Toast</span><span style="font-size: 14px; color: #B4B9C9">Dining · Everyday account</span></span>
+<span style="font-size: 17px; font-weight: 600; color: #ECEEF4">− 12.50</span>
+</a>
+</sc-if>
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #252935; color: #ECEEF4; text-decoration: none">
+<span style="width: 44px; height: 44px; border-radius: 22px; background: #3A1C22; color: #FF8F8F; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">M</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 16px; font-weight: 500">McDonald&#39;s</span><span style="font-size: 14px; color: #B4B9C9">Dining · Everyday account</span></span>
+<span style="font-size: 17px; font-weight: 600; color: #ECEEF4">− 9.45</span>
+</a>
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #252935; color: #ECEEF4; text-decoration: none">
+<span style="width: 44px; height: 44px; border-radius: 22px; background: #11313A; color: #5FD3DE; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">G</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 16px; font-weight: 500">Grab ride</span><span style="font-size: 14px; color: #B4B9C9">Transport · Credit card</span></span>
+<span style="font-size: 17px; font-weight: 600; color: #ECEEF4">− 14.20</span>
+</a>
+<h2 style="margin: 0; padding: 10px 20px; background: #191C27; border-top: 1px solid #282C3A; border-bottom: 1px solid #282C3A; font-size: 14px; font-weight: 500; color: #B4B9C9">Yesterday</h2>
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #252935; color: #ECEEF4; text-decoration: none">
+<span style="width: 44px; height: 44px; border-radius: 22px; background: #12332A; color: #5FE0A2; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">A</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 16px; font-weight: 500">Salary · Acme Pte Ltd</span><span style="font-size: 14px; color: #B4B9C9">Income · Everyday account</span></span>
+<span style="font-size: 17px; font-weight: 600; color: #3DD68C">+ 4,820.00</span>
+</a>
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #252935; color: #ECEEF4; text-decoration: none">
+<span style="width: 44px; height: 44px; border-radius: 22px; background: #3A2C14; color: #F5B451; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">F</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 16px; font-weight: 500">FairPrice Finest</span><span style="font-size: 14px; color: #B4B9C9">Groceries · Credit card</span></span>
+<span style="font-size: 17px; font-weight: 600; color: #ECEEF4">− 62.35</span>
+</a>
+</main>
+<div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 24px; animation: mrise 280ms cubic-bezier(0.23,1,0.32,1) 200ms both; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 16px; background: #ECEEF4; color: #14161F; box-shadow: 0 12px 32px rgba(0,0,0,0.5)">
+<sc-if value="{{ kept }}" hint-placeholder-val="{{ true }}">
+<span style="width: 28px; height: 28px; border-radius: 14px; background: #12935F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; animation: mpop 360ms cubic-bezier(0.23,1,0.32,1) 260ms both"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<span style="flex: 1; font-size: 15px; font-weight: 600">Saved · Kopi &amp; Toast</span>
+<button type="button" onClick="{{ undo }}" style="height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: #D9DCF5; color: #2A3080; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Undo</button>
+</sc-if>
+<sc-if value="{{ gone }}" hint-placeholder-val="{{ false }}">
+<span style="flex: 1; font-size: 15px; font-weight: 600; padding: 9px 0">Removed</span>
+<button type="button" onClick="{{ redo }}" style="height: 40px; padding: 0 14px; border: none; border-radius: 10px; background: #D9DCF5; color: #2A3080; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Put back</button>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { kept: true }; }
+  renderVals() {
+    return { kept: this.state.kept, gone: !this.state.kept, undo: () => this.setState({ kept: false }), redo: () => this.setState({ kept: true }) };
+  }
+}
+</script>
+</body>
+</html>

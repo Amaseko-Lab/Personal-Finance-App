@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add money</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="Goal.dc.html" class="mp" aria-label="Close" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Add to Emergency fund</h1>
+<span></span>
+</header>
+<main style="flex: 1; padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 4px">
+<span style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 20px; color: #C9CDD8">SGD</span><span aria-live="polite" style="font-size: 48px; font-weight: 700; letter-spacing: -0.02em">{{ shown }}</span></span>
+<span style="font-size: 15px; color: {{ hintColor }}">{{ hint }}</span>
+</div>
+<div style="display: flex; gap: 8px; justify-content: center">
+<button type="button" class="mp" onClick="{{ chip134 }}" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">134 · monthly</button>
+<button type="button" class="mp" onClick="{{ chip400 }}" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">400 · finish it</button>
+</div>
+<span style="text-align: center; font-size: 14px; color: #C9CDD8">From Everyday account · SGD 5,882.11 available</span>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto">
+<button type="button" aria-label="1" onClick="{{ key_1 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">1</button>
+<button type="button" aria-label="2" onClick="{{ key_2 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">2</button>
+<button type="button" aria-label="3" onClick="{{ key_3 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">3</button>
+<button type="button" aria-label="4" onClick="{{ key_4 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">4</button>
+<button type="button" aria-label="5" onClick="{{ key_5 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">5</button>
+<button type="button" aria-label="6" onClick="{{ key_6 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">6</button>
+<button type="button" aria-label="7" onClick="{{ key_7 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">7</button>
+<button type="button" aria-label="8" onClick="{{ key_8 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">8</button>
+<button type="button" aria-label="9" onClick="{{ key_9 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">9</button>
+<button type="button" aria-label="." onClick="{{ key_dot }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">.</button>
+<button type="button" aria-label="0" onClick="{{ key_0 }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer">0</button>
+<button type="button" aria-label="Delete" onClick="{{ key_del }}" class="mp" style="height: 56px; border: none; border-radius: 14px; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 24px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"></path><path d="m12 9 6 6"></path><path d="m18 9-6 6"></path></svg></button>
+</div>
+</main>
+<div style="padding: 14px 16px 24px">
+<sc-if value="{{ finishes }}" hint-placeholder-val="{{ false }}"><a href="GoalDone.dc.html" class="mp" style="height: 54px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer">Add SGD {{ shown }}</a></sc-if>
+<sc-if value="{{ partial }}" hint-placeholder-val="{{ true }}"><button type="button" class="mp" onClick="{{ add }}" style="width: 100%; height: 54px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer; opacity: {{ op }}">Add SGD {{ shown }}</button></sc-if>
+</div>
+<sc-if value="{{ added }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(4, 5, 9, 0.66); animation: mfade 160ms ease-out both"></div>
+<section role="status" style="position: absolute; left: 0; right: 0; bottom: 0; background: #1C202C; border-top: 1px solid #303647; border-radius: 22px 22px 0 0; padding: 28px 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; animation: msheet 260ms cubic-bezier(0.23,1,0.32,1) both">
+<span style="width: 64px; height: 64px; border-radius: 32px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center; animation: mpop 320ms cubic-bezier(0.23,1,0.32,1) 80ms both"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<h2 style="margin: 6px 0 0; font-size: 20px; font-weight: 700">Money added</h2>
+<p style="margin: 0 0 10px; font-size: 15px; line-height: 1.45; color: #C9CDD8">{{ addedText }}</p>
+<div style="align-self: stretch; display: flex; flex-direction: column; gap: 10px"><a href="Goal.dc.html" class="mp" style="height: 54px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; cursor: pointer">Back to goal</a></div>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { v: '134', added: false }; }
+  renderVals() {
+    var fmt = function (v) { var neg = v < 0; v = Math.abs(v); var s = v.toFixed(2).split('.'); return (neg ? '− ' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1]; };
+    var fmt0 = function (v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+    var v = this.state.v;
+    var press = (k) => {
+      var c = this.state.v;
+      if (k === 'del') { c = c.slice(0, -1); }
+      else if (k === '.') { if (c.indexOf('.') < 0) c = (c || '0') + '.'; }
+      else { if (c.indexOf('.') >= 0 && c.split('.')[1].length >= 2) return; c = (c === '0' ? '' : c) + k; if (parseFloat(c) > 99999) return; }
+      this.setState({ v: c });
+    };
+    var n = parseFloat(v) || 0;
+    var left = 400 - n;
+    return {
+      key_1: () => press('1'), key_2: () => press('2'), key_3: () => press('3'), key_4: () => press('4'), key_5: () => press('5'), key_6: () => press('6'), key_7: () => press('7'), key_8: () => press('8'), key_9: () => press('9'), key_dot: () => press('.'), key_0: () => press('0'), key_del: () => press('del'), 
+      shown: v === '' ? '0' : (v.indexOf('.') >= 0 ? v : fmt0(n)),
+      hint: n <= 0 ? 'Type an amount' : (left > 0 ? 'SGD ' + fmt(left) + ' still to go after this' : 'This finishes the goal'),
+      hintColor: n > 0 && left <= 0 ? '#5FE0A2' : '#C9CDD8',
+      chip134: () => this.setState({ v: '134' }), chip400: () => this.setState({ v: '400' }),
+      finishes: n >= 400, partial: n < 400, op: n > 0 ? '1' : '0.5',
+      add: () => { if (n > 0) this.setState({ added: true }); },
+      added: this.state.added,
+      addedText: 'SGD ' + fmt(n) + ' moved from Everyday to Savings. Emergency fund is now SGD ' + fmt(9600 + n) + '.'
+    };
+  }
+}
+</script>
+</body>
+</html>

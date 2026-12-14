@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+@keyframes hv2rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hv2-press{transition:transform 120ms cubic-bezier(0.23,1,0.32,1)}
+.hv2-press:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 6px 20px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="34" height="22" viewBox="260 360 740 490" aria-hidden="true"><path d="M 315 822 L 395 822 Q 415 822 430 805 L 555 640 Q 590 605 625 632 L 668 662 L 602 582 Q 542 528 480 582 L 296 785 Q 285 822 315 822 Z" fill="#919CF9"></path><path d="M 578 822 L 660 822 Q 680 822 695 805 L 878 568 Q 912 532 938 558 C 930 520 905 490 865 490 C 840 490 818 500 800 518 L 562 790 Q 552 822 578 822 Z" fill="#919CF9"></path><circle cx="934" cy="429" r="44" fill="#3DD68C"></circle></svg>
+<h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em">Good afternoon</h1>
+</div>
+</header>
+
+<main style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; padding: 10px 16px 28px">
+
+<a href="Confirm.dc.html" class="hv2-press" style="animation: hv2rise 240ms cubic-bezier(0.23,1,0.32,1) both; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; box-sizing: border-box; border-radius: 16px; background: #232A55; border: 1px solid #3A4180; color: #ECEEF4; text-decoration: none">
+<span style="display: flex">
+<span style="width: 30px; height: 30px; border-radius: 15px; background: #3A1C22; color: #FF8F8F; border: 2px solid #232A55; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">M</span>
+<span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 15px; background: #3A2C14; color: #F5B451; border: 2px solid #232A55; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">F</span>
+<span style="width: 30px; height: 30px; margin-left: -8px; border-radius: 15px; background: #11313A; color: #5FD3DE; border: 2px solid #232A55; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">G</span>
+</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 600">3 purchases to confirm</span>
+<span style="font-size: 14px; color: #B4B9C9">From bank alerts · SGD 85.95</span>
+</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</a>
+
+<section aria-label="Net worth" style="animation: hv2rise 240ms cubic-bezier(0.23,1,0.32,1) 40ms both; flex-shrink: 0; position: relative; overflow: hidden; border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570">
+<div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 16px; color: #C9CDD8">Net worth</span>
+<span style="display: flex; align-items: center"><a href="NetWorth.dc.html" class="hv2-press" aria-label="Open net worth graph" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #C2C7FF; text-decoration: none; margin: -12px -12px -12px 0; background: rgba(12, 14, 20, 0.35)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></a></span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 6px">
+<span style="font-size: 16px; color: #C9CDD8">SGD</span>
+<span style="font-size: 36px; font-weight: 700; letter-spacing: -0.02em">{{ netWorth }}</span>
+<button type="button" onClick="{{ toggleHide }}" aria-label="{{ eyeLabel }}" aria-pressed="{{ hidden }}" style="align-self: center; width: 44px; height: 44px; margin: -6px 0 -6px -4px; border: none; background: none; color: #C9CDD8; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+</div>
+<span style="font-size: 15px; font-weight: 600; color: #3DD68C">▲ SGD {{ nwChange }} (+1.0%) <span style="font-weight: 400; color: #C9CDD8">this month</span></span>
+</div>
+<a href="NetWorth.dc.html" aria-label="Net worth trend, open graph" style="display: block"><svg width="358" height="72" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true" style="display: block; margin-top: 8px">
+<defs>
+<linearGradient id="hv2a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B66F0" stop-opacity="0.5"></stop><stop offset="1" stop-color="#2A3080" stop-opacity="0"></stop></linearGradient>
+</defs>
+<path d="M 0.0 58.0 C 4.2 56.7, 16.7 51.7, 25.0 50.5 C 33.3 49.2, 41.7 50.9, 50.0 50.6 C 58.3 50.4, 66.7 50.7, 75.0 49.0 C 83.3 47.3, 91.7 42.5, 100.0 40.3 C 108.3 38.1, 116.7 36.3, 125.0 35.9 C 133.3 35.5, 141.7 38.2, 150.0 37.9 C 158.3 37.5, 166.7 36.1, 175.0 33.8 C 183.3 31.5, 191.7 26.3, 200.0 24.1 C 208.3 21.9, 216.7 21.3, 225.0 20.6 C 233.3 19.9, 241.7 21.4, 250.0 19.8 C 258.3 18.2, 266.7 13.2, 275.0 10.9 C 283.3 8.6, 295.8 6.8, 300.0 6.0 L 300 64 L 0 64 Z" fill="url(#hv2a)"></path>
+<path d="M 0.0 58.0 C 4.2 56.7, 16.7 51.7, 25.0 50.5 C 33.3 49.2, 41.7 50.9, 50.0 50.6 C 58.3 50.4, 66.7 50.7, 75.0 49.0 C 83.3 47.3, 91.7 42.5, 100.0 40.3 C 108.3 38.1, 116.7 36.3, 125.0 35.9 C 133.3 35.5, 141.7 38.2, 150.0 37.9 C 158.3 37.5, 166.7 36.1, 175.0 33.8 C 183.3 31.5, 191.7 26.3, 200.0 24.1 C 208.3 21.9, 216.7 21.3, 225.0 20.6 C 233.3 19.9, 241.7 21.4, 250.0 19.8 C 258.3 18.2, 266.7 13.2, 275.0 10.9 C 283.3 8.6, 295.8 6.8, 300.0 6.0" fill="none" stroke="#A3AAFF" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+</svg></a>
+</section>
+
+<section aria-labelledby="hv2-month" style="animation: hv2rise 240ms cubic-bezier(0.23,1,0.32,1) 120ms both; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+<h2 id="hv2-month" style="margin: 0; font-size: 18px; font-weight: 600">December so far</h2>
+<a href="MoneyInOut.dc.html" class="hv2-press" aria-label="December details" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #C2C7FF; text-decoration: none; margin-right: -10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+</div>
+<a href="MoneyInOut.dc.html" class="hv2-press" style="display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 18px; background: #1C202C; border: 1px solid #303647; color: #ECEEF4; text-decoration: none">
+<span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #B4B9C9"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3DD68C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>Money in</span><span style="font-size: 20px; font-weight: 700">{{ moneyIn }}</span></span>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #B4B9C9"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF8F8F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>Money out</span><span style="font-size: 20px; font-weight: 700">{{ moneyOut }}</span></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #B4B9C9">Budget</span><span><strong style="font-weight: 600">SGD 1,513.70</strong> <span style="color: #B4B9C9">left of 2,000</span></span></span>
+<span role="img" aria-label="24% of budget used" style="position: relative; height: 10px; border-radius: 5px; background: #303647; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 24%; border-radius: 5px; background: linear-gradient(90deg, #5B66F0, #A3AAFF)"></span></span>
+<span style="font-size: 13px; color: #B4B9C9">On track · day 6 of 31</span>
+</span>
+</a>
+</section>
+
+<section aria-labelledby="hv2-acc" style="animation: hv2rise 240ms cubic-bezier(0.23,1,0.32,1) 160ms both; display: flex; flex-direction: column; gap: 12px">
+<h2 id="hv2-acc" style="margin: 0; padding: 0 4px; font-size: 18px; font-weight: 600">Your accounts</h2>
+<div style="border-radius: 18px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<a href="Activity.dc.html" style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #11313A; color: #5FD3DE; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M5 21V10"></path><path d="M19 21V10"></path><path d="M9 21V10"></path><path d="M15 21V10"></path><path d="m2 10 10-7 10 7"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500">Bank accounts</span><span style="font-size: 14px; color: #B4B9C9">3 accounts · available</span></span>
+<span style="font-size: 16px; font-weight: 600">{{ bank }}</span>
+</a>
+<a href="Activity.dc.html" style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #3A1C22; color: #FF8F8F; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500">Credit cards</span><span style="font-size: 14px; color: #B4B9C9">Outstanding</span></span>
+<span style="font-size: 16px; font-weight: 600">{{ cards }}</span>
+</a>
+<a href="Portfolio.dc.html" style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500">Portfolio</span><span style="font-size: 14px; color: #3DD68C">▲ 0.48% today</span></span>
+<span style="font-size: 16px; font-weight: 600">{{ portfolio }}</span>
+</a>
+</div>
+</section>
+
+<section aria-labelledby="hv2-bills" style="animation: hv2rise 240ms cubic-bezier(0.23,1,0.32,1) 200ms both; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+<h2 id="hv2-bills" style="margin: 0; font-size: 18px; font-weight: 600">Coming up</h2>
+<a href="Bills.dc.html" class="hv2-press" aria-label="See all upcoming bills" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #C2C7FF; text-decoration: none; margin-right: -10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+</div>
+<div style="border-radius: 18px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<div style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #282C3A">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #11313A; color: #5FD3DE; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">S</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500">Singtel mobile</span><span style="font-size: 14px; color: #B4B9C9">Due 7 Dec · Credit card</span></span>
+<span style="font-size: 16px; font-weight: 600">{{ bill1 }}</span>
+</div>
+<div style="display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #3A2C14; color: #F5B451; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">R</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500">Rent</span><span style="font-size: 14px; color: #B4B9C9">Due 8 Dec · Bank transfer</span></span>
+<span style="font-size: 16px; font-weight: 600">{{ bill2 }}</span>
+</div>
+</div>
+</section>
+
+</main>
+
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a href="Main.dc.html" aria-current="page" aria-label="Home" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #ECEEF4; font-size: 12px; font-weight: 600">
+<span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a href="ActivityQueue.dc.html" aria-label="Activity, 3 to confirm" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 12px; font-weight: 500">
+<span style="position: relative; height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><span aria-hidden="true" style="position: absolute; top: 0; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #5B66F0; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></span></a>
+<a href="AddAmount.dc.html" class="hv2-press" aria-label="Add transaction" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 12px; font-weight: 500">
+<span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a href="Ask.dc.html" aria-label="Ask Meridian" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 12px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a href="More.dc.html" aria-label="More" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 12px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { hidden: false };
+  }
+  renderVals() {
+    var h = this.state.hidden;
+    var m = function (v) { return h ? '••••••' : v; };
+    return {
+      hidden: h,
+      eyeLabel: h ? 'Show balances' : 'Hide balances',
+      toggleHide: () => this.setState({ hidden: !this.state.hidden }),
+      netWorth: m('124,580.40'),
+      nwChange: m('1,240.12'),
+      moneyIn: m('4,820.00'),
+      moneyOut: m('486.30'),
+      bank: m('18,402.11'),
+      cards: m('1,204.30'),
+      portfolio: m('86,233.95'),
+      bill1: m('42.80'),
+      bill2: m('2,300.00')
+    };
+  }
+}
+</script>
+</body>
+</html>

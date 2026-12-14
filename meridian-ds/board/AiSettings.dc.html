@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI provider</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 14px 16px 8px">
+<a href="Ask.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; background: #1C202C; color: #ECEEF4; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 18px; font-weight: 600">AI provider</h1>
+<span style="width: 44px"></span>
+</header>
+<main style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 20px">
+<section aria-label="Status" style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; animation: mrise 240ms cubic-bezier(0.23,1,0.32,1) both">
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 52px; height: 52px; flex: none; border-radius: 16px; background: rgba(12, 14, 20, 0.5); color: #C2C7FF; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 20px; font-weight: 700">{{ heroTitle }}</span><span style="font-size: 15px; color: #D5D8E2">{{ heroSub }}</span></span>
+</div>
+<span role="status" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 16px; background: {{ stBg }}; color: {{ stFg }}; font-size: 14px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{ stFg }}"></span>{{ stText }}</span>
+</section>
+<div style="border-radius: 18px; background: #1C202C; border: 1px solid #303647; overflow: hidden; animation: mrise 240ms cubic-bezier(0.23,1,0.32,1) 60ms both">
+<button type="button" class="mp" onClick="{{ openProvider }}" aria-haspopup="dialog" style="width: 100%; display: grid; grid-template-columns: 40px 1fr auto 18px; gap: 14px; align-items: center; min-height: 64px; padding: 10px 16px; border: none; border-bottom: 1px solid #282C3A; background: transparent; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg></span>
+<span style="font-size: 16px; font-weight: 500">Provider</span>
+<span style="max-width: 150px; font-size: 15px; color: {{ vProviderColor }}; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ vProvider }}</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{ hasProvider }}" hint-placeholder-val="{{ true }}"><button type="button" class="mp" onClick="{{ openModel }}" aria-haspopup="dialog" style="width: 100%; display: grid; grid-template-columns: 40px 1fr auto 18px; gap: 14px; align-items: center; min-height: 64px; padding: 10px 16px; border: none; border-bottom: 1px solid #282C3A; background: transparent; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #11313A; color: #5FD3DE; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"></rect><rect width="6" height="6" x="9" y="9" rx="1"></rect><path d="M15 2v2"></path><path d="M15 20v2"></path><path d="M2 15h2"></path><path d="M2 9h2"></path><path d="M20 15h2"></path><path d="M20 9h2"></path><path d="M9 2v2"></path><path d="M9 20v2"></path></svg></span>
+<span style="font-size: 16px; font-weight: 500">Model</span>
+<span style="max-width: 150px; font-size: 15px; color: {{ vModelColor }}; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ vModel }}</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</button></sc-if>
+<sc-if value="{{ hasProvider }}" hint-placeholder-val="{{ true }}"><button type="button" class="mp" onClick="{{ openKey }}" aria-haspopup="dialog" style="width: 100%; display: grid; grid-template-columns: 40px 1fr auto 18px; gap: 14px; align-items: center; min-height: 64px; padding: 10px 16px; border: none; border-bottom: 1px solid #282C3A; background: transparent; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"></path><path d="m21 2-9.6 9.6"></path><circle cx="7.5" cy="15.5" r="5.5"></circle></svg></span>
+<span style="font-size: 16px; font-weight: 500">API key</span>
+<span style="max-width: 150px; font-size: 15px; color: {{ vKeyColor }}; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ vKey }}</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</button></sc-if>
+<button type="button" class="mp" onClick="{{ openUse }}" aria-haspopup="dialog" style="width: 100%; display: grid; grid-template-columns: 40px 1fr auto 18px; gap: 14px; align-items: center; min-height: 64px; padding: 10px 16px; border: none; background: transparent; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #3A2C14; color: #F5B451; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"></path><path d="M3 18h.01"></path><path d="M3 6h.01"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M8 6h13"></path></svg></span>
+<span style="font-size: 16px; font-weight: 500">When it&#39;s used</span>
+<span style="max-width: 150px; font-size: 15px; color: {{ vUseColor }}; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ vUse }}</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</button>
+</div>
+<button type="button" onClick="{{ openPrivacy }}" aria-haspopup="dialog" style="display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1px solid #303647; background: #14161F; color: #D5D8E2; font-family: inherit; font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg><span>Your key never goes into your data, backups or sync. <span style="color: #C2C7FF; font-weight: 600">How your data is used</span></span></button>
+</main>
+<sc-if value="{{ sheet_provider }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close" onClick="{{ close }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.72); cursor: pointer; animation: mfade 200ms linear both"></button>
+<section role="dialog" aria-labelledby="sh-provider" style="position: relative; max-height: 86%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 24px 24px 0 0; background: #1C202C; border-top: 1px solid #303647; animation: msheet 320ms cubic-bezier(0.32,0.72,0,1) both">
+<span style="display: block; width: 40px; height: 5px; border-radius: 3px; background: #4A5270; margin: 4px auto 2px"></span>
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 id="sh-provider" style="margin: 0 4px; font-size: 20px; font-weight: 700">Provider</h2><button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #282C3A; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<div role="radiogroup" aria-labelledby="sh-provider" style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ providers }}" as="o" hint-placeholder-count="3">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" style="display: grid; grid-template-columns: 1fr 24px; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 2px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{ o.title }}</span><span style="font-size: 14px; line-height: 1.4; color: #D5D8E2">{{ o.sub }}</span></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" onClick="{{ o.pick }}" style="display: grid; grid-template-columns: 1fr 24px; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{ o.title }}</span><span style="font-size: 14px; line-height: 1.4; color: #B4B9C9">{{ o.sub }}</span></span><span></span></button></sc-if>
+</sc-for></div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ sheet_model }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close" onClick="{{ close }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.72); cursor: pointer; animation: mfade 200ms linear both"></button>
+<section role="dialog" aria-labelledby="sh-model" style="position: relative; max-height: 86%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 24px 24px 0 0; background: #1C202C; border-top: 1px solid #303647; animation: msheet 320ms cubic-bezier(0.32,0.72,0,1) both">
+<span style="display: block; width: 40px; height: 5px; border-radius: 3px; background: #4A5270; margin: 4px auto 2px"></span>
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 id="sh-model" style="margin: 0 4px; font-size: 20px; font-weight: 700">Model</h2><button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #282C3A; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<sc-if value="{{ showModels }}" hint-placeholder-val="{{ true }}">
+<div role="radiogroup" aria-labelledby="sh-model" style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ models }}" as="o" hint-placeholder-count="3">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" style="display: grid; grid-template-columns: 1fr 24px; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 2px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{ o.title }}</span><span style="font-size: 14px; line-height: 1.4; color: #D5D8E2">{{ o.sub }}</span></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" onClick="{{ o.pick }}" style="display: grid; grid-template-columns: 1fr 24px; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{ o.title }}</span><span style="font-size: 14px; line-height: 1.4; color: #B4B9C9">{{ o.sub }}</span></span><span></span></button></sc-if>
+</sc-for></div>
+<p style="margin: 0 4px; font-size: 14px; line-height: 1.45; color: #B4B9C9">{{ modelHelp }}</p>
+</sc-if>
+<sc-if value="{{ needsLoad }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0 4px; font-size: 15px; line-height: 1.45; color: #D5D8E2">Loads OpenRouter&#39;s public list of models that read images. Your key is not sent.</p>
+<button type="button" class="mp" onClick="{{ loadModels }}" style="height: 52px; border-radius: 14px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Load models</button>
+</sc-if>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ sheet_key }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close" onClick="{{ close }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.72); cursor: pointer; animation: mfade 200ms linear both"></button>
+<section role="dialog" aria-labelledby="sh-key" style="position: relative; max-height: 86%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 24px 24px 0 0; background: #1C202C; border-top: 1px solid #303647; animation: msheet 320ms cubic-bezier(0.32,0.72,0,1) both">
+<span style="display: block; width: 40px; height: 5px; border-radius: 3px; background: #4A5270; margin: 4px auto 2px"></span>
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 id="sh-key" style="margin: 0 4px; font-size: 20px; font-weight: 700">API key</h2><button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #282C3A; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<sc-if value="{{ keySaved }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: #14161F; border: 1px solid #303647">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"></path><path d="m21 2-9.6 9.6"></path><circle cx="7.5" cy="15.5" r="5.5"></circle></svg></span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{ keyStatus }}</span><span style="font-size: 14px; color: #B4B9C9">Sent only to {{ provName }}</span></span>
+</div>
+<button type="button" class="mp" onClick="{{ forget }}" style="height: 50px; border-radius: 14px; border: 1px solid #5A2A33; background: #2A1519; color: #FF9C9C; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Forget key</button>
+</sc-if>
+<sc-if value="{{ noKey }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #B4B9C9">{{ provName }} API key</span>
+<input type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px"></label>
+<a href="#" style="align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 36px; color: #C2C7FF; font-size: 14px; font-weight: 600; text-decoration: none">Get a key from {{ provName }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></a>
+<sc-if value="{{ remember }}" hint-placeholder-val="{{ false }}"><button type="button" role="checkbox" aria-checked="true" onClick="{{ toggleRemember }}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; border: none; background: none; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer"><span style="width: 24px; height: 24px; border-radius: 7px; background: #5B66F0; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>Remember on this device</button></sc-if>
+<sc-if value="{{ notRemember }}" hint-placeholder-val="{{ true }}"><button type="button" role="checkbox" aria-checked="false" onClick="{{ toggleRemember }}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; border: none; background: none; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer"><span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 7px; border: 2px solid #7C86FF"></span>Remember on this device</button></sc-if>
+<p style="margin: 0 4px; font-size: 14px; line-height: 1.45; color: #B4B9C9">Without Remember, the key is forgotten when you close the app. Remembered keys are stored unencrypted on this device.</p>
+<button type="button" class="mp" onClick="{{ saveKey }}" style="height: 52px; border-radius: 14px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Save key</button>
+</sc-if>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ sheet_use }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close" onClick="{{ close }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.72); cursor: pointer; animation: mfade 200ms linear both"></button>
+<section role="dialog" aria-labelledby="sh-use" style="position: relative; max-height: 86%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 24px 24px 0 0; background: #1C202C; border-top: 1px solid #303647; animation: msheet 320ms cubic-bezier(0.32,0.72,0,1) both">
+<span style="display: block; width: 40px; height: 5px; border-radius: 3px; background: #4A5270; margin: 4px auto 2px"></span>
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 id="sh-use" style="margin: 0 4px; font-size: 20px; font-weight: 700">When it&#39;s used</h2><button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #282C3A; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<p style="margin: 0 4px; font-size: 15px; line-height: 1.45; color: #D5D8E2">Each feature asks before sending, once per session. Agreeing for one doesn&#39;t count for the others.</p>
+<div style="border-radius: 16px; background: #14161F; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ uses }}" as="u" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border-bottom: 1px solid #282C3A"><span style="font-size: 16px; font-weight: 500">{{ u.name }}</span><span style="font-size: 14px; line-height: 1.4; color: #B4B9C9">{{ u.sub }}</span></div>
+</sc-for>
+</div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ sheet_privacy }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close" onClick="{{ close }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.72); cursor: pointer; animation: mfade 200ms linear both"></button>
+<section role="dialog" aria-labelledby="sh-privacy" style="position: relative; max-height: 86%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 24px 24px 0 0; background: #1C202C; border-top: 1px solid #303647; animation: msheet 320ms cubic-bezier(0.32,0.72,0,1) both">
+<span style="display: block; width: 40px; height: 5px; border-radius: 3px; background: #4A5270; margin: 4px auto 2px"></span>
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 id="sh-privacy" style="margin: 0 4px; font-size: 20px; font-weight: 700">How your data is used</h2><button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #282C3A; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<p style="margin: 0 4px; font-size: 15px; line-height: 1.55; color: #D5D8E2">{{ privacy }}</p>
+</section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { provider: 'anthropic', keys: { anthropic: 'session' }, remember: false, model: { anthropic: 'opus', openrouter: null }, orLoaded: false, sheet: null }; }
+  renderVals() {
+    var s = this.state, p = s.provider;
+    var INFO = {
+      none: ['None', 'Receipts are typed in by you. Ask answers on this device.', ''],
+      anthropic: ['Anthropic', 'Claude models. Anthropic sees what is sent.', 'Anthropic, the company that makes the model'],
+      openrouter: ['OpenRouter', 'Many models. Two companies see what is sent.', 'OpenRouter and the company running the chosen model']
+    };
+    var AM = [['opus', 'Claude Opus 5.5', 'Smartest. Best for tricky receipts and longer questions.'], ['sonnet', 'Claude Sonnet 5.5', 'Balanced speed and quality.'], ['haiku', 'Claude Haiku 5.5', 'Fastest and cheapest.']];
+    var OM = [['gemini', 'Google Gemini Flash', 'Reads photos and PDFs'], ['gpt', 'OpenAI GPT mini', 'Reads photos only'], ['pixtral', 'Mistral Pixtral', 'Reads photos only']];
+    var list = p === 'anthropic' ? AM : OM;
+    var chosen = s.model[p];
+    var chosenRow = list.filter(function (m) { return m[0] === chosen; })[0];
+    var key = p !== 'none' ? s.keys[p] : null;
+    var name = p === 'none' ? '' : INFO[p][0];
+    var setKey = (v) => { var k = Object.assign({}, this.state.keys); if (v) k[p] = v; else delete k[p]; this.setState({ keys: k }); };
+    var open = (k) => () => this.setState({ sheet: k });
+    var ready = p !== 'none' && !!key && !!chosenRow;
+    var st = p === 'none' ? ['Off', '#282C3A', '#D5D8E2'] : !key ? ['Needs a key', '#3A2C14', '#F5C67A'] : !chosenRow ? ['Needs a model', '#3A2C14', '#F5C67A'] : ['Ready', '#12332A', '#9BF0C6'];
+    var R = {
+      sheet_provider: s.sheet === 'provider', sheet_model: s.sheet === 'model', sheet_key: s.sheet === 'key', sheet_use: s.sheet === 'use', sheet_privacy: s.sheet === 'privacy',
+      close: () => this.setState({ sheet: null }),
+      openProvider: open('provider'), openModel: open('model'), openKey: open('key'), openUse: open('use'), openPrivacy: open('privacy'),
+      heroTitle: p === 'none' ? 'AI is off' : (chosenRow ? chosenRow[1] : name),
+      heroSub: p === 'none' ? 'Receipts are typed by you. Ask answers on this device.' : 'via ' + name + ' · reads receipts and powers Ask',
+      stText: st[0], stBg: st[1], stFg: st[2],
+      hasProvider: p !== 'none', provName: name,
+      vProvider: INFO[p][0], vProviderColor: '#D5D8E2',
+      vModel: chosenRow ? chosenRow[1].replace('Claude ', '') : 'Not chosen', vModelColor: chosenRow ? '#D5D8E2' : '#F5C67A',
+      vKey: !key ? 'Not added' : key === 'device' ? 'Remembered' : 'This session', vKeyColor: key ? '#D5D8E2' : '#F5C67A',
+      vUse: '3 features', vUseColor: '#D5D8E2',
+      providers: ['none', 'anthropic', 'openrouter'].map((id) => ({ title: INFO[id][0], sub: INFO[id][1], on: p === id, off: p !== id, pick: () => this.setState({ provider: id, sheet: null }) })),
+      keySaved: !!key, noKey: !key,
+      keyStatus: key === 'device' ? 'Key remembered on this device' : 'Key saved for this session',
+      forget: () => setKey(null), saveKey: () => { setKey(this.state.remember ? 'device' : 'session'); this.setState({ sheet: null }); },
+      remember: s.remember, notRemember: !s.remember, toggleRemember: () => this.setState({ remember: !this.state.remember }),
+      showModels: p === 'anthropic' || s.orLoaded, needsLoad: p === 'openrouter' && !s.orLoaded,
+      loadModels: () => this.setState({ orLoaded: true }),
+      models: list.map((m) => ({ title: m[1], sub: m[2], on: chosen === m[0], off: chosen !== m[0], pick: () => { var mm = Object.assign({}, this.state.model); mm[p] = m[0]; this.setState({ model: mm, sheet: null }); } })),
+      modelHelp: p === 'anthropic' ? 'All of these read photos and PDFs.' : 'For PDF receipts, pick a model that reads PDFs.',
+      uses: [['Reading receipts', 'Sends the receipt photo or PDF.'], ['Ask Meridian', 'Sends a summary of your figures: monthly totals, categories, budget, goal and plan names.'], ['Category suggestions', 'Sends the descriptions it is suggesting for.']].map(function (u) { return { name: u[0], sub: u[1] }; }),
+      privacy: p === 'none' ? 'Nothing is sent anywhere. Everything stays on this device unless you turn on encrypted Google Drive sync.' : 'What you agree to send goes straight from your phone to ' + INFO[p][2] + ', using your own key. Your key never goes into your data, backups or sync, and no account names, shops or single transactions are sent for Ask.'
+    };
+    return R;
+  }
+}
+</script>
+</body>
+</html>

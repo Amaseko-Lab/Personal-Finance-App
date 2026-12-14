@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="More.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Plan for December</h1>
+<span></span>
+</header>
+<main style="flex: 1; overflow-y: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 18px">
+<section aria-label="Forecast" style="border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; color: #C9CDD8">Everyday account on 31 Dec, if you stick to plan</span>
+<span style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 16px; color: #C9CDD8">SGD</span><span style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">{{ end }}</span></span>
+<span style="font-size: 14px; color: #C9CDD8">Today SGD 5,882.11</span>
+<svg viewBox="0 0 326 132" width="100%" height="132" role="img" aria-label="{{ chartAria }}" style="display: block; margin-top: 10px">
+<defs><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C86FF" stop-opacity="0.45"/><stop offset="1" stop-color="#7C86FF" stop-opacity="0"/></linearGradient></defs>
+<line x1="0" x2="326" y1="{{ cushionY }}" y2="{{ cushionY }}" stroke="#F5B451" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="{{ area }}" fill="url(#pa)"/>
+<polyline points="{{ line }}" fill="none" stroke="#A3AAFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="{{ lowX }}" cy="{{ lowY }}" r="5" fill="#14161F" stroke="{{ lowColor }}" stroke-width="3"/>
+</svg>
+<span style="display: flex; justify-content: space-between; font-size: 12px; color: #C9CDD8"><span>6 Dec</span><span>26 Dec · pay day</span><span>31 Dec</span></span>
+<span style="margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; color: {{ lowColor }}; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 5px; border: 3px solid {{ lowColor }}; box-sizing: border-box"></span>{{ lowText }}</span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #C9CDD8"><span style="width: 14px; border-top: 2px dashed #F5B451"></span>Your SGD 1,000 cushion</span>
+</section>
+
+<section aria-labelledby="try-h" style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="try-h" style="margin: 0; font-size: 17px; font-weight: 600">Try a one-off cost</h2>
+<label style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #C9CDD8">Amount (SGD)</span>
+<input type="text" inputmode="decimal" value="{{ extra }}" onInput="{{ setExtra }}" placeholder="For example, 600" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px; outline-color: #7C86FF"></label>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: #C9CDD8">When</span><div role="group" style="display: flex; gap: 8px">
+<sc-for list="{{ whens }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div></div>
+<sc-if value="{{ hasExtra }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 15px; line-height: 1.45; font-weight: 500; color: {{ verdictColor }}">{{ verdict }}</p></sc-if>
+</section>
+
+<section aria-labelledby="pl-h" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="pl-h" style="margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600">What the plan includes</h2>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<a href="{{ r.href }}" style="display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="font-size: 13px; font-weight: 600; color: #C9CDD8">{{ r.day }}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 500">{{ r.name }}</span><span style="font-size: 13px; color: #B4B9C9">{{ r.sub }}</span></span>
+<span style="font-size: 15px; font-weight: 600; color: {{ r.color }}">{{ r.amt }}</span>
+</a>
+</sc-for>
+</div>
+<p style="margin: 0 4px; font-size: 13px; line-height: 1.5; color: #B4B9C9">Card purchases are counted when the card bill is paid on 28 Dec. Tap a row to see it.</p>
+</section>
+</main>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" class="mp" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #ECEEF4; font-weight: 600"><span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { extra: '', when: 'This week' }; }
+  renderVals() {
+    var fmt = function (v) { var neg = v < 0; v = Math.abs(v); var s = v.toFixed(2).split('.'); return (neg ? '− ' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1]; };
+    var fmt0 = function (v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+    var s = this.state;
+    var extra = parseFloat(String(s.extra).replace(/,/g, '')) || 0;
+    var extraDay = s.when === 'This week' ? 10 : 27;
+    var events = { 8: -2300, 15: -182.40, 26: 2400 - 559, 28: -1204.30 };
+    var daily = 1513.70 / 25;
+    var bal = 5882.11, vals = [bal];
+    for (var d = 7; d <= 31; d++) { bal += (events[d] || 0) - daily - (d === extraDay ? extra : 0); vals.push(bal); }
+    var lowI = 0; vals.forEach(function (v, k) { if (v < vals[lowI]) lowI = k; });
+    var mn = 0, mx = 6500;
+    var X = function (k) { return Math.round(k / (vals.length - 1) * 326 * 10) / 10; };
+    var Y = function (v) { return Math.round((124 - (v - mn) / (mx - mn) * 116) * 10) / 10; };
+    var pts = vals.map(function (v, k) { return X(k) + ',' + Y(v); });
+    var low = vals[lowI], lowDay = lowI + 6;
+    var end = vals[vals.length - 1];
+    var below = low < 1000;
+    return {
+      end: fmt(end), line: pts.join(' '), area: 'M0,132 L' + pts.join(' L') + ' L326,132 Z',
+      cushionY: Y(1000), lowX: X(lowI), lowY: Y(low), lowColor: below ? '#FF9C9C' : '#5FE0A2',
+      lowText: 'Lowest SGD ' + fmt0(low) + ' on ' + lowDay + ' Dec' + (below ? ', below your cushion' : ', above your cushion'),
+      chartAria: 'Everyday balance forecast from 6 to 31 December. Lowest SGD ' + fmt0(low) + ' on ' + lowDay + ' Dec, ending at SGD ' + fmt0(end),
+      extra: s.extra, setExtra: (e) => this.setState({ extra: e.target.value }),
+      whens: ['This week', 'After pay day'].map((l) => ({ label: l, on: s.when === l, off: s.when !== l, pick: () => this.setState({ when: l }) })),
+      hasExtra: extra > 0,
+      verdict: below ? 'This would take you SGD ' + fmt0(1000 - low) + ' below your cushion on ' + lowDay + ' Dec. Waiting until after pay day helps.' : 'This fits. You would still have at least SGD ' + fmt0(low) + ' all month.',
+      verdictColor: below ? '#FF9C9C' : '#5FE0A2',
+      rows: [
+        { day: '8 Dec', name: 'Rent', sub: 'Bank transfer', amt: '− 2,300.00', color: '#ECEEF4', href: 'Bills.dc.html' },
+        { day: '15 Dec', name: 'SP Group', sub: 'GIRO', amt: '− 182.40', color: '#ECEEF4', href: 'Bills.dc.html' },
+        { day: '26 Dec', name: 'Salary', sub: 'Expected, same as November', amt: '+ 2,400.00', color: '#3DD68C', href: 'MoneyInOut.dc.html' },
+        { day: '26 Dec', name: 'Goal transfers', sub: 'Emergency fund 134 · Japan trip 425', amt: '− 559.00', color: '#ECEEF4', href: 'Goals.dc.html' },
+        { day: '28 Dec', name: 'Credit card bill', sub: 'Paid in full', amt: '− 1,204.30', color: '#ECEEF4', href: 'Bills.dc.html' },
+        { day: 'Daily', name: 'Day-to-day spending', sub: 'What is left in your budget, about 61 a day', amt: '− 1,513.70', color: '#ECEEF4', href: 'Budget.dc.html' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

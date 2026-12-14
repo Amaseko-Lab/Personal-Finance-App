@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amount</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 14px 16px 8px">
+<a href="Main.dc.html" class="mp" aria-label="Close" style="width: 44px; height: 44px; border-radius: 22px; background: #1C202C; color: #ECEEF4; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 18px; font-weight: 600">New transaction</h1>
+<span style="width: 44px"></span>
+</header>
+<div role="radiogroup" aria-label="Money out or in" style="margin: 8px auto 0; display: flex; padding: 4px; border-radius: 14px; background: #1C202C; border: 1px solid #303647">
+<sc-if value="{{ isOut }}" hint-placeholder-val="{{ true }}">
+<button type="button" role="radio" aria-checked="true" style="height: 40px; padding: 0 22px; border-radius: 10px; border: none; background: #3A1C22; color: #FF9C9C; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">− Money out</button>
+<button type="button" role="radio" aria-checked="false" onClick="{{ setIn }}" style="height: 40px; padding: 0 22px; border-radius: 10px; border: none; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">+ Money in</button>
+</sc-if>
+<sc-if value="{{ isIn }}" hint-placeholder-val="{{ false }}">
+<button type="button" role="radio" aria-checked="false" onClick="{{ setOut }}" style="height: 40px; padding: 0 22px; border-radius: 10px; border: none; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">− Money out</button>
+<button type="button" role="radio" aria-checked="true" style="height: 40px; padding: 0 22px; border-radius: 10px; border: none; background: #12332A; color: #5FE0A2; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">+ Money in</button>
+</sc-if>
+</div>
+<div aria-live="polite" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+<span style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 22px; font-weight: 500; color: #B4B9C9">SGD</span><span style="font-size: 64px; font-weight: 700; letter-spacing: -0.03em">{{ shown }}</span></span>
+<span style="font-size: 15px; color: #B4B9C9">Everyday account</span>
+</div>
+<nav aria-label="Other ways to add" style="display: flex; justify-content: center; gap: 8px; padding: 0 16px 14px">
+<a href="AddCamera.dc.html" class="mp" style="height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Scan receipt</a>
+<a href="AddPickFile.dc.html" class="mp" style="height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1px solid #3A4160; background: #1C202C; color: #ECEEF4; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>Import statement</a>
+</nav>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 16px">
+<sc-for list="{{ keys }}" as="k" hint-placeholder-count="12">
+<sc-if value="{{ k.digit }}" hint-placeholder-val="{{ true }}"><button type="button" class="mp" onClick="{{ k.press }}" style="height: 62px; border-radius: 16px; border: none; background: #1C202C; color: #ECEEF4; font-family: inherit; font-size: 26px; font-weight: 500; cursor: pointer">{{ k.label }}</button></sc-if>
+<sc-if value="{{ k.del }}" hint-placeholder-val="{{ false }}"><button type="button" class="mp" aria-label="Delete last digit" onClick="{{ k.press }}" style="height: 62px; border-radius: 16px; border: none; background: #1C202C; color: #ECEEF4; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"></path><path d="m12 9 6 6"></path><path d="m18 9-6 6"></path></svg></button></sc-if>
+</sc-for>
+</div>
+<div style="padding: 16px 16px 24px"><a href="AddDetails.dc.html" class="mp" style="height: 54px; border-radius: 16px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none"><span>Next</span></a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { amt: '12.50', out: true };
+  }
+  renderVals() {
+    var a = this.state.amt;
+    var press = (k) => () => {
+      var s = this.state.amt;
+      if (k === 'del') s = s.slice(0, -1);
+      else if (k === '.') { if (s.indexOf('.') < 0) s = (s || '0') + '.'; }
+      else {
+        var dot = s.indexOf('.');
+        if (dot >= 0 && s.length - dot > 2) return;
+        if (s.replace('.', '').length >= 7) return;
+        s = (s === '0' ? '' : s) + k;
+      }
+      this.setState({ amt: s });
+    };
+    var shown = a === '' ? '0' : a;
+    var parts = shown.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return {
+      shown: parts.join('.'),
+      isOut: this.state.out, isIn: !this.state.out,
+      setIn: () => this.setState({ out: false }), setOut: () => this.setState({ out: true }),
+      keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"].map(function (k) { return { label: k, digit: k !== 'del', del: k === 'del', press: press(k) }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

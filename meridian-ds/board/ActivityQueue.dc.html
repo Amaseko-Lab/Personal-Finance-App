@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Activity with purchases to confirm</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 4px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em">Activity</h1>
+<a href="ActivityFilters.dc.html" class="mp" aria-label="Filter and sort" style="width: 44px; height: 44px; margin-right: -10px; color: #C2C7FF; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg></a>
+</header>
+<div role="group" aria-label="Sort and filter" style="display: flex; gap: 8px; padding: 10px 16px 4px; overflow-x: auto">
+<a href="ActivityFilters.dc.html" class="mp" style="flex: none; height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; text-decoration: none; border: 1px solid #7C86FF; background: #262C5A; color: #ECEEF4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg>Sort: Newest</a>
+<a href="ActivityFilters.dc.html" class="mp" style="flex: none; height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; text-decoration: none; border: 1px solid #3A4054; background: transparent; color: #ECEEF4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C2C7FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>Filters</a>
+<a href="Activity.dc.html" class="mp" style="flex: none; height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; text-decoration: none; border: 1px solid #3A4054; background: transparent; color: #ECEEF4">All transactions</a>
+</div>
+
+
+<main style="flex: 1; overflow-y: auto; padding-top: 8px">
+
+<sc-if value="{{ hasQueue }}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="q-h" style="margin: 0 16px 20px; border-radius: 18px; background: #1C202C; border: 1px solid #3A4160; overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 10px">
+<h2 id="q-h" style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600">To confirm <span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; background: #5B66F0; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ count }}</span></h2>
+<sc-if value="{{ canBatch }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ confirmReady }}" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{ batchLabel }}</button>
+</sc-if>
+</div>
+<sc-for list="{{ queue }}" as="q" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; border-top: 1px solid #282C3A">
+<a href="Confirm.dc.html" style="display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 12px 0 12px 16px; min-width: 0; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; background: {{ q.bg }}; color: {{ q.fg }}">{{ q.ini }}</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<span style="display: flex; align-items: baseline; gap: 10px; min-width: 0">
+<span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 500">{{ q.name }}</span>
+<span style="flex: none; white-space: nowrap; font-size: 15px; font-weight: 600"><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">SGD </span>{{ q.amt }}</span>
+</span>
+<sc-if value="{{ q.ready }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; line-height: 1.35; color: #A6ACBD">{{ q.cat }} · {{ q.acc }}</span></sc-if>
+<sc-if value="{{ q.needs }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; line-height: 1.35; color: #F5B451">{{ q.needText }}</span></sc-if>
+</span>
+</a>
+<sc-if value="{{ q.ready }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ q.confirm }}" aria-label="{{ q.confirmLabel }}" style="width: 40px; height: 40px; margin: 0 auto; border-radius: 20px; border: 1px solid #5B66F0; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></button>
+</sc-if>
+<sc-if value="{{ q.needs }}" hint-placeholder-val="{{ false }}">
+<a href="Confirm.dc.html" aria-label="{{ q.openLabel }}" style="width: 40px; height: 40px; margin: 0 auto; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #A6ACBD"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin: 0 16px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 8px 0 16px; border-radius: 12px; background: #303547; font-size: 14px">
+<span>{{ toast }}</span>
+<button type="button" onClick="{{ undo }}" style="height: 40px; padding: 0 12px; border: none; background: none; color: #A3AAFF; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Undo</button>
+</div>
+</sc-if>
+
+<h2 style="margin: 0; padding: 10px 20px; background: #191C27; border-top: 1px solid #282C3A; border-bottom: 1px solid #282C3A; font-size: 13px; font-weight: 500; color: #A6ACBD">Today, 2 Dec 2026</h2>
+<sc-for list="{{ saved }}" as="t" hint-placeholder-count="1">
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; padding: 16px 20px; border-bottom: 1px solid #252935; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.ini }}</span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 500">{{ t.name }}</span><span style="font-size: 13px; color: #A6ACBD">{{ t.cat }} · {{ t.acc }}</span></span>
+<span style="grid-column: 2; justify-self: end; font-size: 17px; font-weight: 600"><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">SGD </span>− {{ t.amt }}</span>
+</a>
+</sc-for>
+<a href="Transaction.dc.html" style="display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; padding: 16px 20px; border-bottom: 1px solid #252935; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">S</span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 500">Shopee</span><span style="font-size: 13px; color: #A6ACBD">Shopping · Credit card</span></span>
+<span style="grid-column: 2; justify-self: end; font-size: 17px; font-weight: 600"><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">SGD </span>− 36.90</span>
+</a>
+</main>
+
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="ActivityQueue.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #ECEEF4; font-size: 11px; font-weight: 600">
+<span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { done: [], last: [] };
+  }
+  renderVals() {
+    var items = [
+      { id: 'm', ini: 'M', name: "McDonald's", amt: '9.45', cat: 'Dining', acc: 'Everyday account', bg: '#3A1C22', fg: '#FF8F8F', ready: true },
+      { id: 'f', ini: 'F', name: 'FairPrice Finest', amt: '62.35', cat: 'Groceries', acc: 'Credit card', bg: '#3A2C14', fg: '#F5B451', ready: false, needText: 'Might already be recorded' },
+      { id: 'g', ini: 'G', name: 'Grab ride', amt: '14.20', cat: 'Transport', acc: 'Credit card', bg: '#11313A', fg: '#5FD3DE', ready: false, needText: 'Check account and category' },
+      { id: 'h', ini: 'C', name: 'Courts Megastore Tampines', amt: '12,849.00', cat: 'Shopping', acc: 'Credit card', bg: '#262C5A', fg: '#A3AAFF', ready: true },
+      { id: 'p', ini: 'P', name: 'PayNow to J. Tan', amt: '25.00', cat: 'Transfers out', acc: 'Everyday account', bg: '#2B1F45', fg: '#C1A2FF', ready: true }
+    ];
+    var done = this.state.done;
+    var left = items.filter(function (x) { return done.indexOf(x.id) === -1; });
+    var readyLeft = left.filter(function (x) { return x.ready; });
+    var take = (ids, text) => this.setState({ done: this.state.done.concat(ids), last: ids, toast: text });
+    return {
+      hasQueue: left.length > 0,
+      count: left.length,
+      canBatch: readyLeft.length > 1,
+      batchLabel: 'Confirm ' + readyLeft.length + ' ready',
+      confirmReady: () => take(readyLeft.map(function (x) { return x.id; }), 'Saved ' + readyLeft.length + ' purchases'),
+      queue: left.map((x) => Object.assign({}, x, {
+        needs: !x.ready,
+        confirmLabel: 'Confirm ' + x.name + ', SGD ' + x.amt + ', ' + x.cat,
+        openLabel: 'Review ' + x.name,
+        confirm: () => take([x.id], 'Saved ' + x.name + ' · SGD ' + x.amt)
+      })),
+      saved: items.filter(function (x) { return done.indexOf(x.id) !== -1; }),
+      hasToast: !!this.state.toast && this.state.last.length > 0,
+      toast: this.state.toast,
+      undo: () => {
+        var last = this.state.last;
+        this.setState({ done: this.state.done.filter(function (id) { return last.indexOf(id) === -1; }), last: [], toast: null });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

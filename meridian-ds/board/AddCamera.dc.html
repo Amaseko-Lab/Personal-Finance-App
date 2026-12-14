@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scan a receipt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#9EA4B6}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes mglow{from{background-color:#2A3080}to{background-color:transparent}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+@keyframes mscanline{0%{top:8%}100%{top:88%}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<div style="position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 40%, #2A2E3A 0%, #0A0B10 70%)"></div>
+<header style="position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px">
+<a href="AddAmount.dc.html" class="mp" aria-label="Close camera" style="width: 44px; height: 44px; border-radius: 22px; background: rgba(12, 14, 20, 0.7); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+<button type="button" class="mp" aria-label="Flash" aria-pressed="false" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: rgba(12, 14, 20, 0.7); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path></svg></button>
+</header>
+<p style="position: relative; margin: 4px 24px 0; padding: 10px 16px; align-self: center; border-radius: 14px; background: rgba(12, 14, 20, 0.8); font-size: 15px; font-weight: 500; text-align: center">Hold steady. It snaps on its own.</p>
+<div style="position: relative; flex: 1; display: flex; align-items: center; justify-content: center">
+<div aria-hidden="true" style="position: relative; width: 220px; height: 400px; transform: rotate(-3deg); background: #F2EFE6; border-radius: 4px; padding: 22px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 9px; color: #3A3A3A; font-family: ui-monospace, monospace; font-size: 11px; box-shadow: 0 20px 40px rgba(0,0,0,0.5)">
+<span style="text-align: center; font-weight: 700; font-size: 14px">FAIRPRICE FINEST</span>
+<span style="text-align: center">Bukit Timah Plaza</span>
+<span style="border-top: 1px dashed #999"></span>
+<span style="display: flex; justify-content: space-between"><span>MILK 2L</span><span>6.95</span></span>
+<span style="display: flex; justify-content: space-between"><span>EGGS 10S</span><span>4.20</span></span>
+<span style="display: flex; justify-content: space-between"><span>BREAD WHOLEMEAL</span><span>3.80</span></span>
+<span style="display: flex; justify-content: space-between"><span>CHICKEN THIGH</span><span>12.40</span></span>
+<span style="display: flex; justify-content: space-between"><span>APPLES 1KG</span><span>5.50</span></span>
+<span style="display: flex; justify-content: space-between"><span>RICE 5KG</span><span>16.90</span></span>
+<span style="display: flex; justify-content: space-between"><span>DETERGENT</span><span>12.60</span></span>
+<span style="border-top: 1px dashed #999"></span>
+<span style="display: flex; justify-content: space-between; font-weight: 700; font-size: 13px"><span>TOTAL</span><span>62.35</span></span>
+<span>VISA ****4417</span>
+<span>06/12/2026 09:10</span>
+</div>
+<span aria-hidden="true" style="position: absolute; left: 70px; top: 40px; width: 36px; height: 36px; border-left: 4px solid #7C86FF; border-top: 4px solid #7C86FF; border-radius: 8px 0 0 0"></span>
+<span aria-hidden="true" style="position: absolute; right: 70px; top: 40px; width: 36px; height: 36px; border-right: 4px solid #7C86FF; border-top: 4px solid #7C86FF; border-radius: 0 8px 0 0"></span>
+<span aria-hidden="true" style="position: absolute; left: 70px; bottom: 40px; width: 36px; height: 36px; border-left: 4px solid #7C86FF; border-bottom: 4px solid #7C86FF; border-radius: 0 0 0 8px"></span>
+<span aria-hidden="true" style="position: absolute; right: 70px; bottom: 40px; width: 36px; height: 36px; border-right: 4px solid #7C86FF; border-bottom: 4px solid #7C86FF; border-radius: 0 0 8px 0"></span>
+<span aria-hidden="true" style="position: absolute; left: 80px; right: 80px; height: 3px; border-radius: 2px; background: #A3AAFF; box-shadow: 0 0 16px #7C86FF; animation: mscanline 1.6s ease-in-out infinite alternate"></span>
+</div>
+<div style="position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 32px 36px">
+<button type="button" class="mp" aria-label="Pick a photo" style="justify-self: start; width: 52px; height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.3); background: rgba(12, 14, 20, 0.7); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg></button>
+<a href="AddReading.dc.html" class="mp" aria-label="Take photo" style="width: 80px; height: 80px; border-radius: 40px; border: 4px solid #FFFFFF; box-sizing: border-box; display: flex; align-items: center; justify-content: center"><span style="width: 62px; height: 62px; border-radius: 31px; background: #FFFFFF"></span></a>
+<span></span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

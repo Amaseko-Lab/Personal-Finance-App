@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bank accounts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+input::placeholder{color:#8F95A8}
+@keyframes mrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes msheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.mp{transition:transform 120ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.mp:active{transform:scale(0.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="NetWorth.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Bank accounts</h1>
+<span></span>
+</header>
+<main style="flex: 1; overflow-y: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 20px">
+<section aria-label="Total" style="border-radius: 22px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570; padding: 20px 20px 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; color: #C9CDD8">In 3 accounts</span>
+<span style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 16px; color: #C9CDD8">SGD</span><span style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">18,402.11</span></span>
+<span style="font-size: 15px; font-weight: 600; color: #3DD68C">▲ SGD {{ chg }} <span style="font-weight: 400; color: #C9CDD8">{{ chgWhen }}</span></span>
+<div style="margin-top: 10px"><svg viewBox="0 0 326 120" width="100%" height="120" role="img" aria-label="{{ aria }}" style="display: block"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C86FF" stop-opacity="0.45"/><stop offset="1" stop-color="#7C86FF" stop-opacity="0"/></linearGradient></defs><path d="{{ area }}" fill="url(#ar)"/><polyline points="{{ line }}" fill="none" stroke="#A3AAFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+<div role="group" style="display: flex; gap: 8px; justify-content: space-between">
+<sc-for list="{{ ranges }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button></sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #B4B9C9; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button></sc-if>
+</sc-for>
+</div>
+</section>
+<section aria-labelledby="ac-h" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="ac-h" style="margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600">Accounts</h2>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ accts }}" as="a" hint-placeholder-count="3">
+<a href="Activity.dc.html" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M5 21V10"></path><path d="M19 21V10"></path><path d="M9 21V10"></path><path d="M15 21V10"></path><path d="m2 10 10-7 10 7"></path></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{ a.name }}</span><span style="font-size: 13px; color: #B4B9C9">{{ a.meta }}</span></span>
+<span style="font-size: 15px; font-weight: 600">{{ a.amt }}</span>
+<span style="color: #A6ACBD; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+</a>
+</sc-for>
+</div>
+<p style="margin: 0 4px; font-size: 13px; line-height: 1.5; color: #B4B9C9">Balances update from bank alerts. Last update 6 Dec, 08:12.</p>
+</section>
+</main>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #ECEEF4; font-weight: 600"><span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" class="mp" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; font-size: 11px; color: #B4B9C9; font-weight: 500"><span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { r: '6M' }; }
+  renderVals() {
+    
+    var mk = function (vals) {
+      var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rg = (mx - mn) || 1;
+      var pts = vals.map(function (v, k) { return [Math.round(k / (vals.length - 1) * 326 * 10) / 10, Math.round((112 - (v - mn) / rg * 100) * 10) / 10]; });
+      var line = pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ');
+      return { line: line, area: 'M0,120 L' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' L') + ' L326,120 Z' };
+    };
+    var data = {
+      '1M': { v: [17890, 18020, 17760, 17910, 18110, 17980, 18402], chg: '512.40', when: 'in the last month' },
+      '6M': { v: [14820, 15640, 16210, 16050, 17290, 17890, 18402], chg: '3,582.11', when: 'in 6 months' },
+      '1Y': { v: [11200, 12050, 12900, 13480, 14820, 16210, 18402], chg: '7,202.11', when: 'in a year' },
+      'All': { v: [6400, 8100, 9900, 11200, 14820, 16210, 18402], chg: '12,002.11', when: 'since you joined' }
+    };
+    var d = data[this.state.r];
+    var c = mk(d.v);
+    return {
+      line: c.line, area: c.area, aria: 'Bank balance over ' + this.state.r + ', rising to SGD 18,402', chg: d.chg, chgWhen: d.when,
+      ranges: ['1M', '6M', '1Y', 'All'].map((l) => ({ label: l, on: this.state.r === l, off: this.state.r !== l, pick: () => this.setState({ r: l }) })),
+      accts: [
+        { name: 'Everyday account', meta: 'DBS · ending 4821', amt: '5,882.11' },
+        { name: 'Savings account', meta: 'DBS · ending 0937 · Emergency fund', amt: '11,520.00' },
+        { name: 'Multiplier account', meta: 'DBS · ending 2265', amt: '1,000.00' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

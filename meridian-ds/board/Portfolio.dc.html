@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portfolio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #14161F; color: #ECEEF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+
+<header style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px">
+<a href="More.dc.html" class="mp" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ECEEF4; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<h1 style="margin: 0; text-align: center; font-size: 17px; font-weight: 600">Portfolio</h1>
+<span></span>
+</header>
+
+<main style="flex: 1; overflow-y: auto; padding-bottom: 24px">
+
+<section aria-label="Total value" style="margin: 12px 16px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 16px 20px; border-radius: 20px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570">
+<span style="font-size: 14px; color: #A6ACBD">Total value</span>
+<span style="display: flex; align-items: baseline; gap: 6px">
+<span style="font-size: 15px; color: #A6ACBD">SGD</span>
+<span style="font-size: 36px; font-weight: 600; letter-spacing: -0.02em">86,233.95</span>
+</span>
+<span style="font-size: 14px; font-weight: 500; color: #3DD68C">▲ SGD 412.30 (+0.48%) <span style="color: #A6ACBD; font-weight: 400">today</span></span>
+<span style="font-size: 13px; color: #A6ACBD">Closing prices from Mon, 1 Dec 2026</span>
+<span style="margin-top: 12px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #303647; background: #1C202C; font-size: 13px; color: #D5D8E2">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A6ACBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+69% of your net worth is invested
+</span>
+</section>
+
+<section aria-labelledby="alloc-h" style="margin: 24px 16px 0; padding: 18px; border-radius: 16px; background: #1C202C; border: 1px solid #303647; display: flex; flex-direction: column; gap: 14px">
+<h2 id="alloc-h" style="margin: 0; font-size: 15px; font-weight: 600">Allocation</h2>
+<div role="img" aria-label="Stocks 52%, ETFs 38%, cash 10%" style="display: flex; gap: 3px; height: 12px">
+<span style="flex: 52; border-radius: 6px 0 0 6px; background: #7C86FF"></span>
+<span style="flex: 38; background: #5FD3DE"></span>
+<span style="flex: 10; border-radius: 0 6px 6px 0; background: #6B7186"></span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #A6ACBD"><span style="width: 8px; height: 8px; border-radius: 4px; background: #7C86FF"></span>Stocks</span><span style="font-size: 15px; font-weight: 600">52%</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #A6ACBD"><span style="width: 8px; height: 8px; border-radius: 4px; background: #5FD3DE"></span>ETFs</span><span style="font-size: 15px; font-weight: 600">38%</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #A6ACBD"><span style="width: 8px; height: 8px; border-radius: 4px; background: #6B7186"></span>Cash</span><span style="font-size: 15px; font-weight: 600">10%</span></span>
+</div>
+</section>
+
+<section aria-labelledby="hold-h" style="margin: 28px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+<h2 id="hold-h" style="margin: 0; font-size: 17px; font-weight: 600">Holdings</h2>
+<span style="font-size: 13px; color: #A6ACBD">{{ countLabel }}</span>
+</div>
+<div role="group" aria-label="Show" style="display: flex; gap: 8px">
+<sc-for list="{{ pills }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-pressed="true" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #5B66F0; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ p.label }}</button>
+</sc-if>
+<sc-if value="{{ p.off }}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="false" onClick="{{ p.pick }}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #3A4054; background: transparent; color: #A6ACBD; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ p.label }}</button>
+</sc-if>
+</sc-for>
+</div>
+<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
+<sc-for list="{{ rows }}" as="h" hint-placeholder-count="5">
+<a href="Holding.dc.html" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #282C3A; color: #ECEEF4; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; letter-spacing: 0.02em; background: {{ h.bg }}; color: {{ h.fg }}">{{ h.tick }}</span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<span style="font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ h.name }}</span>
+<span style="font-size: 13px; color: #A6ACBD">{{ h.meta }}</span>
+</span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px">
+<span style="font-size: 15px; font-weight: 600"><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">SGD </span>{{ h.amt }}</span>
+<sc-if value="{{ h.up }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; font-weight: 500; color: #3DD68C">▲ {{ h.chg }}</span></sc-if>
+<sc-if value="{{ h.down }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 500; color: #FF6B6B">▼ {{ h.chg }}</span></sc-if>
+<sc-if value="{{ h.flat }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A6ACBD">Cash</span></sc-if>
+</span>
+</a>
+</sc-for>
+<a href="HoldingFind.dc.html" style="width: 100%; height: 52px; color: #A3AAFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add holding</a>
+</div>
+<p style="margin: 4px 4px 0; font-size: 13px; line-height: 1.5; color: #A6ACBD">Prices update once a day after the market closes. Values are in SGD at the day's exchange rate.</p>
+</section>
+
+</main>
+
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #191C27; border-top: 1px solid #303647; padding: 8px 8px 14px">
+<a aria-label="Home" href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span></a>
+<a aria-label="Activity" href="Activity.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg></span></a>
+<a aria-label="Add transaction" href="AddAmount.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="width: 56px; height: 40px; border-radius: 20px; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span></a>
+<a aria-label="Ask Meridian" href="Ask.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #B4B9C9; font-size: 11px; font-weight: 500">
+<span style="height: 30px; display: flex; align-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span></a>
+<a aria-label="More" href="More.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; text-decoration: none; color: #ECEEF4; font-size: 11px; font-weight: 600">
+<span style="width: 56px; height: 36px; border-radius: 18px; background: #262C5A; display: flex; align-items: center; justify-content: center; color: #A3AAFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></span></a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { filter: 'All' };
+  }
+  renderVals() {
+    var tone = { stock: ['#262C5A', '#A3AAFF'], etf: ['#11313A', '#5FD3DE'], cash: ['#262A39', '#A6ACBD'] };
+    var all = [
+      { tick: 'VOO', name: 'Vanguard S&P 500 ETF', meta: 'VOO · 30 units', amt: '21,440.10', chg: '0.6%', dir: 1, kind: 'etf' },
+      { tick: 'D05', name: 'DBS Group Holdings', meta: 'D05 · 400 shares', amt: '17,632.00', chg: '0.4%', dir: -1, kind: 'stock' },
+      { tick: 'ES3', name: 'SPDR Straits Times Index ETF', meta: 'ES3 · 3,000 units', amt: '11,370.00', chg: '0.2%', dir: 1, kind: 'etf' },
+      { tick: 'MSFT', name: 'Microsoft', meta: 'MSFT · 20 shares', amt: '11,180.45', chg: '0.8%', dir: -1, kind: 'stock' },
+      { tick: 'CASH', name: 'Brokerage cash', meta: 'Ready to invest', amt: '8,640.00', chg: '', dir: 0, kind: 'cash' },
+      { tick: 'AAPL', name: 'Apple', meta: 'AAPL · 25 shares', amt: '8,102.40', chg: '1.2%', dir: 1, kind: 'stock' },
+      { tick: 'NVDA', name: 'Nvidia', meta: 'NVDA · 40 shares', amt: '7,869.00', chg: '2.1%', dir: 1, kind: 'stock' }
+    ];
+    var map = { All: null, Stocks: 'stock', ETFs: 'etf', Cash: 'cash' };
+    var want = map[this.state.filter];
+    var rows = all.filter(function (h) { return !want || h.kind === want; }).map(function (h) {
+      return Object.assign({}, h, { bg: tone[h.kind][0], fg: tone[h.kind][1], up: h.dir > 0, down: h.dir < 0, flat: h.dir === 0 });
+    });
+    return {
+      rows: rows,
+      countLabel: rows.length + (rows.length === 1 ? ' holding' : ' holdings'),
+      pills: ['All', 'Stocks', 'ETFs', 'Cash'].map((l) => ({ label: l, on: this.state.filter === l, off: this.state.filter !== l, pick: () => this.setState({ filter: l }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
