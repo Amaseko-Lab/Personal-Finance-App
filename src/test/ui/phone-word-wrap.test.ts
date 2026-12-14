@@ -34,17 +34,9 @@ describe('phone screens keep words whole', () => {
 describe('phone labels are never squeezed below one word', () => {
   const home = read('src/app/overview/MobileHome.css');
 
-  it('Home account names drop min-width: 0', () => {
-    expect(home).not.toMatch(/\.mobile-home__account-title \{[^}]*min-width:\s*0/);
-  });
-
-  it('quick action names wrap only between words, never inside one ("Tran" / "sfer")', () => {
-    expect(home).toMatch(/\.m-home__action-label \{[^}]*overflow-wrap:\s*normal/);
-    expect(home).toMatch(/\.m-home__action-label \{[^}]*word-break:\s*keep-all/);
-  });
-
-  it('account cards put the name on its own line, above the figure', () => {
-    expect(home).toMatch(/a\.mobile-home__account \{[^}]*flex-direction:\s*column/);
+  it('account rows wrap the figure under the name rather than squeezing the name', () => {
+    expect(home).toMatch(/a\.mobile-home__row \{[^}]*flex-wrap:\s*wrap/);
+    expect(home).not.toMatch(/\.mobile-home__row-title \{[^}]*min-width:\s*0/);
   });
 
   it('Net worth rows and Portfolio allocation keep names whole', () => {

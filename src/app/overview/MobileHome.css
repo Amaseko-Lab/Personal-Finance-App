@@ -10,100 +10,93 @@
 .m-home .m-enter { animation-fill-mode: backwards; }
 .m-home.m-app { background: none; }
 
-/* Header: the greeting over "Home", a round bell on the right. */
-.m-home__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 8px; }
-.m-home__titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.m-home__greeting { margin: 0; font: var(--m-caption); font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
-.m-home__title { margin: 0; font: var(--m-h1); font-size: calc(24px * var(--font-scale, 1)); letter-spacing: -0.01em; color: var(--m-text); }
-.m-home__icon-btn { position: relative; flex: none; display: grid; place-items: center; width: var(--m-touch); height: var(--m-touch); border-radius: 50%; background: var(--m-surface); border: 0; color: var(--m-text); cursor: pointer; }
-.m-home__icon-btn:focus-visible, .m-home__eye:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }
-.m-home__badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center; background: var(--c-primary); color: var(--c-on-primary); font: var(--m-caption); font-size: 12px; font-weight: 700; }
-.m-home__bell-note { margin: 0 4px 8px; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+/* Header: the Meridian mark and the greeting, as on the approved board. No bell. */
+.m-home__top { display: flex; align-items: center; gap: 12px; padding: 4px 4px 6px; }
+.m-home__mark { flex: none; }
+.m-home__title { margin: 0; min-width: 0; font: var(--m-h1); font-size: calc(24px * var(--font-scale, 1)); font-weight: 700; letter-spacing: -0.01em; color: var(--m-text); }
+.m-home__eye:focus-visible, .m-home__graph:focus-visible, .mobile-home__arrow:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }
 
-.mobile-home { display: flex; flex-direction: column; gap: 28px; min-width: 0; padding-top: 12px; overflow-wrap: break-word; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); }
+.mobile-home { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding-top: 10px; overflow-wrap: break-word; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); }
 .mobile-home ul { list-style: none; padding: 0; margin: 0; }
 .mobile-home p { margin: 0; }
 .mobile-home a { color: var(--m-text); text-decoration: none; }
 .mobile-home .m-card { min-width: 0; }
-.mobile-home__label { font: var(--m-caption); font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
 .mobile-home__grow { flex: 1 1 6em; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mobile-home__payee { font-size: calc(16px * var(--font-scale, 1)); font-weight: 600; overflow-wrap: break-word; }
-.mobile-home__detail { font: var(--m-small); font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
+.mobile-home__detail { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+.mobile-home__budget .mobile-home__detail { font-size: calc(13px * var(--font-scale, 1)); }
 .mobile-home__amount { flex: none; font-size: calc(18px * var(--font-scale, 1)); font-weight: 600; white-space: nowrap; }
 
-/* Hero: net worth, the eye, the change and a link along the bottom. */
-.m-home__hero { display: flex; flex-direction: column; gap: 6px; color: var(--m-text); }
+/* Hero: "Net worth" with the graph link, the figure with the eye beside it, the change, then the trend line. */
+.mobile-home-page .m-home__hero { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; color: var(--m-text); }
+.m-home__hero-body { display: flex; flex-direction: column; gap: 6px; padding: 20px 20px 0; }
 .m-home__hero-head { display: flex; align-items: center; justify-content: space-between; }
-.m-home__hero .m-home__label { margin: 0; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 400; color: var(--m-text-2); }
-.m-home__eye { display: grid; place-items: center; width: var(--m-touch); height: var(--m-touch); margin: -12px -12px -12px 0; border: 0; border-radius: 50%; background: none; color: var(--m-text-2); cursor: pointer; }
-.m-home__display { font: var(--m-display); font-size: min(calc(36px * var(--font-scale, 1)), 10.5vw); letter-spacing: -0.02em; --fit-max: calc(36px * var(--font-scale, 1)); }
-.m-home__display .num__code { font-size: 0.42em; }
-.m-home__change { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); }
-.m-home__change-value { font-weight: 500; }
+.m-home__hero .m-home__label { margin: 0; font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); font-weight: 400; color: var(--m-text-label); }
+.mobile-home-page .m-home__graph { display: grid; place-items: center; flex: none; width: var(--m-touch); height: var(--m-touch); margin: -12px -12px -12px 0; border-radius: 50%; background: rgba(12, 14, 20, 0.35); color: var(--m-icon-action); }
+.m-home__figure-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.m-home__eye { display: grid; place-items: center; flex: none; width: var(--m-touch); height: var(--m-touch); margin: -6px 0 -6px -4px; border: 0; border-radius: 50%; background: none; color: var(--m-text-label); cursor: pointer; }
+.m-home__display { min-width: 0; font: var(--m-display); font-size: min(calc(36px * var(--font-scale, 1)), 10.5vw); font-weight: 700; letter-spacing: -0.02em; --fit-max: calc(36px * var(--font-scale, 1)); }
+.m-home__display .num__code { font-size: 0.44em; font-weight: 400; letter-spacing: 0; color: var(--m-text-label); }
+.m-home__change { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; }
 .m-home__change-value--positive { color: var(--m-positive); }
 .m-home__change-value--negative { color: var(--m-negative); }
 .m-home__change-value .num__code { font-size: 1em; color: inherit; }
-.m-home__change-when { color: var(--m-text-2); }
-.mobile-home-page .m-home__hero-link { display: flex; align-items: center; justify-content: space-between; min-height: var(--m-touch); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-border-hero); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 500; color: var(--m-link-soft); text-decoration: none; }
-.m-home__hero-link:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; border-radius: 8px; }
+.m-home__change-when { font-weight: 400; color: var(--m-text-label); }
+.mobile-home-page .m-home__spark { display: block; margin-top: 8px; }
+.m-home__spark svg { display: block; width: 100%; height: 72px; }
+.m-home__spark:focus-visible { outline: 3px solid var(--m-link); outline-offset: -3px; }
+.m-home__spark-top { stop-color: var(--m-spark-top); stop-opacity: 0.5; }
+.m-home__spark-bottom { stop-color: var(--m-spark-bottom); stop-opacity: 0; }
+.m-home__spark-line { fill: none; stroke: var(--m-tint-indigo); stroke-width: 2; }
 .m-home__hidden { letter-spacing: 0.1em; }
 
-/* Quick actions: four round tiles with their names under them. */
-.mobile-home ul.m-home__actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 -4px; }
-.mobile-home .m-home__action { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: var(--m-touch); color: var(--m-text); }
-.m-home__action-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--m-tint-indigo-bg); color: var(--m-tint-indigo); }
-/* Two lines at most, whole words only: "Scan receipt" may wrap between words but never inside one. */
-.m-home__action-label { font: var(--m-caption); font-size: calc(12px * var(--font-scale, 1)); line-height: 1.3; color: var(--m-text-2); text-align: center; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
-.m-home__action:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; border-radius: 12px; }
+/* Sections: an 18px title with a round arrow on the right. */
+.mobile-home__section { display: flex; flex-direction: column; gap: 12px; }
+.mobile-home__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--m-touch); padding: 0 4px; }
+.mobile-home__head h2 { margin: 0; font: var(--m-title); font-size: calc(18px * var(--font-scale, 1)); font-weight: 600; color: var(--m-text); }
+.mobile-home .mobile-home__arrow { display: grid; place-items: center; flex: none; width: var(--m-touch); height: var(--m-touch); margin-right: -10px; border-radius: 50%; color: var(--m-icon-action); }
 
-/* Sections: a 17px title with a quiet link or icon on the right. */
-.mobile-home__section { display: flex; flex-direction: column; gap: var(--space-2); }
-.mobile-home__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; }
-.mobile-home__head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--m-title); font-size: calc(17px * var(--font-scale, 1)); color: var(--m-text); }
-.mobile-home .mobile-home__quiet { display: inline-flex; align-items: center; min-height: var(--m-touch); font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); font-weight: 500; color: var(--m-link); }
-.mobile-home .mobile-home__head-icon { display: grid; place-items: center; width: var(--m-touch); height: var(--m-touch); margin-right: -10px; color: var(--m-text-2); }
+/* The month: money in and out, then the budget line. */
+.mobile-home a.mobile-home__month { display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 18px; color: var(--m-text); }
+.mobile-home__flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mobile-home__flow-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mobile-home__flow-label { display: flex; align-items: center; gap: 8px; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
+.mobile-home__in { flex: none; color: var(--m-positive); }
+.mobile-home__out { flex: none; color: var(--m-negative); }
+.mobile-home__flow-value { font-size: min(calc(20px * var(--font-scale, 1)), 6vw); font-weight: 700; --fit-max: calc(20px * var(--font-scale, 1)); }
+.mobile-home__budget { display: flex; flex-direction: column; gap: 8px; }
+.mobile-home__budget-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); }
+.mobile-home__budget-row strong { font-weight: 600; }
+.mobile-home__budget-row .num__code { font-size: 1em; }
+.mobile-home__bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--m-border); overflow: hidden; }
+.mobile-home__bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--m-bar-gradient); }
+.mobile-home__bar-fill--over { background: var(--m-negative); }
+.mobile-home__label { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); }
 
-/* Money in and money out, side by side. */
-.mobile-home a.mobile-home__flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; overflow: hidden; color: var(--m-text); }
-.mobile-home__flow-side { display: flex; flex-direction: column; gap: 4px; padding: 15px 16px; min-width: 0; }
-.mobile-home__flow-side + .mobile-home__flow-side { border-left: 1px solid var(--m-border); }
-.mobile-home__flow-label { display: flex; align-items: center; gap: 8px; font: var(--m-caption); font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
-.mobile-home__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.mobile-home__dot--in { background: var(--m-positive); }
-.mobile-home__dot--out { background: var(--m-negative); }
-.mobile-home__flow-value { font-size: min(calc(18px * var(--font-scale, 1)), 5.5vw); font-weight: 600; --fit-max: calc(18px * var(--font-scale, 1)); }
-
-/* Your accounts: bank accounts across the top, credit cards and portfolio side by side. */
-.mobile-home ul.mobile-home__account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.mobile-home__account--wide { grid-column: 1 / -1; }
-.mobile-home a.mobile-home__account { display: flex; flex-direction: column; gap: 22px; height: 100%; padding: 16px; color: var(--m-text); }
-.mobile-home__account--wide a.mobile-home__account { gap: 18px; padding: 18px; }
-.mobile-home__account-title { display: flex; align-items: center; gap: 8px; font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; }
-.mobile-home__account--wide .mobile-home__account-title { font-size: calc(16px * var(--font-scale, 1)); }
-.mobile-home__count, .mobile-home__pill { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 8px; border-radius: 11px; font: var(--m-caption); font-size: 12px; font-weight: 600; }
-.mobile-home__count { background: var(--m-tint-indigo-bg); color: var(--m-tint-indigo); }
-.mobile-home__pill { padding: 0 6px; background: var(--c-primary); color: var(--c-on-primary); font-weight: 700; }
-.mobile-home__account-figure { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; text-align: right; }
-.mobile-home__account-value { font-size: min(calc(16px * var(--font-scale, 1)), 5vw); font-weight: 600; --fit-max: calc(16px * var(--font-scale, 1)); }
-.mobile-home__account--wide .mobile-home__account-value { font-size: min(calc(22px * var(--font-scale, 1)), 6.5vw); --fit-max: calc(22px * var(--font-scale, 1)); }
+/* Your accounts: one card of rows, each a tinted icon, a name and caption, and the total. */
+.mobile-home ul.mobile-home__rows { padding: 0; border-radius: 18px; overflow: hidden; }
+.mobile-home__rows li + li { border-top: 1px solid var(--m-divider); }
+.mobile-home a.mobile-home__row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: var(--m-touch); padding: 14px 16px; color: var(--m-text); }
+.mobile-home__row:focus-visible { outline: 3px solid var(--m-link); outline-offset: -3px; }
+.mobile-home__row-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--m-radius-icon); }
+.mobile-home__row-title { font-size: calc(16px * var(--font-scale, 1)); font-weight: 500; }
+.mobile-home__row-value { flex: none; margin-left: auto; font-size: min(calc(16px * var(--font-scale, 1)), 5vw); font-weight: 600; --fit-max: calc(16px * var(--font-scale, 1)); }
 
 /* Coming up: the bills card. */
-.mobile-home .mobile-home__bills { padding: 0; overflow: hidden; }
+.mobile-home .mobile-home__bills { padding: 0; overflow: hidden; border-radius: 18px; }
 
-/* To confirm: the newest card purchase, with one button to review it. */
-.mobile-home__confirm { display: flex; flex-direction: column; gap: 14px; border-color: var(--m-handle); border-radius: var(--m-radius-hero); }
-.mobile-home__confirm:focus { outline: none; }
-.mobile-home__confirm:focus-visible { outline: 3px solid var(--m-link); }
-.mobile-home__confirm .mobile-home__head { padding: 0; }
-.mobile-home__confirm .mobile-home__head h2 { font-size: calc(16px * var(--font-scale, 1)); }
-.mobile-home__confirm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.mobile-home__avatar { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; font-weight: 600; font-size: 16px; }
-.mobile-home .mobile-home__confirm-btn { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: var(--m-radius-chip); background: var(--c-primary); color: var(--c-on-primary); font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; }
-.mobile-home__confirm-btn:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }
+/* To confirm: one compact card at the top that opens the review. */
+.mobile-home__confirm-wrap { display: flex; flex-direction: column; gap: 6px; }
+.mobile-home a.mobile-home__confirm { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; border-radius: var(--m-radius-card); background: var(--m-confirm-bg); border: 1px solid var(--m-confirm-border); color: var(--m-text); }
+.mobile-home__confirm:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }
+.mobile-home__avatars { display: flex; flex: none; }
+.mobile-home__avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--m-confirm-bg); font-size: 13px; font-weight: 700; }
+.mobile-home__avatar + .mobile-home__avatar { margin-left: -8px; }
+.mobile-home__confirm-chevron { flex: none; color: var(--m-tint-indigo); }
+.mobile-home__confirm-note { padding: 0 4px; }
 
 /* Loading: placeholders in the shape of the content. */
 .mobile-home__skeleton { border-radius: var(--m-radius-card); }
 .mobile-home__skeleton--hero { height: 172px; border-radius: var(--m-radius-hero); }
-.mobile-home__skeleton--tiles { height: 76px; }
 .mobile-home__skeleton--card { height: 240px; }
 .mobile-home-page .meridian-empty__action a { display: inline-flex; align-items: center; min-height: var(--m-touch); }

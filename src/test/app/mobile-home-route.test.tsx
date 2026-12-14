@@ -11,7 +11,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it.each([true, false])('renders the mobile home only when phone matchMedia is %s', (phone) => {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && query === '(max-width: 767px)', addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   render(<MemoryRouter><OverviewRoute /></MemoryRouter>);
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(phone ? 'Home' : 'Overview');
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(phone ? /^Home\. Good / : /^Overview$/);
 });
 it('uses the desktop Overview when matchMedia is unavailable', () => {
   vi.stubGlobal('matchMedia', undefined);
