@@ -20,12 +20,12 @@ for (const width of [375, 390]) {
     await expect(tabs).toHaveCount(5);
     const widths = await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
-    await page.getByRole('link', { name: 'Money in/out', exact: true }).click();
+    await page.getByRole('link', { name: 'September details', exact: true }).click();
     await expect(page.getByTestId('money-flow-net')).toBeVisible();
     await checkScreen(page);
     const home = page.getByRole('link', { name: 'Back to Home' });
     await home.click();
-    await page.getByRole('link', { name: 'View net worth and portfolio' }).click();
+    await page.getByRole('link', { name: 'Open net worth graph' }).click();
     const chart = page.locator('.meridian-chart__svg--area');
     await expect(chart).toBeVisible();
     await checkScreen(page);

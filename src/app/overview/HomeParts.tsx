@@ -1,12 +1,12 @@
 /**
  * Parts of the phone Home built on the Meridian design system (meridian-ds/DESIGN.md):
- * the greeting, the net worth hero and the quick actions. Every figure is the model's own exact `Money`;
+ * the greeting and the net worth hero. Every figure is the model's own exact `Money`;
  * the only arithmetic here is the month's change as a share, in exact basis points, which never reaches the ledger.
  */
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeftRight, Bell, ChevronRight, Eye, EyeOff, Plus, ScanLine, Upload, type LucideIcon } from 'lucide-react';
+import { ExternalLink, Eye, EyeOff } from 'lucide-react';
 import { FitFigure, MoneyText } from '../../components/ui';
 import { Money } from '../../domain/money';
 import type { MoneyTimeSeries } from '../../viz/models';
@@ -91,22 +91,24 @@ export function useNetWorthCountUp(target: Money): Money {
   return frame !== null && target.equals(first.current) ? frame : target;
 }
 
+/** The Meridian mark, drawn in the brand pack's own colours (no tile). */
+function HomeMark(): ReactElement {
+  return <svg className="m-home__mark" width="34" height="22" viewBox="260 360 740 490" aria-hidden="true" focusable="false">
+    <path d="M 315 822 L 395 822 Q 415 822 430 805 L 555 640 Q 590 605 625 632 L 668 662 L 602 582 Q 542 528 480 582 L 296 785 Q 285 822 315 822 Z" fill="var(--m-mark)" />
+    <path d="M 578 822 L 660 822 Q 680 822 695 805 L 878 568 Q 912 532 938 558 C 930 520 905 490 865 490 C 840 490 818 500 800 518 L 562 790 Q 552 822 578 822 Z" fill="var(--m-mark)" />
+    <circle cx="934" cy="429" r="44" fill="var(--m-mint)" />
+  </svg>;
+}
+
 /**
- * The header row of phone Home (the redesign board): the greeting over the title "Home" on the left, and a
- * round bell on the right. The bell takes the reader to what needs them on this screen and says how many
- * things there are. Settings lives in More.
+ * The header row of phone Home, as on the approved board (Main): the Meridian mark and the greeting as the
+ * page's title. Screen readers also hear "Home". There is no bell and no Settings button: what needs the
+ * reader is the card at the top of Home, and Settings lives in More.
  */
-export function HomeHeader({ attention, onBell }: { readonly attention: number; readonly onBell: () => void }): ReactElement {
-  const bellName = attention === 0 ? 'Nothing needs you' : `${attention} ${attention === 1 ? 'thing needs' : 'things need'} you`;
+export function HomeHeader(): ReactElement {
   return <div className="m-home__top">
-    <div className="m-home__titles">
-      <p className="m-home__greeting">{greetingFor(new Date())}</p>
-      <h1 className="m-home__title">Home</h1>
-    </div>
-    <button type="button" className="m-home__icon-btn m-press" aria-label={bellName} onClick={onBell}>
-      <Bell size={20} aria-hidden={true} />
-      {attention > 0 && <span className="m-home__badge" aria-hidden="true">{attention}</span>}
-    </button>
+    <HomeMark />
+    <h1 className="m-home__title"><span className="meridian-visually-hidden">Home. </span>{greetingFor(new Date())}</h1>
   </div>;
 }
 
@@ -142,51 +144,71 @@ function HeroChange({ series, hidden }: { readonly series: MoneyTimeSeries; read
 }
 
 /**
- * The one hero card on the screen: net worth at the end of the month, an eye that hides every balance on
- * Home, the month's change, and a link to the net worth screen along the bottom.
+ * The net worth line drawn small along the bottom of the hero. Display only: the points are scaled as
+ * numbers to place them; every figure the reader sees is still the exact `Money`.
+ */
+export function sparklinePath(series: MoneyTimeSeries, width = 300, height = 64): string | null {
+  const values = series.points.map((point) => Number(point.value.minorUnits));
+  if (values.length < 2) return null;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const span = high - low || 1;
+  const xy = values.map((value, index): [number, number] => [
+    (index / (values.length - 1)) * width,
+    6 + (1 - (value - low) / span) * (height - 12),
+  ]);
+  const round = (n: number): string => n.toFixed(1);
+  let path = `M ${round(xy[0]![0])} ${round(xy[0]![1])}`;
+  for (let i = 1; i < xy.length; i += 1) {
+    const [x0, y0] = xy[i - 1]!;
+    const [x1, y1] = xy[i]!;
+    const mid = (x0 + x1) / 2;
+    path += ` C ${round(mid)} ${round(y0)}, ${round(mid)} ${round(y1)}, ${round(x1)} ${round(y1)}`;
+  }
+  return path;
+}
+
+function HeroSparkline({ series }: { readonly series: MoneyTimeSeries }): ReactElement | null {
+  const fill = useId();
+  const line = sparklinePath(series);
+  if (line === null) return null;
+  return <Link className="m-home__spark" to="/net-worth" aria-label="Net worth trend, open graph">
+    <svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" className="m-home__spark-top" />
+          <stop offset="1" className="m-home__spark-bottom" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L 300 64 L 0 64 Z`} fill={`url(#${fill})`} />
+      <path d={line} className="m-home__spark-line" vectorEffect="non-scaling-stroke" />
+    </svg>
+  </Link>;
+}
+
+/**
+ * The one hero card on the screen, as on the approved board: "Net worth" with a round link to the graph,
+ * the figure with the eye beside it (it hides every balance on Home), the month's change, and the trend
+ * line along the bottom, which also opens the graph.
  */
 export function NetWorthHero({ value, series, index, hidden, onToggleHidden }: {
   readonly value: Money; readonly series: MoneyTimeSeries; readonly index: number; readonly hidden: boolean; readonly onToggleHidden: () => void;
 }): ReactElement {
   const shown = useNetWorthCountUp(value);
-  return <section className="m-card m-card--hero m-enter m-home__hero m-fit-box" style={enterIndex(index)} aria-labelledby="m-home-net-worth">
-    <div className="m-home__hero-head">
-      <h2 id="m-home-net-worth" className="m-home__label">Net worth</h2>
-      <button type="button" className="m-home__eye m-press" aria-label="Hide balances" aria-pressed={hidden} onClick={onToggleHidden}>
-        {hidden ? <EyeOff size={20} aria-hidden={true} /> : <Eye size={20} aria-hidden={true} />}
-      </button>
+  return <section className="m-card m-card--hero m-enter m-home__hero" style={enterIndex(index)} aria-labelledby="m-home-net-worth">
+    <div className="m-home__hero-body m-fit-box">
+      <div className="m-home__hero-head">
+        <h2 id="m-home-net-worth" className="m-home__label">Net worth</h2>
+        <Link className="m-home__graph m-press" to="/net-worth" aria-label="Open net worth graph"><ExternalLink size={20} strokeWidth={2.2} aria-hidden={true} /></Link>
+      </div>
+      <div className="m-home__figure-row">
+        <FitFigure value={shown} className="m-home__display"><HomeAmount value={shown} hidden={hidden} testId="net-worth" /></FitFigure>
+        <button type="button" className="m-home__eye m-press" aria-label="Hide balances" aria-pressed={hidden} onClick={onToggleHidden}>
+          {hidden ? <EyeOff size={20} aria-hidden={true} /> : <Eye size={20} aria-hidden={true} />}
+        </button>
+      </div>
+      <HeroChange series={series} hidden={hidden} />
     </div>
-    <FitFigure value={shown} className="m-home__display"><HomeAmount value={shown} hidden={hidden} testId="net-worth" /></FitFigure>
-    <HeroChange series={series} hidden={hidden} />
-    <Link className="m-home__hero-link" to="/net-worth">
-      <span>View net worth and portfolio</span>
-      <ChevronRight size={18} aria-hidden={true} />
-    </Link>
+    <HeroSparkline series={series} />
   </section>;
-}
-
-interface QuickAction { readonly label: string; readonly to: string; readonly state?: unknown; readonly Icon: LucideIcon }
-
-/**
- * Four quick actions as round tiles with their names under them: add an expense, scan a receipt, move money
- * between accounts and import a statement. Transfer needs two open accounts, so with fewer it opens the
- * plain add screen.
- */
-export function QuickActions({ index, canTransfer }: { readonly index: number; readonly canTransfer: boolean }): ReactElement {
-  const actions: readonly QuickAction[] = [
-    { label: 'Add expense', to: '/add', Icon: Plus },
-    { label: 'Scan receipt', to: '/add', state: { scan: true }, Icon: ScanLine },
-    { label: 'Transfer', to: '/add', ...(canTransfer ? { state: { mode: 'transfer' } } : {}), Icon: ArrowLeftRight },
-    { label: 'Import', to: '/transactions', state: { importTransactions: true }, Icon: Upload },
-  ];
-  return <nav aria-label="Quick actions" className="m-enter" style={enterIndex(index)}>
-    <ul className="m-home__actions">
-      {actions.map(({ label, to, state, Icon }) => <li key={label}>
-        <Link className="m-home__action m-press" to={to} {...(state !== undefined ? { state } : {})}>
-          <span className="m-home__action-icon"><Icon size={22} aria-hidden={true} /></span>
-          <span className="m-home__action-label">{label}</span>
-        </Link>
-      </li>)}
-    </ul>
-  </nav>;
 }

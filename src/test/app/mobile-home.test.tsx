@@ -3,7 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { MobileHome, accountGroups, monthHeading } from '../../app/overview/MobileHome';
+import { MobileHome, accountGroups, budgetLine, confirmTotal, monthHeading, plainAmount } from '../../app/overview/MobileHome';
+import { sparklinePath } from '../../app/overview/HomeParts';
 import { dailyAllowance } from '../../app/overview/daily-allowance';
 import { loadOverview } from '../../app/overview/query';
 import type { OverviewData } from '../../app/overview/OverviewProvider';
@@ -38,31 +39,46 @@ it('allocates exact daily amounts, counting today and using the smallest uneven 
   expect(dailyAllowance(month('2026-08'), usd('10.00'), new Date(2026, 8, 28))).toBeNull();
 });
 
-it('opens like the board: the greeting over "Home", a round bell, and no Settings button (Settings is in More)', async () => {
+it('opens like the approved board: the mark and the greeting as the title, with no bell and no Settings button', async () => {
   show(await dataFor());
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Home');
-  expect(screen.getByText(/^Good (morning|afternoon|evening)$/)).toBeDefined();
-  expect(screen.getByRole('button', { name: 'Nothing needs you' })).toBeDefined();
+  const title = screen.getByRole('heading', { level: 1 });
+  expect(title.textContent).toMatch(/^Home\. Good (morning|afternoon|evening)$/);
+  // "Home" is for screen readers; the greeting is what shows.
+  expect(within(title).getByText('Home.').className).toBe('meridian-visually-hidden');
+  expect(screen.queryByRole('button', { name: /needs? you/ })).toBeNull();
   expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
-  // The month picker, Left to spend, Recent and Goals are not on the board's Home.
+  // The month picker, Left to spend, Recent, Goals and quick actions are not on the board's Home.
   expect(screen.queryByRole('button', { name: /Choose month/ })).toBeNull();
+  expect(screen.queryByRole('navigation', { name: 'Quick actions' })).toBeNull();
   for (const name of ['Left to spend', 'Recent', 'Goals', 'Needs attention']) expect(screen.queryByRole('region', { name })).toBeNull();
 });
 
-it('leads with the net worth hero, then four quick actions, the month, accounts and bills, rising in order', async () => {
+it('leads with the net worth hero, then the month, accounts and bills, rising in order', async () => {
   const data = await dataFor();
   show(data);
   const hero = screen.getByRole('region', { name: 'Net worth' });
   expect(hero.className).toContain('m-card--hero');
   expect(within(hero).getByTestId('net-worth').textContent).toBe(formatMoney(data.model!.monthEndNetWorth));
-  expect(within(hero).getByRole('link', { name: 'View net worth and portfolio' }).getAttribute('href')).toBe('/net-worth');
+  expect(within(hero).getByRole('link', { name: 'Open net worth graph' }).getAttribute('href')).toBe('/net-worth');
+  expect(within(hero).getByRole('link', { name: 'Net worth trend, open graph' }).getAttribute('href')).toBe('/net-worth');
+  // The eye sits beside the figure, as on the board.
+  expect(within(hero).getByTestId('net-worth').closest('.m-home__figure-row')!.contains(within(hero).getByRole('button', { name: 'Hide balances' }))).toBe(true);
   const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-  expect(headings[0]).toBe('Net worth');
-  expect(headings).toContain('Your accounts');
+  expect(headings.slice(0, 3)).toEqual(['Net worth', 'September 2026', 'Your accounts']);
   expect(document.querySelectorAll('.m-card--hero')).toHaveLength(1);
   const indexes = [...document.querySelectorAll<HTMLElement>('.m-enter')].map((el) => Number(el.style.getPropertyValue('--i')));
   expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
   expect(new Set(indexes).size).toBe(indexes.length);
+});
+
+it('draws the trend line from the history, and none with a single point', async () => {
+  const data = await dataFor();
+  const series = data.model!.netWorthHistory;
+  const path = sparklinePath(series)!;
+  expect(path.startsWith('M 0.0 ')).toBe(true);
+  expect(path.match(/ C /g)).toHaveLength(series.points.length - 1);
+  expect(path.endsWith(', 300.0 ' + path.split(' ').at(-1))).toBe(true);
+  expect(sparklinePath({ ...series, points: series.points.slice(0, 1) })).toBeNull();
 });
 
 it('says the month\'s change with an arrow, the exact amount and its share of last month\'s net worth', async () => {
@@ -99,46 +115,64 @@ it('hides every balance on Home behind the eye, and keeps the choice on this dev
   expect(window.localStorage.getItem('meridian.home.hide-balances.v1')).toBe('0');
 });
 
-it('offers the board\'s four quick actions, each opening the right screen', async () => {
-  render(<MemoryRouter><MobileHome data={await dataFor()} /><Where /></MemoryRouter>);
-  const actions = within(screen.getByRole('navigation', { name: 'Quick actions' })).getAllByRole('link');
-  expect(actions.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-    ['Add expense', '/add'], ['Scan receipt', '/add'], ['Transfer', '/add'], ['Import', '/transactions'],
-  ]);
-  fireEvent.click(actions[1]!);
-  expect(screen.getByTestId('location').textContent).toBe('/add:{"scan":true}');
-  fireEvent.click(actions[3]!);
-  expect(screen.getByTestId('location').textContent).toBe('/transactions:{"importTransactions":true}');
-});
-
 it('names the month in progress "so far", and a past month by name and year', () => {
   expect(monthHeading('2026-12', new Date(2026, 11, 12))).toBe('December so far');
   expect(monthHeading('2026-09', new Date(2026, 11, 12))).toBe('September 2026');
 });
 
-it('shows money in and out with exact totals, and your accounts with a way to manage them', async () => {
+it('shows money in and out with exact totals, the budget line, and your accounts as rows', async () => {
   const data = await dataFor();
   show(data);
-  expect(screen.getByRole('link', { name: 'Money in/out' }).getAttribute('href')).toBe('/reports?month=2026-09&view=flow');
-  const flow = screen.getByRole('link', { name: 'Money in and out this month' });
-  expect(flow.getAttribute('href')).toBe('/reports?month=2026-09&view=flow');
+  expect(screen.getByRole('link', { name: 'September details' }).getAttribute('href')).toBe('/reports?month=2026-09&view=flow');
+  const month = screen.getByRole('region', { name: 'September 2026' });
+  expect(within(month).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/reports?month=2026-09&view=flow', '/reports?month=2026-09&view=flow']);
   expect(screen.getByTestId('mobile-money-in').textContent).toBe(formatMoney(data.model!.monthFlow.income));
   expect(screen.getByTestId('mobile-money-out').textContent).toBe(formatMoney(data.model!.monthFlow.spending.abs()));
   const region = screen.getByRole('region', { name: 'Your accounts' });
-  expect(within(region).getByRole('link', { name: 'Manage accounts' }).getAttribute('href')).toBe('/settings/accounts');
+  // The board has no manage button here: accounts are managed from More, Settings.
+  expect(within(region).queryByRole('link', { name: 'Manage accounts' })).toBeNull();
   const groups = accountGroups(data.model!);
   expect(groups.length).toBeGreaterThan(0);
   for (const group of groups) {
-    const card = within(region).getByTestId(`mobile-accounts-${group.id}`);
-    expect(card.textContent).toContain(group.title);
-    expect(card.textContent).toContain(formatMoney(group.total));
+    const row = within(region).getByTestId(`mobile-accounts-${group.id}`);
+    expect(row.textContent).toContain(group.title);
+    expect(row.textContent).toContain(group.caption);
+    expect(row.textContent).toContain(formatMoney(group.total));
   }
   const bank = groups.find((group) => group.id === 'bank');
   if (bank !== undefined) {
     const expected = data.model!.accounts.filter((row) => !row.archived && ['checking', 'savings', 'cash'].includes(row.account.type))
       .reduce((sum, row) => sum.plus(row.currentBalance), Money.zero(data.model!.currency));
     expect(bank.total.equals(expected)).toBe(true);
+    expect(bank.caption).toBe(`${bank.count} ${bank.count === 1 ? 'account' : 'accounts'} · available`);
   }
+});
+
+it('says how much budget is left, how much is used and whether spending is on track for the day', () => {
+  const pulse = (spent: string, available: string) => ({
+    assigned: usd(available), available: usd(available), spent: usd(spent), remaining: usd(available).minus(usd(spent)),
+    usedBp: (usd(spent).minorUnits * 10_000n) / usd(available).minorUnits, overspentCount: 0, categoryCount: 1,
+  });
+  expect(budgetLine(pulse('486.30', '2000.00'), '2026-12', new Date(2026, 11, 6))).toEqual({ usedPercent: 24, over: false, status: 'Spending ahead of pace · day 6 of 31' });
+  expect(budgetLine(pulse('300.00', '2000.00'), '2026-12', new Date(2026, 11, 6))).toEqual({ usedPercent: 15, over: false, status: 'On track · day 6 of 31' });
+  expect(budgetLine(pulse('2100.00', '2000.00'), '2026-12', new Date(2026, 11, 6))).toEqual({ usedPercent: 100, over: true, status: 'Over budget · day 6 of 31' });
+  expect(budgetLine(pulse('300.00', '2000.00'), '2026-09', new Date(2026, 11, 6))?.status).toBe('Within budget');
+  expect(budgetLine({ ...pulse('0.00', '1.00'), available: usd('0.00'), usedBp: null }, '2026-12', new Date(2026, 11, 6))).toBeNull();
+  expect(plainAmount(usd('2000.00'))).toBe('2,000');
+  expect(plainAmount(usd('1234567.50'))).toBe('1,234,567.50');
+});
+
+it('draws the budget bar for the month, and hides its amounts behind the eye', async () => {
+  window.localStorage.removeItem('meridian.home.hide-balances.v1');
+  const data = await dataFor();
+  const pulse = { ...data.model!.budgetPulse, available: usd('2000.00'), spent: usd('486.30'), remaining: usd('1513.70'), usedBp: 2431n };
+  show({ ...data, model: { ...data.model!, budgetPulse: pulse } });
+  const line = screen.getByTestId('mobile-budget');
+  expect(line.textContent).toContain('$1,513.70 left of 2,000');
+  expect(within(line).getByRole('img', { name: '24% of budget used' })).toBeDefined();
+  await userEvent.click(screen.getByRole('button', { name: 'Hide balances' }));
+  expect(line.textContent).not.toMatch(/\d,\d{3}/);
+  await userEvent.click(screen.getByRole('button', { name: 'Hide balances' }));
 });
 
 it('lists bills coming up with a letter, the due day and the account, and the exact amount', async () => {
@@ -153,52 +187,50 @@ it('lists bills coming up with a letter, the due day and the account, and the ex
   expect(within(row!).getByRole('button', { name: 'Edit Singtel mobile' })).toBeDefined();
 });
 
-it('hides an empty native queue, then shows the newest card purchase to confirm, linking to its review', async () => {
+it('hides an empty native queue, then shows one compact card at the top that opens the review', async () => {
   vi.spyOn(native, 'isNativeApp').mockReturnValue(true);
   const queue = { list: vi.fn< native.CaptureQueue['list'] >().mockResolvedValueOnce([]).mockResolvedValue([coffee]) };
   render(<MemoryRouter><MobileHome data={await dataFor()} queue={queue} /><Where /></MemoryRouter>);
   await waitFor(() => expect(queue.list).toHaveBeenCalledTimes(1));
-  expect(screen.queryByRole('region', { name: /To confirm/ })).toBeNull();
+  expect(screen.queryByRole('link', { name: /to confirm/ })).toBeNull();
   fireEvent(document, new Event('visibilitychange'));
-  const card = await screen.findByRole('region', { name: /To confirm/ });
-  expect(within(card).getByText('Coffee shop')).toBeDefined();
-  expect(within(card).getByText(/9\.57/).textContent).toBe('SGD 9.57');
+  const card = await screen.findByRole('link', { name: /to confirm/ });
+  expect(card.textContent!.replace(/\s/g, ' ')).toBe('C1 purchase to confirmFrom bank alerts · SGD 9.57');
   // It comes first on Home, above the net worth hero.
   expect(card.compareDocumentPosition(screen.getByRole('region', { name: 'Net worth' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.click(within(card).getByRole('link', { name: 'Review and confirm' }));
+  fireEvent.click(card);
   expect(screen.getByTestId('location').textContent).toBe('/transactions:{"openCapturedSpending":true}');
 });
 
-it('groups captured alerts, shows the latest purchase and names the next one', async () => {
+it('groups captured alerts, counts the purchases, adds their total and shows up to three letters', async () => {
   vi.spyOn(native, 'isNativeApp').mockReturnValue(true);
   const queue = { list: vi.fn(async () => [coffee,
     { ...coffee, id: 'bank', source: 'dbs' as const, packageName: 'com.dbs.sg.dbsmbanking', title: 'DBS', text: 'A card txn of SGD9.57 from DBS/POSB card ending 1702 to Coffee shop on 28 Sep 12:00 (SGT).' },
-    { ...coffee, id: 'older', title: 'Earlier shop', postedAt: coffee.postedAt - 86400000 },
+    { ...coffee, id: 'older', title: 'Earlier shop', text: 'SGD10.00 with DBS Visa', postedAt: coffee.postedAt - 86400000 },
     { ...coffee, id: 'marketing', text: 'Welcome to Wallet' },
   ]) };
   show(await dataFor(), queue);
-  const card = await screen.findByRole('region', { name: /To confirm/ });
-  expect(within(card).getByLabelText('2 to confirm').textContent).toBe('2');
-  expect(within(card).getByText(/^Next:/)).toBeDefined();
-  expect(await screen.findByRole('button', { name: '2 things need you' })).toBeDefined();
+  const card = await screen.findByRole('link', { name: /to confirm/ });
+  expect(card.textContent!.replace(/\s/g, ' ')).toBe('CE2 purchases to confirmFrom bank alerts · SGD 19.57');
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
   fireEvent(document, new Event('visibilitychange'));
   expect(queue.list).toHaveBeenCalledOnce();
+});
+
+it('leaves the total out when the alerts do not agree on a currency', () => {
+  const purchase = (total: string, currency?: string) => ({ alerts: [], date: '2026-09-28' as never, postedAt: 0, parsed: { total, ...(currency !== undefined ? { currency } : {}) } });
+  expect(confirmTotal([purchase('9.57', 'SGD'), purchase('1.00', 'SGD')])?.toDecimalString()).toBe('10.57');
+  expect(confirmTotal([purchase('9.57', 'SGD'), purchase('1.00', 'USD')])).toBeNull();
+  expect(confirmTotal([purchase('9.57')])).toBeNull();
 });
 
 it('says it could not refresh when a later read of the capture queue fails', async () => {
   vi.spyOn(native, 'isNativeApp').mockReturnValue(true);
   const queue = { list: vi.fn< native.CaptureQueue['list'] >().mockResolvedValueOnce([coffee]).mockRejectedValue(new Error('unreadable')) };
   show(await dataFor(), queue);
-  await screen.findByRole('region', { name: /To confirm/ });
+  await screen.findByRole('link', { name: /to confirm/ });
   fireEvent(document, new Event('visibilitychange'));
   expect((await screen.findByRole('status')).textContent).toBe("Couldn't refresh.");
-});
-
-it('says plainly when the bell has nothing to show', async () => {
-  show(await dataFor());
-  await userEvent.click(screen.getByRole('button', { name: 'Nothing needs you' }));
-  expect(screen.getByRole('status').textContent).toBe('Nothing needs you right now.');
 });
 
 it('keeps loading, error and first-account states', async () => {

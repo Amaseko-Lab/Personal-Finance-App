@@ -16,10 +16,15 @@
   --m-border-hero: #2E3570;              /* hero card edge and its inner divider */
   --m-handle: #3A4160;                   /* sheet handle, outlined primary edge */
   --m-divider: #282C3A;                  /* lines between rows inside a card */
+  --m-confirm-bg: #232A55;               /* Home's "to confirm" card */
+  --m-confirm-border: #3A4180;           /* its edge, and the ring between its letters */
 
   /* ---------- Colour: hero gradient (from the logo) ---------- */
   --m-hero: linear-gradient(115deg, #1C202C 25%, #2A3080 100%);
   --m-accent-gradient: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%);
+  --m-bar-gradient: linear-gradient(90deg, #5B66F0, #A3AAFF);   /* progress bars, e.g. budget used */
+  --m-spark-top: #5B66F0;                /* the hero trend line's fill, fading to --m-spark-bottom */
+  --m-spark-bottom: #2A3080;
 
   /* ---------- Colour: text (high contrast, never fainter than --m-text-2) ---------- */
   --m-text: #ECEEF4;
