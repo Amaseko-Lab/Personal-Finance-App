@@ -60,7 +60,7 @@ When a board screen and anything else disagree, the board screen wins (see [DESI
 | `NetWorthPart.dc.html` | One part over time (bank accounts) | `/net-worth` |
 | `MoneyInOut.dc.html` | Money in and out | `/reports` (phone) |
 | `Category.dc.html` | One spending category (Dining) | `/budget` |
-| `Bills.dc.html` | Upcoming bills | `/bills` (new) |
+| `Bills.dc.html` | Upcoming bills | `/bills` |
 
 ## Opened from More (back goes to More)
 

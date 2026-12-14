@@ -52,3 +52,18 @@ export async function skipBill(store: Store, id: string, dueDate: string): Promi
     await tx.recurringItems.save(advance(await itemDueOn(tx.recurringItems, id, dueDate)));
   });
 }
+
+/**
+ * Undo a bill just marked as paid (Upcoming bills' toast): remove the expense it added and put the item
+ * back on that date. Nothing changes when the item has moved on again since (another tab, a second undo).
+ */
+export async function undoConfirmBill(store: Store, before: RecurringItem, transactionId: string): Promise<void> {
+  await store.transaction(async (tx) => {
+    const now = await tx.recurringItems.get(before.id);
+    if (now === undefined || now.nextDate !== advance(before).nextDate) {
+      throw new Error('This bill changed again since, so nothing was undone.');
+    }
+    await tx.transactions.delete(transactionId);
+    await tx.recurringItems.save(before);
+  });
+}

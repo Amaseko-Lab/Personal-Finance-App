@@ -182,6 +182,7 @@ it('lists bills coming up with a letter, the due day and the account, and the ex
     nextDate: '2026-09-30' as never, dayOfMonth: 30 };
   show({ ...data, model: { ...data.model!, upcomingBills: { bills: [{ item, dates: [item.nextDate], isDue: false, toPay: usd('42.80') }], later: [], stillToPay: usd('42.80') } } });
   const region = screen.getByRole('region', { name: 'Coming up' });
+  expect(within(region).getByRole('link', { name: 'See all upcoming bills' }).getAttribute('href')).toBe('/bills');
   const [row] = within(region).getAllByTestId('upcoming-bill');
   expect(row!.textContent).toBe(`SSingtel mobileDue Wed, 30 Sep · ${account.name}$42.80`);
   expect(within(row!).getByRole('button', { name: 'Edit Singtel mobile' })).toBeDefined();
