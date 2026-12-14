@@ -24,6 +24,7 @@ import { Badge, Button, Callout, EmptyState, ErrorNote, IconButton, InfoTip, Mon
 import { PageHeader } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
 import { ActionButton } from '../phone-ui/PhoneUi';
+import { PhoneMilestones, PlanHero } from './PhonePlan';
 import { ProjectionChart, type ProjectionPoint } from '../../components/charts';
 import { formatMonthLabel } from '../budget/month-label';
 import { basisPointsText } from '../../viz/format';
@@ -458,24 +459,39 @@ function Results({ projection, baseline, onEditAssumptions, assumptionsOpen = fa
   );
 
   if (phone) {
-    // Horizon, one lead estimate, the way into the assumptions and the plot come first; everything else is
-    // behind one named area, in the order a person would look for it.
+    // The board's forecast card (with the projection chart inside it), the way into the assumptions,
+    // then the milestones as the board's list rows. Everything else is behind one named area.
+    const phoneMilestones = result.base.milestones.map((m) => ({
+      key: `${m.kind}-${m.goalId ?? ''}`,
+      kind: m.kind,
+      when: shortMonth(m.month),
+      label: m.label,
+      sub: yearsFrom(baseline.asOfMonth, m.month),
+    }));
     return (
       <div className="plan-results">
-        {lead}
+        <PlanHero
+          years={scenario.horizonYears}
+          finalMonth={shortMonth(final.month)}
+          currency={result.currency}
+          finalNetWorth={final.netWorth}
+          todayNetWorth={result.start.netWorth}
+          realNetWorth={final.realNetWorth}
+          independence={fi === undefined ? null : `Independent by ${shortMonth(fi.month)}, ${yearsFrom(baseline.asOfMonth, fi.month)}`}
+          chart={chart}
+        />
         {onEditAssumptions !== undefined && (
           <div className="plan-edit">
             <Button variant="secondary" aria-expanded={assumptionsOpen} aria-controls="plan-assumptions-panel" onClick={onEditAssumptions}>Edit assumptions</Button>
           </div>
         )}
         {cpfCallout}
-        {chart}
+        <PhoneMilestones milestones={phoneMilestones} />
         <details className="plan-section plan-how plan-details m-card">
           <summary>More figures and how this is calculated</summary>
           <div className="plan-details__body">
             {secondary}
             {cpfNote}
-            {milestones}
             <section className="plan-section m-card" aria-labelledby="plan-start-title">
               <Heading id="plan-start-title">Where this starts</Heading>
               {startRows}

@@ -179,7 +179,7 @@ describe('Plan page order on a phone', () => {
     return <PlanPage data={usePlan(useStore(), month('2026-10'))} />;
   }
 
-  it('shows the horizon, one lead estimate, Edit assumptions and the plot before one named details area, all before the editor', async () => {
+  it('shows the forecast card with the plot inside, Edit assumptions and the milestones before one named details area, all before the editor', async () => {
     const store = await newStore();
     await seedPortfolio(store);
     mount(store, '/plan', <Harness />);
@@ -187,18 +187,25 @@ describe('Plan page order on a phone', () => {
     const user = userEvent.setup();
     const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-    expect(lead.textContent).toMatch(/In \d+ years/);
+    // The approved board's forecast card: horizon, the figure, today's net worth and the chart inside it.
+    expect(lead.textContent).toMatch(/Net worth in \d+ years, if you stick to your plan/);
+    expect(lead.textContent).toMatch(/Today USD /);
+    expect(lead.textContent).toMatch(/in today's money/);
+    expect(lead.textContent).toMatch(/Independent by|Not independent within/);
     const edit = screen.getByRole('button', { name: 'Edit assumptions' });
     const plot = screen.getByRole('group', { name: /Projected net worth.*arrow keys/ });
+    const milestones = screen.getByTestId('plan-milestones');
     const details = screen.getByText('More figures and how this is calculated').closest('details')!;
     const editor = screen.getByRole('complementary', { name: 'Assumptions' });
+    expect(lead.contains(plot)).toBe(true);
     expect(follows(lead, edit)).toBe(true);
-    expect(follows(edit, plot)).toBe(true);
-    expect(follows(plot, details)).toBe(true);
+    expect(follows(edit, milestones)).toBe(true);
+    expect(screen.getByRole('heading', { level: 2, name: 'What the plan includes' })).toBeTruthy();
+    expect(follows(milestones, details)).toBe(true);
     expect(follows(details, editor)).toBe(true);
     // The secondary values and the method are behind the one named area, closed, and still exact.
     expect(details.open).toBe(false);
-    for (const id of ['plan-start', 'plan-fi', 'plan-surplus', 'plan-milestones']) expect(details.contains(screen.getByTestId(id))).toBe(true);
+    for (const id of ['plan-start', 'plan-fi', 'plan-surplus']) expect(details.contains(screen.getByTestId(id))).toBe(true);
     expect(within(details).getByText('How this is calculated')).toBeTruthy();
     // The disclaimer stays reachable.
     expect(screen.getByRole('button', { name: 'About this plan' })).toBeTruthy();

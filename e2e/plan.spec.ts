@@ -127,3 +127,18 @@ test('Plan fits at 375px with Extra large text and phone touch targets', async (
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test('phone Plan uses the approved board: forecast card with the chart inside, then the milestones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/plan?seed=portfolio');
+  await waitForReadyState(page);
+  const hero = page.getByTestId('plan-final');
+  await expect(hero).toContainText(/Net worth in \d+ years, if you stick to your plan/, { timeout: 45_000 });
+  await expect(hero).toContainText('Today ');
+  await expect(hero.getByRole('group', { name: /Use the arrow keys/ })).toBeVisible();
+  const heading = page.getByRole('heading', { level: 2, name: 'What the plan includes' });
+  await expect(heading).toBeVisible();
+  const heroBox = (await hero.boundingBox())!;
+  const headingBox = (await heading.boundingBox())!;
+  expect(heroBox.y + heroBox.height).toBeLessThan(headingBox.y);
+});
