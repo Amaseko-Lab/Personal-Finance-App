@@ -73,7 +73,7 @@ for (const width of [375, 1440]) {
     await checkLayout(page, 'account form Extra large');
     await page.getByLabel('Account name').fill('Everyday');
     await page.getByRole('button', { name: 'Create account', exact: true }).click();
-    await expect(page.getByRole('main').getByRole('button', { name: width < 768 ? 'More' : 'Import', exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: width < 768 ? 'Filter and sort' : 'Import', exact: true })).toBeVisible();
     await page.goto('/');
     await waitForReadyState(page);
     await expect(page.getByRole('heading', { name: 'Your account is ready' })).toBeVisible();
@@ -97,7 +97,7 @@ for (const width of [375, 1440]) {
     await expect(chooser.getByRole('button', { name: 'Bank statement (OFX, QFX or QIF)' })).toBeVisible();
     await checkLayout(page, 'import chooser');
     await chooser.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('main').getByRole('button', { name: width < 768 ? 'More' : 'Import', exact: true })).toBeFocused();
+    await expect(page.getByRole('main').getByRole('button', { name: width < 768 ? 'Filter and sort' : 'Import', exact: true })).toBeFocused();
     await page.reload();
     await waitForReadyState(page);
     await expect(chooser).toHaveCount(0);

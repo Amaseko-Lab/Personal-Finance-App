@@ -707,14 +707,17 @@
   }
 }
 
-/* Phone Activity header: the title, Export and More stay on one line (the board's header). */
+/* Phone Activity header: the title, then Search, Export and Filter and sort stay on one line (the board's header). */
 @media (max-width: 767px) {
-  .meridian-page-header:has(.txn-more) {
+  .meridian-page-header:has(.txn-more),
+  .meridian-page-header:has(.txn-filter-sort) {
     align-items: center;
     padding-top: 0;
     margin-bottom: var(--space-2);
   }
-  .meridian-page-header:has(.txn-more) .meridian-page-header__text { flex-basis: 8rem; }
+  .meridian-page-header:has(.txn-more) .meridian-page-header__text,
+  .meridian-page-header:has(.txn-filter-sort) .meridian-page-header__text { flex-basis: 8rem; }
+  .meridian-page-header:has(.txn-filter-sort) .meridian-page-header__actions { flex-wrap: nowrap; }
 }
 
 /* Phone Activity rows and day bands at the board's sizes (Activity.dc.html):
