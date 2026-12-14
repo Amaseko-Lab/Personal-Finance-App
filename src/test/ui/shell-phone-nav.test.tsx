@@ -46,13 +46,14 @@ describe('phone navigation (MOBILE_NAV)', () => {
     for (const item of [...PRIMARY_NAV, ...SECONDARY_NAV, ASSISTANT_NAV]) expect(reachable.has(item.path), item.label).toBe(true);
   });
 
-  it('renders the phone bar and drops the header More', () => {
+  it('renders the phone bar; More is a link to the More page', () => {
     renderShell('/assistant');
     const bar = tabbar();
     expect(within(bar).getByRole('link', { name: 'Ask' }).getAttribute('aria-current')).toBe('page');
     expect(within(bar).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBeNull();
     expect(within(bar).queryByRole('link', { name: 'Budget' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'More' })).toHaveLength(1);
+    expect(within(bar).getByRole('link', { name: 'More' }).getAttribute('href')).toBe('/more');
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
   });
 
   it('Add opens the Add screen, which is full screen with no bottom bar', async () => {
@@ -79,24 +80,25 @@ describe('phone navigation (MOBILE_NAV)', () => {
     expect(add.querySelector('.meridian-nav__add-icon')).toBeNull();
   });
 
-  it('the More sheet shows its title, as on the board, and is named by it', async () => {
+  it('More opens the More page, not a sheet (approved board: More.dc.html)', async () => {
     const user = userEvent.setup();
     renderShell('/');
-    await user.click(within(tabbar()).getByRole('button', { name: 'More' }));
-    const sheet = await screen.findByRole('dialog', { name: 'More' });
-    expect(within(sheet).getByText('More').className).toBe('meridian-drawer__title');
+    await user.click(within(tabbar()).getByRole('link', { name: 'More' }));
+    expect(screen.getByTestId('where').textContent).toBe('/more:null');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(tabbar()).getByRole('link', { name: 'More' }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('More opens a sheet of the other destinations, marked when one is current', async () => {
-    const user = userEvent.setup();
+  it('marks More while on a page it lists', () => {
     renderShell('/budget');
-    const more = within(tabbar()).getByRole('button', { name: 'More' });
+    const more = within(tabbar()).getByRole('link', { name: 'More' });
     expect(more.className).toContain('meridian-nav__link--active');
-    await user.click(more);
-    const sheet = await screen.findByRole('navigation', { name: 'More destinations' });
-    expect(within(sheet).getByRole('link', { name: 'Budget' }).getAttribute('aria-current')).toBe('page');
-    await user.click(within(sheet).getByRole('link', { name: 'Reports' }));
-    expect(screen.getByTestId('where').textContent).toContain('/reports');
+    expect(more.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('marks More on a deeper Settings page too', () => {
+    renderShell('/settings/accounts');
+    expect(within(tabbar()).getByRole('link', { name: 'More' }).className).toContain('meridian-nav__link--active');
   });
 });
 
@@ -125,19 +127,23 @@ describe('phone tab bar and the on-screen keyboard', () => {
   });
 });
 
-describe('More sheet second lines', () => {
-  it('describes each page, with live figures when the overview has them', async () => {
-    const { moreDetail } = await import('../../app/shell/AppShell');
-    expect(moreDetail('plan', null)).toBe('Your monthly money plan');
+describe('More page second lines', () => {
+  it('describes each page in the board\'s words, with live figures when the overview has them', async () => {
+    const { moreDetail } = await import('../../app/more/MorePage');
+    expect(moreDetail('plan', null)).toBe('Your cash forecast');
     expect(moreDetail('budget', null)).toBe('Plan what to spend');
+    expect(moreDetail('reports', null)).toBe('Monthly summaries and exports');
+    expect(moreDetail('settings', null)).toBe('Accounts, look, security and data');
     const { Money } = await import('../../domain/money');
     const model = {
+      asOfDate: '2026-12-14',
       investments: { marketValue: Money.fromDecimalString('1234.50', 'USD') },
       budgetPulse: { remaining: Money.fromDecimalString('-20.00', 'USD') },
       goalRows: [{ isOverdue: false }, { isOverdue: true }],
     } as unknown as Parameters<typeof moreDetail>[1];
-    expect(moreDetail('investments', model)).toBe('$1,234.50 market value');
+    expect(moreDetail('investments', model)).toBe('$1,234.50');
     expect(moreDetail('budget', model)).toBe('$20.00 over this month');
-    expect(moreDetail('goals', model)).toBe('1 of 2 goals on track');
+    expect(moreDetail('goals', model)).toBe('1 goal on track');
+    expect(moreDetail('plan', model)).toBe('Cash forecast for December');
   });
 });

@@ -40,6 +40,7 @@ const NetWorthRoute = lazy(() => import('./net-worth/NetWorthRoute').then((m) =>
 const ReportsRoute = lazy(() => import('./reports/ReportsRoute').then((m) => ({ default: m.ReportsRoute })));
 const InvestmentsRoute = lazy(() => import('./investments/InvestmentsRoute').then((m) => ({ default: m.InvestmentsRoute })));
 const AssistantRoute = lazy(() => import('./assistant/AssistantRoute').then((m) => ({ default: m.AssistantRoute })));
+const MoreRoute = lazy(() => import('./more/MorePage').then((m) => ({ default: m.MoreRoute })));
 const SettingsPage = lazy(() => import('./sections/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const DesignSystemPage = lazy(() => import('./sections/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
 
@@ -52,6 +53,7 @@ const PAGE_TITLES: ReadonlyMap<string, string> = new Map([
   ['/net-worth', 'Net worth'],
   ['/add', 'Add transaction'],
   ['/assistant', 'Ask about your money'],
+  ['/more', 'More'],
 ]);
 
 function usePageTitle(): string | undefined {
@@ -172,6 +174,8 @@ export default function App(): ReactElement {
                     </StoreGate>
                   }
                 />
+                {/* The phone More page; it reads no Store facts of its own (its live lines come from the overview when ready). */}
+                <Route path="/more" element={<MoreRoute />} />
                 <Route
                   path="/settings/:section?"
                   element={

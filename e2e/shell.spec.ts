@@ -155,7 +155,7 @@ for (const width of [375, 768, 1024, 1440]) {
       if (width < 768) {
         await expect(sidebar).toBeHidden();
         await expect(page.locator('.meridian-tabbar')).toBeVisible();
-        await expect(page.locator('.meridian-tabbar').getByRole('button', { name: 'More', exact: true })).toBeVisible();
+        await expect(page.locator('.meridian-tabbar').getByRole('link', { name: 'More', exact: true })).toHaveAttribute('href', '/more');
         // The phone has its Ask tab and no top chrome: the page title is first.
         await expect(fab).toHaveCount(0);
         await expect(page.locator('header')).toHaveCount(0);
@@ -235,8 +235,9 @@ test('tablet keyboard order and route focus survive resizing through phone and d
   await expect(page.locator('#main-content')).toBeFocused();
 });
 
-test.describe('the phone More sheet eases in (#137)', () => {
-  // Opens More and reads the sheet and backdrop at fixed points in their animations.
+test.describe('a phone sheet eases in (#137)', () => {
+  // More is a page now (approved board), so this opens the month sheet on Budget,
+  // and reads the sheet and backdrop at fixed points in their animations.
   async function openMoreAndSample(page: Page, times: number[]) {
     await page.setViewportSize({ width: 375, height: 812 });
     // Freeze each animation as it starts, so a slow runner cannot let it finish before it is read.
@@ -245,9 +246,9 @@ test.describe('the phone More sheet eases in (#137)', () => {
         event.target.getAnimations().forEach((animation) => animation.pause());
       }
     }, { capture: true }));
-    await gotoShell(page);
-    await page.getByRole('navigation', { name: 'Primary navigation' }).last().getByRole('button', { name: 'More' }).click();
-    await expect(page.getByRole('dialog', { name: 'More' })).toBeAttached();
+    await gotoShell(page, '/budget');
+    await page.getByRole('main').getByRole('button', { name: /^Choose month, / }).click();
+    await expect(page.getByRole('dialog', { name: 'Choose a month' })).toBeAttached();
     return page.evaluate((points) => {
       const sheet = document.querySelector<HTMLElement>('.meridian-drawer')!;
       const backdrop = document.querySelector<HTMLElement>('.meridian-drawer-overlay')!;

@@ -57,7 +57,7 @@ test('phone width: the dashboard and the More menu have no serious accessibility
   await expect(accounts.getByTestId('mobile-accounts-bank')).toBeVisible();
   await expect(accounts).toHaveCSS('opacity', '1');
   await audit(page, 'phone-home');
-  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'More' }).click();
   await expect(page.getByRole('navigation', { name: 'More destinations' })).toBeVisible();
   await audit(page, 'phone');
 });

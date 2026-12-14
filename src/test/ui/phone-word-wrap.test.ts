@@ -25,8 +25,9 @@ describe('phone screens keep words whole', () => {
   it('Activity row detail and More row detail wrap at word boundaries', () => {
     const txn = read('src/app/transactions/TransactionsPage.css');
     expect(txn).toMatch(/\.txn-cell__detail-text\s*\{[^}]*overflow-wrap:\s*break-word/);
-    const shell = read('src/app/shell/AppShell.css');
-    expect(shell).toMatch(/\.meridian-more__detail\s*\{[^}]*overflow-wrap:\s*break-word/);
+    // The More rows moved from the shell's sheet to the More page.
+    const more = read('src/app/more/MorePage.css');
+    expect(more).toMatch(/\.meridian-more__detail\s*\{[^}]*overflow-wrap:\s*break-word/);
   });
 });
 

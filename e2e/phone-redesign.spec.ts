@@ -36,10 +36,14 @@ for (const width of [375, 390]) {
     await page.getByRole('listbox').press('End');
     await expect(selected).not.toHaveText(first);
     await expect(page.getByTestId('deltas-panel')).toContainText(await selected.innerText());
-    await nav.getByRole('button', { name: 'More' }).click();
+    await nav.getByRole('link', { name: 'More' }).click();
+    await expect(page.getByRole('heading', { name: 'More', level: 1 })).toBeVisible();
+    await checkScreen(page);
     await page.getByRole('link', { name: 'Portfolio', exact: true }).click();
     await expect(page.getByTestId('investments-total')).toBeVisible();
     await checkScreen(page);
+    // Pages listed on More go back to More (approved board).
+    await expect(page.getByRole('link', { name: 'Back to More' })).toHaveAttribute('href', '/more');
     await page.getByRole('button', { name: 'Stocks', exact: true }).click();
     await expect(page.locator('tr.investments-holding')).toHaveCount(1);
     await nav.getByRole('link', { name: 'Activity' }).click();
