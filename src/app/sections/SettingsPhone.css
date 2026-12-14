@@ -1,0 +1,26 @@
+/* Settings on a phone, in the approved board's look (meridian-ds/board/Settings, SettingsSecurity). */
+.settings-phone { display: flex; flex-direction: column; gap: 18px; }
+.settings-phone__nav { display: flex; flex-direction: column; gap: 18px; }
+.settings-phone__card { margin: 0; padding: 0; list-style: none; border-radius: var(--m-radius-card); background: var(--m-surface); border: 1px solid var(--m-border); overflow: hidden; }
+.settings-phone__who { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.settings-phone__avatar { flex-shrink: 0; width: 52px; height: 52px; border-radius: 26px; background: var(--m-accent-gradient); color: var(--m-on-accent); display: flex; align-items: center; justify-content: center; }
+.settings-phone__who-title { font-size: 17px; font-weight: 600; color: var(--m-text); }
+.settings-phone__who-sub { font-size: 14px; color: var(--m-text-2); }
+.settings-phone__rows li + li { border-top: 1px solid var(--m-divider); }
+.settings-phone__row, .settings-phone__switch-row { display: flex; align-items: center; gap: 14px; min-height: var(--m-touch); padding: 14px 16px; color: var(--m-text); text-decoration: none; }
+.settings-phone__row:focus-visible { outline-offset: -3px; }
+.settings-phone__icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: var(--m-radius-icon); display: flex; align-items: center; justify-content: center; }
+.settings-phone__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.settings-phone__label { font-size: 16px; font-weight: 500; color: var(--m-text); }
+.settings-phone__summary { font-size: 13px; color: var(--m-text-label); }
+.settings-phone__chevron { flex-shrink: 0; color: var(--m-text-label); }
+.settings-phone__version { margin: 0 4px; font-size: 13px; color: var(--m-text-label); }
+.settings-phone__switch { flex-shrink: 0; position: relative; width: 52px; height: 32px; border-radius: 16px; border: 1px solid var(--m-border-strong); background: var(--m-surface-pill); padding: 2px; display: flex; justify-content: flex-start; align-items: center; cursor: pointer; }
+.settings-phone__switch::before { content: ''; position: absolute; inset: -6px; }
+.settings-phone__switch[aria-checked='true'] { border-color: var(--m-accent); background: var(--m-accent); justify-content: flex-end; }
+.settings-phone__knob { width: 26px; height: 26px; border-radius: 13px; background: var(--m-text-2); }
+.settings-phone__switch[aria-checked='true'] .settings-phone__knob { background: var(--m-on-accent); }
+.settings-phone__preview { display: flex; flex-direction: column; gap: 6px; padding: 18px; }
+.settings-phone__preview-note { font-size: 13px; color: var(--m-text-2); }
+.settings-phone__preview-label { font-size: 14px; color: var(--m-text-2); }
+.settings-phone__preview-value { font-size: 28px; font-weight: 700; color: var(--m-text); letter-spacing: 0.04em; }

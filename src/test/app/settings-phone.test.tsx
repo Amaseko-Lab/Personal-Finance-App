@@ -48,10 +48,36 @@ describe('Settings on a phone: list and chrome', () => {
     mount('/settings');
     const nav = await screen.findByRole('navigation', { name: 'Settings sections' });
     expect(within(nav).queryByText('The categories you sort spending into')).toBeNull();
-    expect(within(nav).getByRole('link', { name: /Data\s*Needs attention:\s*No backup yet/ })).toBeTruthy();
+    expect(within(nav).getByRole('link', { name: /^Export or restore data\s*Needs attention:\s*No backup yet/ })).toBeTruthy();
     await userEvent.setup().click(within(nav).getByRole('link', { name: /^Accounts/ }));
     const back = await screen.findByRole('link', { name: 'Back to Settings' });
     expect(back.textContent).toBe('');
+  });
+});
+
+describe('Settings on a phone: the board layout', () => {
+  it('shows the board rows with live summaries, then Sync, Categories and Rules', async () => {
+    store = await createMemoryStore();
+    mount('/settings');
+    expect(await screen.findByRole('region', { name: 'This phone' })).toBeTruthy();
+    expect(screen.getByText('Data kept on this phone')).toBeTruthy();
+    const main = screen.getByRole('list', { name: 'Main settings' });
+    expect(within(main).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/settings/appearance', '/settings/accounts', '/settings/ai-providers', '/settings/security', '/settings/data']);
+    expect(within(main).getByRole('link', { name: /^Appearance\s*Accent colour: Indigo/ })).toBeTruthy();
+    expect(within(main).getByRole('link', { name: /^AI provider\s*Used by Ask and receipt reading/ })).toBeTruthy();
+    const more = screen.getByRole('list', { name: 'More settings' });
+    expect(within(more).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/settings/sync', '/settings/categories', '/settings/rules']);
+  });
+
+  it('Security hides balances on Home through the same setting as the eye', async () => {
+    store = await createMemoryStore();
+    mount('/settings/security');
+    const toggle = await screen.findByRole('switch', { name: 'Hide balances when opening' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    await userEvent.setup().click(toggle);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem('meridian.home.hide-balances.v1')).toBe('1');
+    expect(screen.getByTestId('security-preview').textContent).toBe('••••••');
   });
 });
 

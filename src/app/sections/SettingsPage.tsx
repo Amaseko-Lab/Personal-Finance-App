@@ -26,6 +26,7 @@ import { backupStatus, readLastDownloadedAt } from '../settings/backup-status';
 import { useDataRevision } from '../store/data-revision';
 import { ACCOUNT_TYPE_OPTIONS, accountTypeLabel } from '../format/account-types';
 import { formatDate } from '../format/dates';
+import { PhoneSecurity, PhoneSettingsIndex } from './SettingsPhone';
 import './SettingsPage.css';
 
 const SETTINGS_SECTIONS = [
@@ -36,6 +37,7 @@ const SETTINGS_SECTIONS = [
   { id: 'sync', label: 'Sync', summary: 'Keep your devices in step through Google Drive' },
   { id: 'ai-providers', label: 'AI providers', summary: 'Keys and models for receipts and the assistant, and the price source' },
   { id: 'appearance', label: 'Appearance', summary: 'Theme, accent colour and text size' },
+  { id: 'security', label: 'Security', summary: 'Hide balances when Home opens' },
 ] as const;
 type SettingsSection = typeof SETTINGS_SECTIONS[number];
 type SettingsSectionId = SettingsSection['id'];
@@ -84,13 +86,19 @@ function useLiveSummaries(): Readonly<Partial<Record<SettingsSectionId, { text: 
 function SettingsIndex(): ReactElement {
   const live = useLiveSummaries();
   const phone = useIsPhone();
+  if (phone) {
+    const status = (id: 'sync' | 'data'): ReactNode => { const value = live[id]; return value === undefined ? undefined : <StatusText {...value} />; };
+    return <>
+      <PageHeader title="Settings" back="more" />
+      <PhoneSettingsIndex live={{ sync: status('sync'), data: status('data') }} />
+    </>;
+  }
   return <>
-    <PageHeader title="Settings" {...(phone ? { back: 'more' as const } : {})} />
+    <PageHeader title="Settings" />
     <nav aria-label="Settings sections">
       <ul className="settings-list">{SETTINGS_SECTIONS.map((section) => {
         const liveSummary = live[section.id];
-        // A phone keeps only the live Sync and Data status; the fixed summaries are cut.
-        const summary = liveSummary !== undefined ? <StatusText {...liveSummary} /> : phone ? null : section.summary;
+        const summary = liveSummary !== undefined ? <StatusText {...liveSummary} /> : section.summary;
         return <li key={section.id}>
           <Link to={`/settings/${section.id}`}>
             <span className="settings-list__text">
@@ -388,6 +396,10 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
 
     {section.id === 'appearance' && <div className="settings-group">
       <AppearancePanel />
+    </div>}
+
+    {section.id === 'security' && <div className="settings-group">
+      <PhoneSecurity />
     </div>}
   </>;
 }
