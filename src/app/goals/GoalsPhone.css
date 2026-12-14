@@ -1,0 +1,175 @@
+/* The phone Goals screens (approved board: meridian-ds/board/Goals*.dc.html). Tokens only. */
+.goals-phone-screen { display: flex; flex-direction: column; }
+.goals-phone { display: flex; flex-direction: column; gap: 18px; }
+.goals-phone--detail { gap: 20px; }
+
+/* A sub-page header with two icon actions on the right keeps the title centred. */
+.goals-phone__header { grid-template-columns: 88px minmax(0, 1fr) 88px; }
+.goals-phone__header .meridian-page-header__actions { display: flex; justify-content: flex-end; gap: 0; }
+.goals-phone__header .meridian-page-header__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goals-phone__back { border: none; background: transparent; justify-self: start; width: var(--m-touch); cursor: pointer; font: inherit; }
+.goals-phone__header .meridian-icon-btn,
+.goals-phone__new { color: var(--m-icon-action); }
+
+/* Hero: what is saved toward active goals. */
+.goals-phone__hero { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; }
+.goals-phone__hero-label { font-size: 15px; color: var(--m-text-label); }
+.goals-phone__figure { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.goals-phone__currency { font-size: 16px; color: var(--m-text-label); }
+.goals-phone__amount { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; color: var(--m-text); }
+.goals-phone__hero-meta { font-size: 14px; color: var(--m-text-label); }
+
+/* Pill tabs and choice chips: Active / Done, By when, Keep the money in. */
+.goals-phone__tabs,
+.goals-phone__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.goals-phone__tabs--center { justify-content: center; }
+.goals-phone__tab {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 1px solid var(--m-border-strong);
+  background: transparent;
+  color: var(--m-text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.goals-phone__tab[aria-pressed='true'] {
+  border-color: var(--m-accent-strong);
+  background: var(--m-tint-indigo-bg);
+  color: var(--m-text);
+  font-weight: 600;
+}
+@media (pointer: coarse) { .goals-phone__tab { min-height: var(--m-touch); } }
+
+/* Goal cards. */
+.goals-phone__list { display: flex; flex-direction: column; gap: 12px; }
+.goals-phone__card {
+  position: relative;
+  margin: 0;
+  border-radius: var(--m-radius-card);
+  background: var(--m-surface);
+  border: 1px solid var(--m-border);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--m-text);
+  transition: transform var(--m-dur-press) var(--m-ease-out);
+}
+.goals-phone__card:has(.goals-phone__card-open:active) { transform: scale(0.97); }
+.goals-phone__card-open { align-self: flex-start; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.goals-phone__card-open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.goals-phone__card-open:focus-visible { outline: none; }
+.goals-phone__card:has(.goals-phone__card-open:focus-visible) { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+.goals-phone__card-head { display: flex; align-items: center; gap: 12px; }
+.goals-phone__tile { flex: none; width: 40px; height: 40px; border-radius: var(--m-radius-icon); display: grid; place-items: center; }
+.goals-phone__card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.goals-phone__card-name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.goals-phone__card-sub { font-size: 13px; color: var(--m-text-2); }
+.goals-phone__card-pct { font-size: 16px; font-weight: 700; }
+.goals-phone__bar { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--m-border); overflow: hidden; }
+.goals-phone__bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--m-bar-gradient); }
+.goals-phone__card-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 14px; color: var(--m-text-label); }
+.goals-phone__warn { color: var(--m-warning); }
+.goals-phone__note { margin: 0 4px; font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
+
+/* One goal: the ring, the details grid and recent additions. */
+.goals-phone__progress { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 20px; text-align: center; }
+.goals-phone__ring { position: relative; width: 180px; height: 180px; display: grid; place-items: center; }
+.goals-phone__ring-svg { position: absolute; inset: 0; }
+.goals-phone__ring-arc { transition: stroke-dashoffset var(--m-dur-chart) var(--m-ease-out); }
+.goals-phone__ring-text { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.goals-phone__ring-pct { font-size: 38px; font-weight: 700; }
+.goals-phone__ring-sub { font-size: 14px; color: var(--m-text-label); }
+.goals-phone__progress-main { font-size: 17px; font-weight: 600; }
+.goals-phone__progress-sub { font-size: 15px; color: var(--m-text-label); }
+
+.goals-phone__facts { border-radius: var(--m-radius-card); background: var(--m-surface); border: 1px solid var(--m-border); display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.goals-phone__fact { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.goals-phone__fact:nth-child(odd) { border-right: 1px solid var(--m-divider); }
+.goals-phone__fact:nth-child(-n + 2) { border-bottom: 1px solid var(--m-divider); }
+.goals-phone__fact-label { font-size: 13px; color: var(--m-text-2); }
+.goals-phone__fact-value { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+
+.goals-phone__adds { display: flex; flex-direction: column; gap: 10px; }
+.goals-phone__h2 { margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600; }
+.goals-phone__add-list { list-style: none; margin: 0; padding: 0; border-radius: var(--m-radius-card); background: var(--m-surface); border: 1px solid var(--m-border); overflow: hidden; }
+.goals-phone__add-list li + li { border-top: 1px solid var(--m-divider); }
+.goals-phone__add-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: none; background: none; color: var(--m-text); font: inherit; text-align: left; cursor: pointer; }
+.goals-phone__add-text { display: flex; flex-direction: column; gap: 2px; }
+.goals-phone__add-what { font-size: 15px; font-weight: 500; }
+.goals-phone__add-when { font-size: 13px; color: var(--m-text-2); }
+.goals-phone__add-amt { font-size: 15px; font-weight: 600; color: var(--m-positive); white-space: nowrap; }
+.goals-phone__add-amt--out { color: var(--m-text); }
+
+/* The big gradient button (Add money, Create goal) and what sits under it. */
+.goals-phone__footer { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--m-divider); }
+.goals-phone__cta {
+  width: 100%;
+  min-height: 54px;
+  border-radius: var(--m-radius-card);
+  border: none;
+  background: var(--m-accent-gradient);
+  color: var(--m-on-accent);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.goals-phone__cta:disabled { opacity: 0.7; cursor: default; }
+.goals-phone__delete { align-self: center; color: var(--m-text-label); }
+.goals-phone__delete svg { margin-right: 6px; }
+.goals-phone__error { text-align: center; font-size: 14px; color: var(--m-negative); }
+
+/* The goal form. */
+.goals-phone__form .meridian-field input,
+.goals-phone__form .meridian-field select { min-height: 52px; font-size: 16px; }
+.goals-phone__choice { display: flex; flex-direction: column; gap: 8px; }
+.goals-phone__choice-label { font-size: 14px; font-weight: 500; color: var(--m-text-label); }
+.goals-phone__more { display: flex; flex-direction: column; gap: 12px; }
+.goals-phone__more > summary { min-height: var(--m-touch); display: flex; align-items: center; font-size: 15px; font-weight: 600; color: var(--m-icon-action); cursor: pointer; }
+.goals-phone__more[open] > :not(summary) { margin-top: 12px; }
+.goals-phone__plan { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; }
+.goals-phone__plan-amount { font-size: 26px; font-weight: 700; }
+
+/* Add money. */
+.goals-phone__money { gap: 16px; }
+.goals-phone__big { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0 4px; text-align: center; }
+.goals-phone__big-label { font-size: 14px; font-weight: 500; color: var(--m-text-label); }
+.goals-phone__big-row { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.goals-phone__big-cur { font-size: 20px; color: var(--m-text-label); }
+.goals-phone__big-input {
+  width: 7ch;
+  min-width: 0;
+  border: none;
+  border-bottom: 2px solid var(--m-border-strong);
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.goals-phone__big-input:focus-visible { outline: none; border-bottom-color: var(--m-accent); }
+.goals-phone__big-input::placeholder { color: var(--m-text-min); }
+.goals-phone__big-hint { font-size: 15px; color: var(--m-text-label); }
+.goals-phone__quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.goals-phone__quick-chip { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--m-handle); background: var(--m-surface); color: var(--m-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+@media (pointer: coarse) { .goals-phone__quick-chip { min-height: var(--m-touch); } }
+.goals-phone__from { text-align: center; font-size: 14px; color: var(--m-text-label); }
+
+/* Reached. */
+.goals-phone__reached { min-height: 70vh; justify-content: space-between; }
+.goals-phone__burst { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 48px 24px 24px; text-align: center; }
+.goals-phone__confetti { position: absolute; width: 8px; height: 8px; border-radius: 3px; animation: goals-pop 500ms var(--m-ease-out) both; }
+.goals-phone__badge { width: 104px; height: 104px; border-radius: 52px; background: var(--m-accent-gradient); color: var(--m-on-accent); display: grid; place-items: center; animation: goals-pop 420ms var(--m-ease-out) both; }
+.goals-phone__reached-title { margin: 10px 0 0; font-size: 28px; font-weight: 700; }
+.goals-phone__reached-text { margin: 0; font-size: 17px; line-height: 1.5; color: var(--m-text-label); }
+@keyframes goals-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; } }

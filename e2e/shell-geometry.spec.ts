@@ -24,7 +24,8 @@ test.describe('phone month selector', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   for (const size of ['medium', 'xl'] as const) {
-    for (const [path, id] of [['/budget', 'budget-month'], ['/goals', 'goals-month'], ['/net-worth', 'networth-month']] as const) {
+    // Goals on a phone has no month row (approved board: goals are not monthly).
+    for (const [path, id] of [['/budget', 'budget-month'], ['/net-worth', 'networth-month']] as const) {
       test(`${path}: 48px arrows that stay put across months at ${size} text`, async ({ page }) => {
         await page.addInitScript(([key, value]) => localStorage.setItem(key!, value!), [TEXT_SIZE_KEY, size]);
         await page.goto(`${path}?seed=history&month=2026-05`);
