@@ -157,16 +157,18 @@ test.describe('compact layout', () => {
     await expect(page).toHaveURL(/\/assistant$/);
     await expect(page.locator('#main-content')).toBeFocused();
     expect(await currentNavigation(page)).toEqual(['Primary navigation:Ask=page']);
-    // Budget lives in the More sheet; the More button marks it current.
+    // Budget is listed on the More page; the More tab marks where you are.
     await page.goto('/budget');
     await expect(page.getByRole('main')).toBeVisible();
-    await expect(tabbar.getByRole('button', { name: 'More' })).toHaveClass(/meridian-nav__link--active/);
-    await activateWithKeyboard(tabbar.getByRole('button', { name: 'More' }));
-    const sheet = page.getByRole('navigation', { name: 'More destinations' });
-    await expect(sheet.getByRole('link', { name: 'Budget' })).toHaveAttribute('aria-current', 'page');
-    await activateWithKeyboard(sheet.getByRole('link', { name: 'Goals' }));
+    await expect(tabbar.getByRole('link', { name: 'More' })).toHaveClass(/meridian-nav__link--active/);
+    await activateWithKeyboard(tabbar.getByRole('link', { name: 'More' }));
+    await expect(page).toHaveURL(/\/more$/);
+    await expect(page.locator('#main-content')).toBeFocused();
+    expect(await currentNavigation(page)).toEqual(['Primary navigation:More=page']);
+    const destinations = page.getByRole('navigation', { name: 'More destinations' });
+    await activateWithKeyboard(destinations.getByRole('link', { name: 'Goals' }));
     await expect(page).toHaveURL(/\/goals$/);
-    await expect(sheet).toBeHidden();
+    await expect(destinations).toBeHidden();
     await expect(page.locator('#main-content')).toBeFocused();
   });
 

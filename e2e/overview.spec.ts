@@ -196,7 +196,7 @@ for (const width of [1280, 375]) {
     };
     const navigate = async (name: string) => {
       if (width === 375) {
-        await page.getByRole('button', { name: 'More', exact: true }).click();
+        await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'More', exact: true }).click();
         await page.getByRole('navigation', { name: 'More destinations' }).getByRole('link', { name, exact: true }).click();
       } else {
         await page.locator('.meridian-sidebar').getByRole('link', { name, exact: true }).click();

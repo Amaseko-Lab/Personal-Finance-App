@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AppShell } from '../../app/shell/AppShell';
 
@@ -26,40 +25,11 @@ describe('navigation polish (roadmap Stage 19)', () => {
     expect(current.map((a) => a.textContent)).toEqual(['Budget']);
   });
 
-  it('opens the mobile More menu with the secondary destinations and closes it on Escape', async () => {
-    const user = userEvent.setup();
+  it('More is a link to the More page and stays marked on the pages it lists', () => {
     phone();
-    shell('/');
-    const button = screen.getByRole('button', { name: 'More' });
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    await user.click(button);
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-    const menu = screen.getByRole('navigation', { name: 'More destinations' });
-    // The redesign's order, each row named by its page with a second line that describes it.
-    expect(within(menu).getAllByRole('link').map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
-      ['Portfolio', '/investments'],
-      ['Budget', '/budget'],
-      ['Goals', '/goals'],
-      ['Plan', '/plan'],
-      ['Reports', '/reports'],
-      ['Settings', '/settings'],
-    ]);
-    for (const link of within(menu).getAllByRole('link')) {
-      const detail = document.getElementById(link.getAttribute('aria-describedby') ?? '');
-      expect(detail?.textContent).not.toBe('');
-    }
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('navigation', { name: 'More destinations' })).toBeNull();
-    expect(document.activeElement).toBe(button);
-  });
-
-  it('closes the More menu after navigating and shows it is where you are', async () => {
-    const user = userEvent.setup();
-    phone();
-    shell('/');
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    await user.click(within(screen.getByRole('navigation', { name: 'More destinations' })).getByRole('link', { name: 'Reports' }));
-    expect(screen.queryByRole('navigation', { name: 'More destinations' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'More' }).className).toContain('meridian-nav__link--active');
+    shell('/reports');
+    const more = screen.getByRole('link', { name: 'More' });
+    expect(more.getAttribute('href')).toBe('/more');
+    expect(more.className).toContain('meridian-nav__link--active');
   });
 });

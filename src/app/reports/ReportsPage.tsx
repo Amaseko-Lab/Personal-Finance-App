@@ -136,7 +136,7 @@ function Header({ data, intro, showViews = false }: { readonly data: ReportsData
   const phone = useIsPhone();
   if (phone && data.view === 'flow') {
     // The phone Money in/out screen keeps its month control in the page itself.
-    return <PageHeader title="Money in/out" homeLink actions={
+    return <PageHeader title="Money in/out" back="home" actions={
       <InfoTip label="money in and out">
         Cleared income and spending across all accounts. Transfers, opening balances and pending transactions are excluded.
       </InfoTip>

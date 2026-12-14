@@ -1,0 +1,52 @@
+/* The phone More page (approved board: More.dc.html): grouped cards of destinations. */
+.meridian-more { display: flex; flex-direction: column; }
+
+.meridian-more__group-title {
+  margin: 18px 4px 8px;
+  font: var(--m-small);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--m-text-label, var(--m-text));
+}
+
+.meridian-more__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--m-radius-card);
+  background: var(--m-surface);
+  border: 1px solid var(--m-border);
+  overflow: hidden;
+}
+
+.meridian-more__list > li + li { border-top: 1px solid var(--m-divider); }
+
+.meridian-more__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px 14px;
+  color: var(--m-text);
+  text-decoration: none;
+}
+
+.meridian-more__row:focus-visible { outline: 2px solid var(--m-link); outline-offset: -2px; }
+
+.meridian-more__icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: var(--m-radius-icon); background: var(--m-surface-raised); color: var(--m-text); }
+/* Each destination keeps one tint from the board: Portfolio indigo, Budget amber, Goals green, Plan violet, Reports teal, Settings grey. */
+.meridian-more__icon--investments { background: var(--m-tint-indigo-bg); color: var(--m-tint-indigo); }
+.meridian-more__icon--budget { background: var(--m-tint-amber-bg); color: var(--m-tint-amber); }
+.meridian-more__icon--goals { background: var(--m-tint-green-bg); color: var(--m-tint-green); }
+.meridian-more__icon--plan { background: var(--m-tint-violet-bg); color: var(--m-tint-violet); }
+.meridian-more__icon--reports { background: var(--m-tint-teal-bg); color: var(--m-tint-teal); }
+.meridian-more__icon--settings { background: var(--m-tint-grey-bg); color: var(--m-tint-grey); }
+
+.meridian-more__text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.meridian-more__label { font: var(--m-body); font-size: calc(16px * var(--font-scale, 1)); font-weight: 500; color: var(--m-text); }
+.meridian-more__detail { font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-2); overflow-wrap: break-word; }
+.meridian-more__chevron { flex: none; color: var(--m-text-2); }
+
+@media (hover: hover) and (pointer: fine) {
+  .meridian-more__row:hover { background: var(--m-surface-pill); }
+}

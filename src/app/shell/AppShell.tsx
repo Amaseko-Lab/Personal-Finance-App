@@ -8,7 +8,7 @@
  *   right of every page except `/assistant`.
  *   <768px (phone): no top chrome (the page title leads, below the top
  *   safe-area inset); the bottom bar is `MOBILE_NAV` (Home, Activity, a flat
- *   Add pill, Ask, More); More opens a bottom sheet.
+ *   Add pill, Ask, More); More opens the More page (`/more`).
  *
  * Keyboard/a11y: skip link, `<nav>` landmarks with labels, current location
  * marked with aria-current="page" (set by NavLink on the active link only)
@@ -26,15 +26,12 @@
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { ArrowLeft, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ArrowLeft, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { ASSISTANT_NAV, MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from './nav';
 import { useIsPhone } from './useIsPhone';
 import { PwaStatus } from '../pwa/PwaStatus';
 import { SyncStatusBanner } from '../sync/SyncStatusBanner';
-import { Drawer, ToastProvider } from '../../components/ui';
-import { formatMoney } from '../../components/ui/MoneyText';
-import { useOverviewOptional } from '../overview/OverviewProvider';
-import type { OverviewModel } from '../overview/query';
+import { ToastProvider } from '../../components/ui';
 import './AppShell.css';
 
 export interface AppShellProps {
@@ -67,43 +64,17 @@ function NavList(): ReactElement {
 /** Router state that opens add-by-typing on Transactions (the full form, with transfers and splits). */
 export const ADD_TRANSACTION_STATE = { addTransaction: true } as const;
 
-/**
- * The second line of a More row (Meridian phone redesign, More screen): a live figure where the
- * overview has one (the portfolio's value, what is left to spend, goals on track), otherwise a
- * plain description of the page.
- */
-export function moreDetail(id: string, model: OverviewModel | null): string {
-  switch (id) {
-    case 'investments':
-      return model?.investments ? `${formatMoney(model.investments.marketValue)} market value` : 'Your holdings and prices';
-    case 'budget': {
-      const remaining = model?.budgetPulse.remaining;
-      if (remaining === undefined) return 'Plan what to spend';
-      return remaining.isNegative() ? `${formatMoney(remaining.abs())} over this month` : `${formatMoney(remaining)} left this month`;
-    }
-    case 'goals': {
-      const goals = model?.goalRows;
-      if (goals === undefined) return 'Save for what matters';
-      if (goals.length === 0) return 'No goals yet';
-      const onTrack = goals.filter((goal) => !goal.isOverdue).length;
-      return `${onTrack} of ${goals.length} ${goals.length === 1 ? 'goal' : 'goals'} on track`;
-    }
-    case 'plan': return 'Your monthly money plan';
-    case 'reports': return 'Spending, income and trends';
-    case 'settings': return 'Accounts, data and sync';
-    default: return '';
-  }
+/** True on the More page and on every page it lists, so the More tab shows where you are. */
+function inMore(pathname: string): boolean {
+  return pathname === '/more' || MOBILE_MORE_NAV.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`));
 }
 
-/** The phone bottom bar (`MOBILE_NAV`): links, the flat Add pill and the More sheet. */
+/** The phone bottom bar (`MOBILE_NAV`): links and the flat Add pill. More is a page (`/more`). */
 function PhoneTabs(): ReactElement {
-  const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  useEffect(() => { setMoreOpen(false); }, [location.pathname]);
-  const moreActive = MOBILE_MORE_NAV.some((item) => location.pathname.startsWith(item.path));
+  const moreActive = inMore(location.pathname);
   return (
-    <>
     <ul className="meridian-nav__list meridian-nav__list--mobile">
       {MOBILE_NAV.map(({ id, label, path, Icon, action }) => (
         <li key={id}>
@@ -113,16 +84,9 @@ function PhoneTabs(): ReactElement {
               <span className="meridian-nav__add-pill"><Icon size={20} aria-hidden={true} /></span>
               <span className="meridian-nav__label">{label}</span>
             </button>
-          ) : action === 'more' ? (
-            <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen}
-              className={`meridian-nav__link${moreActive ? ' meridian-nav__link--active' : ''}`}
-              onClick={() => setMoreOpen(true)}>
-              <Icon size={20} aria-hidden={true} />
-              <span className="meridian-nav__label">{label}</span>
-            </button>
           ) : (
             <NavLink to={path} end={path === '/'}
-              className={({ isActive }) => `meridian-nav__link${isActive ? ' meridian-nav__link--active' : ''}`}>
+              className={({ isActive }) => `meridian-nav__link${isActive || (id === 'more' && moreActive) ? ' meridian-nav__link--active' : ''}`}>
               <Icon size={20} aria-hidden={true} />
               <span className="meridian-nav__label">{label}</span>
             </NavLink>
@@ -130,34 +94,6 @@ function PhoneTabs(): ReactElement {
         </li>
       ))}
     </ul>
-      <Drawer open={moreOpen} onOpenChange={setMoreOpen} title="More">
-        <MoreDestinations onNavigate={() => setMoreOpen(false)} />
-      </Drawer>
-    </>
-  );
-}
-
-/** Only mounted while the drawer is present, so a closed tab bar never formats balances. */
-function MoreDestinations({ onNavigate }: { onNavigate: () => void }): ReactElement {
-  const model = useOverviewOptional()?.model ?? null;
-  return (
-    <nav aria-label="More destinations">
-      <ul className="meridian-nav__list">
-        {MOBILE_MORE_NAV.map(({ id, label, path, Icon }) => (
-          <li key={id}>
-            <NavLink to={path} onClick={onNavigate} aria-label={label} aria-describedby={`more-${id}-detail`}
-              className={({ isActive }) => `meridian-nav__link meridian-more__row${isActive ? ' meridian-nav__link--active' : ''}`}>
-              <span className={`meridian-more__icon meridian-more__icon--${id}`}><Icon size={20} aria-hidden={true} /></span>
-              <span className="meridian-more__text">
-                <span className="meridian-nav__label">{label}</span>
-                <span className="meridian-more__detail" id={`more-${id}-detail`}>{moreDetail(id, model)}</span>
-              </span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }
 
@@ -333,14 +269,17 @@ export function AppShell({ children }: AppShellProps): ReactElement {
  */
 export function PageHeader({
   title,
-  homeLink = false,
+  back,
   context,
   description,
   actions,
 }: {
   readonly title: string;
-  /** Phone detail screens have a centred title and a stable way back to Home. */
-  readonly homeLink?: boolean;
+  /**
+   * Phone sub-pages have a centred title and a back button (approved board):
+   * to Home for pages opened from a Home card, to More for pages listed on More.
+   */
+  readonly back?: 'home' | 'more';
   /** Short metadata line (faint, tabular), e.g. what a figure covers. */
   readonly context?: ReactNode;
   /** One short paragraph saying what the page is for. */
@@ -348,8 +287,9 @@ export function PageHeader({
   readonly actions?: ReactNode;
 }): ReactElement {
   return (
-    <div className={homeLink ? 'meridian-page-header meridian-page-header--detail' : 'meridian-page-header'}>
-      {homeLink && <Link className="meridian-page-header__back m-press" to="/" aria-label="Back to Home">
+    <div className={back !== undefined ? 'meridian-page-header meridian-page-header--detail' : 'meridian-page-header'}>
+      {back !== undefined && <Link className="meridian-page-header__back m-press" to={back === 'more' ? '/more' : '/'}
+        aria-label={back === 'more' ? 'Back to More' : 'Back to Home'}>
         <ArrowLeft size={20} aria-hidden="true" />
       </Link>}
       <div className="meridian-page-header__text">

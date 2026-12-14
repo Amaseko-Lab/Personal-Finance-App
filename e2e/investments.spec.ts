@@ -220,9 +220,9 @@ test('the investments page stacks without horizontal overflow at 390px', async (
   await page.getByRole('main').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Account created.', { exact: true })).toBeVisible();
 
-  // Phone destinations live in the More sheet, where Investments is called Portfolio (Meridian phone redesign).
+  // Phone destinations live on the More page, where Investments is called Portfolio (Meridian phone redesign).
   await page.goto('/');
-  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'More', exact: true }).click();
   await page.getByRole('navigation', { name: 'More destinations' }).getByRole('link', { name: 'Portfolio' }).click();
   await expect(page.getByTestId('investments-total')).toBeVisible({ timeout: 45_000 });
   await addHolding(page, 'A holding with a fairly long descriptive name', 'LONGSYM', '12345.12345678');

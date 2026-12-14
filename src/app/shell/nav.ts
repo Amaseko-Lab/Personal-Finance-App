@@ -18,8 +18,8 @@ export interface NavSection {
   readonly Icon: ComponentType<{ size?: number | string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   /** Reserved concepts render but are marked not-yet-built (still navigable to a placeholder). */
   readonly reserved?: boolean;
-  /** Mobile bar only: the Add button, or a button that opens the More sheet instead of a plain link. */
-  readonly action?: 'add' | 'more';
+  /** Mobile bar only: the Add button instead of a plain link. */
+  readonly action?: 'add';
 }
 
 /** The ≤5 primary items (UX_RULES §3: mobile bottom bar max 5, icon + label). */
@@ -49,19 +49,20 @@ export const ASSISTANT_NAV: NavSection = { id: 'assistant', label: 'Assistant', 
 /**
  * The phone bottom bar (under 768px): Home, Activity, Add (a flat accent pill
  * in line with the others), Ask and More. Add opens the Add screen (`/add`);
- * More opens a sheet with `MOBILE_MORE_NAV`. The routes are the
- * same as on the web, so every deep link still works.
+ * More opens the More page (`/more`, approved board: More.dc.html), which lists
+ * `MOBILE_MORE_NAV` in groups. The routes are the same as on the web, so every
+ * deep link still works.
  */
 export const MOBILE_NAV: readonly NavSection[] = [
   { id: 'overview', label: 'Home', path: '/', Icon: House },
   { id: 'transactions', label: 'Activity', path: '/transactions', Icon: ArrowLeftRight },
   { id: 'add', label: 'Add', path: '/add', Icon: Plus, action: 'add' },
   { id: 'assistant', label: 'Ask', path: ASSISTANT_NAV.path, Icon: MessageCircle },
-  { id: 'more', label: 'More', path: '', Icon: Menu, action: 'more' },
+  { id: 'more', label: 'More', path: '/more', Icon: Menu },
 ];
 
 /**
- * The phone More sheet, in the redesign's order (Meridian phone redesign, More screen): Portfolio
+ * The phone More page, in the redesign's order (Meridian phone redesign, More screen): Portfolio
  * first, then Budget, Goals, Plan, Reports and Settings. Portfolio is the phone's name for the
  * Investments page; the route stays `/investments`.
  */
@@ -69,4 +70,11 @@ export const MOBILE_MORE_NAV: readonly NavSection[] = [
   { id: 'investments', label: 'Portfolio', path: '/investments', Icon: Briefcase },
   ...PRIMARY_NAV.filter((item) => ['budget', 'goals', 'plan'].includes(item.id)),
   ...SECONDARY_NAV.filter((item) => item.id !== 'investments'),
+];
+
+/** The More page's groups (approved board: More.dc.html), by `MOBILE_MORE_NAV` id. */
+export const MORE_GROUPS: readonly { readonly id: string; readonly title: string; readonly items: readonly string[] }[] = [
+  { id: 'investing', title: 'Investing', items: ['investments'] },
+  { id: 'planning', title: 'Planning', items: ['budget', 'goals', 'plan'] },
+  { id: 'app', title: 'App', items: ['reports', 'settings'] },
 ];

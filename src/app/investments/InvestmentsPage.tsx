@@ -804,7 +804,7 @@ export function InvestmentsPage({ data, prices }: { readonly data: InvestmentsDa
     <>
     <PageHeader
       title={phone ? 'Portfolio' : 'Investments'}
-      homeLink={phone}
+      {...(phone ? { back: 'more' as const } : {})}
       {...(prices !== undefined && prices.hasKey
         ? { actions: <ActionButton icon={RefreshCw} label={prices.running ? 'Refreshing…' : 'Refresh prices'} variant="ghost"
             onClick={() => { if (!prices.running) prices.refresh(); }} aria-disabled={prices.running || undefined}>

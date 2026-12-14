@@ -55,7 +55,7 @@ function NetWorthHeader({ data, intro = false }: { readonly data: NetWorthData; 
   return (
     <PageHeader
       title="Net worth"
-      homeLink={phone}
+      {...(phone ? { back: 'home' as const } : {})}
       {...(intro && !phone
         ? { description: 'Month-by-month cleared net worth across every account, including liabilities and archived accounts.' }
         : {})}

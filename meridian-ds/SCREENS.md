@@ -15,7 +15,7 @@ When a board screen and anything else disagree, the board screen wins (see [DESI
 | `Activity.dc.html` | Activity (list, search, sort and filter) | `/transactions` |
 | `ActivityFilters.dc.html` | Activity filters and sort sheet | `/transactions` |
 | `Ask.dc.html` | Ask Meridian | `/assistant` |
-| `More.dc.html` | More (a page, not a sheet) | `/more` (new) |
+| `More.dc.html` | More (a page, not a sheet) | `/more` |
 | `AddAmount.dc.html` | A1 Amount, opened by the + button | `/add` |
 
 ## Adding (everything starts from +)
