@@ -208,6 +208,13 @@ for (const width of [1280, 375]) {
     await pickMonth(page, 'budget-month', '2026-07');
     await assertMonth('July 2026');
     await navigate('Goals');
+    if (width === 375) {
+      // Goals on a phone has no month row (approved board); Budget keeps the month on the way back.
+      await expect(page.getByRole('group', { name: /month controls/ })).toHaveCount(0);
+      await navigate('Budget');
+      await assertMonth('July 2026');
+      return;
+    }
     await assertMonth('July 2026');
     await page.getByRole('button', { name: 'Previous month', exact: true }).click();
     await assertMonth('June 2026');
