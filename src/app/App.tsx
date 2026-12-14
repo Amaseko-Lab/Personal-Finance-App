@@ -33,6 +33,7 @@ import { CaptureNotificationNavigation } from './CaptureNotificationNavigation';
 // precaches every chunk, so offline use is unaffected.
 const AddRoute = lazy(() => import('./transactions/AddScreen').then((m) => ({ default: m.AddRoute })));
 const TransactionsRoute = lazy(() => import('./transactions/TransactionsRoute').then((m) => ({ default: m.TransactionsRoute })));
+const BillsRoute = lazy(() => import('./recurring/BillsRoute').then((m) => ({ default: m.BillsRoute })));
 const BudgetRoute = lazy(() => import('./budget/BudgetRoute').then((m) => ({ default: m.BudgetRoute })));
 const GoalsRoute = lazy(() => import('./goals/GoalsRoute').then((m) => ({ default: m.GoalsRoute })));
 const PlanRoute = lazy(() => import('./plan/PlanRoute').then((m) => ({ default: m.PlanRoute })));
@@ -54,6 +55,7 @@ const PAGE_TITLES: ReadonlyMap<string, string> = new Map([
   ['/add', 'Add transaction'],
   ['/assistant', 'Ask about your money'],
   ['/more', 'More'],
+  ['/bills', 'Upcoming bills'],
 ]);
 
 function usePageTitle(): string | undefined {
@@ -139,6 +141,14 @@ export default function App(): ReactElement {
                   element={
                     <StoreGate>
                       <AddRoute />
+                    </StoreGate>
+                  }
+                />
+                <Route
+                  path="/bills"
+                  element={
+                    <StoreGate>
+                      <BillsRoute />
                     </StoreGate>
                   }
                 />

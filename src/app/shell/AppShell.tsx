@@ -90,7 +90,7 @@ function PhoneTabs(): ReactElement {
             </button>
           ) : (
             <NavLink to={path} end={path === '/'}
-              className={({ isActive }) => `meridian-nav__link${isActive || (id === 'more' && moreActive) ? ' meridian-nav__link--active' : ''}`}>
+              className={({ isActive }) => `meridian-nav__link${isActive || (id === 'more' && moreActive) || (path === '/' && location.pathname === '/bills') ? ' meridian-nav__link--active' : ''}`}>
               <span className="meridian-nav__icon"><Icon size={24} aria-hidden={true} /></span>
               <span className="meridian-nav__label">{label}</span>
             </NavLink>

@@ -239,7 +239,7 @@ function HomeContent({ model, selected, queue, hidden, onToggleHidden }: {
       <MonthCard model={model} selected={String(selected)} to={flowLink} hidden={hidden} />
     </Section>
     <AccountsSection model={model} index={slot()} hidden={hidden} />
-    {model.upcomingBills !== null && <Section id="mobile-coming-up" title="Coming up" index={slot()}>
+    {model.upcomingBills !== null && <Section id="mobile-coming-up" title="Coming up" index={slot()} action={<SectionArrow to="/bills" label="See all upcoming bills" />}>
       <div className="m-card mobile-home__bills">
         <UpcomingBillsList variant="rows" hideAmounts={hidden} bills={model.upcomingBills} accounts={model.accounts.map((row) => row.account)} categories={model.categories} />
       </div>
