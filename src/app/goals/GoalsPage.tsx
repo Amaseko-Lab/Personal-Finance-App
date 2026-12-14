@@ -1,5 +1,5 @@
 import { Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useRef, useState, type ChangeEvent, type FormEvent, type ReactElement, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactElement, type RefObject } from 'react';
 import type { Month } from '../../domain/budget/month';
 import type { CreateGoalContributionInput, CreateGoalInput, Goal } from '../../domain/goals';
 import type { Account } from '../../domain/ledger/account';
@@ -8,6 +8,7 @@ import { Money } from '../../domain/money/money';
 import {
   Button,
   Callout,
+  IconButton,
   ConfirmDialog,
   EmptyState,
   ErrorNote,
@@ -32,6 +33,17 @@ import { PageHeader } from '../shell/AppShell';
 import { useIsPhone } from '../shell/useIsPhone';
 import { ActionButton, MoreFigures } from '../phone-ui/PhoneUi';
 import { basisPointsText } from '../../viz/format';
+import {
+  GoalDetailActions,
+  GoalsSubHeader,
+  PhoneAddMoney,
+  PhoneGoalDetail,
+  PhoneGoalDone,
+  PhoneGoalForm,
+  PhoneGoalsList,
+  localToday,
+} from './GoalsPhone';
+import { plainAmount } from '../overview/MobileHome';
 import '../calculation-details.css';
 import './GoalsPage.css';
 
@@ -469,6 +481,18 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
   const contributionEditorReturn = useReturnFocus();
 
   const model = data.model;
+  // Phone screens (approved board): the list, one goal, the goal form, add money and "reached".
+  const [openGoalId, setOpenGoalId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'active' | 'done'>('active');
+  const [celebrate, setCelebrate] = useState<{ readonly goalId: string; readonly name: string; readonly saved: string; readonly targetMonth: string | undefined } | null>(null);
+  const phoneView = celebrate !== null ? 'done' : goalForm !== null ? 'form' : contributionForm !== null ? 'money' : openGoalId !== null ? `goal:${openGoalId}` : 'list';
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (!phone) return;
+    if (firstView.current) { firstView.current = false; return; }
+    if (phoneView === 'form' || phoneView === 'money') return; // the form focuses its first field
+    document.querySelector<HTMLElement>('.goals-phone-screen h1')?.focus();
+  }, [phone, phoneView]);
 
   const openGoalForm = (next: GoalFormState): void => {
     goalEditorReturn.capture();
@@ -549,10 +573,19 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
       date: contributionForm.date,
       amount,
     };
+    const row = model.goals.find((item) => item.goal.id === contributionForm.goalId);
+    const before = row?.contributions.find((item) => item.id === contributionForm.id)?.amount ?? Money.zero(model.currency);
     setBusy(true);
     const saved = await data.saveContribution(input);
     setBusy(false);
-    if (saved) closeContributionForm();
+    if (!saved) return;
+    closeContributionForm();
+    if (phone && row !== undefined && !row.result.progress.isComplete && row.goal.target.isPositive()) {
+      const after = row.result.progress.saved.minus(before).plus(amount);
+      if (after.isGreaterThanOrEqualTo(row.goal.target)) {
+        setCelebrate({ goalId: row.goal.id, name: row.goal.name, saved: `${model.currency} ${plainAmount(after)}`, targetMonth: row.goal.targetMonth });
+      }
+    }
   };
 
   /** Open the confirmation; nothing is deleted from this click alone. */
@@ -580,6 +613,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
     if (pending.contributionId === undefined) {
       if (goalForm?.id === row.goal.id) setGoalForm(null);
       if (contributionForm?.goalId === row.goal.id) setContributionForm(null);
+      if (openGoalId === row.goal.id) setOpenGoalId(null);
       setDeleteStatus(`Deleted goal “${row.goal.name}”.`);
     } else {
       if (contributionForm?.id === pending.contributionId) setContributionForm(null);
@@ -593,12 +627,169 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
     ? undefined
     : pendingDelete.row.contributions.find((c) => c.id === pendingDelete.contributionId);
 
+  const confirmDialog = (
+    <ConfirmDialog
+      open={pendingDelete !== null}
+      title={pendingDelete === null
+        ? ''
+        : pendingDelete.contributionId === undefined
+          ? `Delete '${pendingDelete.row.goal.name}' and its contribution history?`
+          : `Delete this contribution from '${pendingDelete.row.goal.name}'?`}
+      confirmLabel={pendingDelete?.contributionId === undefined ? 'Delete goal' : 'Delete contribution'}
+      busy={busy}
+      error={deleteFailed ? data.writeError ?? 'The change was not saved.' : null}
+      onCancel={() => setPendingDelete(null)}
+      onConfirm={() => void confirmDelete()}
+      finalFocus={() => {
+        const target = deletedRef.current ? deleteStatusRef.current : null;
+        deletedRef.current = false;
+        return target;
+      }}
+    >
+      {pendingDelete !== null && (pendingDelete.contributionId === undefined ? (
+        <p>
+          <strong>“{pendingDelete.row.goal.name}”</strong> and its {pendingDelete.row.contributions.length}{' '}
+          recorded contribution{pendingDelete.row.contributions.length === 1 ? '' : 's'} are deleted.{!phone && ' Your transactions are not changed.'}
+        </p>
+      ) : (
+        <p>
+          {pendingContribution !== undefined && (
+            <><MoneyText value={pendingContribution.amount} sign="signed" /> on <DateText value={pendingContribution.date} />. </>
+          )}
+          {!phone && 'Your transactions are not changed.'}
+        </p>
+      ))}
+    </ConfirmDialog>
+  );
+
+  if (phone) {
+    const openRow = model?.goals.find((row) => row.goal.id === openGoalId);
+    const moneyRow = contributionForm === null ? undefined : model?.goals.find((row) => row.goal.id === contributionForm.goalId);
+    const editRow = goalForm?.id == null ? undefined : model?.goals.find((row) => row.goal.id === goalForm.id);
+    let screen: ReactElement;
+    if (data.error !== null || data.loading || model === null) {
+      screen = (
+        <>
+          <PageHeader title="Goals" back="more" />
+          {data.error !== null ? (
+            <ErrorNote title="We couldn't load your goals" detail={`${data.error.message} Reload the page to try again.`} />
+          ) : (
+            <section className="goals-loading" aria-busy="true" aria-live="polite">
+              <Skeleton width="100%" height={110} />
+              <Skeleton width="100%" height={150} />
+            </section>
+          )}
+        </>
+      );
+    } else if (celebrate !== null) {
+      screen = (
+        <PhoneGoalDone
+          name={celebrate.name}
+          saved={celebrate.saved}
+          targetMonth={celebrate.targetMonth}
+          nowMonth={model.month}
+          onGoals={() => { setCelebrate(null); setOpenGoalId(null); setTab('active'); }}
+          onGoal={() => { setCelebrate(null); setOpenGoalId(celebrate.goalId); }}
+        />
+      );
+    } else if (goalForm !== null) {
+      screen = (
+        <>
+          <GoalsSubHeader title={goalForm.id === null ? 'New goal' : 'Edit goal'} backLabel="Back" onBack={closeGoalForm} />
+          {data.writeError !== null && <ErrorNote title="We couldn't save that change" detail={data.writeError} />}
+          <PhoneGoalForm
+            key={goalForm.id ?? 'new'}
+            form={goalForm}
+            model={model}
+            row={editRow}
+            nowMonth={model.month}
+            busy={busy}
+            error={formError}
+            formRef={goalFocus.formRef}
+            errorRef={goalFocus.errorRef}
+            onChange={setGoalForm}
+            onSubmit={(event) => void submitGoal(event)}
+          />
+        </>
+      );
+    } else if (contributionForm !== null && moneyRow !== undefined) {
+      screen = (
+        <>
+          <GoalsSubHeader title={contributionForm.id === null ? `Add to ${moneyRow.goal.name}` : 'Change this entry'} backLabel={`Back to ${moneyRow.goal.name}`} onBack={closeContributionForm} />
+          {data.writeError !== null && <ErrorNote title="We couldn't save that change" detail={data.writeError} />}
+          <PhoneAddMoney
+            key={contributionForm.id ?? 'new'}
+            form={contributionForm}
+            row={moneyRow}
+            model={model}
+            busy={busy}
+            error={formError}
+            formRef={contributionFocus.formRef}
+            errorRef={contributionFocus.errorRef}
+            onChange={setContributionForm}
+            onSubmit={(event) => void submitContribution(event)}
+            onDelete={contributionForm.id === null ? null : () => requestDelete({ row: moneyRow, contributionId: contributionForm.id! })}
+          />
+        </>
+      );
+    } else if (openRow !== undefined) {
+      screen = (
+        <>
+          <GoalsSubHeader
+            title={openRow.goal.name}
+            backLabel="Back to Goals"
+            onBack={() => setOpenGoalId(null)}
+            actions={<GoalDetailActions name={openRow.goal.name} onEdit={() => openGoalForm(editGoalForm(openRow.goal))} onDelete={() => requestDelete({ row: openRow })} />}
+          />
+          {data.writeError !== null && <ErrorNote title="We couldn't save that change" detail={data.writeError} />}
+          <PhoneGoalDetail
+            row={openRow}
+            model={model}
+            onAdd={() => openContributionForm({ ...emptyContributionForm(openRow.goal.id), date: localToday() })}
+            onEditContribution={(id) => openContributionForm(editContributionForm(openRow, id))}
+          />
+        </>
+      );
+    } else {
+      screen = (
+        <>
+          <PageHeader
+            title="Goals"
+            back="more"
+            actions={<IconButton ref={newGoalRef} icon={Plus} label="New goal" variant="ghost" className="goals-phone__new" onClick={() => openGoalForm(emptyGoalForm())} />}
+          />
+          {data.writeError !== null && <ErrorNote title="We couldn't save that change" detail={data.writeError} />}
+          {deleteStatus !== null && <p ref={deleteStatusRef} role="status" tabIndex={-1}>{deleteStatus}</p>}
+          <PhoneGoalsList
+            model={model}
+            tab={tab}
+            onTab={setTab}
+            onOpen={setOpenGoalId}
+            empty={(
+              <EmptyState
+                title="No savings goals yet"
+                guidance="Create a target, then record what you put aside to track your progress."
+                action={<Button variant="secondary" onClick={() => openGoalForm(emptyGoalForm())}>Create your first goal</Button>}
+              />
+            )}
+            after={tab === 'active' && model.goals.length > 0 ? <Summary model={model} /> : null}
+          />
+        </>
+      );
+    }
+    return (
+      <div className="goals-phone-screen">
+        {screen}
+        {confirmDialog}
+      </div>
+    );
+  }
+
   return (
     <>
       <PageHeader
         title="Goals"
-        {...(phone ? { back: 'more' as const } : {})}
-        {...(phone ? {} : { description: 'Set savings targets and record what you put toward them. Goals don’t change your transactions.' })}
+        description="Set savings targets and record what you put toward them. Goals don’t change your transactions."
         actions={
           <>
             <MonthNav
@@ -678,38 +869,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
         </>
       )}
 
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        title={pendingDelete === null
-          ? ''
-          : pendingDelete.contributionId === undefined
-            ? `Delete '${pendingDelete.row.goal.name}' and its contribution history?`
-            : `Delete this contribution from '${pendingDelete.row.goal.name}'?`}
-        confirmLabel={pendingDelete?.contributionId === undefined ? 'Delete goal' : 'Delete contribution'}
-        busy={busy}
-        error={deleteFailed ? data.writeError ?? 'The change was not saved.' : null}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => void confirmDelete()}
-        finalFocus={() => {
-          const target = deletedRef.current ? deleteStatusRef.current : null;
-          deletedRef.current = false;
-          return target;
-        }}
-      >
-        {pendingDelete !== null && (pendingDelete.contributionId === undefined ? (
-          <p>
-            <strong>“{pendingDelete.row.goal.name}”</strong> and its {pendingDelete.row.contributions.length}{' '}
-            recorded contribution{pendingDelete.row.contributions.length === 1 ? '' : 's'} are deleted.{!phone && ' Your transactions are not changed.'}
-          </p>
-        ) : (
-          <p>
-            {pendingContribution !== undefined && (
-              <><MoneyText value={pendingContribution.amount} sign="signed" /> on <DateText value={pendingContribution.date} />. </>
-            )}
-            {!phone && 'Your transactions are not changed.'}
-          </p>
-        ))}
-      </ConfirmDialog>
+      {confirmDialog}
       </div>
     </>
   );

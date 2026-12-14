@@ -109,35 +109,65 @@ describe('Budget on a phone', () => {
 });
 
 describe('Goals on a phone', () => {
-  it('shows icon actions with their old names, two figures and no Progress readout', async () => {
+  it('shows the board: hero, Active and Done tabs, cards that open a goal, and Add money', async () => {
     const store = await newStore();
     await store.accounts.create(createAccount({ id: 'chk', name: 'Checking', type: 'checking' }));
-    await store.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500') }));
+    await store.goals.create(createGoal({ id: 'reserve', name: 'Reserve', target: usd('500'), accountId: 'chk' }));
     mount(store, '/goals', <GoalsRoute initialMonth={month('2026-08')} />);
     await screen.findByRole('region', { name: /Savings goals for/ });
+    const user = userEvent.setup();
 
-    expect(screen.getByRole('button', { name: 'Edit Reserve' }).textContent).toBe('');
-    expect(screen.getByRole('button', { name: 'Add contribution to Reserve' }).textContent).toBe('Add');
-    expect(screen.getByRole('button', { name: 'Delete Reserve' }).textContent).toBe('');
+    // Header: back to More and the New goal icon; no month switcher on the phone.
+    expect(screen.getByRole('link', { name: 'Back to More' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'New goal' }).textContent).toBe('');
-    expect(screen.queryByText('Progress')).toBeNull();
-    expect(screen.queryByText('Money you set aside for this goal. Recording a contribution does not add a transaction.')).toBeNull();
-    expect(screen.queryByText('No deadline')).toBeNull();
-    // One disclosure holds the inputs and the calculation; the goal and Add come first in the page order.
-    expect(screen.queryByText('More figures')).toBeNull();
-    expect(screen.getAllByText(/How availability is calculated|Inputs and how availability is calculated/)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Goals month controls/ })).toBeNull();
+    const hero = screen.getByRole('region', { name: 'All goals' });
+    expect(hero.textContent).toContain('Saved toward active goals');
+    expect(hero.textContent).toContain('of USD 500 across 1 goal');
+    expect(screen.getByRole('button', { name: 'Active' }).getAttribute('aria-pressed')).toBe('true');
+    const card = screen.getByRole('article', { name: 'Reserve' });
+    expect(within(card).getByRole('progressbar', { name: 'Reserve progress' }).getAttribute('aria-valuetext')).toBe('0% saved');
+    expect(card.textContent).toContain('Checking');
+    // Availability stays, behind one disclosure after the goals.
     const more = screen.getByText('Inputs and how availability is calculated').closest('details')!;
     expect(more.open).toBe(false);
-    expect(within(more).getByText('Saved for goals')).toBeTruthy();
-    expect(within(more).getByText(/− budget left − saved for goals = available to budget/)).toBeTruthy();
-    const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(after(screen.getByRole('button', { name: 'New goal' }), screen.getByRole('article', { name: 'Reserve' }))).toBe(true);
-    expect(after(screen.getByRole('article', { name: 'Reserve' }), screen.getByText('Available to budget'))).toBe(true);
-    expect(after(screen.getByRole('article', { name: 'Reserve' }), screen.getByText('Available for goals'))).toBe(true);
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'New goal' }));
-    expect(screen.getByLabelText('Target month (optional)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cancel' }).textContent).toBe('');
+    await user.click(within(card).getByRole('button', { name: 'Open Reserve' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reserve' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit Reserve' }).textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'Delete Reserve' }).textContent).toBe('');
+    expect(screen.getByRole('region', { name: 'Details' }).textContent).toContain('Kept in');
+    expect(screen.getByText('No money added yet.')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Add money' }));
+    const form = await screen.findByRole('form', { name: 'Contribution for Reserve' });
+    await user.type(within(form).getByLabelText('Amount to add'), '500');
+    expect(within(form).getByText('This reaches your goal')).toBeTruthy();
+    await user.click(within(form).getByRole('button', { name: 'Add USD 500' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reserve reached' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'See my goals' }));
+    await user.click(await screen.findByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('article', { name: 'Reserve' }).textContent).toContain('USD 500 reached');
+  });
+
+  it('creates a goal from the board form with date and account chips', async () => {
+    const store = await newStore();
+    await store.accounts.create(createAccount({ id: 'sav', name: 'Savings', type: 'savings' }));
+    mount(store, '/goals', <GoalsRoute initialMonth={month('2026-08')} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'New goal' }));
+    const form = screen.getByRole('form', { name: 'Goal form' });
+    expect(screen.getByRole('heading', { level: 1, name: 'New goal' })).toBeTruthy();
+    await user.type(within(form).getByLabelText('What are you saving for?'), 'New laptop');
+    await user.type(within(form).getByLabelText('Amount (USD)'), '2400');
+    await user.click(within(form).getByRole('button', { name: 'In 6 months' }));
+    await user.click(within(form).getByRole('button', { name: 'Savings' }));
+    expect(within(form).getByText('USD 400 a month')).toBeTruthy();
+    await user.click(within(form).getByRole('button', { name: 'Create goal' }));
+    const card = await screen.findByRole('article', { name: 'New laptop' });
+    expect(card.textContent).toContain('Savings');
+    expect(card.textContent).toContain('About USD 400 a month');
   });
 });
 

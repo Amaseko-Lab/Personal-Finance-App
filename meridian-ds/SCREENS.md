@@ -74,7 +74,7 @@ When a board screen and anything else disagree, the board screen wins (see [DESI
 | `Budget.dc.html` | Budget (look only: keeps month switching and Ready to assign, see DESIGN.md) | `/budget` |
 | `BudgetEdit.dc.html` | Edit budget | `/budget` |
 | `BudgetAlert.dc.html` | Budget warning | `/budget` |
-| `Goals.dc.html` | Goals | `/goals` |
+| `Goals.dc.html` | Goals (built in `src/app/goals/GoalsPhone.tsx`; the availability figures stay in one closed disclosure under the goals) | `/goals` |
 | `GoalNew.dc.html` | New goal | `/goals` |
 | `Goal.dc.html` | One goal | `/goals` |
 | `GoalAddMoney.dc.html` | Add money to a goal | `/goals` |
