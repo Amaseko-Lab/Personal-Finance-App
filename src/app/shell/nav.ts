@@ -15,7 +15,7 @@ export interface NavSection {
   readonly id: string;
   readonly label: string;
   readonly path: string;
-  readonly Icon: ComponentType<{ size?: number | string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  readonly Icon: ComponentType<{ size?: number | string; strokeWidth?: number | string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   /** Reserved concepts render but are marked not-yet-built (still navigable to a placeholder). */
   readonly reserved?: boolean;
   /** Mobile bar only: the Add button instead of a plain link. */

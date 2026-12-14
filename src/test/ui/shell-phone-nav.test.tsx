@@ -72,12 +72,23 @@ describe('phone navigation (MOBILE_NAV)', () => {
     expect(within(tabbar()).getByRole('link', { name: 'Ask' }).getAttribute('href')).toBe('/assistant');
   });
 
-  it('Add is a flat pill in line with the other items, labelled "Add" under it', () => {
+  it('Add is the pill in line with the other items, named "Add" for screen readers', () => {
     renderShell('/');
     const add = within(tabbar()).getByRole('button', { name: 'Add' });
     expect(add.hasAttribute('data-nav-add')).toBe(true);
     expect([...add.children].map((child) => child.className)).toEqual(['meridian-nav__add-pill', 'meridian-nav__label']);
     expect(add.querySelector('.meridian-nav__add-icon')).toBeNull();
+  });
+
+  it('is icons only, as on the approved board: each tab keeps its name, the icon sits in the pill slot', () => {
+    renderShell('/transactions');
+    const bar = tabbar();
+    for (const name of ['Home', 'Activity', 'Ask', 'More']) {
+      const link = within(bar).getByRole('link', { name });
+      expect(link.querySelector('.meridian-nav__icon > svg')).not.toBeNull();
+      expect(link.querySelector('.meridian-nav__label')?.textContent).toBe(name);
+    }
+    expect(within(bar).getByRole('link', { name: 'Activity' }).className).toContain('meridian-nav__link--active');
   });
 
   it('More opens the More page, not a sheet (approved board: More.dc.html)', async () => {

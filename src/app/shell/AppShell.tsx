@@ -69,7 +69,11 @@ function inMore(pathname: string): boolean {
   return pathname === '/more' || MOBILE_MORE_NAV.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`));
 }
 
-/** The phone bottom bar (`MOBILE_NAV`): links and the flat Add pill. More is a page (`/more`). */
+/**
+ * The phone bottom bar (`MOBILE_NAV`, approved board): five icons with no
+ * visible labels (each keeps its name for screen readers), the current tab in
+ * an indigo pill, and Add as the gradient pill. More is a page (`/more`).
+ */
 function PhoneTabs(): ReactElement {
   const location = useLocation();
   const navigate = useNavigate();
@@ -81,13 +85,13 @@ function PhoneTabs(): ReactElement {
           {action === 'add' ? (
             <button type="button" className="meridian-nav__link meridian-nav__add" data-nav-add=""
               onClick={() => void navigate(path)}>
-              <span className="meridian-nav__add-pill"><Icon size={20} aria-hidden={true} /></span>
+              <span className="meridian-nav__add-pill"><Icon size={20} strokeWidth={2.4} aria-hidden={true} /></span>
               <span className="meridian-nav__label">{label}</span>
             </button>
           ) : (
             <NavLink to={path} end={path === '/'}
               className={({ isActive }) => `meridian-nav__link${isActive || (id === 'more' && moreActive) ? ' meridian-nav__link--active' : ''}`}>
-              <Icon size={20} aria-hidden={true} />
+              <span className="meridian-nav__icon"><Icon size={24} aria-hidden={true} /></span>
               <span className="meridian-nav__label">{label}</span>
             </NavLink>
           )}
