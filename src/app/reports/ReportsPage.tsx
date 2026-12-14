@@ -146,6 +146,7 @@ function Header({ data, intro, showViews = false }: { readonly data: ReportsData
     <div className="reports-header">
       <PageHeader
         title="Reports"
+        {...(phone ? { back: 'more' as const } : {})}
         {...(intro !== undefined && !phone ? { description: intro } : {})}
       />
       <div className="reports-controls" role="group" aria-label="Report month, period and view">

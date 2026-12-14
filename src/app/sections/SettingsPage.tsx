@@ -85,7 +85,7 @@ function SettingsIndex(): ReactElement {
   const live = useLiveSummaries();
   const phone = useIsPhone();
   return <>
-    <PageHeader title="Settings" />
+    <PageHeader title="Settings" {...(phone ? { back: 'more' as const } : {})} />
     <nav aria-label="Settings sections">
       <ul className="settings-list">{SETTINGS_SECTIONS.map((section) => {
         const liveSummary = live[section.id];

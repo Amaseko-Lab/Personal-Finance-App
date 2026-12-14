@@ -28,6 +28,7 @@ export function BudgetRoute({ initialMonth }: { readonly initialMonth?: Month })
     <>
       <PageHeader
         title="Budget"
+        {...(phone ? { back: 'more' as const } : {})}
         {...(model !== null && budget.error === null && !phone ? { description: monthStatusLine(String(selected), new Date(), recorded) } : {})}
         actions={
           <MonthNav

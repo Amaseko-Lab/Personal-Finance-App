@@ -597,6 +597,7 @@ export function GoalsPage({ data }: { readonly data: GoalsData }): ReactElement 
     <>
       <PageHeader
         title="Goals"
+        {...(phone ? { back: 'more' as const } : {})}
         {...(phone ? {} : { description: 'Set savings targets and record what you put toward them. Goals don’t change your transactions.' })}
         actions={
           <>
