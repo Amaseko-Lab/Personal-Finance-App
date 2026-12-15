@@ -296,7 +296,10 @@ export function AssistantPhone({ data }: { readonly data: AssistantData }): Reac
           <input className="ask-field__input" type="text" enterKeyHint="send" autoComplete="off" placeholder="Ask about your money"
             value={draft} onChange={(e) => setDraft(e.target.value)} disabled={data.model === null} />
         </label>
-        <button type="submit" className="ask-send m-press" aria-label="Send" disabled={data.busy || waiting !== null || draft.trim() === ''}>
+        {/* Pressing Send keeps focus in the field, so the keyboard stays up for the next question
+            and the page does not move under the finger mid-press (the tab bar returns on blur). */}
+        <button type="submit" className="ask-send m-press" aria-label="Send" disabled={data.busy || waiting !== null || draft.trim() === ''}
+          onMouseDown={(event) => event.preventDefault()}>
           <Send size={20} aria-hidden={true} />
         </button>
       </form>

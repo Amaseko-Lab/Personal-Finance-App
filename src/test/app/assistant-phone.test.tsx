@@ -92,6 +92,8 @@ it('types a question and sends it with Send', async () => {
   await user.click(screen.getByRole('button', { name: 'Send' }));
   expect(await screen.findByRole('article', { name: 'Answer from Built-in (on this device)' })).toBeDefined();
   expect((screen.getByLabelText('Your question') as HTMLInputElement).value).toBe('');
+  // Send keeps focus in the field: the keyboard stays up and the page does not jump mid-press.
+  expect(document.activeElement).toBe(screen.getByLabelText('Your question'));
 });
 
 it('the Answer with sheet picks Built-in or AI provider and links to the provider settings', async () => {
