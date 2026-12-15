@@ -154,6 +154,8 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   const typing = useTextEntryFocus();
   // The phone Add screen is full screen with its own Close.
   const capture = phone && location.pathname === '/add';
+  // Phone Ask keeps its question field just above the tab bar, so the page ends there.
+  const chat = phone && location.pathname.startsWith(ASSISTANT_NAV.path);
   // The phone has its Ask tab; the assistant page needs no link to itself.
   const fab = !phone && !location.pathname.startsWith(ASSISTANT_NAV.path);
 
@@ -191,7 +193,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   }, []);
 
   return (
-    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined} data-fab={fab || undefined} data-typing={(phone && typing) || undefined}>
+    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined} data-chat={chat || undefined} data-fab={fab || undefined} data-typing={(phone && typing) || undefined}>
       <a href="#main-content" className="meridian-skip-link">
         Skip to content
       </a>

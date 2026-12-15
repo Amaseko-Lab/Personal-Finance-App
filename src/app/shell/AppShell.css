@@ -281,6 +281,15 @@
     padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Ask: the page ends at the tab bar (75px tall) so its question field sits just above it. */
+  .meridian-shell[data-chat] .meridian-content {
+    padding-bottom: calc(75px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .meridian-shell[data-chat][data-typing] .meridian-content {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   /* At the bottom the toast would cover Save while the next entry is typed. */
   .meridian-shell[data-capture] .meridian-toast-host {
     top: calc(var(--space-4) + env(safe-area-inset-top, 0px));

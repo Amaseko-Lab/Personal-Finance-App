@@ -83,29 +83,31 @@ for (const textSize of ['m', 'xl'] as const) {
       await fitsPhone(page);
     });
 
-    test('Ask offers Settings, and the built-in choice opens chat for the session', async ({ page }) => {
-      await page.locator('.meridian-tabbar').getByRole('link', { name: 'Ask', exact: true }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Ask about your money' })).toBeVisible();
-      const setup = page.getByRole('link', { name: 'Set up an AI provider' });
-      await expect(setup).toBeVisible();
-      await expect(page.getByLabel('Your question')).toHaveCount(0);
+    test('Ask opens ready on this device, with the question field just above the tab bar', async ({ page }) => {
+      const bar = page.locator('.meridian-tabbar');
+      await bar.getByRole('link', { name: 'Ask', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Ask Meridian' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'What do you want to know?' })).toBeVisible();
+      const question = page.getByLabel('Your question');
+      await expect(question).toBeVisible();
+      // The field sits right above the bar, not under it.
+      const field = (await question.boundingBox())!;
+      const tabs = (await bar.boundingBox())!;
+      expect(field.y + field.height).toBeLessThanOrEqual(tabs.y);
+      expect(tabs.y - (field.y + field.height)).toBeLessThan(40);
       await fitsPhone(page);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
-      expect((await setup.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-      await setup.click();
-      await expect(page).toHaveURL(/\/settings\/ai-providers$/);
-      await expect(page.getByRole('heading', { name: 'AI providers', level: 1 })).toBeVisible();
-      await page.locator('.meridian-tabbar').getByRole('link', { name: 'Ask', exact: true }).click();
-      await page.getByRole('button', { name: 'Use the built-in assistant' }).click();
-      await expect(page.getByLabel('Your question')).toBeVisible();
-      await expect(page.getByLabel('Your question')).toBeFocused();
+      for (const control of await page.locator('#main-content button').all()) {
+        expect((await control.boundingBox())!.height, await control.innerText()).toBeGreaterThanOrEqual(48);
+      }
       await page.getByRole('button', { name: 'How am I doing this month?' }).click();
       await expect(page.getByRole('article', { name: 'Answer from Built-in (on this device)' })).toBeVisible();
-      await page.reload();
-      await waitForReadyState(page);
-      await expect(page.getByLabel('Your question')).toBeVisible();
-      await expect(setup).toHaveCount(0);
+      await page.getByRole('button', { name: 'New chat' }).click();
+      await expect(page.getByRole('article')).toHaveCount(0);
+      await question.fill('Am I on budget?');
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect(page.getByRole('article', { name: 'Answer from Built-in (on this device)' })).toBeVisible();
       await fitsPhone(page);
     });
   });
