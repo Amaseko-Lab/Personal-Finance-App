@@ -357,6 +357,23 @@ requiring explicit sign-in, offline recovery, Sign out, and Turn off sync.
 Local unit tests mock the plugin; they cannot verify Google Cloud registration,
 real Play services consent UI, token issuance, or cross-device Drive access.
 
+## App lock on Android
+
+Settings > Security > App lock works in the Android app through a small in-app
+Capacitor plugin, `AppLock` (`AppLockPlugin.java`), because the WebView cannot
+make passkeys. It uses only Android's built-in APIs, so no library is added:
+
+- Android 10 and newer: the system `BiometricPrompt`, which offers fingerprint
+  or face where the phone has them and the phone's PIN, pattern or password as
+  the fallback.
+- Android 7 to 9: the system "confirm your screen lock" screen.
+
+The app declares `USE_BIOMETRIC`, a normal permission, so nothing is asked at
+install. App lock is offered only when the phone has a screen lock. Android
+keeps nothing for Meridian; the stored id is `android-screen-lock`, and a lock
+turned on in the app does not open in a web browser. Local unit tests mock the
+plugin; the prompt itself is checked on the owner's phone.
+
 ## Verification
 
 ```bash

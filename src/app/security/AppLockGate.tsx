@@ -10,7 +10,7 @@
  */
 import { Fingerprint } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type SyntheticEvent } from 'react';
-import { APP_LOCK_CHANGED, readAppLock, verifyOwner, type AppLockSettings } from './app-lock';
+import { APP_LOCK_CHANGED, ownerPromptOpen, readAppLock, verifyOwner, type AppLockSettings } from './app-lock';
 import './AppLockGate.css';
 
 function raise(dialog: HTMLDialogElement): void {
@@ -36,8 +36,6 @@ export function AppLockGate({ children }: { readonly children: ReactNode }): Rea
   const [failed, setFailed] = useState(false);
   const hiddenAt = useRef<number | null>(null);
   const autoTried = useRef(false);
-  // The phone's own fingerprint or PIN prompt can hide the page for a moment; that must not re-lock.
-  const promptOpenUntil = useRef(0);
 
   // Turning the lock on in Settings doesn't lock the open app; turning it off unlocks it.
   useEffect(() => {
@@ -57,7 +55,8 @@ export function AppLockGate({ children }: { readonly children: ReactNode }): Rea
   useEffect(() => {
     if (settings === null) return;
     const onVisibility = (): void => {
-      if (Date.now() < promptOpenUntil.current) return;
+      // The phone's own prompt (here or in Settings) can hide the page for a moment; that must not re-lock.
+      if (ownerPromptOpen()) return;
       if (document.visibilityState === 'hidden') {
         hiddenAt.current = Date.now();
         // "Right away" covers the app before the phone takes its app-switcher picture.
@@ -80,9 +79,7 @@ export function AppLockGate({ children }: { readonly children: ReactNode }): Rea
     if (settings === null || checking) return;
     setChecking(true);
     setFailed(false);
-    promptOpenUntil.current = Number.POSITIVE_INFINITY;
     void verifyOwner(settings.credentialId).then((ok) => {
-      promptOpenUntil.current = Date.now() + 1500;
       hiddenAt.current = null;
       setChecking(false);
       if (ok) setLocked(false);
