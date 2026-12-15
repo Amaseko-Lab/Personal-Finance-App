@@ -76,7 +76,7 @@ it('answers a suggested question in the board card, links its figures, and New c
   await user.click(screen.getByRole('button', { name: 'Am I on budget?' }));
   const answer = await screen.findByRole('article', { name: 'Answer from Built-in (on this device)' });
   expect(within(answer).getByText('Built-in')).toBeDefined();
-  const open = within(within(answer).getByTestId('fact-budget-remaining')).getByRole('link', { name: 'Open Budget remaining' });
+  const open = within(within(answer).getByTestId('fact-budget-remaining')).getByRole('link', { name: /^Open Budget remaining, Budget · this month, .*\d/ });
   expect(open.getAttribute('href')).toBe('/budget?month=2026-09');
   expect(open.textContent).toContain('Budget · this month');
   expect(screen.queryByRole('heading', { name: 'What do you want to know?' })).toBeNull();

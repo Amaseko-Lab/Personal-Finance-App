@@ -20,7 +20,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactElement } from '
 import { Link } from 'react-router';
 import { Check, ChevronDown, ChevronRight, Send, SquarePen, Sparkles } from 'lucide-react';
 import { AI_PROVIDERS } from '../../ai';
-import { Callout, Drawer, InfoTip, MoneyText } from '../../components/ui';
+import { Callout, Drawer, InfoTip, MoneyText, formatMoney } from '../../components/ui';
 import { SYSTEM_PROMPT } from './cloud';
 import { dataSliceJson } from './data-slice';
 import { STARTER_QUESTIONS } from './engine';
@@ -66,6 +66,8 @@ function FactRow({ fact }: { readonly fact: AssistantFact }): ReactElement {
   const value = fact.value.kind === 'money'
     ? <MoneyText value={fact.value.money} sign={fact.value.signed === true ? 'signed' : 'auto'} tone={fact.value.money.isNegative() ? 'negative' : 'neutral'} />
     : <span className="num">{fact.value.text}</span>;
+  // The link's name carries everything the row shows, so a screen reader hears the figure and its source too.
+  const spoken = fact.value.kind === 'money' ? formatMoney(fact.value.money, fact.value.signed === true ? 'signed' : 'auto') : fact.value.text;
   const body = (
     <>
       <span className="ask-fact__text"><span className="ask-fact__name">{fact.label}</span><span className="ask-fact__source">{fact.source}</span></span>
@@ -76,7 +78,7 @@ function FactRow({ fact }: { readonly fact: AssistantFact }): ReactElement {
   return (
     <li data-testid={`fact-${fact.id}`}>
       {fact.href !== undefined
-        ? <Link className="ask-fact ask-fact--link" to={fact.href} aria-label={`Open ${fact.label}`}>{body}</Link>
+        ? <Link className="ask-fact ask-fact--link" to={fact.href} aria-label={`Open ${fact.label}, ${fact.source}, ${spoken}`}>{body}</Link>
         : <span className="ask-fact">{body}</span>}
     </li>
   );
