@@ -2,13 +2,34 @@
  * The lock screen in front of the whole app when App lock is on (see app-lock.ts). Meridian opens
  * locked, and locks again when it has been out of sight for the chosen time. While locked, the app
  * underneath stays mounted (so a half-filled form isn't lost) but is hidden, inert and covered.
+ *
+ * The lock screen is a native modal `<dialog>`, like the shared Dialog, so it sits in the browser's
+ * top layer: a dialog that was already open (Transaction details, say) cannot stay above it, and
+ * everything else is blocked while it is up. If any other dialog opens while locked, the lock
+ * screen is raised above it again, and Escape or Back cannot close it.
  */
 import { Fingerprint } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type SyntheticEvent } from 'react';
 import { APP_LOCK_CHANGED, readAppLock, verifyOwner, type AppLockSettings } from './app-lock';
 import './AppLockGate.css';
 
+function raise(dialog: HTMLDialogElement): void {
+  if (typeof dialog.showModal === 'function') {
+    // Closing and showing again puts it last in the top layer, above any other open dialog.
+    if (dialog.open) dialog.close();
+    dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+  }
+}
+
+function lower(dialog: HTMLDialogElement): void {
+  if (typeof dialog.close === 'function') dialog.close();
+  else dialog.removeAttribute('open');
+}
+
 export function AppLockGate({ children }: { readonly children: ReactNode }): ReactElement {
+  const lockRef = useRef<HTMLDialogElement>(null);
   const [settings, setSettings] = useState<AppLockSettings | null>(() => readAppLock());
   const [locked, setLocked] = useState(() => readAppLock() !== null);
   const [checking, setChecking] = useState(false);
@@ -77,11 +98,36 @@ export function AppLockGate({ children }: { readonly children: ReactNode }): Rea
   }, [locked, settings, unlock]);
 
   const showLock = locked && settings !== null;
+  const showLockRef = useRef(showLock);
+  showLockRef.current = showLock;
+
+  // Show the lock screen as a top-layer modal, and keep it on top while it is up.
+  useLayoutEffect(() => {
+    const dialog = lockRef.current;
+    if (!showLock || dialog === null) return;
+    raise(dialog);
+    const observer = new MutationObserver((records) => {
+      const otherOpened = records.some((record) => record.target !== dialog
+        && record.target instanceof HTMLDialogElement && record.target.hasAttribute('open'));
+      if (otherOpened) raise(dialog);
+    });
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    return () => {
+      observer.disconnect();
+      if (dialog.hasAttribute('open')) lower(dialog);
+    };
+  }, [showLock]);
+
+  const refuseClose = (event: SyntheticEvent): void => { event.preventDefault(); };
+
   return (
     <>
       <div className="app-lock__app" {...(showLock ? { inert: true, 'aria-hidden': true } : {})}>{children}</div>
       {showLock && (
-        <div className="app-lock" role="dialog" aria-modal="true" aria-labelledby="app-lock-title">
+        <dialog ref={lockRef} className="app-lock" aria-labelledby="app-lock-title"
+          onCancel={refuseClose}
+          onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); } }}
+          onClose={() => { const dialog = lockRef.current; if (dialog !== null && showLockRef.current && !dialog.open) raise(dialog); }}>
           <div className="app-lock__body">
             <span className="app-lock__icon" aria-hidden={true}><Fingerprint size={36} /></span>
             <h1 id="app-lock-title" className="app-lock__title">Meridian is locked</h1>
@@ -92,7 +138,7 @@ export function AppLockGate({ children }: { readonly children: ReactNode }): Rea
             <Fingerprint size={20} aria-hidden={true} />
             {checking ? 'Waiting for your phone…' : 'Unlock'}
           </button>
-        </div>
+        </dialog>
       )}
     </>
   );

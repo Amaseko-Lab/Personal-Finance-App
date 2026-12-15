@@ -108,6 +108,41 @@ describe('The lock screen', () => {
     expect(verifyOwner).toHaveBeenCalledWith('cred-1');
   });
 
+  it('sits above a dialog that was already open, and stays above one opened later', async () => {
+    // jsdom has no top layer, so model it: showModal appends, close removes, last is on top.
+    const topLayer: HTMLDialogElement[] = [];
+    const proto = HTMLDialogElement.prototype as unknown as Record<string, unknown>;
+    const saved = { showModal: proto.showModal, close: proto.close };
+    proto.showModal = function showModal(this: HTMLDialogElement) { this.setAttribute('open', ''); topLayer.push(this); };
+    proto.close = function close(this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      const at = topLayer.indexOf(this);
+      if (at >= 0) topLayer.splice(at, 1);
+    };
+    try {
+      phone.verify = false;
+      render(<AppLockGate><dialog aria-label="Transaction details" /><dialog aria-label="Later" /></AppLockGate>);
+      const details = document.querySelector<HTMLDialogElement>('dialog[aria-label="Transaction details"]')!;
+      details.showModal();
+      act(() => writeAppLock({ credentialId: 'cred-1', afterMs: 0 }));
+      // Out of sight with "Right away" locks at once.
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      const lock = await screen.findByRole('dialog', { name: 'Meridian is locked' });
+      expect(topLayer.at(-1)).toBe(lock);
+      expect(topLayer).toContain(details);
+
+      const later = document.querySelector<HTMLDialogElement>('dialog[aria-label="Later"]')!;
+      act(() => later.showModal());
+      await waitFor(() => expect(topLayer.at(-1)).toBe(lock));
+    } finally {
+      proto.showModal = saved.showModal;
+      proto.close = saved.close;
+      Reflect.deleteProperty(document, 'visibilityState');
+    }
+  });
+
   it('unlocks at once when App lock is turned off', async () => {
     writeAppLock({ credentialId: 'cred-1', afterMs: 0 });
     phone.verify = false;
