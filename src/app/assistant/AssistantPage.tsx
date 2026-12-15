@@ -21,18 +21,18 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, SendHorizontal, Settings, Settings2, Trash2 } from 'lucide-react';
+import { ChevronRight, Settings } from 'lucide-react';
 import { AI_PROVIDERS } from '../../ai';
-import { Badge, Button, Callout, Checkbox, Drawer, ErrorNote, IconButton, InfoTip, MoneyText, Skeleton } from '../../components/ui';
+import { Badge, Button, Callout, Checkbox, ErrorNote, InfoTip, MoneyText, Skeleton } from '../../components/ui';
 import { SYSTEM_PROMPT } from './cloud';
 import { dataSliceJson } from './data-slice';
 import { monthName, STARTER_QUESTIONS } from './engine';
 import type { AssistantFact, AssistantMessage } from './types';
 import type { AssistantData } from './useAssistant';
 import { PageHeader } from '../shell/AppShell';
+import { AssistantPhone } from './AssistantPhone';
 import { useIsPhone } from '../shell/useIsPhone';
 import './AssistantPage.css';
-import './AssistantSetup.css';
 
 /** On a phone a fact that has a page is one tap target (a chevron link over the card); its source is read out through the link's description. */
 function FactCard({ fact }: { readonly fact: AssistantFact }): ReactElement {
@@ -93,9 +93,6 @@ function Reply({ message, onAsk, disabled }: { readonly message: AssistantMessag
 }
 
 const SETTINGS_LINK = '/settings/ai-providers';
-const BUILT_IN_SESSION_KEY = 'meridian.assistant.builtInSession.v1';
-/** Starter questions shown on a phone. */
-const PHONE_STARTERS = 4;
 const AI_CAUTION ='AI-generated text can be wrong. The figures below are calculated by Meridian from your ledger.';
 
 /** The next step in Settings when the shared provider cannot answer yet; `short` is the phone wording. */
@@ -185,26 +182,18 @@ function ProviderSettings({ data, sheet = false, onLeave }: { readonly data: Ass
   );
 }
 
+/** Phone: Ask Meridian as on the approved board; wider screens: the conversation beside the settings. */
 export function AssistantPage({ data }: { readonly data: AssistantData }): ReactElement {
-  const isPhone = useIsPhone();
-  const [builtInSession, setBuiltInSession] = useState(() => {
-    try { return sessionStorage.getItem(BUILT_IN_SESSION_KEY) === 'true'; } catch { return false; }
-  });
-  const questionRef = useRef<HTMLTextAreaElement>(null);
-  const focusQuestion = useRef(false);
+  return useIsPhone() ? <AssistantPhone data={data} /> : <AssistantDesktop data={data} />;
+}
+
+function AssistantDesktop({ data }: { readonly data: AssistantData }): ReactElement {
   const [draft, setDraft] = useState('');
-  const [whoOpen, setWhoOpen] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const log = logRef.current;
     if (log !== null && typeof log.scrollTo === 'function') log.scrollTo({ top: log.scrollHeight });
   }, [data.messages.length, data.busy]);
-  useEffect(() => {
-    if (focusQuestion.current && questionRef.current !== null) {
-      questionRef.current.focus();
-      focusQuestion.current = false;
-    }
-  }, [builtInSession, data.model]);
 
   const submit = (event?: FormEvent): void => {
     event?.preventDefault();
@@ -219,53 +208,17 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
     }
   };
 
-  // On a phone, "Who answers" and Clear are icons beside the title, once the chat is there.
-  const phoneActions = (
-    <>
-      <IconButton icon={Settings2} label="Who answers" aria-haspopup="dialog" onClick={() => setWhoOpen(true)} />
-      {data.messages.length > 0 && (
-        <IconButton icon={Trash2} label="Clear conversation" tip="Clear conversation (not saved)" disabled={data.busy} onClick={data.clear} />
-      )}
-    </>
-  );
   const header = (
     <PageHeader
       title="Ask about your money"
-      description={isPhone ? 'Not financial advice.' : (
+      description={
         <>
           Questions about your own numbers, answered from your ledger{data.model !== null ? ` for ${monthName(data.model.month)}` : ''}.
           Information, not financial advice.
         </>
-      )}
-      {...(isPhone && data.model !== null ? { actions: phoneActions } : {})}
+      }
     />
   );
-
-  const { ai } = data;
-  if (isPhone && !builtInSession && (ai.state === 'no-provider' || ai.state === 'no-key' || ai.state === 'no-model')) {
-    return <>
-      <PageHeader title="Ask about your money" />
-      {/* Meridian redesign: each way to get answers on its own card. */}
-      <div className="assistant-page assistant-setup">
-        <section className="assistant-setup__card m-card" aria-labelledby="assistant-setup-provider">
-          <h2 id="assistant-setup-provider" className="assistant-setup__title">Your AI provider</h2>
-          <p>Nothing is sent until you set one up.</p>
-          <Callout tone="attention">{nextStep(ai, true)}</Callout>
-          <Link className="meridian-btn meridian-btn--primary meridian-btn--md" to={SETTINGS_LINK}>Set up an AI provider</Link>
-        </section>
-        <section className="assistant-setup__card m-card" aria-labelledby="assistant-setup-built-in">
-          <h2 id="assistant-setup-built-in" className="assistant-setup__title">Built-in assistant</h2>
-          <p className="assistant-setup__note">Answers from your own numbers, worked out on this device.</p>
-          <Button onClick={() => {
-            data.setAnswerWith('built-in');
-            focusQuestion.current = true;
-            setBuiltInSession(true);
-            try { sessionStorage.setItem(BUILT_IN_SESSION_KEY, 'true'); } catch { /* Choice still works on this page. */ }
-          }}>Use the built-in assistant</Button>
-        </section>
-      </div>
-    </>;
-  }
 
   if (data.error !== null && data.model === null) {
     return <>{header}<div className="assistant-page"><ErrorNote title="Your data could not be loaded" detail={data.error.message} /></div></>;
@@ -283,9 +236,9 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
           <div ref={logRef} className="assistant-log" role="log" aria-live="polite" aria-label="Conversation">
             {data.messages.length === 0 ? (
               <div className="assistant-empty">
-                {!isPhone && <p>Try one of these, or ask your own:</p>}
+                <p>Try one of these, or ask your own:</p>
                 <div className="assistant-suggestions" role="group" aria-label="Suggested questions">
-                  {STARTER_QUESTIONS.slice(0, isPhone ? PHONE_STARTERS : undefined).map((q) => (
+                  {STARTER_QUESTIONS.map((q) => (
                     <button key={q} type="button" className="assistant-chip" onClick={() => data.ask(q)}>{q}</button>
                   ))}
                 </div>
@@ -300,36 +253,24 @@ export function AssistantPage({ data }: { readonly data: AssistantData }): React
           <form className="assistant-composer" onSubmit={submit} aria-label="Ask a question">
             <label htmlFor="assistant-question" className="assistant-visually-hidden">Your question</label>
             <textarea
-              ref={questionRef}
               id="assistant-question"
               className="meridian-input assistant-composer__input"
               rows={2}
-              placeholder={isPhone ? 'Ask about your money' : 'Ask about spending, budgets, goals, investments or your plan…'}
+              placeholder="Ask about spending, budgets, goals, investments or your plan…"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}
             />
             <div className="assistant-composer__actions">
-              {isPhone ? (
-                <IconButton icon={SendHorizontal} label="Ask" variant="primary" type="submit" disabled={data.busy || draft.trim() === ''} />
-              ) : (
-                <>
-                  <Button type="submit" variant="primary" disabled={data.busy || draft.trim() === ''}>Ask</Button>
-                  {data.messages.length > 0 && <Button type="button" variant="ghost" disabled={data.busy} onClick={data.clear}>Clear conversation</Button>}
-                </>
-              )}
+              <Button type="submit" variant="primary" disabled={data.busy || draft.trim() === ''}>Ask</Button>
+              {data.messages.length > 0 && <Button type="button" variant="ghost" disabled={data.busy} onClick={data.clear}>Clear conversation</Button>}
             </div>
-            {!isPhone && <p className="assistant-composer__hint">Enter to send, Shift+Enter for a new line. The conversation is not saved.</p>}
+            <p className="assistant-composer__hint">Enter to send, Shift+Enter for a new line. The conversation is not saved.</p>
           </form>
         </div>
-        {!isPhone && <ProviderSettings data={data} />}
+        <ProviderSettings data={data} />
       </div>
     </div>
-    {isPhone && (
-      <Drawer open={whoOpen} onOpenChange={setWhoOpen} title="Who answers">
-        <ProviderSettings data={data} sheet={true} onLeave={() => setWhoOpen(false)} />
-      </Drawer>
-    )}
     </>
   );
 }

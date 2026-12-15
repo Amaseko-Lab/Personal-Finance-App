@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Issue 139: the Ask page on a phone says less; the longer wording stays behind a tap or in names.
+// Ask Meridian on a phone, as on the approved board (meridian-ds/board/Ask.dc.html).
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -27,111 +27,151 @@ beforeEach(async () => {
   aiStore = createAiSettingsStore({ local: () => localStorage, session: () => sessionStorage });
   store = await createMemoryStore();
   await seedPortfolio(store);
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }));
 });
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); await store.close(); });
 
-function fakeClaude(reply: () => Promise<string>): AnthropicChatClient {
+function fakeClaude(reply: () => Promise<string>, calls: string[] = []): AnthropicChatClient {
   return {
     beta: { messages: { create: async (body: Anthropic.Beta.MessageCreateParamsNonStreaming) => {
+      calls.push(JSON.stringify(body.messages));
       const content = [{ type: 'text', text: await reply(), citations: null }];
       return { id: 'm', type: 'message', role: 'assistant', model: body.model, content, stop_reason: 'end_turn' } as unknown as Anthropic.Beta.BetaMessage;
     } } },
   };
 }
 
-async function mount(chatDeps?: ChatDeps): Promise<void> {
+async function mount(chatDeps?: ChatDeps, phone = true): Promise<void> {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }));
   function Harness(): ReactElement {
     return <AssistantPage data={useAssistant(store, month('2026-09'), { aiStore, ...(chatDeps !== undefined ? { chatDeps } : {}) })} />;
   }
   render(<MemoryRouter><Harness /></MemoryRouter>);
-  // Setup is skipped by choosing the built-in assistant for the session.
-  sessionStorage.setItem('meridian.assistant.builtInSession.v1', 'true');
-  await screen.findByLabelText('Your question');
+  await screen.findByRole('group', { name: 'Suggested questions' });
 }
 
-it('shows four starters, icon buttons, a short placeholder and no hints', async () => {
-  sessionStorage.setItem('meridian.assistant.builtInSession.v1', 'true');
+function withClaude(): void {
+  aiStore.setProvider('anthropic');
+  aiStore.setKey('anthropic', 'sk-ant-test', false);
+}
+
+it('opens on the board start: the title, who answers, a hello and four suggested questions', async () => {
   await mount();
+  expect(screen.getByRole('heading', { level: 1, name: 'Ask Meridian' })).toBeDefined();
+  expect(screen.getByRole('heading', { level: 2, name: 'What do you want to know?' })).toBeDefined();
+  expect(screen.getByText(/Nothing leaves your phone\. Not financial advice\./)).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Answer with: Built-in, on this device. Change' }).textContent).toContain('Built-in');
   expect(within(screen.getByRole('group', { name: 'Suggested questions' })).getAllByRole('button')).toHaveLength(4);
-  expect(screen.queryByText(/Try one of these/)).toBeNull();
-  expect(screen.queryByText(/Enter to send/)).toBeNull();
-  expect(screen.getByText('Not financial advice.')).toBeDefined();
+  // No setup gate: with nothing set up, the built-in answers are ready at once.
+  expect(screen.queryByRole('link', { name: 'Set up an AI provider' })).toBeNull();
   expect(screen.getByLabelText('Your question').getAttribute('placeholder')).toBe('Ask about your money');
-  const ask = screen.getByRole('button', { name: 'Ask' });
-  expect(ask.textContent).toBe('');
-  expect(ask.querySelector('svg')).not.toBeNull();
-  expect(screen.queryByRole('button', { name: 'Clear conversation' })).toBeNull();
-  expect(screen.queryByRole('radio')).toBeNull();
+  const send = screen.getByRole('button', { name: 'Send' });
+  expect(send.textContent).toBe('');
+  expect((send as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.queryByRole('button', { name: 'New chat' })).toBeNull();
 });
 
-it('answers with a badge only, links a fact card by its chevron, and clears from the header icon', async () => {
-  sessionStorage.setItem('meridian.assistant.builtInSession.v1', 'true');
+it('answers a suggested question in the board card, links its figures, and New chat starts again', async () => {
   const user = userEvent.setup();
   await mount();
   await user.click(screen.getByRole('button', { name: 'Am I on budget?' }));
   const answer = await screen.findByRole('article', { name: 'Answer from Built-in (on this device)' });
-  expect(within(answer).getByText('Calculated')).toBeDefined();
-  expect(within(answer).queryByText('Built-in (on this device)')).toBeNull();
+  expect(within(answer).getByText('Built-in')).toBeDefined();
   const open = within(within(answer).getByTestId('fact-budget-remaining')).getByRole('link', { name: 'Open Budget remaining' });
   expect(open.getAttribute('href')).toBe('/budget?month=2026-09');
-  // The source is still read out, as the link's description.
-  expect(document.getElementById(open.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Budget · this month');
-  await user.click(screen.getByRole('button', { name: 'Clear conversation' }));
+  expect(open.textContent).toContain('Budget · this month');
+  expect(screen.queryByRole('heading', { name: 'What do you want to know?' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'New chat' }));
   expect(screen.queryByRole('article')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Clear conversation' })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'What do you want to know?' })).toBeDefined();
 });
 
-it('puts who answers in a sheet, with a short provider line and no status sentence', async () => {
-  sessionStorage.setItem('meridian.assistant.builtInSession.v1', 'true');
-  aiStore.setProvider('anthropic');
-  aiStore.setKey('anthropic', 'sk-ant-test', false);
+it('types a question and sends it with Send', async () => {
   const user = userEvent.setup();
   await mount();
-  await user.click(screen.getByRole('button', { name: 'Who answers' }));
-  const sheet = screen.getByRole('dialog', { name: 'Who answers' });
+  await user.type(screen.getByLabelText('Your question'), 'What is my net worth?');
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(await screen.findByRole('article', { name: 'Answer from Built-in (on this device)' })).toBeDefined();
+  expect((screen.getByLabelText('Your question') as HTMLInputElement).value).toBe('');
+});
+
+it('the Answer with sheet picks Built-in or AI provider and links to the provider settings', async () => {
+  const user = userEvent.setup();
+  await mount();
+  await user.click(screen.getByRole('button', { name: /^Answer with:/ }));
+  const sheet = screen.getByRole('dialog', { name: 'Answer with' });
+  expect(within(sheet).getByRole('radio', { name: /Built-in/ }).getAttribute('aria-checked')).toBe('true');
+  expect(within(sheet).getByText('Worked out on this device. Nothing leaves it.')).toBeDefined();
+  expect(within(sheet).getByTestId('assistant-provider-status').textContent).toBe('No AI provider yet. Set one up in Settings.');
+  expect(within(sheet).getByRole('link', { name: 'Change provider, model or key' }).getAttribute('href')).toBe('/settings/ai-providers');
   await user.click(within(sheet).getByRole('radio', { name: /AI provider/ }));
-  expect(within(sheet).getByText('Anthropic · Claude Opus 5.5')).toBeDefined();
-  expect(within(sheet).getByRole('link', { name: 'Change in Settings' }).getAttribute('href')).toBe('/settings/ai-providers');
-  expect(within(sheet).getByRole('checkbox', { name: /Send the data summary/ })).toBeDefined();
-  expect(within(sheet).queryByText(/Until the box is ticked/)).toBeNull();
-  expect(within(sheet).queryByText(/Plus your question/)).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  // With no provider set up the built-in answers still come, and the chip says so.
+  expect(screen.getByRole('button', { name: /^Answer with:/ }).textContent).toContain('Built-in');
 });
 
-it('with no provider, the sheet gives the next step without the fallback sentence', async () => {
-  sessionStorage.setItem('meridian.assistant.builtInSession.v1', 'true');
+it('asks before the first question goes to the provider; Use built-in answers it on this device', async () => {
+  withClaude();
+  const calls: string[] = [];
   const user = userEvent.setup();
-  await mount();
-  await user.click(screen.getByRole('button', { name: 'Who answers' }));
-  await user.click(screen.getByRole('radio', { name: /AI provider/ }));
-  const status = screen.getByTestId('assistant-provider-status');
-  expect(status.textContent).toContain('No AI provider yet.');
-  expect(status.textContent).not.toContain('Until then');
-  expect(within(status).getByRole('link', { name: 'Open AI providers in Settings' })).toBeDefined();
+  await mount({ anthropicClient: fakeClaude(async () => 'From the model.', calls) });
+  await user.click(screen.getByRole('button', { name: /^Answer with:/ }));
+  const sheet = screen.getByRole('dialog', { name: 'Answer with' });
+  expect(within(sheet).getByTestId('assistant-provider-status').textContent).toBe('Anthropic · Claude Opus 5.5, with your own key');
+  await user.click(within(sheet).getByRole('radio', { name: /AI provider/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(screen.getByRole('button', { name: /^Answer with:/ }).textContent).toContain('Claude Opus 5.5');
+
+  await user.click(screen.getByRole('button', { name: 'How am I doing this month?' }));
+  const consent = screen.getByRole('region', { name: 'Before I send anything' });
+  expect(consent.textContent).toContain('No account names, shops or single transactions.');
+  expect(consent.textContent).toContain('Anthropic, the company that makes the model.');
+  await user.click(within(consent).getByRole('button', { name: 'See what is sent' }));
+  expect(within(consent).getByTestId('assistant-data-preview').textContent).toContain('"currency"');
+  expect(calls).toHaveLength(0);
+  await user.click(within(consent).getByRole('button', { name: 'Use built-in' }));
+  expect(await screen.findByRole('article', { name: 'Answer from Built-in (on this device)' })).toBeDefined();
+  expect(calls).toHaveLength(0);
+  expect(screen.queryByRole('region', { name: 'Before I send anything' })).toBeNull();
 });
 
-it('shortens the AI caution and failure text, keeping the full caution behind Info', async () => {
-  sessionStorage.setItem('meridian.assistant.builtInSession.v1', 'true');
-  aiStore.setProvider('anthropic');
-  aiStore.setKey('anthropic', 'sk-ant-test', false);
+it('Agree for this session sends the waiting question, marks AI text, and shows a provider failure', async () => {
+  withClaude();
   let fail = false;
+  const calls: string[] = [];
   const user = userEvent.setup();
-  await mount({ anthropicClient: fakeClaude(async () => { if (fail) throw new Error('offline'); return 'From the model.'; }) });
-  await user.click(screen.getByRole('button', { name: 'Who answers' }));
-  await user.click(screen.getByRole('radio', { name: /AI provider/ }));
-  await user.click(screen.getByRole('checkbox', { name: /Send the data summary/ }));
-  await user.keyboard('{Escape}');
+  await mount({ anthropicClient: fakeClaude(async () => { if (fail) throw new Error('offline'); return 'From the model.'; }, calls) });
+  await user.click(screen.getByRole('button', { name: /^Answer with:/ }));
+  await user.click(within(screen.getByRole('dialog', { name: 'Answer with' })).getByRole('radio', { name: /AI provider/ }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   await user.type(screen.getByLabelText('Your question'), 'What is my savings rate?');
-  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  await user.click(screen.getByRole('button', { name: 'Agree for this session' }));
   const answer = await screen.findByRole('article', { name: 'Answer from Claude Opus 5.5' });
+  expect(calls).toHaveLength(1);
+  expect(within(answer).getByText('From the model.')).toBeDefined();
   expect(within(answer).getByText('AI text can be wrong.')).toBeDefined();
-  expect(within(answer).queryByText(/calculated by Meridian/)).toBeNull();
   await user.click(within(answer).getByRole('button', { name: 'About AI text' }));
   expect(within(answer).getByRole('note').textContent).toContain('The figures below are calculated by Meridian from your ledger.');
 
+  // Asked once per session: the next question goes straight away.
   fail = true;
   await user.type(screen.getByLabelText('Your question'), 'What is my net worth?');
-  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(screen.queryByRole('region', { name: 'Before I send anything' })).toBeNull();
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Anthropic could not answer: offline'));
+
+  // The sheet can stop sending for the rest of the session.
+  await user.click(screen.getByRole('button', { name: /^Answer with:/ }));
+  await user.click(screen.getByRole('button', { name: 'Stop sending for this session' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.type(screen.getByLabelText('Your question'), 'Am I on budget?');
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(screen.getByRole('region', { name: 'Before I send anything' })).toBeDefined();
+});
+
+it('keeps the full page with Who answers beside the chat on wider screens', async () => {
+  await mount(undefined, false);
+  expect(screen.getByRole('heading', { level: 1, name: 'Ask about your money' })).toBeDefined();
+  expect(screen.getByRole('heading', { name: 'Who answers' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Ask' })).toBeDefined();
 });

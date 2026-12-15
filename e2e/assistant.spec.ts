@@ -54,8 +54,7 @@ test('the assistant is reachable from the navigation and fits a phone-width view
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/assistant?seed=portfolio');
   await waitForReadyState(page);
-  await page.getByRole('button', { name: 'Use the built-in assistant' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Ask about your money' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Ask Meridian' })).toBeVisible({ timeout: 45_000 });
   await page.getByRole('button', { name: 'How am I doing this month?' }).click();
   await expect(page.getByRole('article')).toContainText('Income $');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -133,18 +132,17 @@ test('at phone width, choosing AI with no provider set up points to Settings and
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/assistant?seed=portfolio');
   await waitForReadyState(page);
-  await page.getByRole('button', { name: 'Use the built-in assistant' }).click();
   await expect(page.getByRole('group', { name: 'Suggested questions' })).toBeVisible({ timeout: 45_000 });
-  // Phone: the choice lives in the "Who answers" sheet.
-  await page.getByRole('button', { name: 'Who answers' }).click();
-  await page.getByRole('radio', { name: /AI provider/ }).check();
-  const status = page.getByTestId('assistant-provider-status');
-  await expect(status).toContainText('No AI provider yet');
+  // Phone: the choice lives in the "Answer with" sheet, opened from the chip beside the title.
+  await page.getByRole('button', { name: /^Answer with:/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Answer with' });
+  const status = sheet.getByTestId('assistant-provider-status');
+  await expect(status).toHaveText('No AI provider yet. Set one up in Settings.');
   await expect(page.getByLabel(/Anthropic API key|OpenRouter API key/)).toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await expectNoSeriousViolations(page, 'assistant at phone width');
-  await status.getByRole('link', { name: 'Open AI providers in Settings' }).click();
+  await sheet.getByRole('link', { name: 'Change provider, model or key' }).click();
   await expect(page).toHaveURL(/\/settings\/ai-providers$/);
   await expect(page.getByRole('heading', { name: 'AI providers', level: 1 })).toBeVisible();
 });
