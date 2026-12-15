@@ -173,3 +173,19 @@
 .goals-phone__reached-title { margin: 10px 0 0; font-size: 28px; font-weight: 700; }
 .goals-phone__reached-text { margin: 0; font-size: 17px; line-height: 1.5; color: var(--m-text-label); }
 @keyframes goals-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; } }
+
+/* Availability on the phone list: label and amount rows split by full-width lines, like the goal cards. */
+.goals-summary__rows { margin: 0; display: flex; flex-direction: column; }
+.goals-summary__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--m-border);
+}
+.goals-summary__row:first-child { border-top: none; padding-top: 0; }
+.goals-summary__row > dt { margin: 0; font-size: 15px; color: var(--m-text-label); min-width: 0; }
+.goals-summary__row > dd { margin: 0; font-size: 17px; font-weight: 600; color: var(--m-text); text-align: right; white-space: nowrap; }
+.goals-summary .phone-more .goals-summary__rows { margin-top: 4px; }
+.goals-summary__formula { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--m-text-label); }

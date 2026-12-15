@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { AppLockGate } from './security/AppLockGate';
 import '../design-system/fonts.css';
 import '../design-system/tokens.css';
 import '../design-system/global.css';
@@ -28,7 +29,9 @@ void prepareSync().then((render) => {
   if (!render) return;
   createRoot(rootElement).render(
     <StrictMode>
-      <App />
+      <AppLockGate>
+        <App />
+      </AppLockGate>
     </StrictMode>,
   );
 });

@@ -424,11 +424,34 @@ function Summary({ model }: { readonly model: GoalsModel }): ReactElement {
       <h2 id="available-heading" className="goals-summary__title">Availability</h2>
       {phone ? (
         <>
-          <ReadoutRow minWidth="11rem">{available}{forGoals}</ReadoutRow>
+          {/* Phone: plain label and amount rows with full-width lines, like the goal cards above. */}
+          <dl className="goals-summary__rows">
+            <div className="goals-summary__row">
+              <dt>Available to budget</dt>
+              <dd><MoneyText value={model.availableToBudget} sign="signed" tone={signedTone} testId="available-to-budget" /></dd>
+            </div>
+            <div className="goals-summary__row">
+              <dt>Available for goals</dt>
+              <dd><MoneyText value={model.availableCapacity} /></dd>
+            </div>
+          </dl>
           {/* One disclosure for the inputs and the calculation, so they never sit between the goals and Add. */}
           <MoreFigures label="Inputs and how availability is calculated">
-            <ReadoutRow minWidth="11rem">{liquid}{budgetLeft}{saved}</ReadoutRow>
-            <p>Cleared checking, savings and cash − budget left − saved for goals = available to budget.</p>
+            <dl className="goals-summary__rows">
+              <div className="goals-summary__row">
+                <dt>Cleared checking, savings and cash</dt>
+                <dd><MoneyText value={model.liquidCleared} /></dd>
+              </div>
+              <div className="goals-summary__row">
+                <dt>Budget remaining</dt>
+                <dd><MoneyText value={model.budgetRemaining} sign="signed" /></dd>
+              </div>
+              <div className="goals-summary__row">
+                <dt>Saved for goals</dt>
+                <dd><MoneyText value={model.allocatedToGoals} sign="signed" /></dd>
+              </div>
+            </dl>
+            <p className="goals-summary__formula">Cleared checking, savings and cash − budget left − saved for goals = available to budget.</p>
           </MoreFigures>
         </>
       ) : (

@@ -3,12 +3,15 @@
  * a card that says the data stays on this phone, the board's five rows with tinted icons, a second
  * card for the sections the board leaves out (Sync, Categories, Rules), and the Security page.
  */
-import { ChevronRight, Database, Eye, Palette, RefreshCw, ShieldCheck, Smartphone, Sparkles, Tags, Wallet, Wand2 } from 'lucide-react';
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { ChevronRight, Database, Eye, Lock, Palette, RefreshCw, ShieldCheck, Smartphone, Sparkles, Tags, Wallet, Wand2 } from 'lucide-react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { LucideIcon } from 'lucide-react';
 import { ACCENT_OPTIONS, readAccentPreference } from '../theme/accent';
 import { HIDDEN_AMOUNT } from '../overview/HomeParts';
+import {
+  appLockAvailable, createLockCredential, LOCK_AFTER_CHOICES, readAppLock, verifyOwner, writeAppLock, type AppLockSettings,
+} from '../security/app-lock';
 import './SettingsPhone.css';
 
 /** The same key Home's eye uses, so the choice is one setting in two places. */
@@ -77,15 +80,84 @@ export function PhoneSettingsIndex({ live }: { readonly live: { readonly sync?: 
 }
 
 /** Settings > Security (new): hide balances when Home opens, with a preview. */
+/** App lock and Hide balances, as on the board's Security page (SettingsSecurity.dc.html). */
 export function PhoneSecurity(): ReactElement {
   const [hidden, setHidden] = useState(readHideBalances);
   const toggle = (): void => setHidden((was) => {
     try { window.localStorage.setItem(HIDE_BALANCES_KEY, was ? '0' : '1'); } catch { /* the choice just isn't kept */ }
     return !was;
   });
+  const [lock, setLock] = useState<AppLockSettings | null>(() => readAppLock());
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const [lockBusy, setLockBusy] = useState(false);
+  const [lockError, setLockError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void appLockAvailable().then((ok) => { if (live) setAvailable(ok); });
+    return () => { live = false; };
+  }, []);
+
+  const toggleLock = (): void => {
+    if (lockBusy) return;
+    setLockBusy(true);
+    setLockError(null);
+    const turnOn = lock === null;
+    const work = turnOn
+      ? createLockCredential().then(async (credentialId) => {
+        // Check the new passkey opens Meridian before relying on it.
+        if (!(await verifyOwner(credentialId))) throw new Error('check');
+        const next = { credentialId, afterMs: 0 };
+        writeAppLock(next);
+        setLock(next);
+      })
+      : verifyOwner(lock.credentialId).then((ok) => {
+        if (!ok) throw new Error('check');
+        writeAppLock(null);
+        setLock(null);
+      });
+    void work
+      .catch(() => setLockError(turnOn
+        ? 'App lock is still off. Your phone didn\u2019t confirm your fingerprint or PIN.'
+        : 'App lock is still on. Your phone didn\u2019t confirm your fingerprint or PIN.'))
+      .finally(() => setLockBusy(false));
+  };
+  const pickAfter = (afterMs: number): void => {
+    if (lock === null) return;
+    const next = { ...lock, afterMs };
+    writeAppLock(next);
+    setLock(next);
+  };
+  const lockSummary = available === false && lock === null
+    ? 'This browser can\u2019t use your fingerprint or PIN'
+    : 'Fingerprint or phone PIN';
+
   return (
     <div className="settings-phone">
       <div className="settings-phone__card settings-phone__switches">
+        <div className="settings-phone__switch-row">
+          <span className="settings-phone__icon m-tint--amber" aria-hidden={true}><Lock size={20} /></span>
+          <span className="settings-phone__text">
+            <span className="settings-phone__label" id="app-lock-label">App lock</span>
+            <span className="settings-phone__summary" id="app-lock-summary">{lockSummary}</span>
+          </span>
+          <button type="button" role="switch" aria-checked={lock !== null} aria-labelledby="app-lock-label" aria-describedby="app-lock-summary"
+            aria-busy={lockBusy} aria-disabled={lock === null && available !== true}
+            className="settings-phone__switch m-press" onClick={() => { if (lock !== null || available === true) toggleLock(); }}>
+            <span className="settings-phone__knob" />
+          </button>
+        </div>
+        {lockError !== null && <p className="settings-phone__error" role="alert">{lockError}</p>}
+        {lock !== null && (
+          <div className="settings-phone__after">
+            <span className="settings-phone__after-label" id="lock-after-label">Lock again after</span>
+            <div role="group" aria-labelledby="lock-after-label" className="settings-phone__chips">
+              {LOCK_AFTER_CHOICES.map((choice) => (
+                <button key={choice.ms} type="button" aria-pressed={lock.afterMs === choice.ms}
+                  className="settings-phone__chip m-press" onClick={() => pickAfter(choice.ms)}>{choice.label}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="settings-phone__switch-row">
           <span className="settings-phone__icon m-tint--indigo" aria-hidden={true}><Eye size={20} /></span>
           <span className="settings-phone__text">
@@ -102,7 +174,6 @@ export function PhoneSecurity(): ReactElement {
         <span className="settings-phone__preview-label">Net worth</span>
         <span className="settings-phone__preview-value" data-testid="security-preview">{hidden ? HIDDEN_AMOUNT : 'Shown'}</span>
       </section>
-      <p className="settings-phone__version">App lock with your fingerprint or phone PIN is not in Meridian yet.</p>
     </div>
   );
 }
