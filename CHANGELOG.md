@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## 1.7.0 — 2026-12-15
+
+### Added
+- App lock on the Security page: Meridian opens behind a lock screen and
+  locks again after the chosen time out of sight. It uses the phone's
+  fingerprint, face or PIN (passkey in the browser, Android's own prompt in
+  the Android app). It is a lock screen, not encryption (#184, #185).
+- Delete everything on the Data page. If sync is on, it is turned off first
+  so the Google Drive copy is kept (#184).
+- An Upcoming bills page (#177).
+
+### Changed
+- The approved phone board is now the design source of truth (#173), and the
+  phone screens were rebuilt to match it: Home (#176), Budget and Plan (#179),
+  Activity with a quick sort and a Filter and sort sheet (#180), Goals (#181),
+  Reports (#182) and Settings (#183).
+- More is now a page of its own (#174), and the pages under it have a back
+  arrow to More on phones (#178).
+- The phone bottom bar shows icons only (#175).
+
+## 1.1.0 – 1.6.0
+
+These releases were not split out in this file at the time; the GitHub
+Releases list which pull requests went into each version.
+
 ### Added
 - On Android, review captured purchases in sequence. Save & next checks for
   duplicates and advances after confirmation. Later keeps the alert for review.
