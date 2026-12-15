@@ -1,287 +1,346 @@
-/* The phone Add screen (round 4): one column that fills the viewport, the pad and Save at the bottom. */
+/* The phone Add flow, as on the Meridian board (Add A1 Amount, A2 Details).
+   One column that fills the viewport; Next or Save sits at the bottom. */
 
-.add-screen {
+.add-flow {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   /* The content padding (top and bottom, safe areas included) is taken off the viewport. */
   min-height: calc(100dvh - var(--space-6) - var(--space-4) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-}
-
-.add-screen__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.add-screen__title {
-  margin: 0;
-  min-width: 0;
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  text-align: center;
-}
-
-.add-screen .meridian-btn,
-.add-screen__chip,
-.add-screen__detail,
-.add-screen__segment {
-  min-height: var(--tap-target);
-}
-
-.add-screen .add-screen__icon {
-  flex: 0 0 auto;
-  width: var(--tap-target);
-  height: var(--tap-target);
-  padding: 0;
-  border-radius: var(--m-radius-tile);
-  background: var(--m-surface-raised);
+  margin-top: calc(var(--space-2) * -1);
   color: var(--m-text);
-}
-
-/* Type: a three-way segmented control. The chosen segment is filled as well as brighter. */
-.add-screen__switch {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 2px;
-  padding: var(--space-1);
-  border: 1px solid var(--m-border);
-  border-radius: var(--m-radius-chip);
-  background: var(--m-surface);
-}
-
-.add-screen__segment {
-  border: 0;
-  border-radius: calc(var(--m-radius-chip) - var(--space-1));
-  background: transparent;
-  color: var(--m-text-2);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 160ms var(--ease-out);
-}
-
-.add-screen__segment[aria-pressed='true'] {
-  background: var(--m-surface-raised);
-  color: var(--m-text);
-}
-
-/* The amount leads: currency above, the figure big and centred. */
-.add-screen__amount {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: var(--space-2);
-  text-align: center;
-}
-
-/* Category, date, account and note share one card under the amount. */
-.add-screen__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-/* The chip row scrolls edge to edge inside its card. */
-.add-screen__card .add-screen__chips {
-  margin: 0 calc(var(--m-space-card) * -1);
-  padding: var(--space-1) var(--m-space-card);
-}
-
-.add-screen__currency {
-  color: var(--c-text-faint);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  margin-bottom: var(--space-2); /* clears the focus ring around the figure */
-}
-
-.add-screen__figure {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  max-width: 100%;
-  color: var(--c-text);
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-  /* Capped by the screen width so the figure fits 375px even at the largest text size. */
-  font-size: min(var(--font-size-xl), 13vw);
   font-variant-numeric: tabular-nums;
 }
 
-.add-screen__amount[data-income] .add-screen__figure {
-  color: var(--c-positive);
+/* Header: a round button, the title centred, a spacer the same width. */
+.add-flow__top {
+  display: grid;
+  grid-template-columns: var(--tap-target) 1fr var(--tap-target);
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.add-screen__plus { flex: 0 0 auto; }
+.add-flow__title {
+  margin: 0;
+  font-size: calc(18px * var(--font-scale, 1));
+  font-weight: 600;
+  text-align: center;
+}
 
-.add-screen__amount-input {
+.add-flow__round {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--m-radius-pill);
+  background: var(--m-surface);
+  color: var(--m-text);
+  cursor: pointer;
+}
+
+/* Money out or in: a pill holding two (or three) segments. */
+.add-flow__switch {
+  align-self: center;
+  display: flex;
+  max-width: 100%;
+  margin-top: var(--space-2);
+  padding: 4px;
+  border: 1px solid var(--m-border);
+  border-radius: 14px;
+  background: var(--m-surface);
+}
+
+.add-flow__segment {
+  min-height: var(--tap-target);
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--m-text-2);
+  font: inherit;
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.add-flow__switch:has(> :nth-child(3)) { align-self: stretch; }
+.add-flow__switch:has(> :nth-child(3)) .add-flow__segment { flex: 1 1 auto; min-width: 0; padding: 0 10px; white-space: normal; }
+
+.add-flow__segment[aria-checked='true'] { font-weight: 600; }
+.add-flow__segment[data-mode='expense'][aria-checked='true'] { background: var(--m-tint-rose-bg); color: var(--m-tint-rose); }
+.add-flow__segment[data-mode='income'][aria-checked='true'] { background: var(--m-tint-green-bg); color: var(--m-tint-green); }
+.add-flow__segment[data-mode='transfer'][aria-checked='true'] { background: var(--m-tint-indigo-bg); color: var(--m-tint-indigo); }
+
+/* The amount leads, centred in the space above the pad. */
+.add-flow__amount {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 140px;
+  text-align: center;
+}
+
+.add-flow__figure {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.add-flow__currency {
+  color: var(--m-text-2);
+  font-size: calc(22px * var(--font-scale, 1));
+  font-weight: 500;
+}
+
+.add-flow__amount-input {
   /* Grows with what is typed (digits are about 0.6em wide), never past the screen. */
   box-sizing: content-box;
   width: calc(var(--chars, 1) * 0.62em);
   min-width: 0.62em;
-  max-width: 100%;
+  max-width: calc(100vw - 110px);
   padding: 0;
   border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: center;
-}
-
-.add-screen__amount-input::placeholder {
-  color: var(--c-text-faint);
-  opacity: 1;
-}
-
-.add-screen__amount-input:focus-visible {
-  outline: 3px solid var(--c-focus);
-  outline-offset: 4px;
-}
-
-.add-screen__error {
-  margin: 0;
-  color: var(--c-negative);
-  font-size: var(--font-size-sm);
-  text-align: center;
-}
-
-/* One scrolling row, bleeding to the screen edges, no visible scrollbar. */
-.add-screen__chips {
-  display: flex;
-  gap: var(--space-2);
-  margin: var(--space-3) calc(var(--space-4) * -1) 0;
-  padding: var(--space-1) var(--space-4);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.add-screen__chips::-webkit-scrollbar { display: none; }
-
-.add-screen__chip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  box-sizing: border-box;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--m-border-strong);
-  border-radius: var(--m-radius-chip);
+  border-radius: 8px;
   background: transparent;
   color: var(--m-text);
   font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+  /* Capped by the screen width so the figure fits 375px even at the largest text size. */
+  font-size: min(calc(64px * var(--font-scale, 1)), 15vw);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.add-flow__amount-input::placeholder { color: var(--m-text); opacity: 1; }
+.add-flow__amount-input:focus { outline: none; }
+.add-flow__amount-input:focus-visible { outline: 3px solid var(--m-accent); outline-offset: 4px; }
+
+.add-flow__account { color: var(--m-text-2); font-size: calc(15px * var(--font-scale, 1)); }
+
+.add-flow__error {
+  margin: 0;
+  color: var(--m-danger-text);
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 500;
+}
+
+/* Scan receipt and Import statement: two outlined pills above the pad. */
+.add-flow__ways {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.add-flow__way {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--m-handle);
+  border-radius: var(--m-radius-pill);
+  background: var(--m-surface);
+  color: var(--m-text);
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 500;
   text-decoration: none;
-  white-space: nowrap;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
 }
 
-.add-screen__chip[aria-pressed='true'] {
-  border-color: var(--m-link);
-  background: var(--m-surface-raised);
+.add-flow__way svg { color: var(--m-tint-indigo); }
+
+/* The number pad: three columns of large keys. */
+.add-flow__pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
-/* Date, account and note: three compact buttons on one row. */
-.add-screen__chips-label {
-  flex: none;
-  align-self: center;
-  color: var(--m-text-2);
-  font-size: var(--font-size-sm);
+.add-flow__key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 62px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  font: inherit;
+  font-size: calc(26px * var(--font-scale, 1));
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Next and Save: the gradient button at the bottom. */
+.add-flow__foot {
+  padding-top: var(--space-1);
+}
+
+.add-flow__foot--line {
+  position: sticky;
+  bottom: 0;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: 12px var(--space-4) var(--space-2);
+  border-top: 1px solid var(--m-border);
+  background: var(--m-bg);
+}
+
+.add-flow__primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--m-accent-gradient);
+  color: var(--m-on-accent);
+  font: inherit;
+  font-size: calc(17px * var(--font-scale, 1));
   font-weight: 600;
+  cursor: pointer;
 }
 
-.add-screen__details {
+.add-flow__primary:disabled { opacity: 0.6; cursor: default; }
+
+/* Details. */
+.add-flow__details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: var(--space-2);
+}
+
+.add-flow__pill {
+  align-self: center;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 18px;
+  border: 1px solid var(--m-border-hero);
+  border-radius: 16px;
+  background: var(--m-hero);
+  animation: m-rise 240ms var(--m-ease-out) both;
+}
+
+.add-flow__pill-cur { color: var(--m-text-label); font-size: calc(15px * var(--font-scale, 1)); }
+.add-flow__pill-value { font-size: calc(30px * var(--font-scale, 1)); font-weight: 700; }
+
+.add-flow__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.add-flow__label {
+  color: var(--m-text-2);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 500;
+}
+
+.add-flow__suggested { color: var(--m-tint-indigo); }
+
+/* A field row: icon, the value, sometimes a chevron. */
+.add-flow__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--m-border-strong);
+  border-radius: 14px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  font: inherit;
+  text-align: left;
+}
+
+.add-flow__row > svg:first-child { flex: none; color: var(--m-tint-indigo); }
+.add-flow__row:focus-within { border-color: var(--m-accent); }
+.add-flow__row--button { width: 100%; cursor: pointer; }
+
+.add-flow__input,
+.add-flow__select {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  outline: none;
+}
+
+.add-flow__input::placeholder { color: var(--m-text-min); opacity: 1; }
+
+/* The select fills the row, under its own chevron. */
+.add-flow__select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px;
+  margin-right: -28px;
+  cursor: pointer;
+}
+
+.add-flow__select option { background: var(--m-surface); color: var(--m-text); }
+
+.add-flow__value { flex: 1; min-width: 0; font-size: calc(16px * var(--font-scale, 1)); }
+.add-flow__chev { flex: none; color: var(--m-text-2); pointer-events: none; }
+
+/* Category (or To account) chips, wrapping. */
+.add-flow__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.add-screen__detail {
-  flex: 0 0 auto;
+.add-flow__chip {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
+  min-height: var(--tap-target);
   box-sizing: border-box;
-  max-width: 40%;
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--m-radius-chip);
-  background: var(--m-surface-raised);
+  padding: 0 16px;
+  border: 1px solid var(--m-border-strong);
+  border-radius: var(--m-radius-pill);
+  background: transparent;
   color: var(--m-text);
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: calc(15px * var(--font-scale, 1));
   font-weight: 500;
+  text-decoration: none;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
 }
 
-.add-screen__detail--grow {
-  flex: 1 1 0;
-  /* At large text sizes the account takes its own line rather than shrink to "From B…". */
-  min-width: min(100%, 8em);
-  max-width: none;
-  display: block;
-  line-height: calc(var(--tap-target) - 2px);
-}
-
-.add-screen__detail--note { display: block; line-height: calc(var(--tap-target) - 2px); }
-.add-screen__detail--muted { color: var(--m-text-2); }
-.add-screen__detail--plain { cursor: default; }
-
-.add-screen__panel:empty { display: none; }
-
-.add-screen .meridian-input { min-height: var(--tap-target); }
-
-.add-screen__segment:active,
-.add-screen__chip:active,
-.add-screen__detail:not(.add-screen__detail--plain):active {
-  transform: scale(0.97);
-}
-
-.add-screen__segment:focus-visible,
-.add-screen__chip:focus-visible,
-.add-screen__detail:focus-visible {
-  outline: 3px solid var(--c-focus);
-  outline-offset: 2px;
-}
-
-/* The pad sits at the bottom, above Save. */
-.add-screen__pad {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin-top: auto;
-}
-
-.add-screen .add-screen__key {
-  height: clamp(48px, 8dvh, 56px);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--c-text);
-  font-family: var(--font-display);
-  font-size: max(26px, calc(26px * var(--font-scale)));
+.add-flow__chip[aria-pressed='true'] {
+  border-color: var(--m-accent);
+  background: var(--m-tint-indigo-bg);
   font-weight: 600;
 }
 
-.add-screen .add-screen__save {
-  height: 56px;
-  margin-top: var(--space-1);
-  border-radius: var(--radius-lg);
-  font-weight: 700;
-}
+.add-flow__chip[aria-pressed='true'] > svg { color: var(--m-tint-indigo); }
+.add-flow__chip--quiet { color: var(--m-icon-action); }
 
-/* The amount card stays compact so the pad and Save still fit a 375 × 667 screen. */
-.add-screen .add-screen__amount.m-card {
-  padding: var(--space-3) var(--space-4);
+@media (prefers-reduced-motion: reduce) {
+  .add-flow__pill { animation: none; }
 }
