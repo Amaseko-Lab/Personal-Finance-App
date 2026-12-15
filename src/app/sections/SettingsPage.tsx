@@ -16,6 +16,7 @@ import { applyCategorizationRules } from '../transactions/categorization-command
 import { AiProvidersPanel } from '../settings/AiProvidersPanel';
 import { PriceSourcePanel } from '../settings/PriceSourcePanel';
 import { DataManagementPanel } from '../settings/DataManagementPanel';
+import { DeleteEverythingSection } from '../settings/DeleteEverythingSection';
 import { ImportHistoryPanel } from '../settings/ImportHistoryPanel';
 import { AppearancePanel } from '../theme/AppearancePanel';
 import { SyncPanel } from '../sync/SyncPanel';
@@ -33,11 +34,11 @@ const SETTINGS_SECTIONS = [
   { id: 'accounts', label: 'Accounts', summary: 'Add, rename and archive accounts' },
   { id: 'categories', label: 'Categories', summary: 'The categories you sort spending into' },
   { id: 'rules', label: 'Rules', summary: 'Sort payees into categories automatically' },
-  { id: 'data', label: 'Data', summary: 'Backups, restore, import history and storage' },
+  { id: 'data', label: 'Data', summary: 'Backups, restore, import history, storage and deleting everything' },
   { id: 'sync', label: 'Sync', summary: 'Keep your devices in step through Google Drive' },
   { id: 'ai-providers', label: 'AI providers', summary: 'Keys and models for receipts and the assistant, and the price source' },
   { id: 'appearance', label: 'Appearance', summary: 'Theme, accent colour and text size' },
-  { id: 'security', label: 'Security', summary: 'Hide balances when Home opens' },
+  { id: 'security', label: 'Security', summary: 'App lock and hiding balances when Home opens' },
 ] as const;
 type SettingsSection = typeof SETTINGS_SECTIONS[number];
 type SettingsSectionId = SettingsSection['id'];
@@ -383,6 +384,7 @@ function SettingsSectionPage({ section }: { readonly section: SettingsSection })
     {section.id === 'data' && <div className="settings-group">
       {/* A phone leads with the backup; import history sits below it. */}
       {phone ? <><DataManagementPanel store={store} /><ImportHistoryPanel store={store} /></> : <><ImportHistoryPanel store={store} /><DataManagementPanel store={store} /></>}
+      <DeleteEverythingSection store={store} />
     </div>}
 
     {section.id === 'sync' && <div className="settings-group">

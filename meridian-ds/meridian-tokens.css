@@ -51,6 +51,12 @@
   --m-negative: #FF6B6B;
   --m-warning: #F5B451;
   --m-warning-border: #6A5326;
+  /* Delete everything (board SettingsData): the card's border, the button, and the confirm button. */
+  --m-danger-border: #5A2A33;
+  --m-danger-bg: #3A1C22;
+  --m-danger-line: #FF8F8F;
+  --m-danger-text: #FFB3B3;
+  --m-danger-solid: #E0505F;
 
   /* ---------- Colour: tints (avatars, icon circles, More sheet tiles; a pair each) ---------- */
   --m-tint-indigo-bg: #262C5A;  /* also the active bottom-bar pill */  --m-tint-indigo: #A3AAFF;

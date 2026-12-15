@@ -1,0 +1,55 @@
+/* Delete everything (approved board: SettingsData.dc.html). Tokens only. */
+.delete-all { display: flex; flex-direction: column; gap: 10px; }
+.delete-all__heading { margin: 0; padding: 0 4px; font-size: 17px; font-weight: 600; color: var(--m-text); }
+.delete-all__card {
+  border-radius: var(--m-radius-card);
+  background: var(--m-surface);
+  border: 1px solid var(--m-danger-border);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.delete-all__text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--m-text-2); }
+.delete-all__button {
+  min-height: 50px;
+  border-radius: 14px;
+  border: 1px solid var(--m-danger-line);
+  background: var(--m-danger-bg);
+  color: var(--m-danger-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.delete-all--done { align-items: center; text-align: center; gap: 10px; padding: 28px 20px; }
+.delete-all__done-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--m-positive-bg);
+  color: var(--m-tint-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.delete-all__title { margin: 6px 0 0; font-size: 20px; font-weight: 700; color: var(--m-text); }
+.delete-all__home {
+  margin-top: 6px;
+  align-self: stretch;
+  min-height: 50px;
+  border-radius: 14px;
+  border: 1px solid var(--m-border-strong);
+  background: var(--m-surface);
+  color: var(--m-text);
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
