@@ -68,6 +68,7 @@ export { Dialog, type DialogProps } from './Dialog';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export {
   ToastProvider,
+  handOffToast,
   useToast,
   TOAST_DURATION,
   type ToastApi,

@@ -20,7 +20,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { ArrowLeft, Calendar, Check, ChevronDown, ChevronRight, Delete, PenLine, ScanLine, Store, Upload, Wallet, X } from 'lucide-react';
 import { Money } from '../../domain/money/money';
 import type { TransactionKind } from '../../domain/ledger/transaction';
-import { CategoryChip, ConfirmDialog, ErrorNote, LoadingState, TextField, useToast } from '../../components/ui';
+import { CategoryChip, ConfirmDialog, ErrorNote, LoadingState, TextField, handOffToast, type ToastApi } from '../../components/ui';
 import { useBackGuard } from '../../components/ui/overlayBack';
 import { useStore } from '../store/StoreProvider';
 import { useDataInvalidation } from '../store/data-revision';
@@ -106,7 +106,6 @@ export function AddRoute(): ReactElement {
 function AddScreen(): ReactElement {
   const store = useStore();
   const data = useTransactionFacts(store);
-  const toast = useToast();
   const invalidate = useDataInvalidation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -227,7 +226,7 @@ function AddScreen(): ReactElement {
     setSuggested(false);
   }
 
-  async function undo(selection: Selection): Promise<void> {
+  async function undo(selection: Selection, toast: ToastApi): Promise<void> {
     try {
       const snapshot = await deleteEntries(store, selection);
       invalidate();
@@ -297,8 +296,10 @@ function AddScreen(): ReactElement {
     }
     writeLastAccount(account.id);
     setSaved(true);
-    toast.show({ message, action: { label: 'Undo', onAction: () => void undo(selection) } });
-    // Activity shows the new entry (board A3); Back from there does not reopen this screen.
+    // Activity shows the new entry with Undo (board A3). The toast is handed to
+    // Activity's own toast surface, since leaving this page drops this one's.
+    handOffToast((api) => ({ message, action: { label: 'Undo', onAction: () => void undo(selection, api) } }));
+    // Back from Activity does not reopen this screen.
     void navigate('/transactions', { replace: true });
   }
 

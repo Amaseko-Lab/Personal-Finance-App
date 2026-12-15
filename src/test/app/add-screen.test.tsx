@@ -67,6 +67,12 @@ function Where(): React.ReactElement {
   return <p data-testid="where">{location.pathname}:{JSON.stringify(location.state)}</p>;
 }
 
+/** A toast surface per page, keyed like the shell's, so a route change drops it as in the app. */
+function PageToasts({ children }: { readonly children: React.ReactNode }): React.ReactElement {
+  const location = useLocation();
+  return <ToastProvider key={location.pathname}>{children}</ToastProvider>;
+}
+
 async function mount(seed?: (s: Store) => Promise<void>, entries: (string | { pathname: string; state: unknown })[] = ['/add']): Promise<void> {
   store = await createMemoryStore();
   await store.accounts.create(createAccount({ id: 'checking', name: 'Checking', type: 'checking', currency: 'SGD' }));
@@ -75,12 +81,12 @@ async function mount(seed?: (s: Store) => Promise<void>, entries: (string | { pa
     <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
       <StoreProvider boot={() => Promise.resolve(store)}>
         <StoreReady loading={<p>Loading</p>} failed={(e) => <p>{e.message}</p>}>
-          <ToastProvider>
+          <PageToasts>
             <Routes>
               <Route path="/add" element={<AddRoute />} />
               <Route path="*" element={<Where />} />
             </Routes>
-          </ToastProvider>
+          </PageToasts>
         </StoreReady>
       </StoreProvider>
     </MemoryRouter>,
