@@ -10,9 +10,16 @@ describe('Android manifest', () => {
     expect(manifest).toMatch(/<uses-feature android:name="android\.hardware\.camera" android:required="false" \/>/);
   });
 
+  it('declares USE_BIOMETRIC for App lock, a normal permission with no prompt at install', () => {
+    // AppLockPlugin shows Android's own fingerprint or face prompt; without it the prompt can't use biometrics.
+    expect(manifest).toContain('<uses-permission android:name="android.permission.USE_BIOMETRIC" />');
+  });
+
   it('asks for no other new permissions', () => {
     const permissions = [...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map((m) => m[1]);
-    expect(permissions.sort()).toEqual(['android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS']);
+    expect(permissions.sort()).toEqual([
+      'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.USE_BIOMETRIC',
+    ]);
   });
 });
 
