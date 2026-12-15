@@ -52,7 +52,7 @@ const DesignSystemPage = lazy(() => import('./sections/DesignSystemPage').then((
 const PAGE_TITLES: ReadonlyMap<string, string> = new Map([
   ...[...PRIMARY_NAV, ...SECONDARY_NAV].map((s): [string, string] => [s.path, s.label]),
   ['/net-worth', 'Net worth'],
-  ['/add', 'Add transaction'],
+  ['/add', 'New transaction'],
   ['/assistant', 'Ask about your money'],
   ['/more', 'More'],
   ['/bills', 'Upcoming bills'],

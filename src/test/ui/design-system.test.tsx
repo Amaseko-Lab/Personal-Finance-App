@@ -9,7 +9,7 @@ import { TextField, Checkbox } from '../../components/ui/Field';
 import { MoneyText, DeltaText, PercentageText } from '../../components/ui/MoneyText';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState, ErrorNote } from '../../components/ui/States';
-import { ToastProvider, useToast, type ToastOptions } from '../../components/ui/Toast';
+import { ToastProvider, handOffToast, useToast, type ToastOptions } from '../../components/ui/Toast';
 import { Money } from '../../domain/money/money';
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
@@ -246,6 +246,19 @@ describe('Toast', () => {
     expect(liveRegion().textContent).toBe('Toast 2');
     fireEvent.mouseLeave(host);
     await waitFor(() => expect(closes).toEqual(['Toast 1:replaced', 'Toast 2:timeout']));
+    expect(liveRegion().textContent).toBe('');
+  });
+
+  it('a handed-off toast shows once on the next page, and its action can toast there', async () => {
+    const user = userEvent.setup();
+    handOffToast((api) => ({ message: 'Saved · Lunch', action: { label: 'Undo', onAction: () => api.show({ message: 'Removed' }) } }));
+    const first = render(<ToastProvider><p>Activity</p></ToastProvider>);
+    expect(liveRegion().textContent).toBe('Saved · Lunch');
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(liveRegion().textContent).toBe('Removed');
+    first.unmount();
+    // Spent: the page after that starts empty.
+    render(<ToastProvider><p>Next</p></ToastProvider>);
     expect(liveRegion().textContent).toBe('');
   });
 

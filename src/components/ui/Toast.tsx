@@ -16,6 +16,12 @@
  * `ToastProvider` is mounted once in the app shell; screens call `useToast()`.
  * Without a provider `useToast()` returns a no-op surface, so an isolated
  * component test does not need one.
+ *
+ * The shell mounts a fresh provider per page, so a route change drops the
+ * current toast. A screen that saves and then moves to another page (Add →
+ * Activity) uses `handOffToast`: the next provider to mount shows it, and the
+ * builder gets that provider's surface so any follow-up toast (Undo → "Removed")
+ * lands on the page the person is now on.
  */
 
 import {
@@ -57,6 +63,14 @@ const ToastContext = createContext<ToastApi>(NO_TOASTS);
 
 export const TOAST_DURATION = 10_000;
 
+type ToastBuilder = (api: ToastApi) => ToastOptions;
+let handedOff: ToastBuilder | null = null;
+
+/** Show a toast on the next page: the next `ToastProvider` to mount shows it once. */
+export function handOffToast(build: ToastBuilder): void {
+  handedOff = build;
+}
+
 interface Current extends ToastOptions {
   readonly id: number;
 }
@@ -87,6 +101,14 @@ export function ToastProvider({ children }: { readonly children: ReactNode }): R
 
   const dismiss = useCallback((id?: number) => close('dismissed', id), [close]);
   const api = useMemo<ToastApi>(() => ({ show, dismiss }), [show, dismiss]);
+
+  // A toast handed off by the page that was just left (see `handOffToast`).
+  useEffect(() => {
+    const build = handedOff;
+    if (build === null) return;
+    handedOff = null;
+    show(build(api));
+  }, [api, show]);
 
   return (
     <ToastContext.Provider value={api}>
