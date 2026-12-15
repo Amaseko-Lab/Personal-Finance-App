@@ -10,7 +10,7 @@ import type { LucideIcon } from 'lucide-react';
 import { ACCENT_OPTIONS, readAccentPreference } from '../theme/accent';
 import { HIDDEN_AMOUNT } from '../overview/HomeParts';
 import {
-  appLockAvailable, createLockCredential, LOCK_AFTER_CHOICES, readAppLock, verifyOwner, writeAppLock, type AppLockSettings,
+  appLockAvailable, createLockCredential, LOCK_AFTER_CHOICES, onAndroidApp, readAppLock, verifyOwner, writeAppLock, type AppLockSettings,
 } from '../security/app-lock';
 import './SettingsPhone.css';
 
@@ -128,7 +128,7 @@ export function PhoneSecurity(): ReactElement {
     setLock(next);
   };
   const lockSummary = available === false && lock === null
-    ? 'This browser can\u2019t use your fingerprint or PIN'
+    ? (onAndroidApp() ? 'Set a screen lock on this phone first' : 'This browser can\u2019t use your fingerprint or PIN')
     : 'Fingerprint or phone PIN';
 
   return (

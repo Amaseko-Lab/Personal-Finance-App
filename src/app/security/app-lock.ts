@@ -8,8 +8,37 @@
  * checks that; Meridian only learns whether it succeeded. It is a lock screen over local data (nothing
  * is encrypted by it), which is what the board asks for.
  *
+ * In the Android app the WebView has no passkeys, so the native AppLock plugin
+ * (android/.../AppLockPlugin.java) shows Android's own fingerprint, face or screen-lock prompt
+ * instead. There the stored id is {@link ANDROID_LOCK_ID}: Android keeps nothing for Meridian.
+ *
  * Settings live in localStorage under {@link APP_LOCK_KEY}, so "Delete everything" clears them too.
  */
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+interface AppLockPlugin {
+  isAvailable(): Promise<{ available: boolean }>;
+  verify(): Promise<void>;
+}
+
+const nativeLock = registerPlugin<AppLockPlugin>('AppLock');
+
+/** The id stored when the lock is Android's own prompt rather than a passkey. */
+export const ANDROID_LOCK_ID = 'android-screen-lock';
+
+/** True inside the Android app, where Android's own prompt is used. */
+export function onAndroidApp(): boolean {
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+}
+
+// The phone's prompt can hide the page for a moment (on older Android it is a separate screen).
+// That must not count as leaving Meridian, wherever the prompt was asked for.
+let promptOpenUntil = 0;
+
+/** True while the phone's fingerprint, face or PIN prompt is up, and briefly after it closes. */
+export function ownerPromptOpen(now = Date.now()): boolean {
+  return now < promptOpenUntil;
+}
 
 export const APP_LOCK_KEY = 'meridian.app-lock.v1';
 
@@ -77,6 +106,9 @@ function safeLocalStorage(): Storage | null {
 
 /** True when this browser can ask for the phone's fingerprint, face or PIN. */
 export async function appLockAvailable(): Promise<boolean> {
+  if (onAndroidApp()) {
+    try { return (await nativeLock.isAvailable()).available; } catch { return false; }
+  }
   try {
     if (typeof window === 'undefined' || window.PublicKeyCredential === undefined || !window.isSecureContext) return false;
     return await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
@@ -87,6 +119,8 @@ export async function appLockAvailable(): Promise<boolean> {
 
 /** Make Meridian's passkey on this phone. Resolves to its id, or throws when the owner cancels. */
 export async function createLockCredential(): Promise<string> {
+  // Android's prompt needs nothing made first; turning the lock on asks once, through verifyOwner.
+  if (onAndroidApp()) return ANDROID_LOCK_ID;
   const credential = await navigator.credentials.create({
     publicKey: {
       challenge: randomBytes(32),
@@ -104,6 +138,20 @@ export async function createLockCredential(): Promise<string> {
 
 /** Ask the phone to confirm it's the owner. Resolves true on success, false when cancelled or refused. */
 export async function verifyOwner(credentialId: string): Promise<boolean> {
+  promptOpenUntil = Number.POSITIVE_INFINITY;
+  try {
+    return await askOwner(credentialId);
+  } finally {
+    promptOpenUntil = Date.now() + 1500;
+  }
+}
+
+async function askOwner(credentialId: string): Promise<boolean> {
+  if (onAndroidApp()) {
+    try { await nativeLock.verify(); return true; } catch { return false; }
+  }
+  // A lock set up in the Android app can't be opened by a passkey (and the other way round).
+  if (credentialId === ANDROID_LOCK_ID) return false;
   try {
     const assertion = await navigator.credentials.get({
       publicKey: {

@@ -57,4 +57,7 @@
          run time; without the declaration Android refuses the request outright. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- App lock: Android's own fingerprint or face prompt (AppLockPlugin). A normal permission;
+         nothing is asked of the person at install. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 </manifest>
