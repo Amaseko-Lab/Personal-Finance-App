@@ -27,6 +27,11 @@
 
         </activity>
 
+        <!-- The capture notification's "Not a purchase" and Undo buttons; only Meridian's own notifications reach it. -->
+        <receiver
+            android:name=".CaptureActionReceiver"
+            android:exported="false" />
+
         <!-- Bank alert capture: the person grants notification access in Android settings. -->
         <service
             android:name=".NotificationCaptureListener"

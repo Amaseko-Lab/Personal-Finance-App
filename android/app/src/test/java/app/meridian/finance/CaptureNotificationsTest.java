@@ -18,4 +18,12 @@ public class CaptureNotificationsTest {
         assertFalse(CaptureNotifications.shouldShow(1, false));
         assertFalse(CaptureNotifications.shouldShow(500, false));
     }
+
+    @Test public void undoWorksOnlyWhileTheDismissedNoticeIsUp() {
+        assertTrue(CaptureQueue.undoAllowed(1_000L, 1_000L));
+        assertTrue(CaptureQueue.undoAllowed(1_000L, 1_000L + CaptureNotifications.UNDO_MS));
+        assertFalse(CaptureQueue.undoAllowed(1_000L, 1_000L + CaptureNotifications.UNDO_MS + 10_000L));
+        assertFalse(CaptureQueue.undoAllowed(0L, 1_000L));
+        assertFalse(CaptureQueue.undoAllowed(5_000L, 1_000L));
+    }
 }
