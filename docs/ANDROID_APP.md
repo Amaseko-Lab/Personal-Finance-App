@@ -136,7 +136,11 @@ point the JDK's socket directory at a path with no spaces, for example:
 
 CI builds the debug APK and runs the Java unit tests on every pull request
 ("Android build and unit tests"). Signed release APKs come from
-`.github/workflows/android-release.yml`: pushing a tag such as `v1.2.0`
+`.github/workflows/android-release.yml`. Releases are automatic: when a merge
+to `main` changes `CHANGELOG.md` and its newest version heading (for example
+`## 1.9.0 — 2026-12-20`) has no tag yet, the workflow tags that commit
+`v1.9.0`, builds the APK and publishes the GitHub Release with that version's
+changelog section as its notes. Pushing a tag such as `v1.2.0` by hand still
 attaches `meridian-1.2.0.apk` to that tag's GitHub Release, and a manual run
 (Actions → Android release → Run workflow) keeps the APK as a workflow
 artifact only. `versionCode` is the workflow run number and `versionName` is

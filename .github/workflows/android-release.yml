@@ -1,11 +1,19 @@
-# Builds a signed release APK of the Android app. A pushed tag like v1.2.0
-# attaches the APK to that tag's GitHub Release; a manual run only keeps it
-# as a workflow artifact. Setup (keystore, secrets, OAuth client) is in
-# docs/ANDROID_APP.md under "Release builds".
+# Builds a signed release APK of the Android app. Three ways in:
+# - Automatic: when a change to CHANGELOG.md lands on main and its newest
+#   version heading (like "## 1.9.0 — 2026-12-20") has no tag yet, the first
+#   job tags that commit v1.9.0 and the build publishes the GitHub Release for
+#   it, with that version's changelog section as the notes. A tag made with
+#   GITHUB_TOKEN starts no second run, so the tag and the build share this run.
+# - A pushed tag like v1.2.0 attaches the APK to that tag's GitHub Release.
+# - A manual run only keeps the APK as a workflow artifact.
+# Setup (keystore, secrets, OAuth client) is in docs/ANDROID_APP.md under
+# "Release builds".
 name: Android release
 
 on:
   push:
+    branches: [main]
+    paths: ['CHANGELOG.md']
     tags: ['v*']
   workflow_dispatch:
 
@@ -17,17 +25,52 @@ permissions:
   contents: write
 
 jobs:
+  tag:
+    name: Tag a new version
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag the newest changelog version when it has no tag
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -m1 -oE '^## [0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | cut -c4- || true)
+          if [ -z "$version" ]; then
+            echo "No version heading in CHANGELOG.md; nothing to release."
+            exit 0
+          fi
+          tag="v$version"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > /dev/null 2>&1; then
+            echo "$tag already exists; nothing to release."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" > /dev/null
+          echo "Tagged $GITHUB_SHA as $tag."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   release:
     name: Signed release APK
+    needs: tag
+    # Runs for a pushed tag, a manual run, or a version the tag job just tagged.
+    if: always() && (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || needs.tag.outputs.tag != '')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      RELEASE_TAG: ${{ needs.tag.outputs.tag || github.ref_name }}
+      PUBLISH: ${{ needs.tag.outputs.tag != '' || startsWith(github.ref, 'refs/tags/') }}
       MERIDIAN_VERSION_CODE: ${{ github.run_number }}
       MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       MERIDIAN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       MERIDIAN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.tag.outputs.tag || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -48,7 +91,7 @@ jobs:
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "MERIDIAN_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          echo "MERIDIAN_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "MERIDIAN_VERSION_NAME=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run android:sync
       - run: ./gradlew assembleRelease
@@ -64,14 +107,25 @@ jobs:
           path: ${{ env.APK }}
           retention-days: 30
       - name: Attach to the GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK" --clobber
+            exit 0
+          fi
+          # The notes are this version's section of CHANGELOG.md, when it has one.
+          version="${RELEASE_TAG#v}"
+          awk -v v="$version" '
+            index($0, "## " v " ") == 1 || $0 == "## " v { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            gh release create "$RELEASE_TAG" "$APK" --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$GITHUB_REF_NAME" "$APK" --generate-notes
+            gh release create "$RELEASE_TAG" "$APK" --title "$RELEASE_TAG" --generate-notes
           fi
       - name: Remove the keystore
         if: always()
