@@ -1,0 +1,20 @@
+/* Category picker sheet (Meridian board). Tokens only. */
+
+.category-dot {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.category-dot--none {
+  box-sizing: border-box;
+  border: 1.5px solid var(--c-series-other);
+}
+
+.category-sheet__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-3);
+}

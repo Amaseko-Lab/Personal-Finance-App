@@ -1,0 +1,131 @@
+/* InlineSheet: a bottom sheet inside an open dialog (Meridian board sheets). Tokens only. */
+
+.meridian-inline-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.meridian-inline-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  border: none;
+  padding: 0;
+  background: var(--c-backdrop);
+  cursor: pointer;
+  animation: meridian-fade-in var(--m-dur-base) linear both;
+}
+
+.meridian-inline-sheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 80dvh;
+  padding: var(--space-2) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--m-border-strong);
+  border-bottom: 0;
+  border-radius: var(--m-radius-sheet) var(--m-radius-sheet) 0 0;
+  background: var(--m-surface);
+  color: var(--m-text);
+  animation: meridian-inline-sheet-in var(--m-dur-sheet) var(--m-ease-sheet) both;
+}
+
+@keyframes meridian-inline-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meridian-inline-sheet__panel { animation-name: meridian-fade-in; }
+}
+
+.meridian-inline-sheet__handle {
+  width: 36px;
+  height: 4px;
+  margin: var(--space-1) auto var(--space-3);
+  border-radius: 2px;
+  background: var(--m-handle);
+}
+
+.meridian-inline-sheet__title {
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-1);
+  font-size: calc(17px * var(--font-scale, 1));
+  font-weight: 600;
+  outline: none;
+}
+
+.meridian-inline-sheet__note {
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-2);
+  color: var(--m-text-2);
+  font-size: calc(13px * var(--font-scale, 1));
+}
+
+.meridian-inline-sheet__body {
+  overflow-y: auto;
+  padding-top: var(--space-2);
+}
+
+.meridian-inline-sheet__form {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-2);
+}
+
+.meridian-sheet-options { margin: 0; padding: 0; list-style: none; }
+
+.meridian-sheet-options__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-5);
+  border: none;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+  font-size: calc(15px * var(--font-scale, 1));
+  text-align: left;
+  cursor: pointer;
+}
+
+.meridian-sheet-options__item[aria-pressed='true'] {
+  border-left-color: var(--m-accent);
+  background: var(--m-tint-indigo-bg);
+  font-weight: 600;
+}
+
+.meridian-sheet-options__item svg { color: var(--m-accent); flex: none; }
+
+.meridian-sheet-options__label { flex: 1; min-width: 0; overflow-wrap: break-word; }
+
+.meridian-sheet-options__label small {
+  display: block;
+  color: var(--m-text-2);
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 400;
+}
+
+.meridian-sheet-options__add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: none;
+  border-top: 1px solid var(--m-divider);
+  background: transparent;
+  color: var(--m-tint-indigo);
+  font: inherit;
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}

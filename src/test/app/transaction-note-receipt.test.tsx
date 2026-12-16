@@ -157,43 +157,60 @@ describe('Transaction details and edit: Note and receipt photo', () => {
     expect(within(details()).getByRole('button', { name: 'Smaller' }).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('the edit form changes the Note and keeps the photo; removing the photo keeps the Note', async () => {
+  it('Edit opens in place: it changes the Note and keeps the photo; removing the photo keeps the Note', async () => {
     const user = await mountActivity();
     await user.click(screen.getByRole('button', { name: 'Edit Kopi Corner' }));
     await within(details()).findByText('Team breakfast');
     await user.click(within(details()).getByRole('button', { name: 'Edit' }));
-    const form = await screen.findByRole('form', { name: 'Edit transaction' });
+    const form = screen.getByRole('form', { name: 'Edit transaction' });
     const note = within(form).getByLabelText('Note');
     await waitFor(() => expect(note).toHaveProperty('value', 'Team breakfast'));
     await user.clear(note);
     await user.type(note, 'Breakfast with Sam');
-    await user.click(within(form).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).toBeNull());
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    // Back on the details, in the same sheet.
+    expect(await within(details()).findByText('Breakfast with Sam')).toBeDefined();
     let stored = await store!.transactionAttachments.get('kopi');
     expect(stored?.note).toBe('Breakfast with Sam');
     expect(Array.from(stored!.receipt!.data)).toEqual(Array.from(PHOTO));
 
-    await user.click(screen.getByRole('button', { name: 'Edit Kopi Corner' }));
-    await within(details()).findByText('Breakfast with Sam');
     await user.click(within(details()).getByRole('button', { name: 'Edit' }));
-    const again = await screen.findByRole('form', { name: 'Edit transaction' });
+    const again = screen.getByRole('form', { name: 'Edit transaction' });
     await user.click(await within(again).findByRole('button', { name: 'Remove photo' }));
-    await user.click(within(again).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).toBeNull());
+    await user.click(within(again).getByRole('button', { name: 'Save changes' }));
+    await within(details()).findByText('Changes saved.');
     stored = await store!.transactionAttachments.get('kopi');
     expect(stored).toEqual({ transactionId: 'kopi', note: 'Breakfast with Sam' });
   });
 
-  it('an edit that touches neither leaves both as stored', async () => {
+  it('an edit that touches neither leaves both as stored, even when Edit opens before they are read', async () => {
     const user = await mountActivity();
     await user.click(screen.getByRole('button', { name: 'Edit Kopi Corner' }));
     await user.click(within(details()).getByRole('button', { name: 'Edit' }));
-    const form = await screen.findByRole('form', { name: 'Edit transaction' });
-    await user.type(within(form).getByLabelText('Memo'), '!');
-    await user.click(within(form).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).toBeNull());
+    const form = screen.getByRole('form', { name: 'Edit transaction' });
+    await user.type(within(form).getByLabelText('Where'), '!');
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    await within(details()).findByText('Changes saved.');
     const stored = await store!.transactionAttachments.get('kopi');
     expect(stored?.note).toBe('Team breakfast');
+    expect(Array.from(stored!.receipt!.data)).toEqual(Array.from(PHOTO));
+    expect((await store!.transactions.get('kopi'))?.memo).toBe('Kopi Corner!');
+  });
+
+  it('Add a note saves only the Note, from the details', async () => {
+    const user = await mountActivity();
+    await user.click(screen.getByRole('button', { name: 'Edit Kopi Corner' }));
+    await within(details()).findByText('Team breakfast');
+    await user.click(within(details()).getByRole('button', { name: 'Edit note' }));
+    const sheet = screen.getByRole('dialog', { name: 'Edit note' });
+    const box = within(sheet).getByLabelText('Note');
+    expect(box).toHaveProperty('value', 'Team breakfast');
+    await user.clear(box);
+    await user.type(box, 'Paid for two');
+    await user.click(within(sheet).getByRole('button', { name: 'Save note' }));
+    expect(await within(details()).findByText('Paid for two')).toBeDefined();
+    const stored = await store!.transactionAttachments.get('kopi');
+    expect(stored?.note).toBe('Paid for two');
     expect(Array.from(stored!.receipt!.data)).toEqual(Array.from(PHOTO));
   });
 });

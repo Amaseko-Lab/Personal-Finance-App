@@ -272,6 +272,19 @@ export async function editTransfer(
   return pair;
 }
 
+/**
+ * Change only the separate Note of a transaction (Transaction details' "Add a
+ * note"). The receipt photo and the row itself stay exactly as they are. A blank
+ * note clears it.
+ */
+export async function saveTransactionNote(store: Store, transactionId: string, note: string): Promise<void> {
+  await store.transaction(async (tx) => {
+    const stored = await tx.transactionAttachments.get(transactionId);
+    const trimmed = note.trim();
+    await tx.transactionAttachments.save(transactionId, { note: trimmed === '' ? null : trimmed, receipt: stored?.receipt ?? null });
+  });
+}
+
 /** Delete a non-transfer transaction. */
 export async function removeTransaction(store: Store, id: string): Promise<void> {
   await store.transactions.delete(id);
