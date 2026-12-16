@@ -173,6 +173,7 @@ function singleCurrencyBackup(formatVersion = BACKUP_FORMAT_VERSION) {
     ...(formatVersion >= 3 ? { holdings: [], holdingPrices: [] } : {}),
     ...(formatVersion >= 4 ? { planScenarios: [] } : {}),
     ...(formatVersion >= 6 ? { recurringItems: [] } : {}),
+    ...(formatVersion >= 7 ? { attachments: [] } : {}),
   };
 }
 

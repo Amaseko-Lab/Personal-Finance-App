@@ -250,7 +250,7 @@ describe('backup v2 with categorization sections', () => {
       }),
     );
     const backup = await store.backup.export();
-    expect(backup.formatVersion).toBe(6);
+    expect(backup.formatVersion).toBe(7);
     expect(backup.categories).toEqual([{ id: 'cat-1', name: 'Groceries', archived: false }]);
     expect(backup.categorizationRules).toEqual([
       { id: 'r1', payeePattern: 'whole', categoryId: 'cat-1', enabled: false, order: 2 },

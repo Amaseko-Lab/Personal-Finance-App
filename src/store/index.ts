@@ -40,6 +40,7 @@ export type {
 export type { ImportBatch, ImportProvenance, ImportCommitInput, ImportBatchRepository } from './import-repository';
 export type { PlanScenarioRepository } from './plan-repository';
 export type { RecurringItemRepository } from './recurring-repository';
+export type { AttachmentSummary, TransactionAttachmentRepository } from './attachment-repository';
 
 export {
   BACKUP_FORMAT_VERSION,
@@ -62,6 +63,7 @@ export {
   type BackupPlanScenario,
   type BackupPlanEvent,
   type BackupRecurringItem,
+  type BackupAttachment,
   SUPPORTED_BACKUP_FORMAT_VERSIONS,
 } from './backup';
 

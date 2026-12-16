@@ -301,6 +301,7 @@ export function DataManagementPanel({
                   ['Holding prices', c.holdingPrices, false],
                   ['Planning scenarios', c.planScenarios, false],
                   ['Repeating bills', c.recurringItems, false],
+                  ['Notes and receipt photos', c.attachments, false],
                   ['Format version', data.summary.formatVersion, false],
                   ['Source schema version', data.summary.schemaVersion, false],
                   ['Currency', data.summary.currency, false],
