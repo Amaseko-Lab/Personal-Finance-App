@@ -46,6 +46,13 @@ beforeEach(async () => {
 });
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); await store.close(); });
 
+/** A filled-in row on the review: "Account: DBS Visa. …". */
+const row = (label: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`^${label}: `) });
+async function pickAccount(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
+  await user.click(row('Account'));
+  await user.click(within(screen.getByRole('list', { name: 'Accounts' })).getByRole('button', { name: new RegExp(`^${name}`) }));
+}
+
 async function mount(queue: CaptureQueue): Promise<ReturnType<typeof userEvent.setup>> {
   const user = userEvent.setup();
   render(<CapturedSpendingPanel store={store} accounts={await store.accounts.list()} categories={await store.categories.list()} reload={reload} queue={queue} />);
@@ -60,41 +67,55 @@ describe('captured spending', () => {
     const queue = fakeQueue([dbsAlert, walletAlert, older]);
     const user = await mount(queue);
     await user.click(await screen.findByRole('button', { name: 'Review 2 in order' }));
-    await screen.findByText('Purchase 1 of 2');
+    await screen.findByRole('heading', { name: /^To confirm\s*1 of 2$/ });
     return { queue, user };
   }
 
-  it('checks one purchase at a time, starts a fresh form and leaves deferred and incoming alerts queued', async () => {
+  it('checks one purchase at a time, starts fresh for the next and leaves the rest and incoming alerts queued', async () => {
     const { queue, user } = await startBatch();
     queue.alerts.push({ ...walletAlert, id: 'new', postedAt: at(20, 5) });
     expect(await store.transactions.list()).toHaveLength(0);
-    await user.selectOptions(screen.getByLabelText('Account'), 'visa');
-    await user.click(screen.getByRole('button', { name: 'Save & next' }));
-    await screen.findByText('Purchase 2 of 2');
-    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('4.20');
-    expect((screen.getByLabelText('Category') as HTMLSelectElement).value).toBe('');
-    await user.click(screen.getByText('Expense · Cleared · Edit details'));
-    expect((screen.getByLabelText('Memo') as HTMLTextAreaElement).value).toBe('Coffee shop');
-    await user.click(screen.getByRole('button', { name: 'Later' }));
-    await screen.findByRole('list', { name: 'Captured purchases' });
+    expect(screen.getByText('Check 1 thing below')).toBeDefined();
+    await pickAccount(user, 'DBS Visa');
+    expect(screen.getByText('Everything filled in')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await screen.findByRole('heading', { name: /^To confirm\s*2 of 2$/ });
+    expect(row('Amount').textContent).toContain('SGD 4.20');
+    expect(row('Category').textContent).toContain('Uncategorized');
+    expect(row('Merchant').textContent).toContain('Coffee shop');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(queue.alerts.map((a) => a.id)).toEqual(['older', 'new']);
     expect((await store.transactions.list()).map((t) => t.amount.minorUnits)).toEqual([-957n]);
   });
 
-  it('pauses on duplicates and keeps the next alert queued when the batch closes', async () => {
+  it('flags a possible duplicate in place and keeps the next alert queued when the run closes', async () => {
     const { queue, user } = await startBatch();
     await store.transactions.create(createTransaction({
       id: 'existing', accountId: 'visa', date: '2026-10-11', amount: Money.fromDecimalString('-9.57', 'SGD'), kind: 'expense',
     }));
-    await user.selectOptions(screen.getByLabelText('Account'), 'visa');
-    await user.click(screen.getByRole('button', { name: 'Save & next' }));
-    await screen.findByRole('list', { name: 'Possible duplicates' });
+    await pickAccount(user, 'DBS Visa');
+    expect(await screen.findByText('Already recorded?')).toBeDefined();
+    expect(screen.getByText(/DBS Visa already has a SGD 9.57 payment on Sun, 11 Oct 2026/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Add as new' })).toBeDefined();
     expect(queue.alerts).toHaveLength(3);
-    await user.click(screen.getByRole('button', { name: 'Confirm' }));
-    await screen.findByText('Purchase 2 of 2');
+    await user.click(screen.getByRole('button', { name: 'Same purchase, skip it' }));
+    await screen.findByRole('heading', { name: /^To confirm\s*2 of 2$/ });
+    expect(screen.getByText('Not added: this purchase was already recorded.')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(queue.alerts.map((a) => a.id)).toEqual(['older']);
     expect(await store.transactions.list()).toHaveLength(1);
+  });
+
+  it('shows what was done after the last purchase of a run', async () => {
+    const { user } = await startBatch();
+    await pickAccount(user, 'DBS Visa');
+    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await screen.findByRole('heading', { name: /^To confirm\s*2 of 2$/ });
+    await user.click(screen.getByRole('button', { name: 'Not a purchase' }));
+    expect(await screen.findByRole('heading', { name: 'All caught up' })).toBeDefined();
+    const done = screen.getByRole('list', { name: 'What happened' });
+    expect(within(done).getByText('Saved 9.57 SGD at NTUC FAIRPRICE on 2026-10-11.')).toBeDefined();
+    expect(within(done).getByText('Dismissed. Nothing was added.')).toBeDefined();
   });
 
   it('offers a keyboard-accessible notification permission action alongside access setup', async () => {
@@ -199,26 +220,89 @@ describe('captured spending', () => {
     expect(within(list).getByText(/card ending 1702 · Google Wallet \+ DBS app/)).toBeDefined();
 
     await user.click(within(dialog).getByRole('button', { name: 'Review SGD 9.57 at NTUC FAIRPRICE' }));
-    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('9.57');
-    expect((screen.getByLabelText('Date') as HTMLInputElement).value).toBe('2026-10-11');
-    expect((screen.getByLabelText('Category') as HTMLSelectElement).value).toBe('groceries');
-    await user.selectOptions(screen.getByLabelText('Account'), 'visa');
-    await user.click(screen.getByRole('button', { name: 'Check and save' }));
+    expect(row('Amount').textContent).toContain('SGD 9.57');
+    expect(row('Date').textContent).toContain('Sun, 11 Oct 2026');
+    expect(row('Category').getAttribute('aria-label')).toMatch(/^Category: Groceries\. Your rule: payee contains "ntuc"\. Sure\./);
+    expect(row('Account').getAttribute('aria-label')).toMatch(/Check this\./);
+    await pickAccount(user, 'DBS Visa');
+    expect((screen.getByRole('checkbox', { name: 'Use DBS Visa for card ending 1702 from now on' }) as HTMLInputElement).checked).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
 
     expect(await screen.findByText('Saved 9.57 SGD at NTUC FAIRPRICE on 2026-10-11.')).toBeDefined();
     const [saved] = await store.transactions.list();
-    expect(saved).toMatchObject({ accountId: 'visa', date: '2026-10-11', kind: 'expense', categoryId: 'groceries' });
+    expect(saved).toMatchObject({ accountId: 'visa', date: '2026-10-11', kind: 'expense', categoryId: 'groceries', status: 'cleared' });
     expect(saved!.amount.minorUnits).toBe(-957n);
-    expect(queue.alerts).toEqual([]);
     expect(JSON.parse(localStorage.getItem(CARD_ACCOUNTS_KEY)!)).toEqual({ '1702': 'visa' });
     expect(reload).toHaveBeenCalled();
+    // The alerts leave the queue once the next step starts, so the save can still be undone until then.
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(queue.alerts).toEqual([]);
+  });
+
+  it('undo takes the saved purchase back out and opens it again', async () => {
+    const queue = fakeQueue([dbsAlert]);
+    const user = await mount(queue);
+    await user.click(screen.getByRole('button', { name: /^Review/ }));
+    await pickAccount(user, 'DBS Visa');
+    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await screen.findByText('Saved 9.57 SGD at NTUC FAIRPRICE on 2026-10-11.');
+    expect(screen.queryByRole('list', { name: 'Captured purchases' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Undone. Nothing was changed.')).toBeDefined();
+    expect(row('Merchant').textContent).toContain('NTUC FAIRPRICE');
+    expect(await store.transactions.list()).toEqual([]);
+    expect(queue.alerts).toHaveLength(1);
   });
 
   it('pre-selects the account last used for that card', async () => {
     localStorage.setItem(CARD_ACCOUNTS_KEY, JSON.stringify({ '1702': 'visa' }));
     const user = await mount(fakeQueue([dbsAlert]));
     await user.click(screen.getByRole('button', { name: /^Review/ }));
-    expect((screen.getByLabelText('Account') as HTMLSelectElement).value).toBe('visa');
+    expect(row('Account').getAttribute('aria-label')).toMatch(/^Account: DBS Visa\. Card ending 1702 always goes to this account\. Sure\./);
+    expect(screen.getByText('Everything filled in')).toBeDefined();
+    expect(screen.queryByRole('checkbox', { name: /for card ending 1702/ })).toBeNull();
+  });
+
+  it('can learn a category rule for the merchant', async () => {
+    await store.categories.create(createCategory({ id: 'dining', name: 'Dining' }));
+    const user = userEvent.setup();
+    render(<CapturedSpendingPanel store={store} accounts={await store.accounts.list()} categories={await store.categories.list()} reload={reload} queue={fakeQueue([dbsAlert])} />);
+    await user.click(await screen.findByRole('button', { name: /^Captured spending/ }));
+    await user.click(screen.getByRole('button', { name: /^Review/ }));
+    await pickAccount(user, 'DBS Visa');
+    await user.click(row('Category'));
+    await user.click(screen.getByRole('button', { name: /^Dining/ }));
+    expect(row('Category').getAttribute('aria-label')).toMatch(/^Category: Dining\. You changed this\. Changed by you\./);
+    const learn = screen.getByRole('checkbox', { name: 'Always use Dining for NTUC FAIRPRICE' }) as HTMLInputElement;
+    expect(learn.checked).toBe(false);
+    await user.click(learn);
+    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await screen.findByText(/^Saved 9.57 SGD/);
+    const rules = await store.categorizationRules.list();
+    const added = rules.find((r) => r.id !== 'rule-ntuc')!;
+    expect(added).toMatchObject({ payeePattern: 'ntuc fairprice', categoryId: 'dining', enabled: true });
+    expect(added.order).toBeLessThan(1);
+    expect((await store.transactions.list())[0]!.categoryId).toBe('dining');
+  });
+
+  it('fills in a MariBank card authorisation as pending, from the only MariBank account', async () => {
+    await store.accounts.create(createAccount({ id: 'mari', name: 'MariBank Savings', type: 'checking', currency: 'SGD' }));
+    const mari: CapturedAlert = { id: 'm1', source: 'mari', packageName: 'sg.com.maribankmobile.digitalbank', title: 'Authorise Your Transaction',
+      text: "You're making a transaction of SGD 81.00 on your card ending 7079. Tap to authorise your transaction.", postedAt: at(9, 17) };
+    const user = await mount(fakeQueue([mari]));
+    await user.click(screen.getByRole('button', { name: /^Review/ }));
+    expect(row('Amount').textContent).toContain('SGD 81.00');
+    expect(row('Account').getAttribute('aria-label')).toMatch(/^Account: MariBank Savings\. Best guess: your only MariBank account\. Check this\./);
+    expect(row('Status').getAttribute('aria-label')).toMatch(/^Status: Pending\. MariBank asked you to approve this payment/);
+    expect(row('Merchant').getAttribute('aria-label')).toMatch(/Check this\./);
+    await user.click(row('Merchant'));
+    await user.type(screen.getByLabelText('Who you paid'), 'Cold Storage');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Saved 81.00 SGD at Cold Storage on 2026-10-11 as pending.')).toBeDefined();
+    const [saved] = await store.transactions.list();
+    expect(saved).toMatchObject({ accountId: 'mari', status: 'pending', memo: 'Cold Storage' });
+    expect(JSON.parse(localStorage.getItem(CARD_ACCOUNTS_KEY)!)).toEqual({ '7079': 'mari' });
   });
 
   it('dismissing removes the alert without touching the ledger', async () => {
@@ -226,21 +310,21 @@ describe('captured spending', () => {
     const user = await mount(queue);
     await user.click(screen.getByRole('button', { name: /^Dismiss/ }));
     expect(await screen.findByText('Dismissed. Nothing was added.')).toBeDefined();
-    expect(queue.alerts).toEqual([]);
     expect(await store.transactions.list()).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(queue.alerts).toEqual([]);
   });
 
-  it('a purchase already in the ledger is left out by default and the alert cleared', async () => {
+  it('a purchase already in the ledger can be skipped and the alert cleared', async () => {
     await store.transactions.create(createTransaction({ id: 'existing', accountId: 'visa', date: '2026-10-11', amount: Money.fromDecimalString('-9.57', 'SGD'), kind: 'expense' }));
     const queue = fakeQueue([dbsAlert]);
     const user = await mount(queue);
     await user.click(screen.getByRole('button', { name: /^Review/ }));
-    await user.selectOptions(screen.getByLabelText('Account'), 'visa');
-    await user.click(screen.getByRole('button', { name: 'Check and save' }));
-    expect(await screen.findByText(/looks like a transaction already in DBS Visa/)).toBeDefined();
-    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await pickAccount(user, 'DBS Visa');
+    await user.click(await screen.findByRole('button', { name: 'Same purchase, skip it' }));
     expect(await screen.findByText('Not added: this purchase was already recorded.')).toBeDefined();
     expect(await store.transactions.list()).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(queue.alerts).toEqual([]);
   });
 

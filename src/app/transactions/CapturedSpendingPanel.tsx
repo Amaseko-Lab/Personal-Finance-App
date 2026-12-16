@@ -2,30 +2,33 @@
  * Captured spending (Android app only): bank alerts the phone's notification
  * listener queued, turned into purchases to confirm.
  *
- * Each purchase opens the receipt review form pre-filled from the alert, then
- * the same duplicate check as a scanned receipt. Nothing reaches the ledger
- * until the person submits the form; confirming, skipping or dismissing
- * removes the alerts from the phone's queue. Unconfirmed alerts stay on the
- * phone: they are not in the ledger, backups or sync.
+ * Each purchase opens the board's "To confirm" review (CapturedReview), filled
+ * in from the alert, with the same duplicate check as a scanned receipt.
+ * Nothing reaches the ledger until the person confirms. Confirming, skipping
+ * or "Not a purchase" takes the alerts off the phone's queue once the next
+ * step starts (or the panel closes, or the app goes to the background), so
+ * the last one can be undone. Unconfirmed alerts stay on the phone: they are
+ * not in the ledger, backups or sync.
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { filterQueuedAlerts, groupAlerts, purchaseReading, type CapturedPurchase } from '../../capture/alerts';
+import { filterQueuedAlerts, groupAlerts, type CapturedPurchase } from '../../capture/alerts';
 import { nativeCaptureQueue, type CaptureQueue, type CaptureStatus } from '../../capture/native';
-import type { Category } from '../../domain/categorization/category';
+import { createCategory, type Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
 import { calendarDate } from '../../domain/ledger/calendar-date';
-import type { Transaction } from '../../domain/ledger/transaction';
+import { createCategorizationRule } from '../../domain/categorization/rule';
+import { Money } from '../../domain/money/money';
 import type { Store } from '../../store';
 import { initialOf } from '../format/initial';
 import { billTint } from '../recurring/UpcomingBills';
 import { ChevronRight, X } from 'lucide-react';
 import { Button, Callout, Checkbox, Dialog, IconButton, InfoTip } from '../../components/ui';
 import { useIsPhone } from '../shell/useIsPhone';
-import { ReceiptDuplicateChoice, type DuplicateDecision } from './ReceiptDuplicateChoice';
-import { ReceiptReviewForm, type ReceiptReviewValues } from './ReceiptReviewForm';
+import type { ReceiptReviewValues } from './ReceiptReviewForm';
+import { CapturedReview, type AccountGuess, type ReviewLearn } from './CapturedReview';
+import { removeTransaction } from './commands';
 import {
-  fillMissingFromReceipt,
   findReceiptDuplicatesInStore,
   saveReceiptTransaction,
   suggestReceiptCategory,
@@ -33,11 +36,12 @@ import {
 } from './receipt-commands';
 import './ReceiptScan.css';
 import './CapturedSpending.css';
+import './CapturedReview.css';
 
 /** Which account each card (by last four digits) was last confirmed into. */
 export const CARD_ACCOUNTS_KEY = 'meridian.capture.cardAccounts.v1';
 
-type Step = 'list' | 'review' | 'duplicates';
+type Step = 'list' | 'review' | 'done';
 
 // Keep only the identities of the groups the person chose to review.
 // If a new alert joins a group, leave that changed purchase for the list.
@@ -75,6 +79,24 @@ function rememberCardAccount(last4: string | undefined, accountId: string): void
 }
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
+/** The account to fill in: the one this card went to before, else MariBank's only account, else the only account. */
+function guessAccount(purchase: CapturedPurchase, accounts: readonly Account[]): AccountGuess {
+  const active = accounts.filter((a) => !a.archived);
+  const last4 = purchase.parsed?.cardLast4;
+  const remembered = last4 !== undefined ? readCardAccounts()[last4] : undefined;
+  if (remembered !== undefined && active.some((a) => a.id === remembered)) return { kind: 'card', accountId: remembered };
+  if (purchase.alerts.some((a) => a.source === 'mari')) {
+    const mari = active.filter((a) => /mari/i.test(a.name));
+    if (mari.length === 1) return { kind: 'guess', accountId: mari[0]!.id, reason: 'your only MariBank account' };
+  }
+  if (active.length === 1) return { kind: 'guess', accountId: active[0]!.id, reason: 'your only account' };
+  return { kind: 'none' };
+}
+
+/** A purchase whose alerts leave the queue once the next step starts, so it can be undone until then. */
+interface Pending { readonly purchase: CapturedPurchase; readonly savedId: string | null; readonly text: string }
+interface Result { readonly key: string; readonly text: string }
+
 const REMINDERS_HINT = "Meridian shows one notification on this phone while a captured purchase is waiting. Turning this off does not stop capture: purchases still appear here. Android's own notification permission for Meridian still applies, so no reminder appears if Android has notifications blocked.";
 
 const SOURCE_LABEL = { dbs: 'DBS app', mari: 'MariBank', wallet: 'Google Wallet' } as const;
@@ -98,8 +120,6 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
   const [batch, setBatch] = useState<Batch | null>(null);
   const [current, setCurrent] = useState<CapturedPurchase | null>(null);
   const [suggestion, setSuggestion] = useState<CategorySuggestion | undefined>(undefined);
-  const [values, setValues] = useState<ReceiptReviewValues | null>(null);
-  const [matches, setMatches] = useState<readonly Transaction[]>([]);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -150,16 +170,51 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     finally { setBusy(false); }
   }
 
+  const pendingRef = useRef<Pending | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [results, setResults] = useState<readonly Result[]>([]);
+  const [account, setAccount] = useState<AccountGuess>({ kind: 'none' });
+
+  /** Take the last handled purchase's alerts off the queue; it can no longer be undone. */
+  const commit = useCallback(async (): Promise<void> => {
+    const held = pendingRef.current;
+    if (held === null) return;
+    pendingRef.current = null;
+    setPending(null);
+    await queue.remove(held.purchase.alerts.map((a) => a.id));
+  }, [queue]);
+
+  // Leaving the app, or this page, settles the last purchase.
+  useEffect(() => {
+    const onHide = (): void => { if (document.visibilityState === 'hidden') void commit(); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => { document.removeEventListener('visibilitychange', onHide); void commit(); };
+  }, [commit]);
+
+  const shown = (list: readonly CapturedPurchase[]): CapturedPurchase[] => {
+    const held = pendingRef.current;
+    return held === null ? [...list] : list.filter((p) => purchaseKey(p) !== purchaseKey(held.purchase));
+  };
+
   function backToList(message: string | null): void {
     setBatch(null);
-    setStep('list'); setCurrent(null); setSuggestion(undefined); setValues(null); setMatches([]); setOutcome(message);
+    setStep('list'); setCurrent(null); setSuggestion(undefined); setOutcome(message);
   }
-  function close(): void { setOpen(false); backToList(null); setError(null); }
+  function close(): void {
+    void commit();
+    setOpen(false); backToList(null); setError(null); setResults([]);
+  }
 
-  async function finish(purchase: CapturedPurchase, message: string): Promise<void> {
-    await queue.remove(purchase.alerts.map((a) => a.id));
-    const remaining = await refresh();
-    await advance(remaining ?? [], message);
+  /** Hold this purchase for Undo and move on to the next one. */
+  async function handled(purchase: CapturedPurchase, savedId: string | null, text: string): Promise<void> {
+    await commit();
+    const held: Pending = { purchase, savedId, text };
+    pendingRef.current = held;
+    setPending(held);
+    const nextResults = [...results.filter((r) => r.key !== purchaseKey(purchase)), { key: purchaseKey(purchase), text }];
+    setResults(nextResults);
+    const remaining = shown((await refresh()) ?? []);
+    await advance(remaining, text);
   }
 
   async function advance(remaining: readonly CapturedPurchase[], message: string): Promise<void> {
@@ -172,6 +227,8 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
           return;
         }
       }
+      setBatch(null); setCurrent(null); setOutcome(null); setStep('done');
+      return;
     }
     backToList(message);
   }
@@ -181,10 +238,9 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     try {
       const nextSuggestion = await suggestReceiptCategory(store, purchase.parsed?.merchant);
       setSuggestion(nextSuggestion);
+      setAccount(guessAccount(purchase, accounts));
       setBatch(sequence);
       setOutcome(message);
-      setValues(null);
-      setMatches([]);
       setCurrent(purchase);
       setStep('review');
     } catch (caught) {
@@ -197,50 +253,30 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
 
   async function dismiss(purchase: CapturedPurchase): Promise<void> {
     setBusy(true); setError(null);
-    try { await finish(purchase, 'Dismissed. Nothing was added.'); } catch (caught) { setError(errorText(caught)); } finally { setBusy(false); }
+    try { await handled(purchase, null, 'Dismissed. Nothing was added.'); } catch (caught) { setError(errorText(caught)); } finally { setBusy(false); }
   }
 
-  async function save(purchase: CapturedPurchase, next: ReceiptReviewValues): Promise<void> {
-    const saved = await saveReceiptTransaction(store, {
-      accountId: next.accountId, date: next.date, amount: next.amount, kind: next.kind, status: next.status,
-      ...(next.categoryId !== '' ? { categoryId: next.categoryId } : {}),
-      ...(next.memo !== '' ? { memo: next.memo } : {}),
-    }, suggestion);
-    rememberCardAccount(purchase.parsed?.cardLast4, next.accountId);
-    await reload();
-    await finish(purchase, `Saved ${saved.amount.abs().toDecimalString()} ${saved.amount.currency}${saved.memo !== undefined ? ` at ${saved.memo}` : ''} on ${saved.date}.`);
+  async function learnRule(merchant: string, categoryId: string): Promise<void> {
+    const rules = await store.categorizationRules.list();
+    // First in the order, so it wins over an older rule that also matches.
+    const order = rules.length === 0 ? 1 : Math.min(...rules.map((r) => r.order)) - 1;
+    await store.categorizationRules.create(createCategorizationRule({
+      id: `rule-${crypto.randomUUID()}`, payeePattern: merchant.toLowerCase(), categoryId, order,
+    }));
   }
 
-  async function check(next: ReceiptReviewValues): Promise<void> {
-    if (current === null) return;
+  async function confirm(purchase: CapturedPurchase, next: ReceiptReviewValues, learn: ReviewLearn): Promise<void> {
     setBusy(true); setError(null);
     try {
-      const found = await findReceiptDuplicatesInStore(store, { accountId: next.accountId, date: calendarDate(next.date), amount: next.amount });
-      setValues(next);
-      if (found.length === 0) await save(current, next);
-      else { setMatches(found); setStep('duplicates'); }
-    } catch (caught) {
-      setError(errorText(caught));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function decide(decision: DuplicateDecision): Promise<void> {
-    if (values === null || current === null) return;
-    setBusy(true); setError(null);
-    try {
-      if (decision.action === 'add') { await save(current, values); return; }
-      if (decision.action === 'skip') { await finish(current, 'Not added: this purchase was already recorded.'); return; }
-      const filled = await fillMissingFromReceipt(store, decision.transactionId, {
-        ...(values.memo !== '' ? { memo: values.memo } : {}),
-        ...(values.categoryId !== '' ? { categoryId: values.categoryId } : {}),
+      const saved = await saveReceiptTransaction(store, {
+        accountId: next.accountId, date: next.date, amount: next.amount, kind: next.kind, status: next.status,
+        ...(next.categoryId !== '' ? { categoryId: next.categoryId } : {}),
+        ...(next.memo !== '' ? { memo: next.memo } : {}),
       }, suggestion);
-      rememberCardAccount(current.parsed?.cardLast4, values.accountId);
+      if (learn.card) rememberCardAccount(purchase.parsed?.cardLast4, next.accountId);
+      if (learn.rule && next.memo !== '' && next.categoryId !== '') await learnRule(next.memo, next.categoryId);
       await reload();
-      await finish(current, filled === undefined
-        ? 'Nothing was filled in: that transaction already has a memo and category. Nothing was added.'
-        : `Filled in the empty details of the transaction dated ${filled.date}. Nothing was added.`);
+      await handled(purchase, saved.id, `Saved ${saved.amount.abs().toDecimalString()} ${saved.amount.currency}${saved.memo !== undefined ? ` at ${saved.memo}` : ''} on ${saved.date}${saved.status === 'pending' ? ' as pending' : ''}.`);
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -248,10 +284,49 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     }
   }
 
-  const initialAccountId = (current?.parsed?.cardLast4 !== undefined ? readCardAccounts()[current.parsed.cardLast4] : undefined) ?? '';
-  const accountName = accounts.find((a) => a.id === values?.accountId)?.name ?? 'this account';
-  const count = purchases.length;
+  async function skip(purchase: CapturedPurchase): Promise<void> {
+    setBusy(true); setError(null);
+    try { await handled(purchase, null, 'Not added: this purchase was already recorded.'); } catch (caught) { setError(errorText(caught)); } finally { setBusy(false); }
+  }
+
+  /** Put the last purchase back: remove what it added and open it again. */
+  async function undo(): Promise<void> {
+    const held = pendingRef.current;
+    if (held === null) return;
+    setBusy(true); setError(null);
+    try {
+      if (held.savedId !== null) { await removeTransaction(store, held.savedId); await reload(); }
+      pendingRef.current = null;
+      setPending(null);
+      setResults((now) => now.filter((r) => r.key !== purchaseKey(held.purchase)));
+      await refresh();
+      const back = batch !== null ? batch.keys.indexOf(purchaseKey(held.purchase)) : -1;
+      await review(held.purchase, batch !== null && back >= 0 ? { keys: batch.keys, index: back } : null, 'Undone. Nothing was changed.');
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const findDuplicates = useCallback(async (accountId: string, date: string, amount: Money) =>
+    findReceiptDuplicatesInStore(store, { accountId, date: calendarDate(date), amount }), [store]);
+
+  const visible = pending === null ? purchases : purchases.filter((p) => purchaseKey(p) !== purchaseKey(pending.purchase));
+  const count = visible.length;
   useEffect(() => { onCountChange?.(count); }, [count, onCountChange]);
+
+  const notice = <p role="status" className="capture-review__notice">
+    <span>{pending?.text ?? outcome}</span>
+    {pending !== null && <Button variant="ghost" size="sm" disabled={busy} onClick={() => void undo()}>Undo</Button>}
+  </p>;
+
+  async function createCategoryNamed(name: string): Promise<string> {
+    const id = `category-${crypto.randomUUID()}`;
+    await store.categories.create(createCategory({ id, name }));
+    await reload();
+    return id;
+  }
 
   function statusLine(): ReactElement | null {
     if (status === null) return null;
@@ -291,7 +366,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
             void refresh();
           }}>Review all</Button>
         </header>
-        {purchases.slice(0, 5).map((purchase) => {
+        {visible.slice(0, 5).map((purchase) => {
           const merchant = purchase.parsed?.merchant ?? 'Purchase details to check';
           return <button key={purchase.alerts[0]!.id} type="button" className="capture-preview__row m-press"
             disabled={busy} aria-haspopup="dialog" onClick={(event) => {
@@ -309,19 +384,18 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
     )}
     <Dialog open={open} label="Captured spending" onDismiss={close} dismissible={!busy} className="receipt-scan__panel capture-panel"
       {...(hideTrigger && returnFocus !== undefined ? { finalFocus: () => previewTrigger.current?.isConnected ? previewTrigger.current : returnFocus() } : {})}>
-      <div className="receipt-scan__head">
+      {step !== 'review' && <div className="receipt-scan__head">
         <h2>{phone ? 'To confirm' : 'Captured spending'}</h2>
         {phone
           ? <IconButton label="Close" icon={X} disabled={busy} onClick={close} />
           : <Button variant="ghost" disabled={busy} onClick={close}>Close</Button>}
-      </div>
-      <h3 ref={headingRef} tabIndex={-1} className={phone && step === 'list' ? 'meridian-visually-hidden' : undefined}>{step === 'list' ? 'Purchases to confirm' : step === 'duplicates' ? 'Possible duplicate'
-        : batch ? `Purchase ${batch.index + 1} of ${batch.keys.length}` : 'Check the details'}</h3>
+      </div>}
+      {step === 'list' && <h3 ref={headingRef} tabIndex={-1} className={phone ? 'meridian-visually-hidden' : undefined}>Purchases to confirm</h3>}
       {error !== null && <p role="alert" className="receipt-scan__error">{error}</p>}
-      {outcome !== null && step !== 'duplicates' && <p role="status" className="capture__outcome">{outcome}</p>}
+      {step !== 'review' && (outcome !== null || pending !== null) && notice}
       {step === 'list' && <>
         {phone && count > 1 && <Button variant="primary" fullWidth disabled={busy || !accounts.some((a) => !a.archived)}
-          onClick={() => void review(purchases[0]!, { keys: purchases.map(purchaseKey), index: 0 })}>
+          onClick={() => void review(visible[0]!, { keys: visible.map(purchaseKey), index: 0 })}>
           Review {count} in order
         </Button>}
         {statusLine()}
@@ -342,7 +416,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
         {count === 0
           ? <p className="receipt-scan__hint">{phone ? 'No purchases left to review.' : 'No captured purchases waiting. New DBS card alerts appear here.'}</p>
           : <ul className="capture__list" aria-label="Captured purchases">
-            {purchases.map((p) => (
+            {visible.map((p) => (
               <li key={p.alerts[0]!.id} className="capture__item">
                 <div>
                   {phone && p.parsed?.merchant && <span aria-hidden="true" className={`capture__avatar m-tint--${billTint(p.parsed.merchant)}`}>
@@ -366,30 +440,24 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
             ))}
           </ul>}
       </>}
-      {/* Kept mounted (hidden) while deciding about a duplicate, so "Back to details" keeps what was typed. */}
-      {current !== null && (step === 'review' || step === 'duplicates') && <div hidden={step !== 'review'}>
-        {phone && current.parsed && <div className={batch ? 'capture__summary capture__summary--batch' : 'capture__summary'}>
-          {current.parsed.merchant && <>
-            <span aria-hidden="true" className={`capture__avatar m-tint--${billTint(current.parsed.merchant)}`}>
-              {initialOf(current.parsed.merchant)}
-            </span>
-            <strong>{current.parsed.merchant}</strong>
-          </>}
-          <span className="num"><span className="num__code">{current.parsed.currency}</span> {current.parsed.total}</span>
-        </div>}
-        {batch && !current.parsed && <p className="capture__raw">
-          {current.alerts.map((alert) => [alert.title, alert.text].filter(Boolean).join(' · ')).join(' / ')}
-        </p>}
-        <p className="receipt-scan__note">{batch && `${timeText(current.postedAt)} · `}{phone ? 'From ' : 'From the '}{[...new Set(current.alerts.map((a) => SOURCE_LABEL[a.source]))].join(' and ')} alert.{phone ? '' : ' Check the details before saving.'}</p>
-        <ReceiptReviewForm key={purchaseKey(current)} accounts={accounts} categories={categories} reading={purchaseReading(current)} suggestion={suggestion}
-          initialAccountId={initialAccountId} busy={busy} onSubmit={(next) => void check(next)} onCancel={() => backToList(null)}
-          {...(batch && {
-            hasNext: batch.index + 1 < batch.keys.length,
-            onLater: () => void advance(purchases, 'Left in the list for later.'),
-          })} />
+      {step === 'review' && current !== null && <CapturedReview key={purchaseKey(current)} purchase={current} accounts={accounts} categories={categories}
+        suggestion={suggestion} account={account} busy={busy} findDuplicates={findDuplicates}
+        counter={batch !== null ? { index: batch.index, total: batch.keys.length } : null}
+        onConfirm={(next, learn) => void confirm(current, next, learn)}
+        onSkipDuplicate={() => void skip(current)}
+        onNotPurchase={() => void dismiss(current)}
+        onClose={close}
+        onCreateCategory={createCategoryNamed}
+        notice={outcome !== null || pending !== null ? notice : undefined} />}
+      {step === 'done' && <div className="capture-review__done">
+        <h3 ref={headingRef} tabIndex={-1} className="capture-review__done-title">{count === 0 ? 'All caught up' : 'Done for now'}</h3>
+        <p className="receipt-scan__hint">{count === 0 ? 'Nothing left to confirm.' : `${count} ${count === 1 ? 'purchase is' : 'purchases are'} still waiting in the list.`}</p>
+        {results.length > 0 && <ul className="capture-review__done-list" aria-label="What happened">
+          {results.map((r) => <li key={r.key}>{r.text}</li>)}
+        </ul>}
+        <Button variant="primary" fullWidth={true} disabled={busy} onClick={close}>Done</Button>
+        {count > 0 && <Button variant="secondary" fullWidth={true} disabled={busy} onClick={() => backToList(null)}>See what's left</Button>}
       </div>}
-      {step === 'duplicates' && <ReceiptDuplicateChoice matches={matches} accountName={accountName} categories={categories}
-        busy={busy} onDecide={(decision) => void decide(decision)} onBack={() => setStep('review')} />}
     </Dialog>
   </div>;
 }

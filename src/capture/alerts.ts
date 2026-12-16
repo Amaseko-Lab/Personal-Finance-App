@@ -46,6 +46,12 @@ export interface ParsedAlert {
   readonly cardLast4?: string;
   /** The card's name as the alert gives it (e.g. `DBS Visa Plat`). */
   readonly cardLabel?: string;
+  /**
+   * `authorisation`: the bank is asking the person to approve a card payment
+   * that has not gone through yet (MariBank's "Authorise Your Transaction").
+   * It is offered as a pending purchase, never as a cleared one.
+   */
+  readonly kind?: 'authorisation';
 }
 
 /** One purchase to confirm: one or more alerts that describe it. */
@@ -157,24 +163,53 @@ export function parseWalletAlert(title: string, text: string): ParsedAlert | und
 
 const MARI_PAYNOW_SENT = /you['’]ve sent\s+(?:([A-Z]{3})\s*|(S\$|\$))([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+from\s+.+?\s+to\s+(.+?)\s+(?:\(UEN\b[^)]*\)\s+)?via PayNow\b/is;
 
+const MARI_CARD_AUTH = /you['’]re making a transaction of\s+(?:([A-Z]{3})\s*|(S\$|\$))([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?:\s+at\s+(.+?))?\s+on your card ending\s+(\d{4})\b/is;
+
+/** "S$" is Singapore dollars; a bare "$" could be any dollar, so it is left for the account's currency. */
+function namedCurrency(code: string | undefined, symbol: string | undefined): string | undefined {
+  return code !== undefined ? code.toUpperCase() : symbol === 'S$' ? 'SGD' : undefined;
+}
+
 /**
- * MariBank outgoing PayNow: "You have an outgoing PayNow transfer: You've sent
- * S$3.80 from A/C ending 1705 to FIFTY YEARS TRADITION BREAD PL (UEN ending
- * 562C) via PayNow on 19 Nov 2026 18:51." Other MariBank wording is not parsed.
+ * MariBank, two wordings:
+ *
+ * - Outgoing PayNow: "You have an outgoing PayNow transfer: You've sent
+ *   S$3.80 from A/C ending 1705 to FIFTY YEARS TRADITION BREAD PL (UEN ending
+ *   562C) via PayNow on 19 Nov 2026 18:51."
+ * - Card authorisation: "Authorise Your Transaction: You're making a
+ *   transaction of SGD 81.00 on your card ending 7079. Tap to authorise your
+ *   transaction." The payment is waiting for the person's approval, so it is
+ *   marked `authorisation` and the alert names no shop.
+ *
+ * Other MariBank wording is not parsed.
  */
 export function parseMariAlert(text: string): ParsedAlert | undefined {
-  const match = MARI_PAYNOW_SENT.exec(text);
-  if (match === null) return undefined;
-  const [, code, symbol, amount, payee] = match as unknown as [string, string | undefined, string | undefined, string, string];
+  const paynow = MARI_PAYNOW_SENT.exec(text);
+  if (paynow !== null) {
+    const [, code, symbol, amount, payee] = paynow as unknown as [string, string | undefined, string | undefined, string, string];
+    const total = exactTotal(amount);
+    if (total === undefined) return undefined;
+    const currency = namedCurrency(code, symbol);
+    const merchant = payee.trim();
+    return {
+      total,
+      ...(currency !== undefined ? { currency } : {}),
+      ...(merchant !== '' ? { merchant } : {}),
+    };
+  }
+  const auth = MARI_CARD_AUTH.exec(text);
+  if (auth === null) return undefined;
+  const [, code, symbol, amount, shop, last4] = auth as unknown as [string, string | undefined, string | undefined, string, string | undefined, string];
   const total = exactTotal(amount);
   if (total === undefined) return undefined;
-  // "S$" is Singapore dollars; a bare "$" could be any dollar, so it is left for the account's currency.
-  const currency = code !== undefined ? code.toUpperCase() : symbol === 'S$' ? 'SGD' : undefined;
-  const merchant = payee.trim();
+  const currency = namedCurrency(code, symbol);
+  const merchant = shop?.trim() ?? '';
   return {
     total,
     ...(currency !== undefined ? { currency } : {}),
     ...(merchant !== '' ? { merchant } : {}),
+    cardLast4: last4,
+    kind: 'authorisation',
   };
 }
 
