@@ -62,6 +62,19 @@ describe('allowlist', () => {
     expect(parseMariAlert('You received S$3.80 from JOHN via PayNow')).toBeUndefined();
   });
 
+  it('reads the MariBank card authorisation alert as a payment waiting for approval', () => {
+    const text = "You're making a transaction of SGD 81.00 on your card ending 7079. Tap to authorise your transaction.";
+    const expected = { total: '81.00', currency: 'SGD', cardLast4: '7079', kind: 'authorisation' };
+    expect(parseMariAlert(text)).toEqual(expected);
+    const mari: CapturedAlert = { id: 'm3', source: 'mari', packageName: MARI_PACKAGE, title: 'Authorise Your Transaction', text, postedAt: at(9, 17) };
+    expect(parseAlert(mari)).toEqual(expected);
+    expect(purchaseReading(groupAlerts([mari])[0]!)).toEqual({ date: '2026-10-11', total: '81.00', currency: 'SGD' });
+    // A shop name, when the wording gives one, and S$ with a thousands separator.
+    expect(parseMariAlert("You\u2019re making a transaction of S$1,081.50 at ZARA ION on your card ending 7079."))
+      .toEqual({ total: '1081.50', currency: 'SGD', merchant: 'ZARA ION', cardLast4: '7079', kind: 'authorisation' });
+    expect(parseMariAlert("You're making a transaction of SGD 0.00 on your card ending 7079.")).toBeUndefined();
+  });
+
   it('shows an unrecognised MariBank alert as-is, never merged with a Wallet alert', () => {
     // Made-up wording that no parser knows.
     const mari: CapturedAlert = { id: 'm1', source: 'mari', packageName: MARI_PACKAGE, title: 'MariBank', text: 'You spent S$9.57 at NTUC FAIRPRICE', postedAt: at(18, 24) };

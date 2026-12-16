@@ -59,7 +59,7 @@ import {
 } from '../../components/ui';
 import { type Transaction } from '../../domain/ledger/transaction';
 import { categoryColor } from '../../viz/category-colors';
-import type { Category } from '../../domain/categorization/category';
+import { createCategory, type Category } from '../../domain/categorization/category';
 import type { DeletionSelection, DeletionSnapshot } from '../../store';
 import { useStore } from '../store/StoreProvider';
 import { useTransactions, type QueryControl } from './useTransactions';
@@ -85,6 +85,7 @@ import {
   editTransfer,
   restoreEntries,
   saveTransaction,
+  saveTransactionNote,
 } from './commands';
 import { categorizeTransaction, categorizeTransactions, isCategorizable, planBulkCategorize, type CategorizePlan } from './categorization-commands';
 import { CategorySuggestions } from './CategorySuggestions';
@@ -1142,12 +1143,32 @@ export function TransactionsPage({
             name={detailsName(t)}
             accountName={data.accounts.find((a) => a.id === t.accountId)?.name ?? 'Unknown account'}
             categories={data.categories}
+            accounts={data.accounts}
             onEdit={() => { editAfterClose.current = t; setDetailsId(null); }}
             onClose={() => setDetailsId(null)}
             {...(detailsAttachment !== undefined && detailsAttachment.transactionId === t.id ? { attachment: detailsAttachment } : {})}
             onCategoryChange={async (categoryId) => {
               await categorizeTransaction(store, t, categoryId);
               await data.reload();
+            }}
+            onCreateCategory={async (categoryName) => {
+              const id = `category-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
+              await store.categories.create(createCategory({ id, name: categoryName }));
+              await data.reload();
+              return id;
+            }}
+            onNoteChange={async (note) => {
+              await saveTransactionNote(store, t.id, note);
+              await data.reload();
+            }}
+            onSave={async (draft) => {
+              await saveTransaction(store, t.id, draft);
+              await data.reload();
+            }}
+            onDelete={async () => {
+              // The page's delete offers Undo; the sheet closes once the row is gone.
+              if (await deleteRow(t)) setDetailsId(null);
+              else throw new Error('That transaction could not be deleted. Try again.');
             }}
           />
         );

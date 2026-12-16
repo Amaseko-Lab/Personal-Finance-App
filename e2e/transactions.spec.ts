@@ -72,11 +72,14 @@ test('phone: a tap anywhere on a row opens its details, then Edit (or toggles it
   await tapAmount();
   await expect(details).toBeVisible();
   await expect(editForm).toHaveCount(0);
+  // Edit opens the board's edit screen in place, in the same sheet; Back returns to the details.
   await details.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(details).toHaveCount(0);
   await expect(editForm).toBeVisible();
-  await editForm.getByRole('button', { name: 'Cancel' }).click();
+  await editForm.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(editForm).toHaveCount(0);
+  await details.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(details).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await tapAmount();

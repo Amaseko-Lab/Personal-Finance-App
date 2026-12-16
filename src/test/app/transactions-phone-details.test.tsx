@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Phone Transaction details (Meridian redesign): a row tap opens details first; Edit opens the form. */
+/** Phone Transaction details (Meridian redesign): a row tap opens details first; Edit opens the edit screen in place. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -59,7 +59,7 @@ describe('phone Transaction details', () => {
     const sheet = details();
     expect(within(sheet).getByText('Noodle House')).toBeDefined();
     expect(within(sheet).getByTestId('txn-details-amount').textContent).toBe(formatMoney(usd('-42.50'), 'signed'));
-    expect(within(sheet).getByText('Nov 14, 2026')).toBeDefined();
+    expect(within(sheet).getByText('Sat, 14 Nov 2026')).toBeDefined();
     expect(within(sheet).getByText('Pending')).toBeDefined();
     expect(within(sheet).getByText('Dining')).toBeDefined();
     expect(within(sheet).getByText('Everyday Checking')).toBeDefined();
@@ -69,24 +69,89 @@ describe('phone Transaction details', () => {
     expect(screen.queryByRole('dialog', { name: 'Transaction details' })).toBeNull();
   });
 
-  it('changes the category in place and keeps the amount exact', async () => {
+  it('Change opens the category list at once, and one tap saves', async () => {
     const user = await renderAt(true);
     await user.click(screen.getByRole('button', { name: 'Edit Bookshop' }));
     expect(within(details()).getByText('Needs a category')).toBeDefined();
-    await user.click(within(details()).getByRole('button', { name: 'Change category' }));
-    await user.selectOptions(within(details()).getByLabelText('Choose a category'), 'books');
+    await user.click(within(details()).getByRole('button', { name: 'Change category, now Needs a category' }));
+    const list = screen.getByRole('dialog', { name: 'Category' });
+    await user.click(within(list).getByRole('button', { name: 'Books' }));
+    expect(screen.queryByRole('dialog', { name: 'Category' })).toBeNull();
     expect(await within(details()).findByRole('status')).toHaveProperty('textContent', 'Category changed to Books.');
-    expect(within(details()).getByText('Books')).toBeDefined();
-    // Focus stays in the sheet, on Change, where the select was.
-    expect(document.activeElement).toBe(within(details()).getByRole('button', { name: 'Change category' }));
+    expect(within(details()).getByRole('button', { name: 'Change category, now Books' })).toBeDefined();
     const saved = await store!.transactions.get('book');
     expect(saved?.categoryId).toBe('books');
     expect(saved?.amount.equals(usd('-18.90'))).toBe(true);
   });
 
-  it('opens the full edit form from Edit', async () => {
+  it('New category in the list adds one and uses it', async () => {
+    const user = await renderAt(true);
+    await user.click(screen.getByRole('button', { name: 'Edit Bookshop' }));
+    await user.click(within(details()).getByRole('button', { name: /^Change category/ }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Category' })).getByRole('button', { name: 'New category' }));
+    const add = screen.getByRole('dialog', { name: 'New category' });
+    await user.click(within(add).getByRole('button', { name: 'Add and use' }));
+    expect(within(add).getByText('Enter a name for the category.')).toBeDefined();
+    await user.type(within(add).getByLabelText('Name'), 'dining');
+    await user.click(within(add).getByRole('button', { name: 'Add and use' }));
+    expect(within(add).getByText('You already have a category called Dining.')).toBeDefined();
+    await user.clear(within(add).getByLabelText('Name'));
+    await user.type(within(add).getByLabelText('Name'), 'Gifts');
+    await user.click(within(add).getByRole('button', { name: 'Add and use' }));
+    expect(await within(details()).findByRole('button', { name: 'Change category, now Gifts' })).toBeDefined();
+    const saved = await store!.transactions.get('book');
+    const gifts = (await store!.categories.list()).find((c) => c.name === 'Gifts');
+    expect(saved?.categoryId).toBe(gifts?.id);
+  });
+
+  it('Edit opens the edit screen in place; Save changes returns to the details', async () => {
     const user = await renderAt(true);
     await user.click(screen.getByRole('button', { name: 'Edit Noodle House' }));
+    await user.click(within(details()).getByRole('button', { name: 'Edit' }));
+    const form = screen.getByRole('form', { name: 'Edit transaction' });
+    // The page's own full form stays closed.
+    expect(screen.getAllByRole('form', { name: 'Edit transaction' })).toHaveLength(1);
+    expect(within(form).getByRole('radio', { name: '− Out' }).getAttribute('aria-checked')).toBe('true');
+    const amount = within(form).getByLabelText('Amount in USD');
+    expect(amount).toHaveProperty('value', '42.50');
+    await user.clear(amount);
+    await user.type(amount, '45');
+    await user.click(within(form).getByRole('button', { name: 'Books' }));
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    expect(await within(details()).findByText('Changes saved.')).toBeDefined();
+    const saved = await store!.transactions.get('noodle');
+    expect(saved?.amount.equals(usd('-45.00'))).toBe(true);
+    expect(saved?.categoryId).toBe('books');
+    expect(saved?.status).toBe('pending');
+  });
+
+  it('Back with changes asks first; Delete asks, then removes the entry with Undo', async () => {
+    const user = await renderAt(true);
+    await user.click(screen.getByRole('button', { name: 'Edit Noodle House' }));
+    await user.click(within(details()).getByRole('button', { name: 'Edit' }));
+    let form = screen.getByRole('form', { name: 'Edit transaction' });
+    await user.type(within(form).getByLabelText('Where'), ' Two');
+    await user.click(within(form).getByRole('button', { name: 'Back' }));
+    const discard = screen.getByRole('dialog', { name: 'Discard your changes?' });
+    await user.click(within(discard).getByRole('button', { name: 'Discard' }));
+    expect(details()).toBeDefined();
+    expect((await store!.transactions.get('noodle'))?.memo).toBe('Noodle House');
+
+    await user.click(within(details()).getByRole('button', { name: 'Edit' }));
+    form = screen.getByRole('form', { name: 'Edit transaction' });
+    await user.click(within(form).getByRole('button', { name: 'Delete transaction' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Delete Noodle House?' })).getByRole('button', { name: 'Keep it' }));
+    expect(await store!.transactions.get('noodle')).toBeDefined();
+    await user.click(within(form).getByRole('button', { name: 'Delete transaction' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Delete Noodle House?' })).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transaction' })).toBeNull());
+    expect(await store!.transactions.get('noodle')).toBeUndefined();
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeDefined();
+  });
+
+  it('opens the full form for a split from Edit', async () => {
+    const user = await renderAt(true);
+    await user.click(screen.getByRole('button', { name: 'Edit Superstore' }));
     await user.click(within(details()).getByRole('button', { name: 'Edit' }));
     expect(screen.queryByRole('dialog', { name: 'Transaction details' })).toBeNull();
     expect(await screen.findByRole('form', { name: 'Edit transaction' })).toBeDefined();
@@ -97,11 +162,11 @@ describe('phone Transaction details', () => {
     await user.click(screen.getByRole('button', { name: 'Edit Superstore' }));
     expect(within(details()).getByText('Split (2)')).toBeDefined();
     expect(within(details()).getByText('Books')).toBeDefined();
-    expect(within(details()).queryByRole('button', { name: 'Change category' })).toBeNull();
+    expect(within(details()).queryByRole('button', { name: /^Change category/ })).toBeNull();
     await user.click(within(details()).getByRole('button', { name: 'Done' }));
     await user.click(screen.getAllByRole('button', { name: /^Edit Everyday Checking → High-Yield Savings|^Edit Transfer/ })[0]!);
     expect(within(details()).getByText('Everyday Checking → High-Yield Savings')).toBeDefined();
-    expect(within(details()).queryByRole('button', { name: 'Change category' })).toBeNull();
+    expect(within(details()).queryByRole('button', { name: /^Change category/ })).toBeNull();
   });
 
   it('opens a requested transaction: details on a phone, the edit form wider', async () => {
