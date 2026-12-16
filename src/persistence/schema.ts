@@ -366,3 +366,21 @@ CREATE TABLE recurring_items (
   day_of_month INTEGER NOT NULL CHECK(day_of_month BETWEEN 1 AND 31)
 );
 `;
+
+/**
+ * V11: a transaction's own note and receipt photo (Meridian board: Add details,
+ * Edit transaction). Additive. Kept apart from the ledger row on purpose: every
+ * existing write of a transaction leaves this table alone, so no edit path that
+ * does not know about notes or photos can wipe one. A row goes when its
+ * transaction goes (FK cascade).
+ */
+export const SCHEMA_V11_ADDITIONS = `
+CREATE TABLE transaction_attachments (
+  transaction_id TEXT PRIMARY KEY REFERENCES transactions(id) ON DELETE CASCADE,
+  note           TEXT CHECK(note IS NULL OR (length(note) BETWEEN 1 AND 500)),
+  receipt_mime   TEXT CHECK(receipt_mime IS NULL OR receipt_mime IN ('image/jpeg','image/png','image/webp')),
+  receipt_data   BLOB CHECK(receipt_data IS NULL OR (typeof(receipt_data) = 'blob' AND length(receipt_data) BETWEEN 1 AND 1048576)),
+  CHECK((receipt_mime IS NULL) = (receipt_data IS NULL)),
+  CHECK(note IS NOT NULL OR receipt_data IS NOT NULL)
+);
+`;

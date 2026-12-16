@@ -96,7 +96,7 @@ describe('schema v9', () => {
       [seeded.id, seeded.name],
     );
     await conn.run("INSERT INTO plan_events (id, scenario_id, label, month, amount_cents, currency, recurrence, end_month) VALUES ('e1', 'plan-old', 'Car', '2028-06', -2000000, 'USD', 'once', NULL)");
-    expect(await runMigrations(conn)).toBe(10);
+    expect(await runMigrations(conn)).toBe(11);
     expect(await conn.all('SELECT * FROM plan_category_changes')).toEqual([]);
     const store = await createStore({ connection: conn });
     stores.push(store);
@@ -114,12 +114,12 @@ describe('backup format 5: plan category changes', () => {
   const exported = async (store: Store): Promise<Json> =>
     JSON.parse(JSON.stringify(await store.backup.export({ created: '2026-10-01T00:00:00.000Z' }), (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v))) as Json;
 
-  it('round-trips category changes exactly (format 5 added them; the current format is 6)', async () => {
-    expect(BACKUP_FORMAT_VERSION).toBe(6);
+  it('round-trips category changes exactly (format 5 added them; the current format is 7)', async () => {
+    expect(BACKUP_FORMAT_VERSION).toBe(7);
     const source = await fresh();
     await source.planScenarios.save(plan());
     const backup = await exported(source);
-    expect(backup.formatVersion).toBe(6);
+    expect(backup.formatVersion).toBe(7);
     expect(backup.planScenarios[0]!.categoryChanges).toEqual([
       { categoryId: 'food', change: { minorUnits: '-20000', currency: 'USD' } },
       { categoryId: 'fun', change: { minorUnits: '3550', currency: 'USD' } },
@@ -140,6 +140,7 @@ describe('backup format 5: plan category changes', () => {
     const backup = await exported(source);
     backup.formatVersion = 4;
     delete backup.recurringItems; // introduced in format 6
+    delete backup.attachments; // introduced in format 7
     for (const scenario of backup.planScenarios) delete scenario.categoryChanges;
     expect(() => validateBackup(backup)).not.toThrow();
     const target = await createMemoryStore();
@@ -159,6 +160,7 @@ describe('backup format 5: plan category changes', () => {
     const early = await exported(source);
     early.formatVersion = 4;
     delete early.recurringItems; // introduced in format 6
+    delete early.attachments; // introduced in format 7
     expect(() => validateBackup(early)).toThrow(/format 5/);
   });
 
@@ -233,7 +235,7 @@ describe('CPF Ordinary Account: repository, schema v9 and backup format 5', () =
        VALUES ('old', 'Old', 'USD', 30, 600, 200, 150, 250, 300, NULL, 'trailing', NULL, 7000, 1, 1, NULL, 0, 400, 0)`,
     );
     await conn.run("INSERT INTO plan_events (id, scenario_id, label, month, amount_cents, currency, recurrence, end_month) VALUES ('e1', 'old', 'Car', '2028-06', -2000000, 'USD', 'once', NULL)");
-    expect(await runMigrations(conn)).toBe(10);
+    expect(await runMigrations(conn)).toBe(11);
     const row = await conn.get('SELECT cpf_start_cents, cpf_contribution_cents, cpf_interest_bp FROM plan_scenarios WHERE id = ?', ['old']);
     expect([row?.cpf_start_cents, row?.cpf_contribution_cents, row?.cpf_interest_bp]).toEqual([null, null, null]);
     const store = await createStore({ connection: conn });
@@ -268,6 +270,7 @@ describe('CPF Ordinary Account: repository, schema v9 and backup format 5', () =
     const backup = await exported(source);
     backup.formatVersion = 4;
     delete backup.recurringItems; // introduced in format 6
+    delete backup.attachments; // introduced in format 7
     for (const s of backup.planScenarios) { delete (s as Record<string, unknown>).categoryChanges; for (const e of s.events) delete e.payFromCpfFirst; }
     const target = await createMemoryStore();
     stores.push(target);

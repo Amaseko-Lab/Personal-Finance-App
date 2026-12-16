@@ -85,6 +85,7 @@ function minimalV2(schemaVersion: number, overrides: Record<string, unknown> = {
     holdingPrices: [],
     planScenarios: [],
     recurringItems: [],
+    attachments: [],
     ...overrides,
   };
 }
@@ -196,7 +197,7 @@ describe('exportBackupForDownload', () => {
         'accounts', 'transactions', 'budgetAssignments',
         'goals', 'goalContributions', 'importBatches', 'importRows',
         'categories', 'categorizationRules', 'categorizationProvenance',
-        'holdings', 'holdingPrices', 'planScenarios', 'recurringItems',
+        'holdings', 'holdingPrices', 'planScenarios', 'recurringItems', 'attachments',
       ].sort(),
     );
   });
@@ -287,9 +288,9 @@ describe('parseBackupText / readValidatedBackup', () => {
     message: string;
   }[] = [
     {
-      name: 'future format version 7',
-      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 7 })),
-      message: 'unsupported backup format version 7; this build supports 6',
+      name: 'future format version 8',
+      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 8 })),
+      message: 'unsupported backup format version 8; this build supports 7',
     },
     {
       name: 'a transaction referencing a missing account',
@@ -351,7 +352,7 @@ describe('parseBackupText / readValidatedBackup', () => {
     {
       name: 'an empty object {}',
       build: () => '{}',
-      message: 'unsupported backup format version undefined; this build supports 6',
+      message: 'unsupported backup format version undefined; this build supports 7',
     },
     {
       name: 'valid JSON that is not a backup payload',
@@ -412,6 +413,7 @@ describe('describeBackup', () => {
       holdingPrices: 0,
       planScenarios: 0,
       recurringItems: 0,
+      attachments: 0,
     });
     expect(summary.absentCollections).toEqual([]);
   });
@@ -443,6 +445,8 @@ describe('describeBackup', () => {
       'planning scenarios',
       // ...and repeating bills (format 6).
       'repeating bills',
+      // ...and transaction notes and receipt photos (format 7).
+      'notes and receipt photos',
     ]);
   });
 
@@ -476,6 +480,7 @@ describe('describeBackup', () => {
       'holding prices',
       'planning scenarios',
       'repeating bills',
+      'notes and receipt photos',
     ]);
   });
 });

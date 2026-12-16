@@ -47,6 +47,8 @@ import {
 } from './import-repository';
 import { SqlitePlanScenarioRepository, type PlanScenarioRepository } from './plan-repository';
 import { SqliteRecurringItemRepository, type RecurringItemRepository } from './recurring-repository';
+import { ATTACHMENT_COLS, attachmentFromRow, SqliteTransactionAttachmentRepository, writeAttachment, type TransactionAttachmentRepository } from './attachment-repository';
+import type { TransactionAttachment } from '../domain/ledger/attachment';
 import {
   DuplicateRecordError,
   RecordNotFoundError,
@@ -160,6 +162,8 @@ export interface DeletedEntry {
   readonly provenance?: { readonly record: CategorizationProvenance; readonly recordedAt: number };
   /** Import-batch ownership, so the batch can still be undone after a restore. */
   readonly importRow?: ImportProvenance;
+  /** The row's note and receipt photo, so Undo brings them back too. */
+  readonly attachment?: TransactionAttachment;
 }
 
 /**
@@ -834,14 +838,21 @@ class SqliteTransactionRepository implements TransactionRepository {
         rowIds,
       );
       const importRows = await selectIn(tx, 'SELECT * FROM import_rows WHERE transaction_id IN (?)', rowIds);
+      const attachmentRows = await selectIn(
+        tx,
+        `SELECT ${ATTACHMENT_COLS} FROM transaction_attachments WHERE transaction_id IN (?)`,
+        rowIds,
+      );
 
       const splitGroups = groupSplitRows(splitRows);
       const provenanceById = new Map(provenanceRows.map((row) => [String(row.transaction_id), row] as const));
       const importById = new Map(importRows.map((row) => [String(row.transaction_id), row] as const));
+      const attachmentById = new Map(attachmentRows.map((row) => [String(row.transaction_id), attachmentFromRow(row)] as const));
       const entries: DeletedEntry[] = rows.map((row) => {
         const id = String(row.id);
         const provenance = provenanceById.get(id);
         const importRow = importById.get(id);
+        const attachment = attachmentById.get(id);
         return {
           transaction: transactionFromRow(row, splitGroups),
           ...(row.import_row_id !== null && row.import_row_id !== undefined
@@ -856,6 +867,7 @@ class SqliteTransactionRepository implements TransactionRepository {
               }
             : {}),
           ...(importRow !== undefined ? { importRow: importProvenanceFromRow(importRow) } : {}),
+          ...(attachment !== undefined ? { attachment } : {}),
         };
       });
 
@@ -864,7 +876,7 @@ class SqliteTransactionRepository implements TransactionRepository {
       for (const entry of entries) {
         if (entry.importRow !== undefined) await detachFromImport(tx, entry.transaction);
       }
-      // Splits, provenance and import ownership cascade with the row (FK).
+      // Splits, provenance, import ownership, notes and photos cascade with the row (FK).
       for (const chunk of chunks(rowIds)) {
         await tx.run(`DELETE FROM transactions WHERE id IN (${placeholders(chunk)})`, chunk);
       }
@@ -922,7 +934,8 @@ class SqliteTransactionRepository implements TransactionRepository {
           entry.importRowId !== undefined ? { importRowId: entry.importRowId } : undefined,
         );
       }
-      for (const { transaction, provenance, importRow } of snapshot.entries) {
+      for (const { transaction, provenance, importRow, attachment } of snapshot.entries) {
+        if (attachment !== undefined) await writeAttachment(tx, attachment);
         if (provenance !== undefined) {
           const p = provenance.record;
           await tx.run(
@@ -1472,6 +1485,7 @@ export function createRepositorySet(
   holdingPrices: HoldingPriceRepository;
   planScenarios: PlanScenarioRepository;
   recurringItems: RecurringItemRepository;
+  transactionAttachments: TransactionAttachmentRepository;
 } {
   const accounts = new SqliteAccountRepository(conn);
   const transactions = new SqliteTransactionRepository(conn);
@@ -1486,6 +1500,7 @@ export function createRepositorySet(
   const holdingPrices = new SqliteHoldingPriceRepository(conn);
   const planScenarios = new SqlitePlanScenarioRepository(conn);
   const recurringItems = new SqliteRecurringItemRepository(conn);
+  const transactionAttachments = new SqliteTransactionAttachmentRepository(conn);
   return {
     accounts: guard(accounts, assertOpen) as AccountRepository,
     transactions: guard(transactions, assertOpen) as TransactionRepository,
@@ -1503,6 +1518,7 @@ export function createRepositorySet(
     holdingPrices: guard(holdingPrices, assertOpen) as HoldingPriceRepository,
     planScenarios: guard(planScenarios, assertOpen) as PlanScenarioRepository,
     recurringItems: guard(recurringItems, assertOpen) as RecurringItemRepository,
+    transactionAttachments: guard(transactionAttachments, assertOpen) as TransactionAttachmentRepository,
   };
 }
 

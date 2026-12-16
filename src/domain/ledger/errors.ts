@@ -82,3 +82,9 @@ export class IncompatibleCurrencyError extends LedgerError {
     super(message, 'incompatible_currency');
   }
 }
+/** Thrown when a transaction's note or receipt photo is not valid. */
+export class InvalidAttachmentError extends LedgerError {
+  constructor(message: string) {
+    super(message, 'invalid_attachment');
+  }
+}

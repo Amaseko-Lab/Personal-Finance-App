@@ -21,3 +21,4 @@ export {
   prepareReceiptFile,
   type ReceiptFile,
 } from './file';
+export { receiptPhotoUrl, shrinkReceiptPhoto } from './photo';

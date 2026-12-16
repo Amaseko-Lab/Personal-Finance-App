@@ -43,6 +43,8 @@ export interface TransactionsData {
   readonly accounts: readonly Account[];
   readonly transactions: readonly Transaction[];
   readonly categories: readonly Category[];
+  /** Each entry's separate Note by transaction id. */
+  readonly notes: ReadonlyMap<string, string>;
   readonly result: TransactionQueryResult;
   readonly loading: boolean;
   readonly error: Error | null;
@@ -58,6 +60,8 @@ export function useTransactionFacts(store: Store) {
   const [accounts, setAccounts] = useState<readonly Account[]>([]);
   const [transactions, setTransactions] = useState<readonly Transaction[]>([]);
   const [categories, setCategories] = useState<readonly Category[]>([]);
+  /** Each entry's separate Note by transaction id (photos are not loaded here). */
+  const [notes, setNotes] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   // A restore replaces the live database; this hook re-reads when it bumps.
@@ -67,15 +71,19 @@ export function useTransactionFacts(store: Store) {
   const reload = useCallback(async () => {
     const request = ++generation.current;
     try {
-      const [nextAccounts, nextTransactions, nextCategories] = await Promise.all([
+      const [nextAccounts, nextTransactions, nextCategories, summaries] = await Promise.all([
         store.accounts.list(),
         store.transactions.list(),
         store.categories.list(),
+        store.transactionAttachments.summaries(),
       ]);
       if (request !== generation.current) return;
+      const nextNotes = new Map<string, string>();
+      for (const [id, summary] of summaries) if (summary.note !== undefined) nextNotes.set(id, summary.note);
       setAccounts(nextAccounts);
       setTransactions(nextTransactions);
       setCategories(nextCategories);
+      setNotes(nextNotes);
       setError(null);
     } catch (err) {
       if (request !== generation.current) return;
@@ -91,7 +99,7 @@ export function useTransactionFacts(store: Store) {
     return () => { generation.current++; };
   }, [reload, revision]);
 
-  return { accounts, transactions, categories, loading, error, reload, revision };
+  return { accounts, transactions, categories, notes, loading, error, reload, revision };
 }
 
 export function useTransactions(
@@ -100,7 +108,7 @@ export function useTransactions(
   control?: QueryControl,
 ): TransactionsData {
   const facts = useTransactionFacts(store);
-  const { transactions, accounts } = facts;
+  const { transactions, accounts, notes } = facts;
   const [localQuery, setLocalQuery] = useState<TransactionQuery>(initialQuery ?? DEFAULT_QUERY);
   const query = control?.query ?? localQuery;
   const onQueryChange = control?.onQueryChange;
@@ -117,8 +125,8 @@ export function useTransactions(
   );
 
   const result = useMemo(
-    () => queryTransactions(transactions, accounts, query),
-    [transactions, accounts, query],
+    () => queryTransactions(transactions, accounts, query, notes),
+    [transactions, accounts, query, notes],
   );
 
   return { ...facts, result, query, patchQuery };

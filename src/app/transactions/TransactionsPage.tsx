@@ -69,6 +69,7 @@ import { initialOf } from '../format/initial';
 import { billTint } from '../recurring/UpcomingBills';
 import { ActivityShowBar, monthLabel, wholeMonthOf } from './ActivityShowBar';
 import { TransactionDetails } from './TransactionDetails';
+import { useTransactionAttachment } from './useTransactionAttachment';
 import { TransactionForm, type FormCarryOver, type TransactionFormValues } from './TransactionForm';
 import { RecurringItemDialog, seedFromTransaction } from '../recurring/RecurringItemDialog';
 import { ImportCsvPanel } from './ImportCsvPanel';
@@ -260,6 +261,9 @@ export function TransactionsPage({
   const [repeatFrom, setRepeatFrom] = useState<Transaction | null>(null);
   // Phone: a row tap opens Transaction details first (Meridian redesign); Edit there opens the form.
   const [detailsId, setDetailsId] = useState<string | null>(null);
+  // Re-read after any reload (an edit or a restore) so the sheet shows the stored Note and photo.
+  const detailsAttachment = useTransactionAttachment(store, detailsId, data.transactions);
+  const editingAttachment = useTransactionAttachment(store, editing?.id ?? null, editing);
   const detailsOpener = useRef<HTMLElement | null>(null);
   // "Save and add another": the next entry's starting values, and a key that
   // re-mounts the form for it.
@@ -526,6 +530,7 @@ export function TransactionsPage({
         ...(values.categoryId !== '' ? { categoryId: values.categoryId } : {}),
         ...(values.memo !== '' ? { memo: values.memo } : {}),
         ...(values.splits !== undefined ? { splits: values.splits } : {}),
+        ...(values.attachment !== undefined ? { attachment: values.attachment } : {}),
       });
     }
     await data.reload();
@@ -1112,6 +1117,7 @@ export function TransactionsPage({
             categories={data.categories}
             {...(editing !== null ? { editing } : {})}
             {...(transferPartner !== undefined ? { transferPartner } : {})}
+            {...(editing !== null && editingAttachment?.transactionId === editing.id ? { attachment: editingAttachment } : {})}
             {...(carryOver !== undefined ? { carryOver } : {})}
             onCancel={closeForm}
             {...(editing !== null
@@ -1138,6 +1144,7 @@ export function TransactionsPage({
             categories={data.categories}
             onEdit={() => { editAfterClose.current = t; setDetailsId(null); }}
             onClose={() => setDetailsId(null)}
+            {...(detailsAttachment !== undefined && detailsAttachment.transactionId === t.id ? { attachment: detailsAttachment } : {})}
             onCategoryChange={async (categoryId) => {
               await categorizeTransaction(store, t, categoryId);
               await data.reload();

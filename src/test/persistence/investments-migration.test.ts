@@ -80,11 +80,11 @@ async function names(conn: SqliteConnection, type: string, like: string): Promis
 }
 
 describe('schema v6 → v7 (Stage 15 investments)', () => {
-  // Later stages added the additive v8, v9 (plan category changes) and v10
-  // (repeating bills); the chain from a v6 database now ends at 10 (the v7
-  // assertions below are unchanged).
-  it('SCHEMA_VERSION is 10 (v7 plus the additive v8, v9 and v10)', () => {
-    expect(SCHEMA_VERSION).toBe(10);
+  // Later stages added the additive v8, v9 (plan category changes), v10
+  // (repeating bills) and v11 (transaction notes and receipt photos); the chain
+  // from a v6 database now ends at 11 (the v7 assertions below are unchanged).
+  it('SCHEMA_VERSION is 11 (v7 plus the additive v8, v9, v10 and v11)', () => {
+    expect(SCHEMA_VERSION).toBe(11);
   });
 
   it('upgrades a Stage 14 database, preserving every existing fact exactly and leaving new tables empty', async () => {
@@ -92,8 +92,8 @@ describe('schema v6 → v7 (Stage 15 investments)', () => {
     await seedStage14Facts(conn);
     const before = await dump(conn);
 
-    expect(await runMigrations(conn)).toBe(10);
-    expect(await conn.userVersion()).toBe(10);
+    expect(await runMigrations(conn)).toBe(11);
+    expect(await conn.userVersion()).toBe(11);
 
     expect(await dump(conn)).toEqual(before);
     // Exact i64 extreme still round-trips as bigint.
@@ -193,18 +193,18 @@ describe('schema v6 → v7 (Stage 15 investments)', () => {
     await seedStage14Facts(conn);
     await runMigrations(conn);
     await conn.run('INSERT INTO holdings (id, account_id, name, symbol, quantity_scaled, currency) VALUES (?, ?, ?, ?, ?, ?)', ['h1', 'inv', 'Fund', 'VTI', 150000000n, 'USD']);
-    expect(await runMigrations(conn)).toBe(10);
+    expect(await runMigrations(conn)).toBe(11);
     const store = await createStore({ connection: conn });
-    expect(store.schemaVersion).toBe(10);
+    expect(store.schemaVersion).toBe(11);
     expect((await store.accounts.list()).map((a) => a.id)).toEqual(['inv', 'chk', 'old']);
     expect((await store.transactions.list()).length).toBe(5);
     expect(await store.integrity()).toBe('');
     await store.close();
   });
 
-  it('refuses a database newer than the latest version (v10)', async () => {
+  it('refuses a database newer than the latest version (v11)', async () => {
     const conn = await openNodeConnection();
-    await conn.setUserVersion(11);
+    await conn.setUserVersion(12);
     await expect(runMigrations(conn)).rejects.toBeInstanceOf(MigrationError);
     await conn.close();
   });

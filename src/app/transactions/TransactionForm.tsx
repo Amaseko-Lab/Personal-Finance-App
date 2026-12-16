@@ -36,6 +36,9 @@ import {
   useFocusInvalidOnFailure,
 } from '../../components/ui';
 import { useIsPhone } from '../shell/useIsPhone';
+import { ReceiptPhotoField } from './ReceiptPhotoField';
+import { MAX_NOTE_LENGTH, type ReceiptPhoto, type TransactionAttachment } from '../../domain/ledger';
+import type { AttachmentDraft } from './commands';
 import './TransactionForm.css';
 
 export interface TransactionFormProps {
@@ -45,6 +48,12 @@ export interface TransactionFormProps {
   readonly editing?: Transaction | undefined;
   /** The other leg of the transfer being edited, when applicable. */
   readonly transferPartner?: Transaction | undefined;
+  /**
+   * Editing only: the entry's stored Note and receipt photo. It may arrive after
+   * the form opens; a field you have not touched is never sent, so a late load
+   * can't clear it.
+   */
+  readonly attachment?: TransactionAttachment | undefined;
   /**
    * Starting values for a new entry — what "Save and add another" carries over
    * (account, date, type and status). With these the form opens on Amount.
@@ -81,6 +90,8 @@ export type TransactionFormValues =
       readonly categoryId: string;
       readonly splits?: readonly TransactionSplit[];
       readonly memo: string;
+      /** Only the Note or photo you changed; absent when neither changed. */
+      readonly attachment?: AttachmentDraft;
     }
   | {
       readonly mode: 'transfer';
@@ -194,6 +205,7 @@ export function TransactionForm({
   accounts,
   categories = [],
   editing,
+  attachment,
   transferPartner,
   carryOver,
   onCancel,
@@ -251,6 +263,11 @@ export function TransactionForm({
   const [splitMode, setSplitMode] = useState((editing?.splits.length ?? 0) > 0);
   const [splitLines, setSplitLines] = useState(() => editing?.splits.map((split) => ({ categoryId: split.categoryId, amount: splitFieldText(KIND_AMOUNT[initialKind], split.amount) })) ?? [{ categoryId: '', amount: '' }]);
   const [memo, setMemo] = useState(editing?.memo ?? '');
+  // The separate Note and receipt photo. Each is sent only once changed here.
+  const [note, setNote] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptPhoto | null | undefined>(undefined);
+  const shownNote = note ?? attachment?.note ?? '';
+  const shownReceipt = receipt !== undefined ? receipt : (attachment?.receipt ?? null);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -371,6 +388,12 @@ export function TransactionForm({
             splits: splitLines.map((line) => ({ categoryId: line.categoryId, amount: toDomainSplitAmount(amountEntry, Money.fromDecimalString(line.amount.trim().replace(/^\+/, ''), parsed.currency)) })),
           } : {}),
           memo: memo.trim(),
+          ...(note !== null || receipt !== undefined ? {
+            attachment: {
+              ...(note !== null ? { note: note.trim() === '' ? null : note.trim() } : {}),
+              ...(receipt !== undefined ? { receipt } : {}),
+            },
+          } : {}),
         }, options);
       }
     } catch (err) {
@@ -539,6 +562,23 @@ export function TransactionForm({
         onChange={(e) => setMemo(e.target.value)}
         helper={phone ? undefined : 'Optional; searchable.'}
       />
+
+      {mode === 'single' && (
+        <>
+          <TextArea
+            label="Note"
+            rows={2}
+            maxLength={MAX_NOTE_LENGTH}
+            value={shownNote}
+            onChange={(e) => setNote(e.target.value)}
+            helper={phone ? undefined : 'Optional; kept apart from the memo and searchable.'}
+          />
+          <div className="txn-form__receipt">
+            <span className="txn-form__receipt-label">Receipt photo</span>
+            <ReceiptPhotoField value={shownReceipt} onChange={setReceipt} disabled={submitting} />
+          </div>
+        </>
+      )}
 
       {submitError !== null && (
         <div ref={submitErrorRef} className="txn-form__error" role="alert" tabIndex={-1}>

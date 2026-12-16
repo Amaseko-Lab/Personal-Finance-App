@@ -37,4 +37,8 @@ export {
   DuplicateAccountIdError,
   UnknownAccountError,
   IncompatibleCurrencyError,
+  InvalidAttachmentError,
 } from './errors';
+
+export type { CreateTransactionAttachmentInput, ReceiptMime, ReceiptPhoto, TransactionAttachment } from './attachment';
+export { createTransactionAttachment, isReceiptMime, MAX_NOTE_LENGTH, MAX_RECEIPT_BYTES, RECEIPT_MIME_TYPES } from './attachment';
