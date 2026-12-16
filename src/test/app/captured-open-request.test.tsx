@@ -72,8 +72,8 @@ describe('notification tap on a phone', () => {
     const purchase = within(preview).getByRole('button', { name: /FairPrice.*9.57/i });
     await user.click(purchase);
     const dialog = await screen.findByRole('dialog', { name: 'Captured spending' });
-    expect(await within(dialog).findByRole('form', { name: 'Receipt details' })).toBeDefined();
-    expect(dialog.querySelector('.capture__summary')?.textContent).toContain('9.57');
+    expect(await within(dialog).findByRole('region', { name: 'To confirm' })).toBeDefined();
+    expect(dialog.querySelector('.capture-review__amount')?.textContent).toContain('9.57');
     expect(await store!.transactions.list()).toHaveLength(0);
     await user.keyboard('{Escape}');
     await waitFor(() => expect(document.activeElement).toBe(purchase));
