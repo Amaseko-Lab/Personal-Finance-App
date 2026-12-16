@@ -1,4 +1,12 @@
-# Current state (2026-12-13)
+# Current state (2026-12-16)
+
+## 2026-12-16 — Version 1.8.0
+
+- Released as 1.8.0 (tag `v1.8.0`; the tag workflow builds the signed APK).
+- Schema v11 adds `transaction_attachments` (a note and a receipt photo per
+  transaction). Backup format 7 carries them (#190).
+- Add transaction and Ask Meridian on a phone follow the approved board
+  (#188, #189); the app icons use the Meridian logo (#187).
 
 ## 2026-12-13 — Phone screens and captured purchases
 
@@ -28,7 +36,7 @@
 
 ## Where things stand
 
-- **Android 1.5.1** is the latest signed APK (tag `v1.5.1` on GitHub
+- **Android 1.8.0** is the latest signed APK (tag `v1.8.0` on GitHub
   Releases, built by the tag workflow); Obtainium can install and update it
   with a read-only GitHub token ([ANDROID_APP.md](docs/ANDROID_APP.md)).
 - **Version 1.0.0** is released. `main` adds post-1.0 work on top of it:
@@ -36,7 +44,7 @@
   keyboard and bulk actions; PR #6), encrypted Google Drive sync (set up and
   working, confirmed by the owner on 2026-10-10), and receipt scanning with
   Settings → AI providers.
-- **Schema v10, backup format 6.** (Receipt scanning added no schema change.)
+- **Schema v11, backup format 7.**
 - **Design round 4 is merged** (#153, #154) and has since been replaced by the
   Meridian design system, [meridian-ds/DESIGN.md](meridian-ds/DESIGN.md).
 - **Bug hunt fixes are on `main`.** All P1 and P2 findings from
@@ -126,7 +134,7 @@
 
 ## Where things live
 
-- Schema **v10**, backup format **6** (older formats restore), migrations proved from
+- Schema **v11**, backup format **7** (older formats restore), migrations proved from
   every version (`src/test/persistence/migration-chain.test.ts`).
 - Security headers: `src/security/headers.ts` → `vercel.json` and `vite preview`.
 - Security and privacy review: [`docs/SECURITY_PRIVACY_REVIEW.md`](docs/SECURITY_PRIVACY_REVIEW.md).
