@@ -144,16 +144,18 @@ function isTransfer(transaction: Transaction): boolean {
  * Search is defined as a case-insensitive substring match over the fields a
  * person would actually name when looking for a transaction: memo/payee,
  * category, account name, the other account of a transfer, kind, status, date
- * and the exact decimal amount. Documented here because "what does search
- * cover?" must have one answer.
+ * the exact decimal amount, and the entry's separate Note when it has one.
+ * Documented here because "what does search cover?" must have one answer.
  */
 function haystack(
   transaction: Transaction,
   accountName: string,
   counterpartyName: string,
+  note: string,
 ): string {
   return [
     transaction.memo ?? '',
+    note,
     transaction.categoryId ?? '',
     accountName,
     counterpartyName,
@@ -274,6 +276,8 @@ export function queryTransactions(
   transactions: readonly Transaction[],
   accounts: readonly Account[],
   query: TransactionQuery,
+  /** Each entry's separate Note by transaction id, so search finds it too. */
+  notes: ReadonlyMap<string, string> = new Map(),
 ): TransactionQueryResult {
   const accountsById = new Map(accounts.map((a) => [a.id, a] as const));
   const counterparties = buildCounterpartyIndex(transactions, accountsById);
@@ -290,7 +294,7 @@ export function queryTransactions(
     if (needle !== '') {
       const name = accountsById.get(transaction.accountId)?.name ?? '';
       const other = otherAccount(transaction)?.name ?? '';
-      if (!haystack(transaction, name, other).includes(needle)) continue;
+      if (!haystack(transaction, name, other, notes.get(transaction.id) ?? '').includes(needle)) continue;
     }
 
     counts.all++;

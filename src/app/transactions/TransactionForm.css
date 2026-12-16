@@ -60,3 +60,11 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Receipt photo: a label above the shared photo field. */
+.txn-form__receipt { display: flex; flex-direction: column; gap: var(--space-2); }
+.txn-form__receipt-label {
+  color: var(--m-text-2);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 500;
+}

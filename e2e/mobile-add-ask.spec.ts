@@ -3,6 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { waitForReadyState } from './helpers';
 import { TEXT_SIZE_KEY } from '../src/app/theme/text-size';
 
+/** A 1 by 1 PNG, for the receipt photo. */
+const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 test.use({ viewport: { width: 375, height: 812 } });
 
 async function fitsPhone(page: Page): Promise<void> {
@@ -61,6 +64,10 @@ for (const textSize of ['m', 'xl'] as const) {
 
       await expect(page.getByRole('heading', { level: 1, name: 'Details' })).toBeVisible();
       await page.getByLabel('Where', { exact: true }).fill('Pad lunch');
+      // The separate Note and a receipt photo, shrunk on this device before it is kept.
+      await page.getByLabel('Note', { exact: true }).fill('Lunch with the team');
+      await page.getByTestId('receipt-photo-input').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from(TINY_PNG, 'base64') });
+      await expect(page.getByRole('img', { name: 'Receipt photo' })).toBeVisible();
       await fitsPhone(page);
       await axe();
       await tall();
@@ -75,6 +82,13 @@ for (const textSize of ['m', 'xl'] as const) {
       await expect(page.getByText('Pad lunch')).toHaveCount(0);
       await page.getByRole('button', { name: 'Put back', exact: true }).click();
       await expect(page.getByText('Pad lunch').first()).toBeVisible();
+
+      // Put back keeps the Note and photo; details show both.
+      await page.getByRole('button', { name: 'Edit Pad lunch', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Transaction details' });
+      await expect(sheet.getByText('Lunch with the team')).toBeVisible();
+      await expect(sheet.getByRole('img', { name: 'Receipt photo' })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Done', exact: true }).click();
 
       // Close on the amount goes back with the bar.
       await bar.getByRole('button', { name: 'Add', exact: true }).click();

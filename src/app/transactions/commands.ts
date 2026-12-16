@@ -24,6 +24,16 @@ import { provenanceForManualDecision } from '../../domain/categorization/provena
 import { Money } from '../../domain/money/money';
 import { RecordNotFoundError, RestoreConflictError, TransferIntegrityError } from '../../persistence/errors';
 import type { DeletionSelection, DeletionSnapshot, Store } from '../../store';
+import type { ReceiptPhoto } from '../../domain/ledger/attachment';
+
+/**
+ * The note and receipt photo entered with a transaction. A field left
+ * `undefined` keeps what is stored; `null` (or a blank note) clears it.
+ */
+export interface AttachmentDraft {
+  readonly note?: string | null;
+  readonly receipt?: ReceiptPhoto | null;
+}
 
 /** A non-transfer transaction as entered in the form. */
 export interface TransactionDraft {
@@ -37,6 +47,8 @@ export interface TransactionDraft {
   readonly categoryId?: string;
   readonly splits?: readonly import('../../domain/ledger/transaction').TransactionSplit[];
   readonly memo?: string;
+  /** The note and receipt photo; omitted means "leave them as they are". */
+  readonly attachment?: AttachmentDraft;
 }
 
 /** A transfer as entered in the form: one amount, two accounts. */
@@ -191,6 +203,15 @@ export async function saveTransaction(
       }
       transaction = draftToTransaction(editingId, draft);
       await tx.transactions.update(transaction);
+    }
+    if (draft.attachment !== undefined) {
+      // A field left out keeps what is stored, so changing only the Note never drops the photo.
+      const { note, receipt } = draft.attachment;
+      const stored = note === undefined || receipt === undefined ? await tx.transactionAttachments.get(transaction.id) : undefined;
+      await tx.transactionAttachments.save(transaction.id, {
+        note: note !== undefined ? note : (stored?.note ?? null),
+        receipt: receipt !== undefined ? receipt : (stored?.receipt ?? null),
+      });
     }
     if (transaction.splits.length === 0) {
       if (transaction.categoryId !== undefined) {

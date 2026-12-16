@@ -1,0 +1,80 @@
+/* Add receipt photo (Meridian board, Add details). Tokens only. */
+
+.receipt-photo { display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* Kept off screen: the buttons open it. */
+.receipt-photo__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+
+.receipt-photo__add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px dashed var(--m-border-strong);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 500;
+  cursor: pointer;
+}
+.receipt-photo__add svg { color: var(--m-tint-indigo); }
+.receipt-photo__add:disabled { cursor: default; color: var(--m-text-2); }
+
+.receipt-photo__chosen {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border: 1px solid var(--m-border-strong);
+  border-radius: 14px;
+  background: var(--m-surface);
+}
+
+.receipt-photo__thumb {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--m-bg);
+}
+
+.receipt-photo__actions { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.receipt-photo__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-target);
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 500;
+  cursor: pointer;
+}
+.receipt-photo__action svg { color: var(--m-icon-action); }
+.receipt-photo__action--remove,
+.receipt-photo__action--remove svg { color: var(--m-danger-text); }
+
+.receipt-photo__error {
+  margin: 0;
+  color: var(--m-danger-text);
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 500;
+}

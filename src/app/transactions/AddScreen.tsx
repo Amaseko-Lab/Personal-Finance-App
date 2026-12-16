@@ -5,8 +5,9 @@
  *    account), the figure typed on a large number pad, then Next. Scan receipt
  *    and Import statement sit just above the pad.
  * 2. Details: Where (saved as the memo), the category with a suggestion, the
- *    account, the date, then Save. A transfer asks for the To account instead,
- *    with a Note for its memo.
+ *    account, the date, a Note and a receipt photo, then Save. The Note and
+ *    photo are kept apart from the memo (store.transactionAttachments). A
+ *    transfer asks for the To account instead, with a Note for its memo.
  * 3. Saved: Activity opens with "Saved · …" and Undo; Undo removes the entry
  *    and offers Put back.
  *
@@ -29,6 +30,8 @@ import { useIsPhone } from '../shell/useIsPhone';
 import { formatShortMonth } from '../format/dates';
 import { useTransactionFacts } from './useTransactions';
 import { addTransfer, deleteEntries, restoreEntries, saveTransaction } from './commands';
+import { ReceiptPhotoField } from './ReceiptPhotoField';
+import { MAX_NOTE_LENGTH, type ReceiptPhoto } from '../../domain/ledger';
 import { todayIso } from './TransactionForm';
 import { ReceiptScanPanel } from './ReceiptScanPanel';
 import './AddScreen.css';
@@ -120,6 +123,9 @@ function AddScreen(): ReactElement {
   const [suggested, setSuggested] = useState(false);
   const [allCategories, setAllCategories] = useState(false);
   const [memo, setMemo] = useState('');
+  /** The separate Note (board): kept with the entry, apart from Where. Not used for a transfer, whose Note is its memo. */
+  const [note, setNote] = useState('');
+  const [receipt, setReceipt] = useState<ReceiptPhoto | null>(null);
   const [date, setDate] = useState(todayIso);
   const [dateOpen, setDateOpen] = useState(false);
   const [amountError, setAmountError] = useState<string | null>(null);
@@ -169,7 +175,7 @@ function AddScreen(): ReactElement {
 
   // Android Back: on Details it goes back to the amount; with something typed it asks
   // before the entry is lost (an open overlay, this question included, closes first: see overlayBack).
-  const dirty = amount !== '' || categoryId !== '' || memo.trim() !== '';
+  const dirty = amount !== '' || categoryId !== '' || memo.trim() !== '' || note.trim() !== '' || receipt !== null;
   useBackGuard((step === 'details' || dirty) && !saving && !saved, () => {
     if (step === 'details') setStep('amount');
     else setConfirmDiscard(true);
@@ -260,7 +266,8 @@ function AddScreen(): ReactElement {
     if (badTo !== null) return;
     setSaving(true);
     setSaveError(null);
-    const note = memo.trim();
+    const where = memo.trim();
+    const extraNote = note.trim();
     let message: string;
     let selection: Selection;
     try {
@@ -271,7 +278,7 @@ function AddScreen(): ReactElement {
           date,
           amount: magnitude,
           status: 'cleared',
-          ...(note !== '' ? { memo: note } : {}),
+          ...(where !== '' ? { memo: where } : {}),
         });
         message = `Saved · ${account.name} → ${to.name}`;
         selection = leg.transferId !== undefined ? { transferIds: [leg.transferId] } : {};
@@ -283,10 +290,13 @@ function AddScreen(): ReactElement {
           kind,
           status: 'cleared',
           ...(categoryId !== '' ? { categoryId } : {}),
-          ...(note !== '' ? { memo: note } : {}),
+          ...(where !== '' ? { memo: where } : {}),
+          ...(extraNote !== '' || receipt !== null
+            ? { attachment: { ...(extraNote !== '' ? { note: extraNote } : {}), ...(receipt !== null ? { receipt } : {}) } }
+            : {}),
         });
         const picked = ranked.find((c) => c.id === categoryId);
-        message = `Saved · ${note !== '' ? note : picked !== undefined ? picked.name : `${account.currency} ${amountLabel(amount, decimals)}`}`;
+        message = `Saved · ${where !== '' ? where : picked !== undefined ? picked.name : `${account.currency} ${amountLabel(amount, decimals)}`}`;
         selection = { ids: [row.id] };
       }
     } catch (err) {
@@ -467,7 +477,7 @@ function AddScreen(): ReactElement {
               </div>
             </div>
 
-            {isTransfer && (
+            {isTransfer ? (
               <label className="add-flow__field">
                 <span className="add-flow__label">Note</span>
                 <span className="add-flow__row">
@@ -475,6 +485,21 @@ function AddScreen(): ReactElement {
                   <input className="add-flow__input" value={memo} placeholder="Optional" autoComplete="off" onChange={(e) => setMemo(e.target.value)} />
                 </span>
               </label>
+            ) : (
+              <>
+                <label className="add-flow__field">
+                  <span className="add-flow__label">Note</span>
+                  <span className="add-flow__row">
+                    <PenLine size={20} aria-hidden={true} />
+                    <input className="add-flow__input" value={note} placeholder="Optional" autoComplete="off" maxLength={MAX_NOTE_LENGTH}
+                      onChange={(e) => setNote(e.target.value)} />
+                  </span>
+                </label>
+                <div className="add-flow__field">
+                  <span className="add-flow__label" aria-hidden="true">Receipt</span>
+                  <ReceiptPhotoField value={receipt} onChange={setReceipt} disabled={saving} />
+                </div>
+              </>
             )}
 
             {saveError !== null && <ErrorNote title="That didn't save" detail={saveError} />}

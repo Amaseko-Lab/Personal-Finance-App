@@ -8,11 +8,13 @@
  */
 
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
-import { Pencil, X } from 'lucide-react';
+import { Maximize2, Minimize2, Pencil, X } from 'lucide-react';
 import { Button, Dialog, FitFigure, IconButton, MoneyText, SelectField } from '../../components/ui';
 import { billTint } from '../recurring/UpcomingBills';
 import type { Category } from '../../domain/categorization/category';
 import type { Transaction } from '../../domain/ledger/transaction';
+import type { TransactionAttachment } from '../../domain/ledger';
+import { useReceiptPhotoUrl } from './ReceiptPhotoField';
 import { formatDate } from '../format/dates';
 import { initialOf } from '../format/initial';
 import { isCategorizable } from './categorization-commands';
@@ -28,6 +30,8 @@ export interface TransactionDetailsProps {
   readonly onClose: () => void;
   /** Writes one category to this row; rejects with a message the sheet shows. */
   readonly onCategoryChange: (categoryId: string) => Promise<void>;
+  /** The entry's separate Note and receipt photo, when it has them. */
+  readonly attachment?: TransactionAttachment;
 }
 
 function categoryLabel(t: Transaction, categories: readonly Category[]): string {
@@ -46,8 +50,11 @@ export function TransactionDetails({
   onEdit,
   onClose,
   onCategoryChange,
+  attachment,
 }: TransactionDetailsProps): ReactElement {
   const titleId = useId();
+  const photoUrl = useReceiptPhotoUrl(attachment?.receipt);
+  const [photoLarge, setPhotoLarge] = useState(false);
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +147,24 @@ export function TransactionDetails({
                   </li>
                 ))}
               </ul>
+            </dd>
+          </div>
+        )}
+        {attachment?.note !== undefined && (
+          <div className="txn-details__fact">
+            <dt>Note</dt>
+            <dd><span className="txn-details__value txn-details__value--note">{attachment.note}</span></dd>
+          </div>
+        )}
+        {photoUrl !== null && (
+          <div className="txn-details__fact txn-details__fact--photo">
+            <dt>Receipt</dt>
+            <dd>
+              <img className={photoLarge ? 'txn-details__photo txn-details__photo--large' : 'txn-details__photo'} src={photoUrl} alt="Receipt photo" />
+              <Button size="sm" variant="ghost" className="txn-details__change" aria-pressed={photoLarge} onClick={() => setPhotoLarge((v) => !v)}>
+                {photoLarge ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+                {photoLarge ? 'Smaller' : 'Show larger'}
+              </Button>
             </dd>
           </div>
         )}
