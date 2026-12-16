@@ -1,13 +1,21 @@
-# Typecheck, unit tests, the Android debug build and Chromium E2E on every
-# pull request and on main. Branch protection on main should require the
-# jobs ("Typecheck and unit tests", "Android build and unit tests",
-# "Browser tests").
+# Typecheck, unit tests and the Android debug build on every pull request
+# and on main. Chromium E2E (the slowest job, about 12 min) runs only on
+# main and on manual runs, to save Actions minutes. Changes that touch only
+# docs or Markdown start no run.
 name: CI
 
 on:
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'graphify-out/**'
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'graphify-out/**'
   workflow_dispatch:
 
 concurrency:
@@ -55,6 +63,8 @@ jobs:
 
   e2e:
     name: Browser tests
+    # Skipped on pull requests to save minutes; runs after merge to main.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
