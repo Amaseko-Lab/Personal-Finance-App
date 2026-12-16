@@ -19,6 +19,10 @@ export default defineConfig({
   testIgnore: /browser-matrix\.spec\.ts$/,
   timeout: 60_000,
   fullyParallel: false,
+  // GitHub's runners for private repos have 2 CPUs, so Playwright's default
+  // (half the CPUs) ran the whole suite on one worker. Two workers run two
+  // spec files at once and roughly halve the Browser tests job.
+  ...(process.env.CI ? { workers: 2 } : {}),
   retries: 0,
   use: {
     baseURL: 'http://localhost:4173',

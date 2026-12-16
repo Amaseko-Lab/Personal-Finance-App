@@ -1,13 +1,13 @@
 # Typecheck, unit tests, the Android debug build and Chromium E2E on every
-# pull request and on main. Branch protection on main should require the
-# jobs ("Typecheck and unit tests", "Android build and unit tests",
-# "Browser tests").
+# pull request. Branch protection on main should require the jobs
+# ("Typecheck and unit tests", "Android build and unit tests",
+# "Browser tests"). Pushes to main don't run CI again: each change was
+# already tested on its pull request, and the second run only cost Actions
+# minutes. Run it by hand (workflow_dispatch) when main needs a check.
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
