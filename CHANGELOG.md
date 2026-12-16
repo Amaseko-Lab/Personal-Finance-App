@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 1.8.0 — 2026-12-16
+
+### Added
+- A Note and a receipt photo on a transaction: add them on the Details step
+  of Add, see them in the transaction's details, change them in the edit
+  form, and find the Note with search. Backups now use format 7 (schema 11)
+  and include them; 1.7.0 and older cannot restore a format 7 backup (#190).
+
+### Changed
+- On a phone, Add transaction follows the approved design: amount first, then
+  details, then Activity with Undo (#189).
+- Ask on a phone follows the approved board: the Ask Meridian title, a chip
+  and sheet for who answers, suggested-question cards, answer cards, and the
+  question field above the tab bar. The first AI question of a session asks
+  before sending (#188).
+- The app icons, splash screens and the Android status bar icon now use the
+  Meridian logo (#187).
+
 ## 1.7.0 — 2026-12-15
 
 ### Added
