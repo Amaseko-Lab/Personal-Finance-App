@@ -19,6 +19,8 @@ final class CaptureQueue {
     private static final String KEY_LAST_CAPTURE = "lastCaptureAt";
     private static final String KEY_CONNECTED = "listenerConnectedAt";
     private static final String KEY_REMINDERS = "remindersEnabled";
+    private static final String KEY_DISMISSED = "dismissed";
+    private static final String KEY_DISMISSED_AT = "dismissedAt";
     /** A cap so a misbehaving app cannot grow the queue without bound. */
     private static final int MAX_ALERTS = 500;
 
@@ -62,6 +64,60 @@ final class CaptureQueue {
         }
         prefs(context).edit().putString(KEY_ALERTS, kept.toString()).apply();
         CaptureNotifications.update(context, kept);
+    }
+
+    /**
+     * "Not a purchase" from the notification: remove these alerts and keep them,
+     * and only them, for Undo. Returns the alerts removed.
+     */
+    static synchronized JSONArray dismiss(Context context, Set<String> ids) {
+        JSONArray alerts = list(context);
+        JSONArray kept = new JSONArray();
+        JSONArray removed = new JSONArray();
+        for (int i = 0; i < alerts.length(); i++) {
+            JSONObject alert = alerts.optJSONObject(i);
+            if (alert == null) continue;
+            if (ids.contains(alert.optString("id"))) removed.put(alert); else kept.put(alert);
+        }
+        prefs(context).edit()
+            .putString(KEY_ALERTS, kept.toString())
+            .putString(KEY_DISMISSED, removed.toString())
+            .putLong(KEY_DISMISSED_AT, System.currentTimeMillis())
+            .apply();
+        CaptureNotifications.update(context, kept);
+        return removed;
+    }
+
+    /** Undo the last "Not a purchase" while its notice can still be up; ids must match what was kept. */
+    static synchronized void undoDismiss(Context context, Set<String> ids) {
+        SharedPreferences prefs = prefs(context);
+        long at = prefs.getLong(KEY_DISMISSED_AT, 0L);
+        JSONArray kept;
+        try {
+            kept = new JSONArray(prefs.getString(KEY_DISMISSED, "[]"));
+        } catch (JSONException e) {
+            kept = new JSONArray();
+        }
+        prefs.edit().remove(KEY_DISMISSED).remove(KEY_DISMISSED_AT).apply();
+        if (!undoAllowed(at, System.currentTimeMillis())) return;
+        JSONArray alerts = list(context);
+        for (int i = 0; i < kept.length(); i++) {
+            JSONObject alert = kept.optJSONObject(i);
+            if (alert == null || !ids.contains(alert.optString("id"))) continue;
+            boolean present = false;
+            for (int j = 0; j < alerts.length(); j++) {
+                JSONObject existing = alerts.optJSONObject(j);
+                if (existing != null && alert.optString("id").equals(existing.optString("id"))) present = true;
+            }
+            if (!present) alerts.put(alert);
+        }
+        prefs.edit().putString(KEY_ALERTS, alerts.toString()).apply();
+        CaptureNotifications.update(context, alerts);
+    }
+
+    /** Undo works while the notice is up, with a little slack for a late tap. */
+    static boolean undoAllowed(long dismissedAt, long now) {
+        return dismissedAt > 0 && now >= dismissedAt && now - dismissedAt <= CaptureNotifications.UNDO_MS + 5_000L;
     }
 
     static synchronized void refreshNotification(Context context) {

@@ -2,4 +2,6 @@
 <resources>
     <!-- The page colour (c-page) in src/design-system/tokens.css: the app is dark only. -->
     <color name="meridian_page">#14161F</color>
+    <!-- The accent on the board's capture notification. -->
+    <color name="meridian_indigo">#5B66F0</color>
 </resources>

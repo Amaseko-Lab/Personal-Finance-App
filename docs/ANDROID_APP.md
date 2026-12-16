@@ -52,20 +52,26 @@ digits) and pre-selected next time.
 
 ## Local purchase notifications
 
-When an alert is queued, Meridian posts one local notification on the
-**Purchases to confirm** channel (default importance). Further queued alerts
-update the same notification with a count. For one readable alert it shows
-only the currency, exact amount and merchant; other formats use "A new card
-alert is ready to review". The full alert, card details and contact text are
-never copied into Meridian's notification. Notification content is private
-on the lock screen. No server, push service or network host is involved.
+When an alert is queued, Meridian posts a local notification on the
+**Purchases to confirm** channel (default importance), laid out as on the
+design board. The oldest purchase gets its own notification, titled with the
+currency, exact amount and merchant ("SGD 9.45 at McDonald's"); a MariBank
+card authorisation that names no shop reads "SGD 81.00 card payment" and
+says it is pending. Any other purchases share one "2 more purchases to
+confirm" notification listing up to two of them. A DBS (or MariBank) alert and
+the matching Google Wallet alert, same amount within ten minutes, count as one
+purchase, as in the app. Formats it cannot read exactly use "A new card alert
+is ready to review". The full alert, card digits and contact text are never
+copied into Meridian's notifications. Notification content is private on the
+lock screen. No server, push service or network host is involved.
 
-Tap it to open Transactions with Captured spending open, whether Meridian is
-already running or starting from closed. This also works before the first
-account is created; an account is still required to save a purchase. Confirm,
-skip or dismiss alerts to update the reminder; an empty queue clears it. The
-notification count reflects queued alerts, while the review panel still groups
-matching DBS and Wallet alerts into one purchase.
+Tap a notification, or **Review**, to open Transactions with Captured spending
+open, whether Meridian is already running or starting from closed. This also
+works before the first account is created; an account is still required to
+save a purchase. **Not a purchase** takes that purchase's alerts off the queue
+without opening Meridian and leaves a "Dismissed" notice with **Undo** for 30
+seconds (`CaptureActionReceiver`, not exported). Confirm, skip or dismiss alerts
+in the app to update the notifications; an empty queue clears them.
 
 **Android 13+:** Captured spending shows **Turn on notifications** when
 Meridian's posting permission is missing and reminders are on in Meridian. This permission is separate from
