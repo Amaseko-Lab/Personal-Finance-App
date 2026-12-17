@@ -314,7 +314,7 @@ function AddScreen(): ReactElement {
   }
 
   const modes = active.length > 1 ? MODES : MODES.filter((m) => m.id !== 'transfer');
-  const sign = mode === 'expense' ? '− ' : mode === 'income' ? '+ ' : '';
+  const sign = mode === 'expense' ? '−' : mode === 'income' ? '+' : '';
   const shown = allCategories ? ranked : ranked.slice(0, FIRST_CATEGORIES);
   const categories = categoryId !== '' && !shown.some((c) => c.id === categoryId)
     ? [...shown, ...ranked.filter((c) => c.id === categoryId)]
@@ -390,8 +390,8 @@ function AddScreen(): ReactElement {
         <>
           <div className="add-flow__details">
             <p className="add-flow__pill">
-              <span className="add-flow__pill-cur">{sign}{account.currency}</span>
-              <span className="add-flow__pill-value">{amountLabel(amount, decimals)}</span>
+              <span className="add-flow__pill-cur">{account.currency}</span>
+              <span className="add-flow__pill-value">{sign}{amountLabel(amount, decimals)}</span>
             </p>
 
             {isTransfer ? (

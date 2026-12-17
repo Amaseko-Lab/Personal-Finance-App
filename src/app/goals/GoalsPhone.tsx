@@ -321,7 +321,7 @@ export function PhoneGoalDetail({ row, model, onAdd, onEditContribution }: {
                     <span className="goals-phone__add-when">{formatDate(c.date)}</span>
                   </span>
                   <span className={c.amount.isNegative() ? 'goals-phone__add-amt goals-phone__add-amt--out' : 'goals-phone__add-amt'}>
-                    {c.amount.isNegative() ? '−' : '+'} {cur} {plainAmount(c.amount)}
+                    {cur} {c.amount.isNegative() ? '−' : '+'}{plainAmount(c.amount)}
                   </span>
                 </button>
               </li>

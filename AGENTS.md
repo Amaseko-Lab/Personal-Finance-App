@@ -37,6 +37,11 @@ npm run build                     # typecheck + production build
 npm run test:e2e                  # Chromium E2E (needs `npx playwright install chromium`)
 ```
 
+CI skips the browser tests on pull requests to save GitHub Actions minutes.
+Run `npm run test:e2e` locally before you push wherever a Chromium is
+available, and say in the PR when it wasn't. The full CI run, browser tests
+included, is started by hand (workflow_dispatch) before a release.
+
 Some UI tests are load-sensitive under a full parallel run (see
 CURRENT_STATE); re-run a single failing file alone before calling it a
 regression.
