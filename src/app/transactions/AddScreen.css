@@ -183,9 +183,24 @@
   cursor: pointer;
 }
 
-/* Next and Save: the gradient button at the bottom. */
+/* Next and Save: the gradient button at the bottom. It stays in view on short screens
+   (a phone browser's own bars take height), so you never scroll to reach it. */
 .add-flow__foot {
-  padding-top: var(--space-1);
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  background: var(--m-bg);
+}
+
+/* Short screens (a phone browser with its address bar): tighter pad and amount, so the
+   whole Amount step fits without scrolling. */
+@media (max-height: 820px) {
+  .add-flow { gap: var(--space-2); }
+  .add-flow__amount { min-height: 96px; }
+  .add-flow__key { height: 52px; }
+  .add-flow__pad { gap: 8px; }
 }
 
 .add-flow__foot--line {

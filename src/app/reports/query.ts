@@ -30,7 +30,7 @@
  *     account) as of the period end, with the change over the period.
  */
 
-import { month, monthEndDate, monthStartDate, shiftMonth, type Month } from '../../domain/budget/month';
+import { compareMonths, month, monthEndDate, monthStartDate, shiftMonth, type Month } from '../../domain/budget/month';
 import type { Account, AccountType } from '../../domain/ledger/account';
 import type { Category } from '../../domain/categorization/category';
 import type { CalendarDate } from '../../domain/ledger/calendar-date';
@@ -218,6 +218,12 @@ export interface ReportsModel {
   readonly incomeMix: IncomeSeries;
   /** Monthly cleared ordinary flow for the {@link REPORT_MONTHS} ending at the selected month. */
   readonly cashFlow: MonthlyFlowSeries;
+  /**
+   * The phone Money in/out bars: {@link RECENT_FLOW_MONTHS} months that stay put while the
+   * selected month moves inside them (see {@link recentFlowEnd}). Only built when
+   * `flowThrough` is passed.
+   */
+  readonly recentFlow?: readonly MonthlyFlowPeriod[];
   /** Totals, averages and savings rate for the period. */
   readonly cashFlowSummary: CashFlowSummary;
   readonly categoryTrends: CategoryTrends;
@@ -233,6 +239,22 @@ export interface ReportsModel {
 export interface ReportsOptions {
   readonly months?: number;
   readonly period?: ReportPeriod;
+  /** The latest month the Money in/out bars should reach (usually this month); builds `recentFlow`. */
+  readonly flowThrough?: Month;
+}
+
+/** How many months the phone Money in/out bars show. */
+export const RECENT_FLOW_MONTHS = 6;
+
+/**
+ * The last month of the Money in/out bars. The bars end at `through` (this month) so later
+ * months stay in view when an earlier one is picked; they only move when the pick falls
+ * outside them (after `through`, or more than `size - 1` months before it).
+ */
+export function recentFlowEnd(selected: Month, through: Month, size: number = RECENT_FLOW_MONTHS): Month {
+  if (compareMonths(selected, through) >= 0) return selected;
+  if (compareMonths(selected, shiftMonth(through, -(size - 1))) >= 0) return through;
+  return shiftMonth(selected, size - 1);
 }
 
 /** Value descending (exact integers), then label, then id — a total order. */
@@ -340,7 +362,7 @@ export async function loadReports(
   const periodFlow = flowOf(range.from, range.to);
 
   // --- Cash flow --------------------------------------------------------------------
-  const flowPeriods: MonthlyFlowPeriod[] = monthSequence(selected, months).map((m) => {
+  const flowPeriodOf = (m: Month): MonthlyFlowPeriod => {
     const from = monthStartDate(m);
     const to = monthEndDate(m);
     const flow = flowOf(from, to);
@@ -356,7 +378,11 @@ export async function loadReports(
       sourcePeriod: { from, to },
       netTone: toneOf(net),
     };
-  });
+  };
+  const flowPeriods: MonthlyFlowPeriod[] = monthSequence(selected, months).map(flowPeriodOf);
+  const recentFlow = options?.flowThrough === undefined
+    ? undefined
+    : monthSequence(recentFlowEnd(selected, options.flowThrough), RECENT_FLOW_MONTHS).map(flowPeriodOf);
   const periodSpending = periodFlow.expense.abs();
   const periodNet = periodFlow.income.plus(periodFlow.expense);
   const monthCount = range.months.length;
@@ -470,6 +496,7 @@ export async function loadReports(
       currency,
       periods: flowPeriods,
     },
+    ...(recentFlow === undefined ? {} : { recentFlow }),
     cashFlowSummary,
     categoryTrends: {
       previousRange: { from: previousFrom, to: previousTo, label: monthsLabel(previousMonths) },

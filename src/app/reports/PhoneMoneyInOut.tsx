@@ -4,7 +4,8 @@
  * Opened from Home's money flow card (`/reports?view=flow`). One month at a
  * time: the net cash flow, the last six months as paired in/out bars (tap one
  * to pick that month), a Money in / Money out switch, the chosen side's
- * categories, and the month's latest transactions. Every amount is the reports
+ * categories, and the month's latest transactions. The bars end at this month
+ * so later months stay in view when an earlier one is picked. Every amount is the reports
  * read model's exact `Money`; bar heights are geometry only.
  */
 
@@ -56,8 +57,12 @@ export function PhoneMoneyInOut({ model, data, monthControl }: {
   const currency = model.currency;
 
   const bars = useMemo(() => {
+    // The bars stay put while you move between their months (`recentFlow`), so picking
+    // October still shows November and December. Older models fall back to six months
+    // ending at the selected one.
     const first = shiftMonth(model.month, -(BAR_MONTHS - 1));
-    const periods = model.cashFlow.periods.filter((p) => compareMonths(p.month, first) >= 0 && compareMonths(p.month, model.month) <= 0);
+    const periods = model.recentFlow
+      ?? model.cashFlow.periods.filter((p) => compareMonths(p.month, first) >= 0 && compareMonths(p.month, model.month) <= 0);
     // Geometry only: the tallest bar of the six fills the chart.
     let max = 0n;
     for (const period of periods) {
@@ -116,7 +121,8 @@ export function PhoneMoneyInOut({ model, data, monthControl }: {
           <h2 id="money-flow-chart" className="money-flow__hidden">Money in and out, last {bars.length} months</h2>
           <div className="money-flow__bars" role="group" aria-label="Choose a month">
             {bars.map(({ period, inPct, outPct }) => {
-              const on = compareMonths(period.month, model.month) === 0;
+              // Follow the pick at once, before the new month's figures arrive.
+              const on = compareMonths(period.month, data.selected) === 0;
               return (
                 <button key={period.id} type="button" className="money-flow__bar m-press" aria-pressed={on}
                   aria-label={`${formatMonthLabel(period.month)}: money in ${formatMoney(period.income)}, money out ${formatMoney(period.spending)}`}

@@ -131,7 +131,7 @@ describe('on a phone', () => {
     expect(amount).toHaveProperty('value', '12.50');
     await press(user, 'Delete last digit');
     expect(amount).toHaveProperty('value', '12.5');
-    expect(screen.getByText('Checking')).toBeDefined();
+    expect(screen.getByText('From Checking')).toBeDefined();
     await next(user);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Details' })).toBeDefined();
@@ -195,9 +195,12 @@ describe('on a phone', () => {
     await screen.findByLabelText('Amount in SGD');
     const group = screen.getByRole('radiogroup', { name: 'Money out or in' });
     expect(within(group).getAllByRole('radio').map((b) => b.textContent)).toEqual(['− Money out', '+ Money in', 'Transfer']);
+    // The line under the amount names the account, and which way the money goes.
+    const account: Record<string, string> = { '+ Money in': 'Into Checking', Transfer: 'From Checking', '− Money out': 'From Checking' };
     for (const name of ['+ Money in', 'Transfer', '− Money out']) {
       await user.click(radio(name));
       expect(within(group).getAllByRole('radio').filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.textContent)).toEqual([name]);
+      expect(screen.getByText(account[name]!)).toBeDefined();
     }
   });
 
@@ -315,7 +318,7 @@ describe('on a phone', () => {
     localStorage.setItem(LAST_ADD_ACCOUNT_KEY, 'savings');
     await mount((s) => s.accounts.create(createAccount({ id: 'savings', name: 'Savings', type: 'savings', currency: 'SGD' })).then(() => undefined));
     await screen.findByLabelText('Amount in SGD');
-    expect(screen.getByText('Savings')).toBeDefined();
+    expect(screen.getByText('From Savings')).toBeDefined();
     await press(user, '1');
     await next(user);
     expect(screen.getByLabelText('Account')).toHaveProperty('value', 'savings');
