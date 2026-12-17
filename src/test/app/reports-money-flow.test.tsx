@@ -9,7 +9,7 @@ import { StoreProvider, StoreReady } from '../../app/store/StoreProvider';
 import { createMemoryStore, type Store } from '../../store';
 
 let stores: Store[] = [];
-afterEach(async () => { cleanup(); vi.unstubAllGlobals(); await Promise.all(stores.map((s) => s.close())); stores = []; });
+afterEach(async () => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); await Promise.all(stores.map((s) => s.close())); stores = []; });
 
 const phone = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 767px)', media: query, addEventListener: () => {}, removeEventListener: () => {} }));
 
@@ -37,6 +37,8 @@ async function renderReports(path: string): Promise<void> {
 describe('phone Money in/out (Meridian redesign)', () => {
   it('shows the month net, six month bars, and switches between money in and money out', async () => {
     phone();
+    // "This month" is September 2026, so the bars run April to September.
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 8, 15, 12));
     const user = userEvent.setup();
     await renderReports('/reports?month=2026-08&view=flow');
     expect(await screen.findByRole('heading', { level: 1, name: 'Money in/out' })).toBeDefined();
@@ -60,8 +62,26 @@ describe('phone Money in/out (Meridian redesign)', () => {
     for (const link of within(incomeList).getAllByRole('link')) expect(link.getAttribute('href')).toContain('/transactions');
 
     await user.click(months[0]!);
-    expect(document.body.dataset.location).toContain('month=2026-03');
+    expect(document.body.dataset.location).toContain('month=2026-04');
     expect(document.body.dataset.location).toContain('view=flow');
+  });
+
+  it('keeps later months in view and the screen up when an earlier month is picked', async () => {
+    phone();
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 8, 15, 12));
+    const user = userEvent.setup();
+    await renderReports('/reports?month=2026-09&view=flow');
+    await screen.findByTestId('money-flow-net');
+    const ticks = () => within(screen.getByRole('group', { name: 'Choose a month' })).getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label')!.split(':')[0]);
+    expect(ticks()).toEqual(['April 2026', 'May 2026', 'June 2026', 'July 2026', 'August 2026', 'September 2026']);
+
+    await user.click(within(screen.getByRole('group', { name: 'Choose a month' })).getByRole('button', { name: /^June 2026/ }));
+    // The pick shows straight away and the screen never drops to the loading skeleton.
+    expect(within(screen.getByRole('group', { name: 'Choose a month' })).getByRole('button', { name: /^June 2026/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText('Loading reports…')).toBeNull();
+    await screen.findByText('Jun 2026');
+    expect(ticks()).toEqual(['April 2026', 'May 2026', 'June 2026', 'July 2026', 'August 2026', 'September 2026']);
   });
 
   it('lists the month latest transactions, each opening its details', async () => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { loadReports, reportDrill, UNCATEGORIZED_ID, type ReportsModel } from '../../app/reports/query';
+import { loadReports, recentFlowEnd, reportDrill, UNCATEGORIZED_ID, type ReportsModel } from '../../app/reports/query';
 import { seedReports } from '../../app/store/state-reporter';
 import { loadOverview } from '../../app/overview/query';
 import { loadBudgetMonth } from '../../app/budget/query';
@@ -12,6 +12,7 @@ import { createTransaction } from '../../domain/ledger/transaction';
 import { createCategory } from '../../domain/categorization/category';
 import { Money } from '../../domain/money/money';
 import { createMemoryStore, type Store } from '../../store';
+import { month } from '../../domain/budget/month';
 
 const usd = (s: string): Money => Money.fromDecimalString(s, 'USD');
 
@@ -151,6 +152,19 @@ describe('loadReports — the seeded Stage 14 corpus', () => {
     });
     await loadReports(spy, '2026-08');
     expect(Object.fromEntries(counts)).toEqual({ 'accounts.list': 1, 'transactions.list': 1, 'categories.list': 1 });
+  });
+});
+
+describe('recentFlowEnd — the Money in/out bars window', () => {
+  const m = (v: string) => month(v);
+  it('ends at this month while the pick is inside the six months', () => {
+    expect(recentFlowEnd(m('2026-12'), m('2026-12'))).toBe('2026-12');
+    expect(recentFlowEnd(m('2026-10'), m('2026-12'))).toBe('2026-12');
+    expect(recentFlowEnd(m('2026-07'), m('2026-12'))).toBe('2026-12');
+  });
+  it('moves only when the pick falls outside', () => {
+    expect(recentFlowEnd(m('2026-06'), m('2026-12'))).toBe('2026-11');
+    expect(recentFlowEnd(m('2027-02'), m('2026-12'))).toBe('2027-02');
   });
 });
 

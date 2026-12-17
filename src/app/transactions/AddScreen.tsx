@@ -356,7 +356,8 @@ function AddScreen(): ReactElement {
                 aria-invalid={amountError !== null || undefined} aria-describedby={amountError !== null ? 'add-amount-error' : undefined}
                 onChange={(e) => type(e.target.value)} />
             </span>
-            <span className="add-flow__account">{isTransfer ? `From ${account.name}` : account.name}</span>
+            {/* The account it's saved to (the last one you used); changed on the next step. */}
+            <span className="add-flow__account">{mode === 'income' ? `Into ${account.name}` : `From ${account.name}`}</span>
             {amountError !== null && <p id="add-amount-error" className="add-flow__error" role="alert">{amountError}</p>}
           </div>
 

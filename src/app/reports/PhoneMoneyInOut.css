@@ -82,6 +82,19 @@
 .money-flow__out {
   width: 8px;
   border-radius: 4px 4px 0 0;
+  transition: height 220ms ease-out;
+}
+
+.money-flow__bar,
+.money-flow__pair {
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, opacity 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .money-flow__in,
+  .money-flow__out,
+  .money-flow__bar,
+  .money-flow__pair { transition: none; }
 }
 
 .money-flow__in { background: var(--m-positive); }

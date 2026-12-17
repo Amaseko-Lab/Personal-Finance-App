@@ -7,7 +7,9 @@
  *     addressable and reproducible after reload;
  *   - one `loadReports` per selected month, guarded by a request identity so a
  *     slower response for a previous month can never render under a newer one;
- *   - a data-revision bump (restore) re-reads the Store.
+ *   - a data-revision bump (restore) re-reads the Store;
+ *   - the last model stays shown while the next month loads (`loading` is true),
+ *     so a month change doesn't flash a skeleton.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -80,7 +82,8 @@ export function useReports(store: Store): ReportsData {
     requestId.current = current;
     setLoading(true);
     setError(null);
-    setModel(null);
+    // The previous month's model stays on screen until the new one is ready, so changing
+    // month doesn't flash a loading skeleton. `loading` stays true meanwhile.
     void (async () => {
       try {
         if (urlMonth === undefined) {
@@ -95,18 +98,19 @@ export function useReports(store: Store): ReportsData {
           setSearchParams(sp, { replace: true });
           return;
         }
-        const next = await loadReports(store, selected, { period });
+        const next = await loadReports(store, selected, view === 'flow' ? { period, flowThrough: currentGoalsMonth() } : { period });
         if (current !== requestId.current) return;
         setModel(next);
       } catch (caught) {
         if (current !== requestId.current) return;
+        setModel(null);
         setError(asError(caught));
       } finally {
         if (current === requestId.current) setLoading(false);
       }
     })();
     return () => { requestId.current += 1; };
-  }, [store, selected, urlMonth, period, revision, attempt, searchParams, setSearchParams]);
+  }, [store, selected, urlMonth, period, view, revision, attempt, searchParams, setSearchParams]);
 
   const select = useCallback(
     (value: Month): void => {

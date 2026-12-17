@@ -791,7 +791,8 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
     );
   }
 
-  if (data.loading || data.model === null) {
+  // Only the first load shows the skeleton; a month change keeps the last report until the next is ready.
+  if (data.model === null) {
     return (
       <>
         <Header data={data} />
@@ -814,7 +815,7 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
     return (
       <>
         <Header data={data} />
-        <div className="reports-page reports-page--flow">
+        <div className="reports-page reports-page--flow" aria-busy={data.loading}>
           <PhoneMoneyInOut model={model} data={data} monthControl={<MonthControl data={data} />} />
         </div>
       </>
@@ -828,7 +829,7 @@ export function ReportsPage({ data }: { readonly data: ReportsData }): ReactElem
       intro="Where cleared money came from and went, by category and over time, and what you own and owe. Pending transactions are excluded."
       showViews={model.hasAnyTransaction}
     />
-    <div className="reports-page">
+    <div className="reports-page" aria-busy={data.loading}>
 
       {!model.hasAnyTransaction ? (
         <EmptyState
