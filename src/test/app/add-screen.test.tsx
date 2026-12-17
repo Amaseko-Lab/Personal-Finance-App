@@ -136,7 +136,7 @@ describe('on a phone', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Details' })).toBeDefined();
     expect(screen.queryByRole('group', { name: 'Number pad' })).toBeNull();
-    expect(document.querySelector('.add-flow__pill')?.textContent).toBe('− SGD12.50');
+    expect(document.querySelector('.add-flow__pill')?.textContent).toBe('SGD−12.50');
     await user.type(screen.getByLabelText('Where'), 'Kopi & Toast');
     await user.click(within(screen.getByRole('group', { name: 'Category' })).getByRole('button', { name: 'Food' }));
     await save(user);
@@ -178,7 +178,7 @@ describe('on a phone', () => {
     expect(radio('− Money out').getAttribute('aria-checked')).toBe('false');
     await press(user, '3', '0');
     await next(user);
-    expect(document.querySelector('.add-flow__pill')?.textContent).toBe('+ SGD30.00');
+    expect(document.querySelector('.add-flow__pill')?.textContent).toBe('SGD+30.00');
     await save(user);
     await screen.findByText('Saved · SGD 30.00');
     const [saved, ...rest] = await store.transactions.list();

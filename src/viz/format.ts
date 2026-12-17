@@ -22,20 +22,38 @@ import type { Money } from '../domain/money/money';
 /** The explicit minus glyph used for every negative financial value. */
 export const MINUS_SIGN = '−';
 
+/** True for a currency part that is a letter code ("SGD") rather than a symbol ("$"). */
+function isCurrencyCode(part: Intl.NumberFormatPart): boolean {
+  return part.type === 'currency' && /^[A-Z]{3}$/.test(part.value);
+}
+
+/**
+ * Puts a sign glyph into Intl currency parts. With a symbol the sign leads
+ * ("−$28.46"); with a letter code it follows the code and sits on the figure
+ * ("SGD −28.46"), as the redesign shows it, never in front of the code.
+ */
+export function withSign(parts: readonly Intl.NumberFormatPart[], sign: string): Intl.NumberFormatPart[] {
+  if (sign === '') return [...parts];
+  const signPart: Intl.NumberFormatPart = { type: sign === '+' ? 'plusSign' : 'minusSign', value: sign };
+  const first = parts.findIndex((part) => part.type === 'integer' || part.type === 'nan' || part.type === 'infinity');
+  if (first < 0 || !parts.slice(0, first).some(isCurrencyCode)) return [signPart, ...parts];
+  return [...parts.slice(0, first), signPart, ...parts.slice(first)];
+}
+
 /**
  * Locale-formatted currency text of the *magnitude*, with no sign glyph of our
  * own (callers decide the sign via {@link exactSignedCellText}). Matches the
  * repo's `MoneyText` technique: Intl formats the exact decimal string, so no
  * intermediate float ever appears.
  */
-function formatMagnitude(money: Money): string {
+function formatMagnitude(money: Money, sign = ''): string {
   const magnitude = money.isNegative() ? money.negated() : money;
-  return new Intl.NumberFormat('en-US', {
+  const parts = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: money.currency,
     currencySign: 'standard',
-  })
-    .formatToParts(magnitude.toDecimalString() as unknown as number)
+  }).formatToParts(magnitude.toDecimalString() as unknown as number);
+  return withSign(parts, sign)
     .map((part) => part.value)
     .join('');
 }
@@ -53,10 +71,10 @@ export interface SignedOptions {
  */
 export function exactSignedCellText(money: Money, options?: SignedOptions): string {
   if (money.isNegative()) {
-    return `${MINUS_SIGN}${formatMagnitude(money)}`;
+    return formatMagnitude(money, MINUS_SIGN);
   }
   if (options?.showPlus === true) {
-    return `+${formatMagnitude(money)}`;
+    return formatMagnitude(money, '+');
   }
   return formatMagnitude(money);
 }
@@ -76,17 +94,16 @@ export function shortAxisMoneyLabel(money: Money): string {
     // Below one thousand we gain nothing from compaction — keep the exact text.
     return exactSignedCellText(money);
   }
-  const core = new Intl.NumberFormat('en-US', {
+  const parts = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: money.currency,
     notation: 'compact',
     maximumFractionDigits: 1,
     minimumFractionDigits: 0,
-  })
-    .formatToParts(decimal as unknown as number)
+  }).formatToParts(decimal as unknown as number);
+  return withSign(parts, negative ? MINUS_SIGN : '')
     .map((part) => part.value)
     .join('');
-  return negative ? `${MINUS_SIGN}${core}` : core;
 }
 
 /**

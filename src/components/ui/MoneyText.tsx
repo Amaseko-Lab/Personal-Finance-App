@@ -13,6 +13,7 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { Money } from '../../domain/money/money';
 import type { CurrencyCode } from '../../domain/money/currency';
+import { withSign } from '../../viz/format';
 
 /** Visual tone. `neutral` is the default — semantics come from the caller. */
 export type Tone = 'neutral' | 'positive' | 'negative' | 'attention' | 'muted' | 'spending';
@@ -69,16 +70,15 @@ function currencyParts(magnitude: Money): Intl.NumberFormatPart[] {
 
 /**
  * The same text {@link MoneyText} renders, as a plain string — for accessible
- * names and messages ("Select Whole Foods, 2026-08-02, −$150.00").
+ * names and messages ("Select Whole Foods, 2026-08-02, −$150.00" or "SGD −150.00").
  */
 export function formatMoney(value: Money, sign: 'auto' | 'signed' = 'auto'): string {
   const negative = value.minorUnits < 0n;
   const magnitude = negative ? value.negated() : value;
   const signGlyph = negative ? '−' : sign === 'signed' ? '+' : '';
-  const formatted = currencyParts(magnitude)
+  return withSign(currencyParts(magnitude), signGlyph)
     .map((p) => p.value)
     .join('');
-  return `${signGlyph}${formatted}`;
 }
 
 /**
@@ -99,7 +99,7 @@ export function MoneyText({
   const signGlyph = negative ? '−' : sign === 'signed' ? '+' : '';
   const effectiveTone: Tone =
     mutedZero && value.isZero() ? 'muted' : tone;
-  const parts = currencyParts(magnitude);
+  const parts = withSign(currencyParts(magnitude), signGlyph);
   const isCode = (part: Intl.NumberFormatPart): boolean => part.type === 'currency' && /^[A-Z]{3}$/.test(part.value);
   const formatted = quietCode && parts.some(isCode)
     ? parts.map((part, index) => isCode(part) ? <span key={index} className="num__code">{part.value}</span> : part.value)
@@ -114,7 +114,6 @@ export function MoneyText({
         whiteSpace: 'nowrap',
       }}
     >
-      {signGlyph}
       {formatted}
     </span>
   );
@@ -165,13 +164,12 @@ export function DeltaText({ value, positiveIsGood = true, signed = true }: Delta
   const tone: Tone = zero ? 'muted' : negative ? (positiveIsGood ? 'negative' : 'positive') : positiveIsGood ? 'positive' : 'negative';
   const arrow = zero ? '·' : negative ? '↓' : '↑';
   const signGlyph = zero ? '' : negative ? '−' : signed ? '+' : '';
-  const formatted = currencyParts(magnitude)
+  const formatted = withSign(currencyParts(magnitude), signGlyph)
     .map((p) => p.value)
     .join('');
   return (
     <span className="num" style={{ ...toneStyle[tone], whiteSpace: 'nowrap' }}>
-      <span aria-hidden="true">{arrow}</span> {signGlyph}
-      {formatted}
+      <span aria-hidden="true">{arrow}</span> {formatted}
     </span>
   );
 }
