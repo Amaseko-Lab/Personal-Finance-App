@@ -181,7 +181,7 @@ for (const width of [375, 768, 1024, 1440]) {
           expect(lastBottom, `${path}: end of page under the assistant`).toBeLessThanOrEqual(box.y);
           await page.evaluate(() => window.scrollTo(0, 0));
         }
-        for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Settings']) {
+        for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Money owed', 'Settings']) {
           await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
         }
         const label = sidebar.locator('.meridian-nav__label').first();
@@ -212,7 +212,7 @@ test('tablet keyboard order and route focus survive resizing through phone and d
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Tab');
   const sidebar = page.locator('.meridian-sidebar');
-  for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Settings']) {
+  for (const label of ['Overview', 'Transactions', 'Budget', 'Goals', 'Plan', 'Reports', 'Investments', 'Money owed', 'Settings']) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
   }

@@ -9,7 +9,7 @@
  */
 
 import type { ComponentType } from 'react';
-import { LayoutDashboard, ArrowLeftRight, Wallet, Target, PieChart, Settings, ChartColumn, Briefcase, MessageCircle, House, Plus, Menu } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, Wallet, Target, PieChart, Settings, ChartColumn, Briefcase, MessageCircle, House, Plus, Menu, HandCoins } from 'lucide-react';
 
 export interface NavSection {
   readonly id: string;
@@ -33,13 +33,14 @@ export const PRIMARY_NAV: readonly NavSection[] = [
 
 /**
  * The quiet secondary list in the desktop sidebar footer. Reports (Stage 14) and
- * Investments (Stage 15) are non-primary destinations (like `/net-worth`): the
+ * Investments (Stage 15) and Money owed are non-primary destinations (like `/net-worth`): the
  * primary bar stays at five items. Reports is also reachable from the Overview
  * month-flow section and Investments from the Overview account balances.
  */
 export const SECONDARY_NAV: readonly NavSection[] = [
   { id: 'reports', label: 'Reports', path: '/reports', Icon: ChartColumn },
   { id: 'investments', label: 'Investments', path: '/investments', Icon: Briefcase },
+  { id: 'owed', label: 'Money owed', path: '/owed', Icon: HandCoins },
   { id: 'settings', label: 'Settings', path: '/settings', Icon: Settings },
 ];
 
@@ -63,7 +64,7 @@ export const MOBILE_NAV: readonly NavSection[] = [
 
 /**
  * The phone More page, in the redesign's order (Meridian phone redesign, More screen): Portfolio
- * first, then Budget, Goals, Plan, Reports and Settings. Portfolio is the phone's name for the
+ * first, then Budget, Goals, Plan, Reports, Money owed and Settings (More groups Money owed under Planning). Portfolio is the phone's name for the
  * Investments page; the route stays `/investments`.
  */
 export const MOBILE_MORE_NAV: readonly NavSection[] = [
@@ -75,6 +76,6 @@ export const MOBILE_MORE_NAV: readonly NavSection[] = [
 /** The More page's groups (approved board: More.dc.html), by `MOBILE_MORE_NAV` id. */
 export const MORE_GROUPS: readonly { readonly id: string; readonly title: string; readonly items: readonly string[] }[] = [
   { id: 'investing', title: 'Investing', items: ['investments'] },
-  { id: 'planning', title: 'Planning', items: ['budget', 'goals', 'plan'] },
+  { id: 'planning', title: 'Planning', items: ['budget', 'goals', 'plan', 'owed'] },
   { id: 'app', title: 'App', items: ['reports', 'settings'] },
 ];

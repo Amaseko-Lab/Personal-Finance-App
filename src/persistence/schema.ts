@@ -384,3 +384,27 @@ CREATE TABLE transaction_attachments (
   CHECK(note IS NOT NULL OR receipt_data IS NOT NULL)
 );
 `;
+
+/**
+ * V12: money owed (who owes the person, and whom they owe), with an optional
+ * reminder. Additive. Rows are notes, never ledger facts: nothing here changes a
+ * balance. `settled_transaction_id` names the transaction the person linked when
+ * marking an item settled; it is deliberately not a foreign key, so no ledger
+ * write (an edit that rewrites a transaction row, a restore) can be blocked by or
+ * cascade into an owed item. A link to a transaction that no longer exists reads
+ * as "settled" with no link.
+ */
+export const SCHEMA_V12_ADDITIONS = `
+CREATE TABLE owed_items (
+  id                     TEXT PRIMARY KEY CHECK(length(id) > 0),
+  person                 TEXT NOT NULL CHECK(length(person) BETWEEN 1 AND 80),
+  direction              TEXT NOT NULL CHECK(direction IN ('owed_to_me','i_owe')),
+  amount_cents           INTEGER NOT NULL CHECK(typeof(amount_cents) = 'integer' AND amount_cents > 0),
+  currency               TEXT NOT NULL CHECK(length(currency) = 3),
+  note                   TEXT CHECK(note IS NULL OR length(note) BETWEEN 1 AND 200),
+  created_on             TEXT NOT NULL CHECK(length(created_on) = 10),
+  remind_at              TEXT CHECK(remind_at IS NULL OR length(remind_at) = 16),
+  settled_on             TEXT CHECK(settled_on IS NULL OR length(settled_on) = 10),
+  settled_transaction_id TEXT CHECK(settled_transaction_id IS NULL OR (length(settled_transaction_id) > 0 AND settled_on IS NOT NULL))
+);
+`;

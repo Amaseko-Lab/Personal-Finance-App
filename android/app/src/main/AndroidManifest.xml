@@ -32,6 +32,17 @@
             android:name=".CaptureActionReceiver"
             android:exported="false" />
 
+        <!-- Money owed reminders: Meridian's own alarms, plus restart and app update, after which
+             Android has dropped every alarm and they are set again. Only the system reaches it. -->
+        <receiver
+            android:name=".OwedReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Bank alert capture: the person grants notification access in Android settings. -->
         <service
             android:name=".NotificationCaptureListener"
@@ -65,4 +76,7 @@
     <!-- App lock: Android's own fingerprint or face prompt (AppLockPlugin). A normal permission;
          nothing is asked of the person at install. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Money owed reminders come back after the phone restarts. A normal permission;
+         nothing is asked of the person at install. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

@@ -174,6 +174,7 @@ function singleCurrencyBackup(formatVersion = BACKUP_FORMAT_VERSION) {
     ...(formatVersion >= 4 ? { planScenarios: [] } : {}),
     ...(formatVersion >= 6 ? { recurringItems: [] } : {}),
     ...(formatVersion >= 7 ? { attachments: [] } : {}),
+    ...(formatVersion >= 8 ? { owedItems: [] } : {}),
   };
 }
 

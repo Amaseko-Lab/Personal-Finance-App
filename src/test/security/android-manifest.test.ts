@@ -15,10 +15,17 @@ describe('Android manifest', () => {
     expect(manifest).toContain('<uses-permission android:name="android.permission.USE_BIOMETRIC" />');
   });
 
+  it('declares RECEIVE_BOOT_COMPLETED so money owed reminders survive a restart, a normal permission with no prompt', () => {
+    expect(manifest).toContain('<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />');
+    // The receiver is not exported: only the system and Meridian's own alarms reach it.
+    expect(manifest).toMatch(/android:name="\.OwedReminderReceiver"\s+android:exported="false"/);
+  });
+
   it('asks for no other new permissions', () => {
     const permissions = [...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map((m) => m[1]);
     expect(permissions.sort()).toEqual([
-      'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.USE_BIOMETRIC',
+      'android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS',
+      'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.USE_BIOMETRIC',
     ]);
   });
 });

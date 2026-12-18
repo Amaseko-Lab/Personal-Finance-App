@@ -41,6 +41,7 @@ export type { ImportBatch, ImportProvenance, ImportCommitInput, ImportBatchRepos
 export type { PlanScenarioRepository } from './plan-repository';
 export type { RecurringItemRepository } from './recurring-repository';
 export type { AttachmentSummary, TransactionAttachmentRepository } from './attachment-repository';
+export type { OwedItemRepository } from './owed-repository';
 
 export {
   BACKUP_FORMAT_VERSION,

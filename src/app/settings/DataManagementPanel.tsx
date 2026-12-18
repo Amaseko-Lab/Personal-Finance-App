@@ -302,6 +302,7 @@ export function DataManagementPanel({
                   ['Planning scenarios', c.planScenarios, false],
                   ['Repeating bills', c.recurringItems, false],
                   ['Notes and receipt photos', c.attachments, false],
+                  ['Money owed', c.owedItems, false],
                   ['Format version', data.summary.formatVersion, false],
                   ['Source schema version', data.summary.schemaVersion, false],
                   ['Currency', data.summary.currency, false],

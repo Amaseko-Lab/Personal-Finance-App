@@ -369,6 +369,51 @@ carries them is rejected. Each item's account, currency, category, frequency,
 dates and day are validated before the restore writes anything. Drive sync
 carries them, because it syncs the backup snapshot.
 
+### Money owed — shipped (V12, actual)
+
+Schema version 12 adds one table (additive; no existing table, column or row
+changed). Actual DDL lives in `src/persistence/schema.ts`
+(`SCHEMA_V12_ADDITIONS`):
+
+```sql
+CREATE TABLE owed_items (
+  id                     TEXT PRIMARY KEY,
+  person                 TEXT NOT NULL,     -- who, 1-80 characters
+  direction              TEXT NOT NULL,     -- owed_to_me | i_owe
+  amount_cents           INTEGER NOT NULL,  -- integer minor units, > 0
+  currency               TEXT NOT NULL,
+  note                   TEXT,              -- optional, up to 200 characters
+  created_on             TEXT NOT NULL,     -- 'YYYY-MM-DD'
+  remind_at              TEXT,              -- 'YYYY-MM-DDTHH:MM', the phone's local time
+  settled_on             TEXT,              -- 'YYYY-MM-DD' once settled
+  settled_transaction_id TEXT               -- optional link; needs settled_on
+);
+```
+
+A row is a **note, never a ledger fact**: nothing in the ledger, budget or
+reports reads it, and settling only stamps the row (optionally with the id of
+the transaction that looked like the money moving). The link has no foreign
+key, so deleting that transaction never deletes the note.
+
+Reminders: on Android, `OwedRemindersPlugin` receives the full list of open
+reminders still to come after every write, store load and restore, and
+`OwedReminders` schedules each with `AlarmManager.setAndAllowWhileIdle`
+(inexact, no exact-alarm permission). The list is kept in the app's
+SharedPreferences so `OwedReminderReceiver` can schedule it again after a
+reboot or an app update (`RECEIVE_BOOT_COMPLETED`, a normal permission with no
+prompt). The notification channel is `meridian_money_owed`, private on the lock
+screen, and tapping a reminder opens `/owed`. The web version stores and shows
+the items but posts no notifications.
+
+Repository: `OwedItemRepository` in `src/store/owed-repository.ts`
+(`store.owedItems`: `list` / `get` / `save` / `delete`).
+
+Backups emit **format version 8**, which requires `owedItems` (amount as exact
+minor-unit strings). Formats 1–7 remain accepted and restore with no money
+owed (restore is a complete REPLACE); a format 1–7 payload that carries them is
+rejected, and so is an item whose currency differs from the backup's. Drive sync
+carries them, because it syncs the backup snapshot.
+
 ## Values & constraints (write strictness)
 
 - Foreign keys **enforced** on; cascade rules explicit in the adapter layer (avoid silent ghost child rows).
