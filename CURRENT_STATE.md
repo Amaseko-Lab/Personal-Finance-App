@@ -1,5 +1,16 @@
 # Current state (2026-12-18)
 
+## 2026-12-18 — Version 1.10.0
+
+- Released as 1.10.0.
+- Money owed (#202): schema v12 adds `owed_items`; backup format 8 carries
+  them (formats 1-7 still restore). Android posts the reminders with
+  inexact alarms (no exact-alarm permission) and schedules them again after
+  a reboot or update (`RECEIVE_BOOT_COMPLETED`). The web app shows the items
+  but posts no notifications. Not yet checked on a physical phone.
+- Phone top bars stay on screen as a card, the Android app no longer pinch
+  zooms, and To confirm can save Money in (#201).
+
 ## 2026-12-18 — Version 1.9.0
 
 - Released as 1.9.0: merging the changelog heading tags `v1.9.0` and the
