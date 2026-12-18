@@ -40,6 +40,17 @@ describe('receipt commands', () => {
     expect(await store.categorizationProvenance.get(saved.id)).toMatchObject({ origin: 'rule', ruleId: 'rule-grocer' });
   });
 
+  it('keeps a note with the saved receipt, and none when the note is blank', async () => {
+    const withNote = await saveReceiptTransaction(store, {
+      accountId: 'card', date: '2026-05-01', amount: usd('-5.00'), kind: 'expense', status: 'cleared', memo: 'Cafe',
+    }, undefined, '  Team coffee  ');
+    expect(await store.transactionAttachments.get(withNote.id)).toMatchObject({ note: 'Team coffee' });
+    const blank = await saveReceiptTransaction(store, {
+      accountId: 'card', date: '2026-05-01', amount: usd('-5.00'), kind: 'expense', status: 'cleared', memo: 'Cafe',
+    }, undefined, '   ');
+    expect(await store.transactionAttachments.get(blank.id)).toBeUndefined();
+  });
+
   it('records a category the person changed as their own decision', async () => {
     const saved = await saveReceiptTransaction(store, {
       accountId: 'card', date: '2026-05-01', amount: usd('-62.10'), kind: 'expense', status: 'cleared', categoryId: 'food', memo: 'Corner Grocer',

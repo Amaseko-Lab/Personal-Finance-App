@@ -272,11 +272,11 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
         accountId: next.accountId, date: next.date, amount: next.amount, kind: next.kind, status: next.status,
         ...(next.categoryId !== '' ? { categoryId: next.categoryId } : {}),
         ...(next.memo !== '' ? { memo: next.memo } : {}),
-      }, suggestion);
+      }, suggestion, next.note);
       if (learn.card) rememberCardAccount(purchase.parsed?.cardLast4, next.accountId);
       if (learn.rule && next.memo !== '' && next.categoryId !== '') await learnRule(next.memo, next.categoryId);
       await reload();
-      await handled(purchase, saved.id, `Saved ${saved.amount.abs().toDecimalString()} ${saved.amount.currency}${saved.memo !== undefined ? ` at ${saved.memo}` : ''} on ${saved.date}${saved.status === 'pending' ? ' as pending' : ''}.`);
+      await handled(purchase, saved.id, `Saved ${saved.amount.abs().toDecimalString()} ${saved.amount.currency}${saved.memo !== undefined ? `${saved.amount.isNegative() ? ' at' : ' from'} ${saved.memo}` : ''} on ${saved.date}${saved.status === 'pending' ? ' as pending' : ''}.`);
     } catch (caught) {
       setError(errorText(caught));
     } finally {

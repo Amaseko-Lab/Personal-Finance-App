@@ -617,8 +617,8 @@
   .settings-head,
   .ask-phone__header,
   .m-home__top,
-  .txn-details__head,
-  .txn-edit__top {
+  .add-flow__top,
+  .capture-review__top {
     --m-topbar-inset: 8px;
     position: sticky;
     top: calc(env(safe-area-inset-top, 0px) + var(--m-topbar-inset) + 6px);
@@ -630,8 +630,8 @@
   .settings-head::before,
   .ask-phone__header::before,
   .m-home__top::before,
-  .txn-details__head::before,
-  .txn-edit__top::before {
+  .add-flow__top::before,
+  .capture-review__top::before {
     content: '';
     position: absolute;
     inset: -6px calc(-1 * var(--m-topbar-inset));
@@ -650,8 +650,8 @@
     .settings-head,
     .ask-phone__header,
     .m-home__top,
-    .txn-details__head,
-    .txn-edit__top
+    .add-flow__top,
+    .capture-review__top
   )::before {
     opacity: 1;
   }
@@ -662,8 +662,8 @@
   .settings-head::before,
   .ask-phone__header::before,
   .m-home__top::before,
-  .txn-details__head::before,
-  .txn-edit__top::before {
+  .add-flow__top::before,
+  .capture-review__top::before {
     transition: none;
   }
 }

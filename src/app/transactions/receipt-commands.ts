@@ -53,16 +53,19 @@ async function recordCategory(
   await tx.categorizationProvenance.upsert(provenance);
 }
 
-/** Save the reviewed receipt as a new transaction, with its category provenance. */
+/** Save the reviewed receipt as a new transaction, with its category provenance and any note. */
 export async function saveReceiptTransaction(
   store: Store,
   draft: TransactionDraft,
   suggestion?: CategorySuggestion,
+  note?: string,
 ): Promise<Transaction> {
   const transaction = draftToTransaction(newTransactionId(), draft);
+  const trimmed = note?.trim() ?? '';
   await store.transaction(async (tx) => {
     await tx.transactions.create(transaction);
     await recordCategory(tx, transaction, suggestion);
+    if (trimmed !== '') await tx.transactionAttachments.save(transaction.id, { note: trimmed, receipt: null });
   });
   return transaction;
 }

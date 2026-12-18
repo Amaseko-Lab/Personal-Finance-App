@@ -326,3 +326,19 @@
 }
 .txn-details__textarea:focus { outline: none; border-color: var(--m-accent); }
 .txn-details__facts:has(+ .txn-details__more) { margin-bottom: var(--space-3); }
+
+/* Phone: the header and Edit or Done stay on screen; only the middle scrolls. */
+@media (max-width: 767px) {
+  dialog.txn-details[open] { overflow: hidden; }
+  .txn-details > .txn-details__main,
+  .txn-details > .txn-edit { flex: 1 1 auto; min-height: 0; }
+  .txn-details__main > .txn-details__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 calc(var(--m-space-screen) * -1);
+    padding: 0 var(--m-space-screen) var(--space-3);
+  }
+  .txn-details__main > .txn-details__actions { margin-top: 0; }
+}
