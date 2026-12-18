@@ -61,7 +61,7 @@ describe('schema v10 → v11', () => {
     await conn.setUserVersion(10);
     await conn.run('INSERT INTO accounts (id, name, type, currency, archived) VALUES (?, ?, ?, ?, ?)', ['chk', 'Checking', 'checking', 'USD', 0]);
     await conn.run("INSERT INTO transactions (id, account_id, date, amount_cents, currency, status, kind, memo) VALUES ('t1', 'chk', '2026-12-01', -1250, 'USD', 'cleared', 'expense', 'Lunch')");
-    expect(await runMigrations(conn)).toBe(11);
+    expect(await runMigrations(conn)).toBe(12);
     expect(await conn.all('SELECT * FROM transaction_attachments')).toEqual([]);
     // The table refuses rows that would not map back.
     const insert = (note: string | null, mime: string | null, data: Uint8Array | null, id = 't1'): Promise<unknown> =>
@@ -132,7 +132,7 @@ describe('backup format 7: notes and receipt photos', () => {
     await source.transactionAttachments.save('lunch', { note: 'With Sam', receipt: { mime: 'image/jpeg', data: photo(5000) } });
     await source.transactionAttachments.save('pay', { note: 'December' });
     const backup = await source.backup.export({ created: '2026-12-16T00:00:00.000Z' });
-    expect(backup.formatVersion).toBe(7);
+    expect(backup.formatVersion).toBe(8);
     expect(backup.attachments).toEqual([
       { transactionId: 'lunch', note: 'With Sam', receipt: { mime: 'image/jpeg', data: bytesToBase64(photo(5000)) } },
       { transactionId: 'pay', note: 'December' },
@@ -155,6 +155,7 @@ describe('backup format 7: notes and receipt photos', () => {
     await store.transactionAttachments.save('lunch', { note: 'With Sam' });
     const v6 = { ...(await store.backup.export()) } as Record<string, unknown>;
     delete v6.attachments;
+    delete v6.owedItems;
     v6.formatVersion = 6;
     await store.backup.restore(v6);
     expect(await store.transactionAttachments.list()).toEqual([]);

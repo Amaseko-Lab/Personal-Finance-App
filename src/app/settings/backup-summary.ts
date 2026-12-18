@@ -33,6 +33,7 @@ export interface BackupSummaryCounts {
   readonly planScenarios: number;
   readonly recurringItems: number;
   readonly attachments: number;
+  readonly owedItems: number;
 }
 
 export interface BackupSummary {
@@ -61,6 +62,7 @@ const OPTIONAL_COLLECTIONS: readonly { readonly key: keyof BackupData; readonly 
   { key: 'planScenarios', label: 'planning scenarios' },
   { key: 'recurringItems', label: 'repeating bills' },
   { key: 'attachments', label: 'notes and receipt photos' },
+  { key: 'owedItems', label: 'money owed' },
 ];
 
 /**
@@ -99,6 +101,7 @@ export function describeBackup(backup: BackupData): BackupSummary {
       planScenarios: backup.planScenarios?.length ?? 0,
       recurringItems: backup.recurringItems?.length ?? 0,
       attachments: backup.attachments?.length ?? 0,
+      owedItems: backup.owedItems?.length ?? 0,
     },
     absentCollections: absent,
   };

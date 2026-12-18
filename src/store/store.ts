@@ -56,6 +56,7 @@ import type { ImportBatchRepository } from './import-repository';
 import type { PlanScenarioRepository } from './plan-repository';
 import type { RecurringItemRepository } from './recurring-repository';
 import type { TransactionAttachmentRepository } from './attachment-repository';
+import type { OwedItemRepository } from './owed-repository';
 
 /** The repositories bound to one open Store transaction (see {@link Store.transaction}). */
 export type TransactionStore = ReturnType<typeof createRepositorySet>;
@@ -87,6 +88,7 @@ export interface Store {
   readonly recurringItems: RecurringItemRepository;
   /** Each transaction's own note and receipt photo (schema v11). */
   readonly transactionAttachments: TransactionAttachmentRepository;
+  readonly owedItems: OwedItemRepository;
 
   /**
    * Run `fn` inside a single SQLite transaction (atomic multi-record writes).
@@ -152,6 +154,7 @@ class SqliteStore implements Store {
   readonly planScenarios: PlanScenarioRepository;
   readonly recurringItems: RecurringItemRepository;
   readonly transactionAttachments: TransactionAttachmentRepository;
+  readonly owedItems: OwedItemRepository;
 
   private readonly conn: SqliteConnection;
   private closed = false;
@@ -193,6 +196,7 @@ class SqliteStore implements Store {
     this.planScenarios = repos.planScenarios;
     this.recurringItems = repos.recurringItems;
     this.transactionAttachments = repos.transactionAttachments;
+    this.owedItems = repos.owedItems;
   }
 
   private assertOpen(): void {
@@ -239,15 +243,15 @@ class SqliteStore implements Store {
   backup = {
     export: (meta?: { readonly created?: string }): Promise<BackupData> =>
       this.transaction((tx) =>
-        exportBackup(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios, tx.recurringItems, tx.transactionAttachments)),
+        exportBackup(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios, tx.recurringItems, tx.transactionAttachments, tx.owedItems)),
     exportJSON: (meta?: { readonly created?: string }): Promise<string> =>
       this.transaction((tx) =>
-        exportBackupJSON(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios, tx.recurringItems, tx.transactionAttachments)),
+        exportBackupJSON(tx.accounts, tx.transactions, tx.budgetAssignments, this.schemaVersion, meta, tx.goals, tx.goalContributions, tx.importBatches, tx.categories, tx.categorizationRules, tx.categorizationProvenance, tx.holdings, tx.holdingPrices, tx.planScenarios, tx.recurringItems, tx.transactionAttachments, tx.owedItems)),
     validate: (data: unknown): BackupData => validateBackup(data),
     restore: (data: unknown): Promise<void> =>
-      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios, this.recurringItems, this.transactionAttachments),
+      restoreBackup(this.conn, this.accounts, this.transactions, this.budgetAssignments, data, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios, this.recurringItems, this.transactionAttachments, this.owedItems),
     restoreJSON: (json: string): Promise<void> =>
-      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios, this.recurringItems, this.transactionAttachments),
+      restoreBackupJSON(this.conn, this.accounts, this.transactions, this.budgetAssignments, json, this.goals, this.goalContributions, this.importBatches, this.categories, this.categorizationRules, this.categorizationProvenance, this.holdings, this.planScenarios, this.recurringItems, this.transactionAttachments, this.owedItems),
   };
 
   async close(): Promise<void> {

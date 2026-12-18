@@ -16,7 +16,7 @@ describe('More page', () => {
     const names = lists.map((list) => within(list).getAllByRole('link').map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')]));
     expect(names).toEqual([
       [['Portfolio', '/investments']],
-      [['Budget', '/budget'], ['Goals', '/goals'], ['Plan', '/plan']],
+      [['Budget', '/budget'], ['Goals', '/goals'], ['Plan', '/plan'], ['Money owed', '/owed']],
       [['Reports', '/reports'], ['Settings', '/settings']],
     ]);
     for (const link of screen.getAllByRole('link')) {

@@ -67,7 +67,7 @@ describe('schema v7 → v8', () => {
     await conn.run('INSERT INTO accounts (id, name, type, currency, archived) VALUES (?, ?, ?, ?, ?)', ['inv', 'Brokerage', 'investment', 'USD', 0]);
     await conn.run('INSERT INTO holdings (id, account_id, name, symbol, quantity_scaled, currency) VALUES (?, ?, ?, ?, ?, ?)', ['h1', 'inv', 'Fund', 'VTI', 150000000n, 'USD']);
     await conn.run('INSERT INTO holding_prices (holding_id, price_date, price_scaled, currency) VALUES (?, ?, ?, ?)', ['h1', '2026-09-01', 100000000n, 'USD']);
-    expect(await runMigrations(conn)).toBe(11); // v8, then the additive v9, v10 and v11
+    expect(await runMigrations(conn)).toBe(12); // v8, then the additive v9, v10, v11 and v12
     const row = await conn.get('SELECT * FROM holdings WHERE id = ?', ['h1']);
     expect(BigInt(row?.quantity_scaled as number | bigint)).toBe(150000000n);
     expect(row?.cost_basis_cents).toBeNull();
@@ -150,7 +150,7 @@ describe('backup format 4', () => {
     const holdings = backup.holdings as Record<string, unknown>[];
     expect(() => validateBackup({ ...backup, holdings: [{ ...holdings[0]!, assetClass: 'gold' }] })).toThrow(/assetClass/);
     expect(() => validateBackup({ ...backup, holdings: [{ ...holdings[0]!, costBasis: { minorUnits: '-1', currency: 'USD' } }] })).toThrow(/negative/);
-    expect(() => validateBackup({ ...backup, formatVersion: 3, planScenarios: undefined, recurringItems: undefined, attachments: undefined })).toThrow(/costBasis or assetClass/);
+    expect(() => validateBackup({ ...backup, formatVersion: 3, planScenarios: undefined, recurringItems: undefined, attachments: undefined, owedItems: undefined })).toThrow(/costBasis or assetClass/);
     expect(() => validateBackup({ ...backup, planScenarios: undefined })).toThrow(/planScenarios array/);
     const scenarios = backup.planScenarios as Record<string, unknown>[];
     expect(() => validateBackup({ ...backup, planScenarios: [{ ...scenarios[0]!, horizonYears: 99 }] })).toThrow(/horizon/);
@@ -169,6 +169,7 @@ describe('backup format 4', () => {
     delete (v3 as Record<string, unknown>).planScenarios;
     delete (v3 as Record<string, unknown>).recurringItems;
     delete (v3 as Record<string, unknown>).attachments;
+    delete (v3 as Record<string, unknown>).owedItems;
     await source.backup.restore(v3);
     expect(await source.planScenarios.list()).toEqual([]);
     expect((await source.holdings.get('h1'))?.costBasis).toBeUndefined();

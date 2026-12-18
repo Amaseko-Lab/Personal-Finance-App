@@ -32,6 +32,7 @@ describe('route loading fallback', () => {
     ['/assistant', 'Ask about your money'],
     ['/settings', 'Settings'],
     ['/net-worth', 'Net worth'],
+    ['/owed', 'Money owed'],
   ];
 
   it('covers every nav destination', () => {

@@ -16,7 +16,8 @@
  * Ordinary Account (`cpf`) and each event's `payFromCpfFirst`; format 4
  * backups restore with no changes, no CPF and `payFromCpfFirst` false; formats v1–v5
  * restore with no repeating bills (format 6); formats v1–v6 restore with no
- * transaction notes or receipt photos (format 7, base64 picture bytes). **No derived
+ * transaction notes or receipt photos (format 7, base64 picture bytes); formats v1–v7
+ * restore with no money owed (format 8). **No derived
  * values are stored** (balances, net worth, budget remaining are recomputed
  * after restore); IDs, dates, statuses, transfer links and split children are
  * all preserved.
@@ -69,6 +70,8 @@ import { createRecurringItem, type RecurringFrequency, type RecurringItem } from
 import { isAssetClass } from '../domain/investments';
 import { createTransactionAttachment, type TransactionAttachment } from '../domain/ledger/attachment';
 import { writeAttachment, type TransactionAttachmentRepository } from './attachment-repository';
+import { writeOwedItem, type OwedItemRepository } from './owed-repository';
+import { createOwedItem, type OwedDirection, type OwedItem } from '../domain/owed';
 import { base64ToBytes, bytesToBase64 } from './base64';
 import {
   Quantity,
@@ -91,14 +94,15 @@ export type BackupImportBatch = Omit<
   'acceptedTotalCents'
 > & { readonly acceptedTotalCents: string };
 
-export const BACKUP_FORMAT_VERSION = 7;
+export const BACKUP_FORMAT_VERSION = 8;
 
 /**
  * Formats this build restores: legacy 1, 2 (import provenance), 3 (holdings),
  * 4 (cost basis, asset class, planning scenarios), 5 (plan category changes),
- * 6 (repeating bills) and current 7 (transaction notes and receipt photos).
+ * 6 (repeating bills), 7 (transaction notes and receipt photos) and current 8
+ * (money owed).
  */
-export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
+export const SUPPORTED_BACKUP_FORMAT_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export interface BackupMoney {
   readonly minorUnits: string;
@@ -264,6 +268,23 @@ export interface BackupAttachment {
 }
 
 /**
+ * Backup shape of one money-owed item (format 8). `amount` is positive; the
+ * direction says which way it goes. `settledTransactionId` is kept as written:
+ * it is a link, not a reference the restore must resolve.
+ */
+export interface BackupOwedItem {
+  readonly id: string;
+  readonly person: string;
+  readonly direction: OwedDirection;
+  readonly amount: BackupMoney;
+  readonly note?: string;
+  readonly createdOn: string;
+  readonly remindAt?: string;
+  readonly settledOn?: string;
+  readonly settledTransactionId?: string;
+}
+
+/**
  * Backup shape of a Stage 15 dated manual price observation. `price` is the
  * canonical fixed 6-decimal unit price string (e.g. `"412.300000"`).
  */
@@ -313,6 +334,8 @@ export interface BackupData {
   readonly recurringItems?: readonly BackupRecurringItem[];
   /** Transaction notes and receipt photos. Required in format 7; absent before. */
   readonly attachments?: readonly BackupAttachment[];
+  /** Money owed, with reminders. Required in format 8; absent before. */
+  readonly owedItems?: readonly BackupOwedItem[];
 }
 
 // --- Export -----------------------------------------------------------------
@@ -367,8 +390,9 @@ export async function exportBackup(
   planScenarios?: PlanScenarioRepository,
   recurringItems?: RecurringItemRepository,
   transactionAttachments?: TransactionAttachmentRepository,
+  owedItems?: OwedItemRepository,
 ): Promise<BackupData> {
-  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows, holdingRows, priceRows, scenarioRows, recurringRows, attachmentRows] = await Promise.all([
+  const [accountRows, txnRows, assignmentRows, goalRows, contributionRows, batches, categoryRows, ruleRows, provenanceRows, holdingRows, priceRows, scenarioRows, recurringRows, attachmentRows, owedRows] = await Promise.all([
     accounts.list(),
     transactions.list(),
     budgetAssignments.list(),
@@ -383,6 +407,7 @@ export async function exportBackup(
     planScenarios !== undefined ? planScenarios.list() : Promise.resolve([]),
     recurringItems !== undefined ? recurringItems.list() : Promise.resolve([]),
     transactionAttachments !== undefined ? transactionAttachments.list() : Promise.resolve([]),
+    owedItems !== undefined ? owedItems.list() : Promise.resolve([]),
   ]);
   const importRows = importBatches
     ? (await Promise.all(batches.map((batch) => importBatches.listRows(batch.id)))).flat()
@@ -426,7 +451,64 @@ export async function exportBackup(
     planScenarios: scenarioRows.map(serializePlanScenario),
     recurringItems: recurringRows.map(serializeRecurringItem),
     attachments: attachmentRows.map(serializeAttachment),
+    owedItems: owedRows.map(serializeOwedItem),
   };
+}
+
+function serializeOwedItem(o: OwedItem): BackupOwedItem {
+  return {
+    id: o.id,
+    person: o.person,
+    direction: o.direction,
+    amount: serializeMoney(o.amount),
+    ...(o.note !== undefined ? { note: o.note } : {}),
+    createdOn: o.createdOn,
+    ...(o.remindAt !== undefined ? { remindAt: o.remindAt } : {}),
+    ...(o.settledOn !== undefined ? { settledOn: o.settledOn } : {}),
+    ...(o.settledTransactionId !== undefined ? { settledTransactionId: o.settledTransactionId } : {}),
+  };
+}
+
+/**
+ * Validate format 8's money owed. None refers to an account; each amount must
+ * use the backup currency, like every other money value in the ledger.
+ */
+function validateOwedItems(raw: unknown[] | undefined, currency: unknown): OwedItem[] {
+  const seen = new Set<string>();
+  return (raw ?? []).map((value) => {
+    if (!isRecord(value)) throw new BackupError('each money owed item must be an object');
+    const id = asString(value.id, 'money owed id');
+    if (seen.has(id)) throw new BackupError(`duplicate money owed item '${id}'`);
+    seen.add(id);
+    const optionalText = (key: string): string | undefined => {
+      const v = value[key];
+      if (v === undefined) return undefined;
+      if (typeof v !== 'string') throw new BackupError(`money owed item '${id}' ${key} must be a string`);
+      return v;
+    };
+    if (typeof value.person !== 'string') throw new BackupError(`money owed item '${id}' person must be a string`);
+    if (typeof value.createdOn !== 'string') throw new BackupError(`money owed item '${id}' createdOn must be a string`);
+    try {
+      const item = createOwedItem({
+        id,
+        person: value.person,
+        direction: value.direction as OwedDirection,
+        amount: moneyFromBackup(value.amount, `money owed item '${id}'`),
+        note: optionalText('note'),
+        createdOn: value.createdOn,
+        remindAt: optionalText('remindAt'),
+        settledOn: optionalText('settledOn'),
+        settledTransactionId: optionalText('settledTransactionId'),
+      });
+      if (typeof currency === 'string' && item.amount.currency !== currency) {
+        throw new BackupError(`money owed item '${id}' currency ${item.amount.currency} differs from the backup currency ${currency}`);
+      }
+      return item;
+    } catch (err) {
+      if (err instanceof BackupError) throw err;
+      throw new BackupError(`money owed item '${id}' is invalid: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  });
 }
 
 function serializeAttachment(a: TransactionAttachment): BackupAttachment {
@@ -763,8 +845,9 @@ export async function exportBackupJSON(
   planScenarios?: PlanScenarioRepository,
   recurringItems?: RecurringItemRepository,
   transactionAttachments?: TransactionAttachmentRepository,
+  owedItems?: OwedItemRepository,
 ): Promise<string> {
-  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, holdingPrices, planScenarios, recurringItems, transactionAttachments);
+  const backup = await exportBackup(accounts, transactions, budgetAssignments, sqliteSchemaVersion, meta, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, holdingPrices, planScenarios, recurringItems, transactionAttachments, owedItems);
   return JSON.stringify(backup);
 }
 
@@ -822,6 +905,8 @@ export function validateBackup(data: unknown): BackupData {
   if (data.formatVersion < 6 && data.recurringItems !== undefined) throw new BackupError(`format ${data.formatVersion} backup cannot carry recurringItems (introduced in format 6)`);
   if (data.formatVersion >= 7 && !Array.isArray(data.attachments)) throw new BackupError('format 7 backup requires an attachments array');
   if (data.formatVersion < 7 && data.attachments !== undefined) throw new BackupError(`format ${data.formatVersion} backup cannot carry attachments (introduced in format 7)`);
+  if (data.formatVersion >= 8 && !Array.isArray(data.owedItems)) throw new BackupError('format 8 backup requires an owedItems array');
+  if (data.formatVersion < 8 && data.owedItems !== undefined) throw new BackupError(`format ${data.formatVersion} backup cannot carry owedItems (introduced in format 8)`);
 
   const accounts = data.accounts as unknown[];
   const transactions = data.transactions as unknown[];
@@ -1281,6 +1366,7 @@ export function validateBackup(data: unknown): BackupData {
   validatePlanScenarios(data.planScenarios as unknown[] | undefined, data.currency, data.formatVersion, categoryIds);
   validateRecurringItems(data.recurringItems as unknown[] | undefined, accountCurrencies, categoryIds);
   validateAttachments(data.attachments as unknown[] | undefined, txnIds);
+  validateOwedItems(data.owedItems as unknown[] | undefined, data.currency);
   return (data.importBatches === undefined
     ? data
     : { ...data, importBatches: recomputedBatches }) as unknown as BackupData;
@@ -1502,6 +1588,7 @@ export async function restoreBackup(
   planScenarios?: PlanScenarioRepository,
   recurringItems?: RecurringItemRepository,
   transactionAttachments?: TransactionAttachmentRepository,
+  owedItems?: OwedItemRepository,
 ): Promise<void> {
   void importBatches;
   // Always-restored sections are written through repositories bound to the
@@ -1526,6 +1613,7 @@ export async function restoreBackup(
     backup.attachments as unknown[] | undefined,
     new Set(backup.transactions.map((t) => t.id)),
   );
+  const owedDomains = validateOwedItems(backup.owedItems as unknown[] | undefined, backup.currency);
   const assignmentDomains = deserializeAssignments(backup);
   const goalDomains = deserializeGoals(backup);
   const contributionDomains = deserializeGoalContributions(backup);
@@ -1597,6 +1685,7 @@ export async function restoreBackup(
   const restorePlanScenarios = planScenarios !== undefined;
   const restoreRecurringItems = recurringItems !== undefined;
   const restoreAttachments = transactionAttachments !== undefined;
+  const restoreOwedItems = owedItems !== undefined;
   await conn.transaction(async (tx) => {
     // Every write below belongs to this restore's transaction, so it goes
     // through repositories bound to `tx` (finding B2); the caller's optional
@@ -1619,6 +1708,8 @@ export async function restoreBackup(
     // Notes and photos hang off transactions; they would cascade with them, but
     // are cleared explicitly first. Formats 1–6 carry none, so they become empty.
     if (restoreAttachments) await tx.run('DELETE FROM transaction_attachments');
+    // Money owed refers to nothing it must resolve. Formats 1–7 carry none, so it becomes empty.
+    if (restoreOwedItems) await tx.run('DELETE FROM owed_items');
     // Roadmap Stage 15 planning assumptions reference nothing in the ledger
     // except (format 5) categories; clear them first, before categories are
     // replaced below. Formats 1–3 carry none, so they become empty.
@@ -1742,6 +1833,9 @@ export async function restoreBackup(
     if (restoreAttachments) {
       for (const attachment of attachmentDomains) await writeAttachment(tx, attachment);
     }
+    if (restoreOwedItems) {
+      for (const item of owedDomains) await writeOwedItem(tx, item);
+    }
   });
 }
 
@@ -1762,6 +1856,7 @@ export async function restoreBackupJSON(
   planScenarios?: PlanScenarioRepository,
   recurringItems?: RecurringItemRepository,
   transactionAttachments?: TransactionAttachmentRepository,
+  owedItems?: OwedItemRepository,
 ): Promise<void> {
   let parsed: unknown;
   try {
@@ -1769,5 +1864,5 @@ export async function restoreBackupJSON(
   } catch {
     throw new BackupError('backup JSON is not valid JSON');
   }
-  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, planScenarios, recurringItems, transactionAttachments);
+  await restoreBackup(conn, accounts, transactions, budgetAssignments, parsed, goals, goalContributions, importBatches, categories, categorizationRules, categorizationProvenance, holdings, planScenarios, recurringItems, transactionAttachments, owedItems);
 }

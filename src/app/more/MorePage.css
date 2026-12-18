@@ -40,6 +40,7 @@
 .meridian-more__icon--goals { background: var(--m-tint-green-bg); color: var(--m-tint-green); }
 .meridian-more__icon--plan { background: var(--m-tint-violet-bg); color: var(--m-tint-violet); }
 .meridian-more__icon--reports { background: var(--m-tint-teal-bg); color: var(--m-tint-teal); }
+.meridian-more__icon--owed { background: var(--m-tint-rose-bg); color: var(--m-tint-rose); }
 .meridian-more__icon--settings { background: var(--m-tint-grey-bg); color: var(--m-tint-grey); }
 
 .meridian-more__text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }

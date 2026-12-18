@@ -41,7 +41,7 @@ describe('phone navigation (MOBILE_NAV)', () => {
 
   it('holds Home, Activity, Add, Ask and More; More holds the rest and nothing is lost', () => {
     expect(MOBILE_NAV.map((item) => item.label)).toEqual(['Home', 'Activity', 'Add', 'Ask', 'More']);
-    expect(MOBILE_MORE_NAV.map((item) => item.label)).toEqual(['Portfolio', 'Budget', 'Goals', 'Plan', 'Reports', 'Settings']);
+    expect(MOBILE_MORE_NAV.map((item) => item.label)).toEqual(['Portfolio', 'Budget', 'Goals', 'Plan', 'Reports', 'Money owed', 'Settings']);
     const reachable = new Set([...MOBILE_NAV, ...MOBILE_MORE_NAV].map((item) => item.path));
     for (const item of [...PRIMARY_NAV, ...SECONDARY_NAV, ASSISTANT_NAV]) expect(reachable.has(item.path), item.label).toBe(true);
   });

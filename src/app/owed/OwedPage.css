@@ -1,0 +1,29 @@
+/*
+ * Money owed. Rows, pills and the hero reuse Upcoming bills' layout
+ * (BillsPage.css); colours, radii and type come from meridian-tokens.css.
+ */
+
+.owed__add { color: var(--m-icon-action); }
+
+.owed__hero { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 18px 20px; }
+.owed__figure { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.owed__figure .num { font: var(--m-display); font-size: min(calc(26px * var(--font-scale, 1)), 7vw); font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.owed__figure .num__code { font-size: 0.55em; font-weight: 400; letter-spacing: 0; color: var(--m-text-label); }
+@media (max-width: 340px) { .owed__hero { grid-template-columns: 1fr; } }
+
+.owed__matches { display: flex; flex-direction: column; gap: 8px; }
+.owed-page ul.owed__match-list { display: flex; flex-direction: column; gap: 8px; }
+.owed__match { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--m-border-strong); border-radius: 12px; background: none; color: var(--m-text); font: inherit; font-size: calc(14px * var(--font-scale, 1)); text-align: left; cursor: pointer; }
+.owed__match-text { flex: 1 1 auto; min-width: 0; }
+.owed__match .num { flex: none; font-weight: 600; }
+.owed__match:focus-visible, .owed__pill:focus-visible, .owed-form__clear:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }
+.owed__match:disabled { cursor: progress; }
+
+.owed-form { display: flex; flex-direction: column; gap: 14px; }
+.owed-form__direction { display: flex; flex-wrap: wrap; gap: 8px; }
+.owed__pill { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--m-border-strong); background: transparent; color: var(--m-text-2); font: inherit; font-size: calc(14px * var(--font-scale, 1)); font-weight: 500; cursor: pointer; }
+.owed__pill[aria-pressed='true'] { border-color: var(--m-accent-strong); background: var(--m-tint-indigo-bg); color: var(--m-text); font-weight: 600; }
+.owed-form__when { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+@media (max-width: 340px) { .owed-form__when { grid-template-columns: 1fr; } }
+.owed-form__hint { margin: 0; font: var(--m-small); font-size: calc(14px * var(--font-scale, 1)); color: var(--m-text-label); }
+.owed-form__clear { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--m-link); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }

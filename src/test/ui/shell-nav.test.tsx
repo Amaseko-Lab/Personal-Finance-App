@@ -56,6 +56,7 @@ const MATRIX: readonly { readonly path: string; readonly primary: string | null;
   { path: '/investments', primary: null, secondary: 'Investments' },
   // Design round 4: the assistant left the sidebar for the floating button.
   { path: '/assistant', primary: null, secondary: null },
+  { path: '/owed', primary: null, secondary: 'Money owed' },
   { path: '/settings', primary: null, secondary: 'Settings' },
   { path: '/net-worth?month=2026-08', primary: null, secondary: null },
   { path: '/design-system', primary: null, secondary: null },
@@ -97,10 +98,10 @@ describe('AppShell — the floating Assistant link (web widths)', () => {
     expect(document.querySelector('.meridian-shell')?.hasAttribute('data-fab')).toBe(false);
   });
 
-  it('the sidebar lists Reports, Investments and Settings, not the assistant', () => {
+  it('the sidebar lists Reports, Investments, Money owed and Settings, not the assistant', () => {
     renderShell('/');
     const { secondary } = navs();
-    expect(within(secondary).getAllByRole('link').map((a) => a.textContent)).toEqual(['Reports', 'Investments', 'Settings']);
+    expect(within(secondary).getAllByRole('link').map((a) => a.textContent)).toEqual(['Reports', 'Investments', 'Money owed', 'Settings']);
   });
 
   it('the collapse button keeps its name and expanded state with an icon instead of a character', async () => {

@@ -27,6 +27,7 @@ import { OverviewRoute } from './overview/OverviewRoute';
 import { SyncProvider } from './sync/SyncProvider';
 import { ErrorBoundary } from './ErrorBoundary';
 import { CaptureNotificationNavigation } from './CaptureNotificationNavigation';
+import { OwedReminderBridge } from './owed/OwedReminderBridge';
 
 // Roadmap Stage 20: every page except the Overview (the landing page) loads
 // on demand. The service worker
@@ -34,6 +35,7 @@ import { CaptureNotificationNavigation } from './CaptureNotificationNavigation';
 const AddRoute = lazy(() => import('./transactions/AddScreen').then((m) => ({ default: m.AddRoute })));
 const TransactionsRoute = lazy(() => import('./transactions/TransactionsRoute').then((m) => ({ default: m.TransactionsRoute })));
 const BillsRoute = lazy(() => import('./recurring/BillsRoute').then((m) => ({ default: m.BillsRoute })));
+const OwedRoute = lazy(() => import('./owed/OwedRoute').then((m) => ({ default: m.OwedRoute })));
 const BudgetRoute = lazy(() => import('./budget/BudgetRoute').then((m) => ({ default: m.BudgetRoute })));
 const GoalsRoute = lazy(() => import('./goals/GoalsRoute').then((m) => ({ default: m.GoalsRoute })));
 const PlanRoute = lazy(() => import('./plan/PlanRoute').then((m) => ({ default: m.PlanRoute })));
@@ -91,6 +93,7 @@ export default function App(): ReactElement {
         <SyncProvider>
         <BrowserRouter>
           <CaptureNotificationNavigation />
+          <OwedReminderBridge />
           <OverviewProvider>
             <AppShell>
               <ErrorBoundary>
@@ -149,6 +152,14 @@ export default function App(): ReactElement {
                   element={
                     <StoreGate>
                       <BillsRoute />
+                    </StoreGate>
+                  }
+                />
+                <Route
+                  path="/owed"
+                  element={
+                    <StoreGate>
+                      <OwedRoute />
                     </StoreGate>
                   }
                 />

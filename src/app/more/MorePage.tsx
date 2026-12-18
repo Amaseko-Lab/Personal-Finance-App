@@ -45,6 +45,7 @@ export function moreDetail(id: string, model: OverviewModel | null): string {
       return month === undefined ? 'Your cash forecast' : `Cash forecast for ${month}`;
     }
     case 'reports': return 'Monthly summaries and exports';
+    case 'owed': return 'Who owes you, and whom you owe';
     case 'settings': return 'Accounts, look, security and data';
     default: return '';
   }

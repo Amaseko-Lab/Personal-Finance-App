@@ -47,6 +47,7 @@ import {
 } from './import-repository';
 import { SqlitePlanScenarioRepository, type PlanScenarioRepository } from './plan-repository';
 import { SqliteRecurringItemRepository, type RecurringItemRepository } from './recurring-repository';
+import { SqliteOwedItemRepository, type OwedItemRepository } from './owed-repository';
 import { ATTACHMENT_COLS, attachmentFromRow, SqliteTransactionAttachmentRepository, writeAttachment, type TransactionAttachmentRepository } from './attachment-repository';
 import type { TransactionAttachment } from '../domain/ledger/attachment';
 import {
@@ -1486,6 +1487,7 @@ export function createRepositorySet(
   planScenarios: PlanScenarioRepository;
   recurringItems: RecurringItemRepository;
   transactionAttachments: TransactionAttachmentRepository;
+  owedItems: OwedItemRepository;
 } {
   const accounts = new SqliteAccountRepository(conn);
   const transactions = new SqliteTransactionRepository(conn);
@@ -1501,6 +1503,7 @@ export function createRepositorySet(
   const planScenarios = new SqlitePlanScenarioRepository(conn);
   const recurringItems = new SqliteRecurringItemRepository(conn);
   const transactionAttachments = new SqliteTransactionAttachmentRepository(conn);
+  const owedItems = new SqliteOwedItemRepository(conn);
   return {
     accounts: guard(accounts, assertOpen) as AccountRepository,
     transactions: guard(transactions, assertOpen) as TransactionRepository,
@@ -1519,6 +1522,7 @@ export function createRepositorySet(
     planScenarios: guard(planScenarios, assertOpen) as PlanScenarioRepository,
     recurringItems: guard(recurringItems, assertOpen) as RecurringItemRepository,
     transactionAttachments: guard(transactionAttachments, assertOpen) as TransactionAttachmentRepository,
+    owedItems: guard(owedItems, assertOpen) as OwedItemRepository,
   };
 }
 

@@ -86,6 +86,7 @@ function minimalV2(schemaVersion: number, overrides: Record<string, unknown> = {
     planScenarios: [],
     recurringItems: [],
     attachments: [],
+    owedItems: [],
     ...overrides,
   };
 }
@@ -197,7 +198,7 @@ describe('exportBackupForDownload', () => {
         'accounts', 'transactions', 'budgetAssignments',
         'goals', 'goalContributions', 'importBatches', 'importRows',
         'categories', 'categorizationRules', 'categorizationProvenance',
-        'holdings', 'holdingPrices', 'planScenarios', 'recurringItems', 'attachments',
+        'holdings', 'holdingPrices', 'planScenarios', 'recurringItems', 'attachments', 'owedItems',
       ].sort(),
     );
   });
@@ -288,9 +289,9 @@ describe('parseBackupText / readValidatedBackup', () => {
     message: string;
   }[] = [
     {
-      name: 'future format version 8',
-      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 8 })),
-      message: 'unsupported backup format version 8; this build supports 7',
+      name: 'future format version 9',
+      build: (s) => JSON.stringify(minimalV2(s, { formatVersion: 9 })),
+      message: 'unsupported backup format version 9; this build supports 8',
     },
     {
       name: 'a transaction referencing a missing account',
@@ -352,7 +353,7 @@ describe('parseBackupText / readValidatedBackup', () => {
     {
       name: 'an empty object {}',
       build: () => '{}',
-      message: 'unsupported backup format version undefined; this build supports 7',
+      message: 'unsupported backup format version undefined; this build supports 8',
     },
     {
       name: 'valid JSON that is not a backup payload',
@@ -414,6 +415,7 @@ describe('describeBackup', () => {
       planScenarios: 0,
       recurringItems: 0,
       attachments: 0,
+      owedItems: 0,
     });
     expect(summary.absentCollections).toEqual([]);
   });
@@ -447,6 +449,8 @@ describe('describeBackup', () => {
       'repeating bills',
       // ...and transaction notes and receipt photos (format 7).
       'notes and receipt photos',
+      // ...and money owed (format 8).
+      'money owed',
     ]);
   });
 
@@ -481,6 +485,7 @@ describe('describeBackup', () => {
       'planning scenarios',
       'repeating bills',
       'notes and receipt photos',
+      'money owed',
     ]);
   });
 });

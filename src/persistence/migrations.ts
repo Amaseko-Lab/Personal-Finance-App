@@ -1,11 +1,11 @@
 import type { SqliteConnection } from './connection';
 import { DatabaseTooNewError, MigrationError } from './errors';
-import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS, SCHEMA_V5_ADDITIONS, SCHEMA_V6_ADDITIONS, SCHEMA_V7_ADDITIONS, SCHEMA_V8_ADDITIONS, SCHEMA_V9_ADDITIONS, SCHEMA_V10_ADDITIONS, SCHEMA_V11_ADDITIONS } from './schema';
+import { SCHEMA_V1, SCHEMA_V2_ADDITIONS, SCHEMA_V3_ADDITIONS, SCHEMA_V4_ADDITIONS, SCHEMA_V5_ADDITIONS, SCHEMA_V6_ADDITIONS, SCHEMA_V7_ADDITIONS, SCHEMA_V8_ADDITIONS, SCHEMA_V9_ADDITIONS, SCHEMA_V10_ADDITIONS, SCHEMA_V11_ADDITIONS, SCHEMA_V12_ADDITIONS } from './schema';
 
 /**
  * The latest schema version this build understands.
  */
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 /**
  * Migration failure rule (spike brief §12/§13):
@@ -49,6 +49,8 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 10, up: SCHEMA_V10_ADDITIONS },
   // V11: a transaction's note and receipt photo (additive).
   { version: 11, up: SCHEMA_V11_ADDITIONS },
+  // V12: money owed, with reminders (additive).
+  { version: 12, up: SCHEMA_V12_ADDITIONS },
 ];
 
 /**
