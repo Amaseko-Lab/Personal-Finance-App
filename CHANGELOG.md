@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 1.10.0 — 2026-12-18
+
+### Added
+- Money owed: note who owes you or whom you owe, with an optional reminder
+  date and time. The Android app shows a notification then, and tapping it
+  opens the page. Mark it settled, optionally with the matching payment.
+  Backups now use format 8 (schema 12) and include it; 1.9.0 and older
+  cannot restore a format 8 backup (#202).
+- To confirm can save money someone sent you as Money in, and has an
+  optional note (#201).
+
+### Changed
+- On phones, page top bars stay on screen as a rounded card when you
+  scroll (#201).
+- The Android app no longer pinch zooms (#201).
+- Transaction details, Edit and To confirm keep the title and buttons on
+  screen; only the middle scrolls (#201).
+
+### Fixed
+- Ask fits the screen, and the tab bar returns when the keyboard closes
+  with Back (#201).
+
 ## 1.9.0 — 2026-12-18
 
 ### Changed
