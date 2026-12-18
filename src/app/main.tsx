@@ -12,11 +12,17 @@ import { applyAccentPreference, readAccentPreference } from './theme/accent';
 import { applyTextSizePreference, readTextSizePreference } from './theme/text-size';
 import { prepareSync } from './sync/startup';
 
+const NATIVE_VIEWPORT = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';
+
 // Apply the saved accent and text size before the first render so there is no flash.
 applyAccentPreference(readAccentPreference());
 applyTextSizePreference(readTextSizePreference());
 // The Android app styles itself as an app, not a web page (global.css, html[data-native]).
-if (Capacitor.isNativePlatform()) document.documentElement.dataset.native = '';
+if (Capacitor.isNativePlatform()) {
+  document.documentElement.dataset.native = '';
+  // An app does not pinch-zoom (the Text size setting enlarges text instead). The website still zooms.
+  document.querySelector('meta[name="viewport"]')?.setAttribute('content', NATIVE_VIEWPORT);
+}
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {
