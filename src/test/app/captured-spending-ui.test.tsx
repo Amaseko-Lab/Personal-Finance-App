@@ -305,6 +305,46 @@ describe('captured spending', () => {
     expect(JSON.parse(localStorage.getItem(CARD_ACCOUNTS_KEY)!)).toEqual({ '7079': 'mari' });
   });
 
+  it('saves an alert for money someone sent as money in, with a note', async () => {
+    const received: CapturedAlert = { id: 'r1', source: 'mari', packageName: 'sg.com.maribankmobile.digitalbank', title: 'Incoming transfer',
+      text: 'S$45.00 is now in your account.', postedAt: at(12, 5) };
+    const user = await mount(fakeQueue([received]));
+    await user.click(screen.getByRole('button', { name: /^Review/ }));
+    expect(row('Type').getAttribute('aria-label')).toMatch(/^Type: Money out\. Not in the alert\..*Check this\./);
+    await user.click(row('Type'));
+    await user.click(within(screen.getByRole('list', { name: 'Type' })).getByRole('button', { name: /^Money in/ }));
+    expect(row('Type').getAttribute('aria-label')).toMatch(/^Type: Money in\. You changed this\./);
+    await user.click(row('From'));
+    await user.type(screen.getByLabelText('Who sent it'), 'Sam');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await user.click(row('Amount'));
+    await user.type(screen.getByLabelText('Amount in SGD'), '45');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await pickAccount(user, 'Savings');
+    await user.click(screen.getByRole('button', { name: 'Add a note' }));
+    await user.type(screen.getByLabelText('Note'), 'Dinner split');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('button', { name: 'Note: Dinner split. Change' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Skip it' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: /^(Looks right, confirm|Confirm)$/ }));
+    expect(await screen.findByText('Saved 45.00 SGD from Sam on 2026-10-11.')).toBeDefined();
+    const [saved] = await store.transactions.list();
+    expect(saved).toMatchObject({ accountId: 'savings', kind: 'income', memo: 'Sam', status: 'cleared' });
+    expect(saved!.amount.minorUnits).toBe(4500n);
+    expect(await store.transactionAttachments.get(saved!.id)).toMatchObject({ note: 'Dinner split' });
+  });
+
+  it('a payment alert is money out, and a note is optional', async () => {
+    const user = await mount(fakeQueue([dbsAlert]));
+    await user.click(screen.getByRole('button', { name: /^Review/ }));
+    expect(row('Type').getAttribute('aria-label')).toMatch(/^Type: Money out\. The DBS alert is a payment\. Sure\./);
+    await pickAccount(user, 'DBS Visa');
+    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await screen.findByText('Saved 9.57 SGD at NTUC FAIRPRICE on 2026-10-11.');
+    const [saved] = await store.transactions.list();
+    expect(await store.transactionAttachments.get(saved!.id)).toBeUndefined();
+  });
+
   it('dismissing removes the alert without touching the ledger', async () => {
     const queue = fakeQueue([dbsAlert]);
     const user = await mount(queue);

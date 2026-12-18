@@ -28,6 +28,8 @@ export interface ReceiptReviewValues {
   readonly status: TransactionStatus;
   readonly categoryId: string;
   readonly memo: string;
+  /** A note kept apart from the memo (Captured review only). */
+  readonly note?: string;
 }
 
 export interface ReceiptReviewFormProps {

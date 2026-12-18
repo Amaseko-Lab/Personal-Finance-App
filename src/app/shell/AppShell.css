@@ -607,3 +607,63 @@
   border: none;
   background: transparent;
 }
+
+/* ---- Phone top bars: they stay on screen, and float as a rounded card once
+   the page scrolls (data-scrolled). The card is drawn behind the bar, so the
+   bar's own layout never moves. ---- */
+
+@media (max-width: 767px) {
+  .meridian-page-header:not(.settings-head .meridian-page-header),
+  .settings-head,
+  .ask-phone__header,
+  .m-home__top,
+  .add-flow__top,
+  .capture-review__top {
+    --m-topbar-inset: 8px;
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + var(--m-topbar-inset) + 6px);
+    z-index: 15; /* over the page, under the tab bar (20), sheets and dialogs */
+    isolation: isolate;
+  }
+
+  .meridian-page-header:not(.settings-head .meridian-page-header)::before,
+  .settings-head::before,
+  .ask-phone__header::before,
+  .m-home__top::before,
+  .add-flow__top::before,
+  .capture-review__top::before {
+    content: '';
+    position: absolute;
+    inset: -6px calc(-1 * var(--m-topbar-inset));
+    z-index: -1;
+    border: 1px solid var(--m-border);
+    border-radius: 20px;
+    background: var(--m-surface);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.38);
+    opacity: 0;
+    transition: opacity 180ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .meridian-shell[data-scrolled] :is(
+    .meridian-page-header:not(.settings-head .meridian-page-header),
+    .settings-head,
+    .ask-phone__header,
+    .m-home__top,
+    .add-flow__top,
+    .capture-review__top
+  )::before {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .meridian-page-header::before,
+  .settings-head::before,
+  .ask-phone__header::before,
+  .m-home__top::before,
+  .add-flow__top::before,
+  .capture-review__top::before {
+    transition: none;
+  }
+}

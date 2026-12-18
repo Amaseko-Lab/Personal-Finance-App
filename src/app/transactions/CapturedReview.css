@@ -275,3 +275,35 @@
 }
 
 .capture-review__done-list > li { padding: var(--space-2) 0; border-top: 1px solid var(--m-divider); }
+
+/* Phone: the buttons stay on screen at the bottom while the alert details scroll. */
+@media (max-width: 767px) {
+  .capture-review__foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 calc(var(--m-space-screen) * -1);
+    padding: var(--space-2) var(--m-space-screen);
+    border-top: 1px solid var(--m-border);
+    background: var(--m-bg);
+  }
+}
+
+/* The Note row and its sheet. */
+.capture-review__value--add { color: var(--m-accent); }
+.capture-review__value--note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.capture-review__note-field { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+.capture-review__note-label { color: var(--m-text-2); font-size: calc(14px * var(--font-scale, 1)); }
+.capture-review__textarea {
+  width: 100%;
+  min-height: 6rem;
+  padding: var(--space-3);
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius-tile);
+  background: var(--m-surface);
+  color: var(--m-text);
+  font: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  resize: vertical;
+}
+.capture-review__textarea:focus { outline: none; border-color: var(--m-accent); }

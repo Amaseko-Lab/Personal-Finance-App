@@ -140,7 +140,66 @@ function useTextEntryFocus(): boolean {
       document.removeEventListener('focusout', onFocusOut);
     };
   }, []);
+  useBlurWhenKeyboardCloses();
   return typing;
+}
+
+/** How much shorter the visible area must get before it counts as the on-screen keyboard. */
+export const KEYBOARD_MIN_HEIGHT = 150;
+
+/**
+ * Android's Back button closes the on-screen keyboard but leaves the text
+ * field focused, which would keep the tab bar hidden with no keyboard up.
+ * When the visible area grows back after the keyboard, the field is blurred,
+ * so the tab bar returns.
+ */
+function useBlurWhenKeyboardCloses(): void {
+  useEffect(() => {
+    const viewport = window.visualViewport ?? null;
+    // Pinch zoom changes the visual viewport's height too; times its scale it does not.
+    const visibleHeight = (): number => viewport === null ? window.innerHeight : viewport.height * viewport.scale;
+    let width = window.innerWidth;
+    let tallest = visibleHeight();
+    let keyboard = false;
+    const onResize = (): void => {
+      const height = visibleHeight();
+      if (window.innerWidth !== width) {
+        // Turning the phone starts over.
+        width = window.innerWidth;
+        tallest = height;
+        keyboard = false;
+        return;
+      }
+      if (height > tallest) tallest = height;
+      if (height < tallest - KEYBOARD_MIN_HEIGHT) {
+        keyboard = true;
+        return;
+      }
+      if (!keyboard) return;
+      keyboard = false;
+      const active = document.activeElement;
+      if (isTextEntry(active) && active instanceof HTMLElement) active.blur();
+    };
+    const target: EventTarget = viewport ?? window;
+    target.addEventListener('resize', onResize);
+    return () => target.removeEventListener('resize', onResize);
+  }, []);
+}
+
+/** True once a phone page has scrolled down, so its top bar turns into a floating card. */
+function useScrolled(enabled: boolean): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (!enabled) {
+      setScrolled(false);
+      return;
+    }
+    const sync = (): void => setScrolled(window.scrollY > 4);
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    return () => window.removeEventListener('scroll', sync);
+  }, [enabled]);
+  return scrolled;
 }
 
 export function AppShell({ children }: AppShellProps): ReactElement {
@@ -152,6 +211,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   const fabRef = useRef<HTMLAnchorElement>(null);
   const phone = useIsPhone();
   const typing = useTextEntryFocus();
+  const scrolled = useScrolled(phone);
   // The phone Add screen is full screen with its own Close.
   const capture = phone && location.pathname === '/add';
   // Phone Ask keeps its question field just above the tab bar, so the page ends there.
@@ -193,7 +253,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   }, []);
 
   return (
-    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined} data-chat={chat || undefined} data-fab={fab || undefined} data-typing={(phone && typing) || undefined}>
+    <div className="meridian-shell" data-collapsed={collapsed || undefined} data-capture={capture || undefined} data-chat={chat || undefined} data-fab={fab || undefined} data-typing={(phone && typing) || undefined} data-scrolled={scrolled || undefined}>
       <a href="#main-content" className="meridian-skip-link">
         Skip to content
       </a>

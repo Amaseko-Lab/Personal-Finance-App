@@ -279,7 +279,7 @@ export function AssistantPhone({ data }: { readonly data: AssistantData }): Reac
         <div className="ask-phone__tools">
           <button type="button" className="ask-mode-chip m-press" aria-haspopup="dialog" aria-label={`Answer with: ${who.long}. Change`}
             onClick={() => setModeOpen(true)}>
-            <span className="ask-mode-chip__dot" data-ai={who.ai || undefined} />{who.short}<ChevronDown size={16} aria-hidden={true} />
+            <span className="ask-mode-chip__dot" data-ai={who.ai || undefined} /><span className="ask-mode-chip__label">{who.short}</span><ChevronDown size={16} aria-hidden={true} />
           </button>
           {inChat && (
             <button type="button" className="ask-icon m-press" aria-label="New chat" disabled={data.busy}

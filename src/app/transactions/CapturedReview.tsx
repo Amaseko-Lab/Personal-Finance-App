@@ -20,6 +20,7 @@ import type { CapturedPurchase } from '../../capture/alerts';
 import type { Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
 import type { Transaction, TransactionStatus } from '../../domain/ledger/transaction';
+import { MAX_NOTE_LENGTH } from '../../domain/ledger';
 import { Money } from '../../domain/money/money';
 import { Button, Checkbox, IconButton, InlineSheet, SheetOptions, TextField } from '../../components/ui';
 import { initialOf } from '../format/initial';
@@ -64,7 +65,9 @@ export interface CapturedReviewProps {
   readonly notice?: ReactNode;
 }
 
-type Field = 'merchant' | 'amount' | 'date' | 'account' | 'category' | 'status';
+type Field = 'direction' | 'merchant' | 'amount' | 'date' | 'account' | 'category' | 'status';
+/** Money out is a payment; money in is money someone sent you. */
+type Direction = 'out' | 'in';
 type Mark = 'sure' | 'you' | 'check';
 
 /** "Sat, 11 Oct 2026" from YYYY-MM-DD. */
@@ -104,7 +107,10 @@ export function CapturedReview({
   const active = accounts.filter((a) => !a.archived);
   const authorisation = parsed?.kind === 'authorisation';
 
+  const [direction, setDirection] = useState<Direction>('out');
+  const incoming = direction === 'in';
   const [memo, setMemo] = useState(parsed?.merchant ?? '');
+  const [note, setNote] = useState('');
   const [accountId, setAccountId] = useState(guess.kind !== 'none' && active.some((a) => a.id === guess.accountId) ? guess.accountId : '');
   const account = active.find((a) => a.id === accountId);
   const mismatch = parsed?.currency !== undefined && account !== undefined && parsed.currency !== account.currency;
@@ -113,7 +119,7 @@ export function CapturedReview({
   const [categoryId, setCategoryId] = useState(suggestion?.categoryId ?? '');
   const [status, setStatus] = useState<TransactionStatus>(authorisation ? 'pending' : 'cleared');
   const [touched, setTouched] = useState<ReadonlySet<Field>>(new Set());
-  const [sheet, setSheet] = useState<Field | null>(null);
+  const [sheet, setSheet] = useState<Field | 'note' | null>(null);
   const [draft, setDraft] = useState('');
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [learnRule, setLearnRule] = useState(false);
@@ -128,59 +134,66 @@ export function CapturedReview({
   useEffect(() => {
     let live = true;
     if (account === undefined || magnitude === null || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { setMatches([]); return undefined; }
-    findDuplicates(account.id, date, magnitude.negated()).then((found) => { if (live) setMatches(found); }, () => { if (live) setMatches([]); });
+    findDuplicates(account.id, date, incoming ? magnitude : magnitude.negated()).then((found) => { if (live) setMatches(found); }, () => { if (live) setMatches([]); });
     return () => { live = false; };
-  }, [account?.id, date, magnitude?.toDecimalString(), currency]);
+  }, [account?.id, date, magnitude?.toDecimalString(), currency, incoming]);
 
   const change = (field: Field): void => setTouched((current) => new Set(current).add(field));
   const category = categories.find((c) => c.id === categoryId);
   const categoryName = category?.name ?? '';
 
   const marks: Record<Field, { mark: Mark; source: string }> = {
+    direction: touched.has('direction') ? { mark: 'you', source: 'You changed this' }
+      : parsed !== undefined ? { mark: 'sure', source: `The ${sources} alert is a payment` }
+      : { mark: 'check', source: 'Not in the alert. Choose Money in for money someone sent you.' },
     merchant: touched.has('merchant') ? { mark: 'you', source: 'You changed this' }
       : parsed?.merchant !== undefined ? { mark: 'sure', source: `Read from the ${sources} alert` }
-      : { mark: 'check', source: 'Not in the alert. Add who you paid.' },
+      : { mark: 'check', source: incoming ? 'Not in the alert. Add who sent it.' : 'Not in the alert. Add who you paid.' },
     amount: touched.has('amount') ? { mark: 'you', source: 'You changed this' }
       : mismatch ? { mark: 'check', source: `The alert is in ${parsed?.currency ?? ''}. Enter what ${account?.name ?? 'the account'} was charged in ${account?.currency ?? ''}.` }
       : parsed?.total !== undefined ? { mark: 'sure', source: `Read from the ${sources} alert` }
-      : { mark: 'check', source: 'Not in the alert. Enter the amount paid.' },
+      : { mark: 'check', source: incoming ? 'Not in the alert. Enter the amount received.' : 'Not in the alert. Enter the amount paid.' },
     date: touched.has('date') ? { mark: 'you', source: 'You changed this' } : { mark: 'sure', source: 'When the alert arrived' },
     account: touched.has('account') ? { mark: 'you', source: 'You changed this' }
       : guess.kind === 'card' && account !== undefined ? { mark: 'sure', source: `Card ending ${parsed?.cardLast4 ?? ''} always goes to this account` }
       : guess.kind === 'guess' && account !== undefined ? { mark: 'check', source: `Best guess: ${guess.reason}` }
-      : { mark: 'check', source: 'Choose the account this was paid from' },
+      : { mark: 'check', source: incoming ? 'Choose the account this was paid into' : 'Choose the account this was paid from' },
     category: touched.has('category') ? { mark: 'you', source: 'You changed this' }
       : suggestion !== undefined && categoryId === suggestion.categoryId ? { mark: 'sure', source: `Your rule: payee contains "${suggestion.rulePattern}"` }
       : { mark: 'check', source: 'Pick a category, or leave it for later' },
     status: touched.has('status') ? { mark: 'you', source: 'You changed this' }
       : authorisation ? { mark: 'sure', source: `${sources} asked you to approve this payment, so it stays Pending until it goes through` }
-      : { mark: 'sure', source: 'Card payments count as settled' },
+      : { mark: 'sure', source: incoming ? 'Money received counts as settled' : 'Card payments count as settled' },
   };
-  const fields: readonly Field[] = authorisation ? ['merchant', 'amount', 'date', 'account', 'category', 'status'] : ['merchant', 'amount', 'date', 'account', 'category'];
+  const fields: readonly Field[] = authorisation
+    ? ['direction', 'merchant', 'amount', 'date', 'account', 'category', 'status']
+    : ['direction', 'merchant', 'amount', 'date', 'account', 'category'];
   const checks = fields.filter((f) => marks[f].mark === 'check').length;
-  const name = memo.trim() !== '' ? memo.trim() : 'Purchase to check';
+  const name = memo.trim() !== '' ? memo.trim() : incoming ? 'Money in to check' : 'Purchase to check';
   const values: Record<Field, string> = {
-    merchant: memo.trim() !== '' ? memo.trim() : 'Add who you paid',
+    direction: incoming ? 'Money in' : 'Money out',
+    merchant: memo.trim() !== '' ? memo.trim() : incoming ? 'Add who sent it' : 'Add who you paid',
     amount: magnitude !== null ? `${currency} ${magnitude.toDecimalString()}` : 'Enter the amount',
     date: `${dayText(date)}${touched.has('date') ? '' : `, ${timeOf(purchase.postedAt)}`}`,
     account: account?.name ?? 'Choose an account',
     category: categoryName !== '' ? categoryName : 'Uncategorized',
     status: status === 'pending' ? 'Pending' : 'Settled',
   };
-  const labels: Record<Field, string> = { merchant: 'Merchant', amount: 'Amount', date: 'Date', account: 'Account', category: 'Category', status: 'Status' };
+  const labels: Record<Field, string> = { direction: 'Type', merchant: incoming ? 'From' : 'Merchant', amount: 'Amount', date: 'Date', account: 'Account', category: 'Category', status: 'Status' };
 
   const showRule = categoryId !== '' && memo.trim() !== '' && !(suggestion !== undefined && suggestion.categoryId === categoryId);
   const showCard = parsed?.cardLast4 !== undefined && account !== undefined && !(guess.kind === 'card' && guess.accountId === account.id);
 
-  function open(field: Field): void {
+  function open(field: Field | 'note'): void {
     setSheetError(null);
-    setDraft(field === 'merchant' ? memo : field === 'amount' ? amountText : field === 'date' ? date : '');
+    setDraft(field === 'merchant' ? memo : field === 'amount' ? amountText : field === 'date' ? date : field === 'note' ? note : '');
     setSheet(field);
   }
 
   function saveText(event: FormEvent): void {
     event.preventDefault();
     if (sheet === 'merchant') { setMemo(draft); change('merchant'); }
+    if (sheet === 'note') setNote(draft.trim());
     if (sheet === 'amount') {
       if (magnitudeOf(draft, currency) === null) { setSheetError('Enter an amount above zero, with up to two decimals, e.g. 42.18.'); return; }
       setAmount(draft.trim().replace(/,/g, '')); change('amount');
@@ -195,7 +208,10 @@ export function CapturedReview({
   function confirm(): void {
     if (account === undefined) { open('account'); return; }
     if (magnitude === null) { open('amount'); return; }
-    onConfirm({ accountId: account.id, date, amount: magnitude.negated(), kind: 'expense', status, categoryId, memo: memo.trim() },
+    onConfirm({
+      accountId: account.id, date, amount: incoming ? magnitude : magnitude.negated(), kind: incoming ? 'income' : 'expense',
+      status, categoryId, memo: memo.trim(), ...(note !== '' ? { note } : {}),
+    },
       { rule: showRule && learnRule, card: showCard && learnCard });
   }
 
@@ -226,7 +242,7 @@ export function CapturedReview({
           <p className="capture-review__amount">
             {/* Until an amount is entered, show what the alert said. */}
             <span className="capture-review__code">{magnitude === null && parsed?.currency !== undefined ? parsed.currency : currency}</span>
-            <span className="capture-review__figure">{magnitude !== null ? magnitude.toDecimalString() : parsed?.total ?? '–'}</span>
+            <span className="capture-review__figure">{incoming ? '+' : ''}{magnitude !== null ? magnitude.toDecimalString() : parsed?.total ?? '–'}</span>
           </p>
           <p className={checks === 0 ? 'capture-review__pill capture-review__pill--ok' : 'capture-review__pill capture-review__pill--check'}>
             {checks === 0 ? 'Everything filled in' : `Check ${checks} ${checks === 1 ? 'thing' : 'things'} below`}
@@ -269,6 +285,17 @@ export function CapturedReview({
               </button>
             </li>
           ))}
+          <li>
+            <button type="button" className="capture-review__row m-press" disabled={busy} aria-haspopup="dialog" onClick={() => open('note')}
+              aria-label={note !== '' ? `Note: ${note}. Change` : 'Add a note'}>
+              <span className="capture-review__label">Note</span>
+              <span className={note !== '' ? 'capture-review__value capture-review__value--note' : 'capture-review__value capture-review__value--add'}>
+                {note !== '' ? note : 'Add a note'}
+              </span>
+              <span className="capture-review__source">Optional. Kept with this {incoming ? 'payment in' : 'payment'}.</span>
+              <ChevronRight size={18} aria-hidden="true" className="capture-review__chev" />
+            </button>
+          </li>
         </ul>
 
         {(showRule || showCard) && (
@@ -285,7 +312,7 @@ export function CapturedReview({
         )}
 
         <div className="capture-review__foot">
-          <Button variant="secondary" disabled={busy} onClick={onNotPurchase}>Not a purchase</Button>
+          <Button variant="secondary" disabled={busy} onClick={onNotPurchase}>{incoming ? 'Skip it' : 'Not a purchase'}</Button>
           <Button variant="primary" disabled={busy} onClick={confirm}>{busy ? 'Saving…' : primary}</Button>
         </div>
       </section>
@@ -293,11 +320,30 @@ export function CapturedReview({
       {(sheet === 'merchant' || sheet === 'amount' || sheet === 'date') && (
         <InlineSheet title={labels[sheet]} note={marks[sheet].source} onClose={() => setSheet(null)}>
           <form className="meridian-inline-sheet__form" onSubmit={saveText} noValidate={true}>
-            <TextField label={sheet === 'merchant' ? 'Who you paid' : sheet === 'amount' ? `Amount in ${currency}` : 'Purchase date'}
+            <TextField label={sheet === 'merchant' ? (incoming ? 'Who sent it' : 'Who you paid') : sheet === 'amount' ? `Amount in ${currency}` : 'Purchase date'}
               type={sheet === 'date' ? 'date' : 'text'} {...(sheet === 'amount' ? { inputMode: 'decimal' as const, placeholder: '0.00' } : {})}
               {...(sheet === 'merchant' ? { placeholder: 'Shop or person' } : {})} value={draft} autoFocus={true}
               onChange={(e) => { setDraft(e.target.value); setSheetError(null); }}
               validation={sheetError !== null ? 'invalid' : 'default'} {...(sheetError !== null ? { error: sheetError } : {})} />
+            <Button type="submit" variant="primary" fullWidth={true}>Done</Button>
+          </form>
+        </InlineSheet>
+      )}
+      {sheet === 'direction' && (
+        <InlineSheet title="Type" note={marks.direction.source} onClose={() => setSheet(null)}>
+          <SheetOptions label="Type" selected={direction}
+            options={[{ id: 'out', label: 'Money out', hint: 'You paid someone' }, { id: 'in', label: 'Money in', hint: 'Someone sent you money' }]}
+            onPick={(id) => { setDirection(id === 'in' ? 'in' : 'out'); change('direction'); setSheet(null); }} />
+        </InlineSheet>
+      )}
+      {sheet === 'note' && (
+        <InlineSheet title={note !== '' ? 'Edit note' : 'Add a note'} onClose={() => setSheet(null)}>
+          <form className="meridian-inline-sheet__form" onSubmit={saveText} noValidate={true}>
+            <label className="capture-review__note-field">
+              <span className="capture-review__note-label">Note</span>
+              <textarea className="capture-review__textarea" rows={4} maxLength={MAX_NOTE_LENGTH} value={draft} autoFocus={true}
+                placeholder="For example: dinner with Sam" onChange={(e) => setDraft(e.target.value)} />
+            </label>
             <Button type="submit" variant="primary" fullWidth={true}>Done</Button>
           </form>
         </InlineSheet>

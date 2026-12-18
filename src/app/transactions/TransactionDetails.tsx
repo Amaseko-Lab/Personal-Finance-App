@@ -158,6 +158,7 @@ export function TransactionDetails({
               <h2 id={titleId} className="txn-details__title">Transaction details</h2>
               <IconButton label="Close" icon={X} className="txn-details__close" onClick={onClose} disabled={busy} />
             </div>
+            <div className="txn-details__body">
             <div className="txn-details__hero m-fit-box">
               <span className={`txn-details__avatar m-tint--${billTint(name)}`} aria-hidden="true">{initialOf(name)}</span>
               <p className="txn-details__name">{name}</p>
@@ -249,6 +250,7 @@ export function TransactionDetails({
 
             {status !== null && <p role="status" className="txn-details__note">{status}</p>}
             {error !== null && sheet === null && <p role="alert" className="meridian-dialog__error">{error}</p>}
+            </div>
 
             <div className="txn-details__actions">
               <Button variant="secondary" onClick={edit} disabled={busy}><Pencil size={18} aria-hidden="true" /> Edit</Button>

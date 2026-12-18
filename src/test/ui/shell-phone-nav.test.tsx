@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from 'vite
 import { render, screen, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { AppShell } from '../../app/shell/AppShell';
+import { AppShell, KEYBOARD_MIN_HEIGHT } from '../../app/shell/AppShell';
 import { ASSISTANT_NAV, MOBILE_MORE_NAV, MOBILE_NAV, PRIMARY_NAV, SECONDARY_NAV } from '../../app/shell/nav';
 
 function Where(): React.ReactElement {
@@ -135,6 +135,43 @@ describe('phone tab bar and the on-screen keyboard', () => {
     // A checkbox does not open a keyboard.
     await user.click(screen.getByRole('checkbox', { name: 'Agree' }));
     await vi.waitFor(() => expect(shell.hasAttribute('data-typing')).toBe(false));
+  });
+
+  it('brings the bar back when the keyboard closes but the field keeps focus (Android Back)', async () => {
+    vi.stubGlobal('visualViewport', undefined);
+    const resize = (height: number): void => {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+      window.dispatchEvent(new Event('resize'));
+    };
+    resize(800);
+    render(
+      <MemoryRouter initialEntries={['/x']}>
+        <AppShell>
+          <Routes><Route path="*" element={<label>Ask<input type="text" /></label>} /></Routes>
+        </AppShell>
+      </MemoryRouter>,
+    );
+    const shell = document.querySelector('.meridian-shell')!;
+    const field = screen.getByRole('textbox', { name: 'Ask' });
+    await userEvent.setup().click(field);
+    expect(shell.hasAttribute('data-typing')).toBe(true);
+    resize(800 - KEYBOARD_MIN_HEIGHT - 120); // keyboard up
+    expect(document.activeElement).toBe(field);
+    resize(800); // keyboard down, field still focused
+    expect(document.activeElement).not.toBe(field);
+    await vi.waitFor(() => expect(shell.hasAttribute('data-typing')).toBe(false));
+  });
+
+  it('marks the shell once the page scrolls, so top bars become a card', async () => {
+    renderShell('/');
+    const shell = document.querySelector('.meridian-shell')!;
+    expect(shell.hasAttribute('data-scrolled')).toBe(false);
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 40 });
+    window.dispatchEvent(new Event('scroll'));
+    await vi.waitFor(() => expect(shell.hasAttribute('data-scrolled')).toBe(true));
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    window.dispatchEvent(new Event('scroll'));
+    await vi.waitFor(() => expect(shell.hasAttribute('data-scrolled')).toBe(false));
   });
 });
 

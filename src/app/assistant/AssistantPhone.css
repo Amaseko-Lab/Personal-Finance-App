@@ -18,9 +18,9 @@
   gap: 8px;
   padding: 0 0 8px 4px;
 }
-.ask-phone__brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ask-phone__brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
 .ask-phone__title { margin: 0; font-size: calc(22px * var(--font-scale, 1)); font-weight: 700; line-height: 1.2; }
-.ask-phone__tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.ask-phone__tools { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
 
 .ask-mode-chip {
   display: flex;
@@ -37,8 +37,11 @@
   font-size: calc(13px * var(--font-scale, 1));
   font-weight: 600;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
   cursor: pointer;
 }
+.ask-mode-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ask-mode-chip svg { flex: none; color: var(--m-tint-indigo); }
 .ask-mode-chip__dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--m-mint); }
 .ask-mode-chip__dot[data-ai] { background: var(--m-tint-indigo); }
