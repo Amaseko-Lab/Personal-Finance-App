@@ -1,4 +1,18 @@
-# Current state (2026-12-16)
+# Current state (2026-12-18)
+
+## 2026-12-18 — Version 1.9.0
+
+- Released as 1.9.0: merging the changelog heading tags `v1.9.0` and the
+  release workflow publishes the signed APK (#192).
+- Captured purchases, the capture notification and Transaction details on a
+  phone follow the approved board (#193, #194, #195). Transaction details
+  still lacks Bank description, Added from and Exclude from budget, which
+  need new saved fields.
+- MariBank card authorisation alerts are read. Other MariBank wording, such
+  as a Fund Transfer to an own card, is not.
+- CI runs typecheck, unit tests and the Android build on pull requests;
+  browser tests run by hand before a release, and main is not re-tested
+  after merge (#197, #198).
 
 ## 2026-12-16 — Version 1.8.0
 
@@ -36,8 +50,8 @@
 
 ## Where things stand
 
-- **Android 1.8.0** is the latest signed APK (tag `v1.8.0` on GitHub
-  Releases, built by the tag workflow); Obtainium can install and update it
+- **Android 1.9.0** is the latest signed APK (tag `v1.9.0` on GitHub
+  Releases, built by the release workflow); Obtainium can install and update it
   with a read-only GitHub token ([ANDROID_APP.md](docs/ANDROID_APP.md)).
 - **Version 1.0.0** is released. `main` adds post-1.0 work on top of it:
   design round 1 (plain-language UI, second-tab handling, data safety, ledger

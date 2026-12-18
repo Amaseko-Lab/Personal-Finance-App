@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 1.9.0 — 2026-12-18
+
+### Changed
+- Captured purchases open the board's "To confirm" screen, with an in-place
+  duplicate check, row-by-row sources, Undo and a summary at the end (#194).
+- The capture notification matches the board: amount and merchant as the
+  title, Review and Not a purchase buttons (with Undo), and a separate
+  "N more purchases to confirm" (#195).
+- On a phone, Transaction details follows the approved board. Change opens
+  the category list in one tap, Add a note works from the details, and Edit
+  opens the edit screen in place (#193).
+- Releases are automatic: merging a new version heading in the changelog
+  tags it and publishes the signed Android APK (#192).
+- CI no longer re-runs on pushes to main, and skips browser tests on pull
+  requests; the full run, browser tests included, is started by hand before
+  a release (#197, #198).
+
+### Fixed
+- MariBank card authorisation alerts are read and fill in the captured
+  purchase as Pending (#193, #194, #195).
+- Amounts shown with a currency code put the sign after the code
+  ("SGD −28.46"), not before it (#198).
+- Money in/out month changes no longer flash a loading screen, and later
+  months stay in the bars when you pick an earlier one (#199).
+- The Add amount step fits phone browsers with Next in view, and says which
+  account the money goes into or out of (#199).
+
 ## 1.8.0 — 2026-12-16
 
 ### Added
