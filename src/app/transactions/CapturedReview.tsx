@@ -1,31 +1,36 @@
 /**
- * One captured purchase to confirm, as on the Meridian board (Confirm).
+ * One captured purchase to confirm, as on the Meridian board (Confirm, and
+ * ConfirmUnreadable for an alert Meridian could not read; redesigned by the
+ * owner on 2026-12-20).
  *
- * The top shows who and how much, then one line: "Everything filled in" or
- * "Check N things below". If the ledger may already hold this purchase, an
- * "Already recorded?" card offers to skip it. Below, every field Meridian
- * filled in is a row with where it came from and a mark: sure (read from the
- * alert, or a rule of yours), you (you changed it) or Check. A tap on a row
- * opens a small sheet to change it. Two boxes can teach Meridian for next
- * time: a category rule for this merchant and an account for this card.
+ * Top to bottom: a "Couldn't read this alert" card when the alert had no
+ * amount (with what it said); the purchase card, where the merchant, amount
+ * and date are typed in place, with "All filled in" or what is left to check;
+ * "Already recorded?" when the ledger may hold it already; Category and Paid
+ * from as rows of chips, each with where Meridian's pick came from and a box
+ * that teaches Meridian for next time; Type (and Status for a card
+ * authorisation), kept from the earlier screen; a note; and the original
+ * alert, folded away. The foot is a bin (not a purchase) and Confirm, which
+ * says what is still missing until merchant, amount, account and category are
+ * filled in.
  *
  * Money: the amount is a magnitude typed or read as text and parsed by
  * `Money.fromDecimalString` in the chosen account's currency when confirmed;
  * an alert in another currency than the account leaves it for the person.
  */
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
-import { ChevronRight, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { Check, ChevronDown, Pencil, Plus, Trash2, TriangleAlert, X } from 'lucide-react';
 import type { CapturedPurchase } from '../../capture/alerts';
 import type { Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
 import type { Transaction, TransactionStatus } from '../../domain/ledger/transaction';
 import { MAX_NOTE_LENGTH } from '../../domain/ledger';
 import { Money } from '../../domain/money/money';
-import { Button, Checkbox, IconButton, InlineSheet, SheetOptions, TextField } from '../../components/ui';
+import { Checkbox, IconButton } from '../../components/ui';
 import { initialOf } from '../format/initial';
 import { billTint } from '../recurring/UpcomingBills';
-import { CategoryDot, CategorySheet } from './CategorySheet';
+import { CategoryDot } from './CategorySheet';
 import type { CategorySuggestion } from './receipt-commands';
 import type { ReceiptReviewValues } from './ReceiptReviewForm';
 import './CapturedReview.css';
@@ -61,16 +66,15 @@ export interface CapturedReviewProps {
   readonly onNotPurchase: () => void;
   readonly onClose: () => void;
   readonly onCreateCategory?: ((name: string) => Promise<string>) | undefined;
-  /** A line above the purchase, e.g. what the last action did, with its Undo. */
+  /** A line above the buttons, e.g. what the last action did, with its Undo. */
   readonly notice?: ReactNode;
 }
 
 type Field = 'direction' | 'merchant' | 'amount' | 'date' | 'account' | 'category' | 'status';
 /** Money out is a payment; money in is money someone sent you. */
 type Direction = 'out' | 'in';
-type Mark = 'sure' | 'you' | 'check';
 
-/** "Sat, 11 Oct 2026" from YYYY-MM-DD. */
+/** "Sun, 11 Oct 2026" from YYYY-MM-DD. */
 function dayText(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (m === null) return iso;
@@ -94,11 +98,60 @@ function magnitudeOf(text: string, currency: string): Money | null {
   }
 }
 
+/** A row of chips that work as one choice: arrows move along, the picked one is the tab stop. */
+function Chips<T extends string>({ label, options, selected, disabled, wrap, onPick, children }: {
+  readonly label: string;
+  readonly options: readonly { readonly id: T; readonly label: string; readonly lead?: ReactNode }[];
+  readonly selected: T | '';
+  readonly disabled: boolean;
+  readonly wrap: boolean;
+  readonly onPick: (id: T) => void;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const ref = useRef<HTMLDivElement>(null);
+  // The picked chip is scrolled into view, so a long row of categories shows it.
+  useEffect(() => {
+    const on = ref.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (on !== null && on !== undefined && typeof on.scrollIntoView === 'function') on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [selected]);
+  const focusable = options.some((o) => o.id === selected) ? selected : options[0]?.id;
+  function move(event: KeyboardEvent, index: number): void {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0 || options.length === 0) return;
+    event.preventDefault();
+    const next = options[(index + step + options.length) % options.length]!;
+    onPick(next.id);
+    ref.current?.querySelectorAll<HTMLElement>('[role="radio"]')[(index + step + options.length) % options.length]?.focus();
+  }
+  return (
+    <div ref={ref} role="radiogroup" aria-label={label} className={wrap ? 'capture-review__chips capture-review__chips--wrap' : 'capture-review__chips'}>
+      {options.map((o, i) => {
+        const on = o.id === selected;
+        return (
+          <button key={o.id} type="button" role="radio" aria-checked={on} tabIndex={o.id === focusable ? 0 : -1} disabled={disabled}
+            className={on ? 'capture-review__chip capture-review__chip--on' : 'capture-review__chip'}
+            onClick={() => onPick(o.id)} onKeyDown={(e) => move(e, i)}>
+            {on && o.lead === undefined && <Check size={16} strokeWidth={2.6} aria-hidden="true" className="capture-review__chip-check" />}
+            {o.lead}
+            {o.label}
+          </button>
+        );
+      })}
+      {children}
+    </div>
+  );
+}
+
 export function CapturedReview({
   purchase, accounts, categories, suggestion, account: guess, counter, busy, findDuplicates,
   onConfirm, onSkipDuplicate, onNotPurchase, onClose, onCreateCategory, notice,
 }: CapturedReviewProps): ReactElement {
   const titleId = useId();
+  const catHeadId = useId();
+  const accHeadId = useId();
+  const typeHeadId = useId();
+  const statusHeadId = useId();
+  const rawId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Each purchase starts with focus on its title, so a screen reader hears which one this is.
   useEffect(() => { titleRef.current?.focus(); }, [purchase]);
@@ -119,12 +172,14 @@ export function CapturedReview({
   const [categoryId, setCategoryId] = useState(suggestion?.categoryId ?? '');
   const [status, setStatus] = useState<TransactionStatus>(authorisation ? 'pending' : 'cleared');
   const [touched, setTouched] = useState<ReadonlySet<Field>>(new Set());
-  const [sheet, setSheet] = useState<Field | 'note' | null>(null);
-  const [draft, setDraft] = useState('');
-  const [sheetError, setSheetError] = useState<string | null>(null);
   const [learnRule, setLearnRule] = useState(false);
   const [learnCard, setLearnCard] = useState(true);
   const [matches, setMatches] = useState<readonly Transaction[]>([]);
+  const [rawOpen, setRawOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newError, setNewError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
   // An account in another currency than the alert: the amount read from the alert does not apply.
   const amountText = mismatch && !touched.has('amount') ? '' : amount;
@@ -139,234 +194,270 @@ export function CapturedReview({
   }, [account?.id, date, magnitude?.toDecimalString(), currency, incoming]);
 
   const change = (field: Field): void => setTouched((current) => new Set(current).add(field));
+  const shownCategories = categories.filter((c) => !c.archived || c.id === categoryId);
   const category = categories.find((c) => c.id === categoryId);
   const categoryName = category?.name ?? '';
 
-  const marks: Record<Field, { mark: Mark; source: string }> = {
-    direction: touched.has('direction') ? { mark: 'you', source: 'You changed this' }
-      : parsed !== undefined ? { mark: 'sure', source: `The ${sources} alert is a payment` }
-      : { mark: 'check', source: 'Not in the alert. Choose Money in for money someone sent you.' },
-    merchant: touched.has('merchant') ? { mark: 'you', source: 'You changed this' }
-      : parsed?.merchant !== undefined ? { mark: 'sure', source: `Read from the ${sources} alert` }
-      : { mark: 'check', source: incoming ? 'Not in the alert. Add who sent it.' : 'Not in the alert. Add who you paid.' },
-    amount: touched.has('amount') ? { mark: 'you', source: 'You changed this' }
-      : mismatch ? { mark: 'check', source: `The alert is in ${parsed?.currency ?? ''}. Enter what ${account?.name ?? 'the account'} was charged in ${account?.currency ?? ''}.` }
-      : parsed?.total !== undefined ? { mark: 'sure', source: `Read from the ${sources} alert` }
-      : { mark: 'check', source: incoming ? 'Not in the alert. Enter the amount received.' : 'Not in the alert. Enter the amount paid.' },
-    date: touched.has('date') ? { mark: 'you', source: 'You changed this' } : { mark: 'sure', source: 'When the alert arrived' },
-    account: touched.has('account') ? { mark: 'you', source: 'You changed this' }
-      : guess.kind === 'card' && account !== undefined ? { mark: 'sure', source: `Card ending ${parsed?.cardLast4 ?? ''} always goes to this account` }
-      : guess.kind === 'guess' && account !== undefined ? { mark: 'check', source: `Best guess: ${guess.reason}` }
-      : { mark: 'check', source: incoming ? 'Choose the account this was paid into' : 'Choose the account this was paid from' },
-    category: touched.has('category') ? { mark: 'you', source: 'You changed this' }
-      : suggestion !== undefined && categoryId === suggestion.categoryId ? { mark: 'sure', source: `Your rule: payee contains "${suggestion.rulePattern}"` }
-      : { mark: 'check', source: 'Pick a category, or leave it for later' },
-    status: touched.has('status') ? { mark: 'you', source: 'You changed this' }
-      : authorisation ? { mark: 'sure', source: `${sources} asked you to approve this payment, so it stays Pending until it goes through` }
-      : { mark: 'sure', source: incoming ? 'Money received counts as settled' : 'Card payments count as settled' },
-  };
-  const fields: readonly Field[] = authorisation
-    ? ['direction', 'merchant', 'amount', 'date', 'account', 'category', 'status']
-    : ['direction', 'merchant', 'amount', 'date', 'account', 'category'];
-  const checks = fields.filter((f) => marks[f].mark === 'check').length;
-  const name = memo.trim() !== '' ? memo.trim() : incoming ? 'Money in to check' : 'Purchase to check';
-  const values: Record<Field, string> = {
-    direction: incoming ? 'Money in' : 'Money out',
-    merchant: memo.trim() !== '' ? memo.trim() : incoming ? 'Add who sent it' : 'Add who you paid',
-    amount: magnitude !== null ? `${currency} ${magnitude.toDecimalString()}` : 'Enter the amount',
-    date: `${dayText(date)}${touched.has('date') ? '' : `, ${timeOf(purchase.postedAt)}`}`,
-    account: account?.name ?? 'Choose an account',
-    category: categoryName !== '' ? categoryName : 'Uncategorized',
-    status: status === 'pending' ? 'Pending' : 'Settled',
-  };
-  const labels: Record<Field, string> = { direction: 'Type', merchant: incoming ? 'From' : 'Merchant', amount: 'Amount', date: 'Date', account: 'Account', category: 'Category', status: 'Status' };
+  // What is still needed before Confirm, in the board's order of the purchase card.
+  const need: string[] = [];
+  if (memo.trim() === '') need.push(incoming ? 'sender' : 'merchant');
+  if (magnitude === null) need.push('amount');
+  if (account === undefined) need.push('account');
+  if (categoryId === '' || category === undefined) need.push('category');
+  const accountGuessed = guess.kind === 'guess' && account !== undefined && !touched.has('account');
+  const directionUnsure = parsed === undefined && !touched.has('direction');
+  const unsure = need.length + (accountGuessed ? 1 : 0) + (directionUnsure ? 1 : 0);
+  const pill = unsure === 0 ? null : need.length > 1 ? `Fill in ${need.length} things` : `Check ${unsure} ${unsure === 1 ? 'thing' : 'things'} below`;
 
+  // "Couldn't read" shows while what the alert should have held is still empty.
+  const unread = parsed === undefined && (memo.trim() === '' || magnitude === null);
+  const amountUnread = parsed !== undefined && parsed.total === undefined && magnitude === null;
+  const rawText = purchase.alerts.map((a) => [a.title, a.text].filter(Boolean).join('\n')).join('\n\n');
+
+  const catSource = touched.has('category') ? 'Changed by you'
+    : suggestion !== undefined && categoryId === suggestion.categoryId ? `Your rule: payee contains "${suggestion.rulePattern}"`
+    : 'Pick one';
+  const catCalm = catSource !== 'Pick one';
+  const accSource = touched.has('account') ? 'Changed by you'
+    : account === undefined ? 'Not in the alert, pick one'
+    : guess.kind === 'card' ? `Usual for card ending ${parsed?.cardLast4 ?? ''}`
+    : guess.kind === 'guess' ? `Best guess: ${guess.reason}. Check it.`
+    : 'Pick one';
+  const accCalm = touched.has('account') || guess.kind === 'card' && account !== undefined;
+  const typeSource = touched.has('direction') ? 'Changed by you'
+    : parsed !== undefined ? `The ${sources} alert is a payment`
+    : 'Not in the alert. Pick Money in for money someone sent you.';
+  const statusSource = touched.has('status') ? 'Changed by you'
+    : `${sources} asked you to approve this, so it stays Pending until it goes through`;
+
+  const name = memo.trim() !== '' ? memo.trim() : '?';
   const showRule = categoryId !== '' && memo.trim() !== '' && !(suggestion !== undefined && suggestion.categoryId === categoryId);
   const showCard = parsed?.cardLast4 !== undefined && account !== undefined && !(guess.kind === 'card' && guess.accountId === account.id);
 
-  function open(field: Field | 'note'): void {
-    setSheetError(null);
-    setDraft(field === 'merchant' ? memo : field === 'amount' ? amountText : field === 'date' ? date : field === 'note' ? note : '');
-    setSheet(field);
-  }
-
-  function saveText(event: FormEvent): void {
+  async function addCategory(event: FormEvent): Promise<void> {
     event.preventDefault();
-    if (sheet === 'merchant') { setMemo(draft); change('merchant'); }
-    if (sheet === 'note') setNote(draft.trim());
-    if (sheet === 'amount') {
-      if (magnitudeOf(draft, currency) === null) { setSheetError('Enter an amount above zero, with up to two decimals, e.g. 42.18.'); return; }
-      setAmount(draft.trim().replace(/,/g, '')); change('amount');
+    const trimmed = newName.trim();
+    if (trimmed === '') { setNewError('Enter a name for the category.'); return; }
+    const clash = categories.find((c) => c.name.toLowerCase() === trimmed.toLowerCase());
+    if (clash !== undefined) { setNewError(`You already have a category called ${clash.name}.`); return; }
+    if (onCreateCategory === undefined) return;
+    setCreating(true);
+    try {
+      const id = await onCreateCategory(trimmed);
+      setCategoryId(id); change('category');
+      setAdding(false); setNewName(''); setNewError(null);
+    } catch (caught) {
+      setNewError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setCreating(false);
     }
-    if (sheet === 'date') {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(draft)) { setSheetError('Choose the purchase date.'); return; }
-      setDate(draft); change('date');
-    }
-    setSheet(null);
   }
 
   function confirm(): void {
-    if (account === undefined) { open('account'); return; }
-    if (magnitude === null) { open('amount'); return; }
+    if (account === undefined || magnitude === null || need.length > 0) return;
     onConfirm({
       accountId: account.id, date, amount: incoming ? magnitude : magnitude.negated(), kind: incoming ? 'income' : 'expense',
-      status, categoryId, memo: memo.trim(), ...(note !== '' ? { note } : {}),
+      status, categoryId, memo: memo.trim(), ...(note.trim() !== '' ? { note: note.trim() } : {}),
     },
       { rule: showRule && learnRule, card: showCard && learnCard });
   }
 
   const duplicate = matches[0];
-  const duplicateAccount = accounts.find((a) => a.id === duplicate?.accountId)?.name ?? 'This account';
-  const primary = duplicate !== undefined ? 'Add as new' : checks === 0 ? 'Looks right, confirm' : 'Confirm';
+  const duplicateAccount = accounts.find((a) => a.id === duplicate?.accountId)?.name;
+  const needLabel = need.length === 1 ? `Add the ${need[0]} to confirm` : `Fill in ${need.length} things to confirm`;
 
   return (
-    <>
-      <section className="capture-review" aria-labelledby={titleId} {...(sheet !== null ? { inert: true } : {})}>
-        <header className="capture-review__top">
-          <IconButton label="Close" icon={X} disabled={busy} onClick={onClose} />
-          <h3 id={titleId} ref={titleRef} className="capture-review__title" tabIndex={-1}>
-            {counter !== null ? <>To confirm <span className="capture-review__count">{counter.index + 1} of {counter.total}</span></> : 'To confirm'}
-          </h3>
-          <span aria-hidden="true" />
-        </header>
-        {counter !== null && counter.total > 1 && (
-          <div className="capture-review__progress" aria-hidden="true">
-            {Array.from({ length: counter.total }, (_, i) => <span key={i} data-done={i < counter.index || undefined} data-now={i === counter.index || undefined} />)}
-          </div>
-        )}
-        {notice}
-
-        <div className="capture-review__hero">
-          <span aria-hidden="true" className={`capture-review__avatar m-tint--${billTint(name)}`}>{initialOf(name)}</span>
-          <p className="capture-review__name">{name}</p>
-          <p className="capture-review__amount">
-            {/* Until an amount is entered, show what the alert said. */}
-            <span className="capture-review__code">{magnitude === null && parsed?.currency !== undefined ? parsed.currency : currency}</span>
-            <span className="capture-review__figure">{incoming ? '+' : ''}{magnitude !== null ? magnitude.toDecimalString() : parsed?.total ?? '–'}</span>
-          </p>
-          <p className={checks === 0 ? 'capture-review__pill capture-review__pill--ok' : 'capture-review__pill capture-review__pill--check'}>
-            {checks === 0 ? 'Everything filled in' : `Check ${checks} ${checks === 1 ? 'thing' : 'things'} below`}
-          </p>
+    <section className="capture-review" aria-labelledby={titleId}>
+      <header className="capture-review__top">
+        <IconButton label="Close" icon={X} disabled={busy} onClick={onClose} />
+        <h3 id={titleId} ref={titleRef} className="capture-review__title" tabIndex={-1}>
+          To confirm{counter !== null && <span className="meridian-visually-hidden"> {counter.index + 1} of {counter.total}</span>}
+        </h3>
+        <span className="capture-review__count" aria-hidden="true">{counter !== null ? `${counter.index + 1} of ${counter.total}` : ''}</span>
+      </header>
+      {counter !== null && counter.total > 1 && (
+        <div className="capture-review__progress" aria-hidden="true">
+          {Array.from({ length: counter.total }, (_, i) => <span key={i} data-done={i < counter.index || undefined} data-now={i === counter.index || undefined} />)}
         </div>
+      )}
 
-        {parsed === undefined && (
-          <p className="capture-review__raw">
-            What the alert said: {purchase.alerts.map((a) => [a.title, a.text].filter(Boolean).join(': ')).join(' / ')}
-          </p>
+      <div className="capture-review__body">
+        {(unread || amountUnread) && (
+          <section role="alert" className="capture-review__fail">
+            <TriangleAlert size={22} aria-hidden="true" className="capture-review__fail-icon" />
+            <span className="capture-review__fail-body">
+              <span className="capture-review__fail-title">{unread ? 'Couldn’t read this alert' : 'Couldn’t read the amount'}</span>
+              <span className="capture-review__fail-text">
+                {unread
+                  ? `Meridian found no amount or shop in it. Fill in what you know, or tap the bin if it isn’t ${incoming ? 'money in' : 'a purchase'}.`
+                  : `The alert didn’t show the amount. Type it, or tap the bin if it isn’t ${incoming ? 'money in' : 'a purchase'}.`}
+              </span>
+              <span className="capture-review__fail-raw">{rawText}</span>
+            </span>
+          </section>
         )}
+
+        <section aria-label={incoming ? 'Money in' : 'Purchase'} className="capture-review__card">
+          <div className="capture-review__card-top">
+            <span aria-hidden="true" className={memo.trim() === '' ? 'capture-review__avatar capture-review__avatar--unknown' : `capture-review__avatar m-tint--${billTint(name)}`}>
+              {memo.trim() === '' ? '?' : initialOf(name)}
+            </span>
+            <label className="capture-review__field">
+              <span className="capture-review__field-label">{incoming ? 'From' : 'Merchant'}</span>
+              <input className="capture-review__input capture-review__input--merchant" data-empty={memo.trim() === '' || undefined}
+                value={memo} placeholder={incoming ? 'Who?' : 'Where?'} disabled={busy} maxLength={120}
+                onChange={(e) => { setMemo(e.target.value); change('merchant'); }} />
+            </label>
+            <label className="capture-review__field capture-review__field--amount">
+              <span className="capture-review__field-label">{magnitude === null && !mismatch && parsed?.currency !== undefined ? parsed.currency : currency}</span>
+              <input className="capture-review__input capture-review__input--amount" data-empty={magnitude === null || undefined}
+                inputMode="decimal" value={amountText} placeholder="?" disabled={busy} aria-label={`Amount in ${currency}`}
+                aria-invalid={magnitude === null && amountText.trim() !== '' ? true : undefined}
+                onChange={(e) => { setAmount(e.target.value.replace(/[^\d.,]/g, '')); change('amount'); }} />
+            </label>
+          </div>
+          {mismatch && !touched.has('amount') && (
+            <p className="capture-review__card-note">The alert is in {parsed?.currency}. Type what {account?.name} was charged in {account?.currency}.</p>
+          )}
+          <div className="capture-review__card-foot">
+            <label className="capture-review__when">
+              <span>When</span>
+              <input type="date" className="capture-review__input capture-review__input--date" value={date} disabled={busy}
+                aria-label={`Date, ${dayText(date)}`} onChange={(e) => { if (e.target.value !== '') { setDate(e.target.value); change('date'); } }} />
+              {!touched.has('date') && <span className="capture-review__time">{timeOf(purchase.postedAt)}</span>}
+            </label>
+            {pill === null
+              ? <span className="capture-review__pill capture-review__pill--ok"><Check size={14} strokeWidth={2.6} aria-hidden="true" />All filled in</span>
+              : <span className="capture-review__pill capture-review__pill--check">{pill}</span>}
+          </div>
+        </section>
 
         {duplicate !== undefined && (
-          <div className="capture-review__dup" role="note">
-            <p className="capture-review__dup-title">Already recorded?</p>
-            <p className="capture-review__dup-text">
-              {duplicateAccount} already has a {duplicate.amount.currency} {duplicate.amount.abs().toDecimalString()} payment on {dayText(String(duplicate.date))}
-              {duplicate.memo !== undefined && duplicate.memo.trim() !== '' ? ` (${duplicate.memo})` : ''}.
-            </p>
-            <Button variant="secondary" fullWidth={true} disabled={busy} onClick={onSkipDuplicate}>Same purchase, skip it</Button>
-          </div>
+          <section className="capture-review__dup" aria-label="Already recorded?">
+            <span className="capture-review__dup-body">
+              <span className="capture-review__dup-title">Already recorded?</span>
+              <span className="capture-review__dup-text">
+                {duplicateAccount ?? 'This account'} already has {duplicate.amount.currency} {duplicate.amount.abs().toDecimalString()} on {dayText(String(duplicate.date))}
+                {duplicate.memo !== undefined && duplicate.memo.trim() !== '' ? ` (${duplicate.memo})` : ''}.
+              </span>
+            </span>
+            <button type="button" className="capture-review__dup-skip m-press" disabled={busy} onClick={onSkipDuplicate}
+              aria-label="Skip it, it is already recorded">Skip it</button>
+          </section>
         )}
 
-        <p className="capture-review__lead">Filled in by Meridian. Tap anything to change it.</p>
-        <ul className="capture-review__rows" aria-label="Filled in details">
-          {fields.map((field) => (
-            <li key={field}>
-              <button type="button" className="capture-review__row m-press" disabled={busy} aria-haspopup="dialog" onClick={() => open(field)}
-                aria-label={`${labels[field]}: ${values[field]}. ${marks[field].source}. ${marks[field].mark === 'check' ? 'Check this.' : marks[field].mark === 'you' ? 'Changed by you.' : 'Sure.'} Change`}>
-                <span className="capture-review__label">{labels[field]}</span>
-                <span className="capture-review__value">
-                  {field === 'category' && <CategoryDot categoryId={categoryId === '' ? undefined : categoryId} />}
-                  {values[field]}
-                </span>
-                <span className="capture-review__source">{marks[field].source}</span>
-                <span className={`capture-review__mark capture-review__mark--${marks[field].mark}`} aria-hidden="true">
-                  {marks[field].mark === 'sure' ? '✓ sure' : marks[field].mark === 'you' ? '✓ you' : 'Check'}
-                </span>
-                <ChevronRight size={18} aria-hidden="true" className="capture-review__chev" />
+        <section className="capture-review__group" aria-labelledby={catHeadId}>
+          <div className="capture-review__group-head">
+            <h4 id={catHeadId} className="capture-review__group-title">Category</h4>
+            <span className={catCalm ? 'capture-review__group-src' : 'capture-review__group-src capture-review__group-src--check'}>{catSource}</span>
+          </div>
+          <Chips label="Category" selected={categoryId} disabled={busy} wrap={false}
+            options={shownCategories.map((c) => ({ id: c.id, label: c.archived ? `${c.name} (archived)` : c.name, lead: <CategoryDot categoryId={c.id} /> }))}
+            onPick={(id) => { setCategoryId(id); change('category'); }}>
+            {onCreateCategory !== undefined && (
+              <button type="button" className="capture-review__chip capture-review__chip--new" disabled={busy} aria-label="New category"
+                aria-expanded={adding} onClick={() => { setAdding(true); setNewName(''); setNewError(null); }}>
+                <Plus size={16} aria-hidden="true" />New
               </button>
-            </li>
-          ))}
-          <li>
-            <button type="button" className="capture-review__row m-press" disabled={busy} aria-haspopup="dialog" onClick={() => open('note')}
-              aria-label={note !== '' ? `Note: ${note}. Change` : 'Add a note'}>
-              <span className="capture-review__label">Note</span>
-              <span className={note !== '' ? 'capture-review__value capture-review__value--note' : 'capture-review__value capture-review__value--add'}>
-                {note !== '' ? note : 'Add a note'}
-              </span>
-              <span className="capture-review__source">Optional. Kept with this {incoming ? 'payment in' : 'payment'}.</span>
-              <ChevronRight size={18} aria-hidden="true" className="capture-review__chev" />
-            </button>
-          </li>
-        </ul>
-
-        {(showRule || showCard) && (
-          <div className="capture-review__learn">
-            {showRule && (
-              <Checkbox label={`Always use ${categoryName} for ${memo.trim()}`} hint="Saved as a rule you can edit in Settings."
-                checked={learnRule} disabled={busy} onChange={(e) => setLearnRule(e.target.checked)} />
             )}
-            {showCard && account !== undefined && (
+          </Chips>
+          {adding && (
+            <form className="capture-review__new" onSubmit={(e) => void addCategory(e)} noValidate={true}>
+              <label className="capture-review__new-field">
+                <span className="meridian-visually-hidden">New category name</span>
+                <input className="capture-review__new-input" value={newName} placeholder="New category, e.g. Pets" autoFocus={true} disabled={creating}
+                  maxLength={60} aria-invalid={newError !== null ? true : undefined}
+                  onChange={(e) => { setNewName(e.target.value); setNewError(null); }} />
+              </label>
+              <button type="submit" className="capture-review__new-add m-press" disabled={creating}>Add</button>
+              <IconButton label="Cancel new category" icon={X} disabled={creating} onClick={() => { setAdding(false); setNewError(null); }} />
+              {newError !== null && <p role="alert" className="capture-review__new-error">{newError}</p>}
+            </form>
+          )}
+          {showRule && (
+            <div className="capture-review__learn">
+              <Checkbox label={`Always use ${categoryName} for ${memo.trim()}`}
+                checked={learnRule} disabled={busy} onChange={(e) => setLearnRule(e.target.checked)} />
+            </div>
+          )}
+        </section>
+
+        <section className="capture-review__group" aria-labelledby={accHeadId}>
+          <div className="capture-review__group-head">
+            <h4 id={accHeadId} className="capture-review__group-title">{incoming ? 'Paid into' : 'Paid from'}</h4>
+            <span className={accCalm ? 'capture-review__group-src' : 'capture-review__group-src capture-review__group-src--check'}>{accSource}</span>
+          </div>
+          <Chips label={incoming ? 'Paid into' : 'Paid from'} selected={accountId} disabled={busy} wrap={true}
+            options={active.map((a) => ({ id: a.id, label: a.currency !== currency && account === undefined ? `${a.name} (${a.currency})` : a.name }))}
+            onPick={(id) => { setAccountId(id); change('account'); }} />
+          {showCard && account !== undefined && (
+            <div className="capture-review__learn">
               <Checkbox label={`Use ${account.name} for card ending ${parsed?.cardLast4 ?? ''} from now on`}
                 checked={learnCard} disabled={busy} onChange={(e) => setLearnCard(e.target.checked)} />
-            )}
+            </div>
+          )}
+        </section>
+
+        <section className="capture-review__group" aria-labelledby={typeHeadId}>
+          <div className="capture-review__group-head">
+            <h4 id={typeHeadId} className="capture-review__group-title">Type</h4>
+            <span className={directionUnsure ? 'capture-review__group-src capture-review__group-src--check' : 'capture-review__group-src'}>{typeSource}</span>
           </div>
+          <Chips label="Type" selected={direction} disabled={busy} wrap={true}
+            options={[{ id: 'out' as const, label: 'Money out' }, { id: 'in' as const, label: 'Money in' }]}
+            onPick={(id) => { setDirection(id); change('direction'); }} />
+        </section>
+
+        {authorisation && (
+          <section className="capture-review__group" aria-labelledby={statusHeadId}>
+            <div className="capture-review__group-head">
+              <h4 id={statusHeadId} className="capture-review__group-title">Status</h4>
+              <span className="capture-review__group-src">{statusSource}</span>
+            </div>
+            <Chips label="Status" selected={status} disabled={busy} wrap={true}
+              options={[{ id: 'pending' as const, label: 'Pending' }, { id: 'cleared' as const, label: 'Settled' }]}
+              onPick={(id) => { setStatus(id); change('status'); }} />
+          </section>
         )}
 
-        <div className="capture-review__foot">
-          <Button variant="secondary" disabled={busy} onClick={onNotPurchase}>{incoming ? 'Skip it' : 'Not a purchase'}</Button>
-          <Button variant="primary" disabled={busy} onClick={confirm}>{busy ? 'Saving…' : primary}</Button>
-        </div>
-      </section>
+        <label className="capture-review__note">
+          <Pencil size={20} aria-hidden="true" className="capture-review__note-icon" />
+          <span className="meridian-visually-hidden">Note</span>
+          <input className="capture-review__note-input" value={note} placeholder="Add a note (optional)" disabled={busy}
+            maxLength={MAX_NOTE_LENGTH} onChange={(e) => setNote(e.target.value)} />
+        </label>
 
-      {(sheet === 'merchant' || sheet === 'amount' || sheet === 'date') && (
-        <InlineSheet title={labels[sheet]} note={marks[sheet].source} onClose={() => setSheet(null)}>
-          <form className="meridian-inline-sheet__form" onSubmit={saveText} noValidate={true}>
-            <TextField label={sheet === 'merchant' ? (incoming ? 'Who sent it' : 'Who you paid') : sheet === 'amount' ? `Amount in ${currency}` : 'Purchase date'}
-              type={sheet === 'date' ? 'date' : 'text'} {...(sheet === 'amount' ? { inputMode: 'decimal' as const, placeholder: '0.00' } : {})}
-              {...(sheet === 'merchant' ? { placeholder: 'Shop or person' } : {})} value={draft} autoFocus={true}
-              onChange={(e) => { setDraft(e.target.value); setSheetError(null); }}
-              validation={sheetError !== null ? 'invalid' : 'default'} {...(sheetError !== null ? { error: sheetError } : {})} />
-            <Button type="submit" variant="primary" fullWidth={true}>Done</Button>
-          </form>
-        </InlineSheet>
-      )}
-      {sheet === 'direction' && (
-        <InlineSheet title="Type" note={marks.direction.source} onClose={() => setSheet(null)}>
-          <SheetOptions label="Type" selected={direction}
-            options={[{ id: 'out', label: 'Money out', hint: 'You paid someone' }, { id: 'in', label: 'Money in', hint: 'Someone sent you money' }]}
-            onPick={(id) => { setDirection(id === 'in' ? 'in' : 'out'); change('direction'); setSheet(null); }} />
-        </InlineSheet>
-      )}
-      {sheet === 'note' && (
-        <InlineSheet title={note !== '' ? 'Edit note' : 'Add a note'} onClose={() => setSheet(null)}>
-          <form className="meridian-inline-sheet__form" onSubmit={saveText} noValidate={true}>
-            <label className="capture-review__note-field">
-              <span className="capture-review__note-label">Note</span>
-              <textarea className="capture-review__textarea" rows={4} maxLength={MAX_NOTE_LENGTH} value={draft} autoFocus={true}
-                placeholder="For example: dinner with Sam" onChange={(e) => setDraft(e.target.value)} />
-            </label>
-            <Button type="submit" variant="primary" fullWidth={true}>Done</Button>
-          </form>
-        </InlineSheet>
-      )}
-      {sheet === 'account' && (
-        <InlineSheet title="Account" note={marks.account.source} onClose={() => setSheet(null)}>
-          <SheetOptions label="Accounts" selected={accountId === '' ? undefined : accountId}
-            options={active.map((a) => ({ id: a.id, label: a.name, hint: a.currency }))}
-            onPick={(id) => { setAccountId(id); change('account'); setSheet(null); }} />
-        </InlineSheet>
-      )}
-      {sheet === 'category' && (
-        <CategorySheet categories={categories} selectedId={categoryId === '' ? undefined : categoryId} note={marks.category.source}
-          onPick={(id) => { setCategoryId(id); change('category'); setSheet(null); }}
-          {...(onCreateCategory !== undefined ? { onCreate: onCreateCategory } : {})} onClose={() => setSheet(null)} />
-      )}
-      {sheet === 'status' && (
-        <InlineSheet title="Status" note="Pending stays out of reports until it goes through." onClose={() => setSheet(null)}>
-          <SheetOptions label="Status" selected={status}
-            options={[{ id: 'pending', label: 'Pending', hint: 'Waiting for approval' }, { id: 'cleared', label: 'Settled', hint: 'The payment went through' }]}
-            onPick={(id) => { setStatus(id === 'pending' ? 'pending' : 'cleared'); change('status'); setSheet(null); }} />
-        </InlineSheet>
-      )}
-    </>
+        <section className="capture-review__raw" aria-label="Original alert">
+          <button type="button" className="capture-review__raw-toggle" aria-expanded={rawOpen} aria-controls={rawId} onClick={() => setRawOpen((open) => !open)}>
+            <span>What the alert said</span>
+            <ChevronDown size={18} aria-hidden="true" className="capture-review__raw-chev" data-open={rawOpen || undefined} />
+          </button>
+          {rawOpen && (
+            <div id={rawId} className="capture-review__raw-body">
+              {purchase.alerts.map((a) => (
+                <div key={a.id} className="capture-review__raw-item">
+                  <span className="capture-review__raw-from">{SOURCE_NAME[a.source]} alert · {timeOf(a.postedAt)}</span>
+                  <p className="capture-review__raw-text">{[a.title, a.text].filter(Boolean).join('\n')}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {notice}
+
+      <div className="capture-review__foot">
+        <button type="button" className="capture-review__bin m-press" disabled={busy} onClick={onNotPurchase}
+          aria-label={incoming ? 'Not money in, dismiss' : 'Not a purchase, dismiss'}>
+          <Trash2 size={22} aria-hidden="true" />
+        </button>
+        {need.length === 0
+          ? <button type="button" className="capture-review__confirm m-press" disabled={busy} onClick={confirm}>
+              <Check size={20} strokeWidth={2.6} aria-hidden="true" />{busy ? 'Saving…' : duplicate !== undefined ? 'Add as new' : 'Confirm'}
+            </button>
+          : <button type="button" className="capture-review__confirm capture-review__confirm--need" disabled={true}>{needLabel}</button>}
+      </div>
+    </section>
   );
 }

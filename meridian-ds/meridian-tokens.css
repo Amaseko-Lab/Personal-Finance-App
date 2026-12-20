@@ -51,6 +51,15 @@
   --m-negative: #FF6B6B;
   --m-warning: #F5B451;
   --m-warning-border: #6A5326;
+  /* To confirm (board Confirm, 2026-12-20): softer amber and green, easier on the eyes than the tint pairs. */
+  --m-warning-bg: #2E2616;               /* "Couldn't read this alert" card, "Check N things" pill */
+  --m-warning-soft: #EBC27A;             /* amber text on it, and the edge of a field still to fill in */
+  --m-warning-title: #F2D9A6;            /* its title */
+  --m-warning-card: #221D14;             /* "Already recorded?" card */
+  --m-ok-bg: #173A2E;                    /* "All filled in" pill */
+  --m-ok-text: #8FE3B9;
+  --m-text-body: #E1E3EE;                /* body text on a tinted card */
+  --m-text-control: #D5D8E2;             /* text on unselected chips and outlined controls */
   /* Delete everything (board SettingsData): the card's border, the button, and the confirm button. */
   --m-danger-border: #5A2A33;
   --m-danger-bg: #3A1C22;

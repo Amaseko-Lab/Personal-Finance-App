@@ -34,63 +34,90 @@ input::placeholder{color:#A6ACBD}
 </div>
 
 <sc-if value="{{ working }}" hint-placeholder-val="{{ true }}">
-<main style="flex: 1; overflow-y: auto; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 18px">
+<main style="flex: 1; overflow-y: auto; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 16px">
 
-<section aria-label="Purchase" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center">
-<span style="width: 56px; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 600; margin-bottom: 6px; background: {{ it.bg }}; color: {{ it.fg }}">{{ it.ini }}</span>
-<span style="font-size: 18px; font-weight: 600">{{ v.merchant }}</span>
-<span style="display: flex; align-items: baseline; gap: 6px">
-<span style="font-size: 15px; color: #A6ACBD">SGD</span>
-<span style="font-size: 36px; font-weight: 600; letter-spacing: -0.02em">{{ v.amount }}</span>
-</span>
-<sc-if value="{{ allSure }}" hint-placeholder-val="{{ true }}">
-<span style="margin-top: 6px; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px; background: #12332A; color: #5FE0A2; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Everything filled in</span>
-</sc-if>
-<sc-if value="{{ someUnsure }}" hint-placeholder-val="{{ false }}">
-<span style="margin-top: 6px; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px; background: #2A2213; color: #F5B451; font-size: 13px; font-weight: 600">{{ checkText }}</span>
-</sc-if>
-</section>
-
-<sc-if value="{{ isDup }}" hint-placeholder-val="{{ false }}">
-<section aria-labelledby="dup-h" style="padding: 14px 16px; border-radius: 14px; border: 1px solid #5A4520; background: #1C1810; display: flex; flex-direction: column; gap: 10px">
-<h2 id="dup-h" style="margin: 0; font-size: 15px; font-weight: 600; color: #F5B451">Already recorded?</h2>
-<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #D5D8E2">Credit card already has a SGD 62.35 payment on 2 Dec, from your statement import.</p>
-<button type="button" onClick="{{ skipDup }}" style="height: 44px; border-radius: 10px; border: 1px solid #5A4520; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Same purchase, skip it</button>
+<sc-if value="{{ readFailed }}" hint-placeholder-val="{{ false }}">
+<section role="alert" style="flex-shrink: 0; display: grid; grid-template-columns: 24px 1fr; gap: 12px; padding: 14px; border-radius: 14px; background: #2E2616; border: 1px solid #6A5326">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EBC27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; color: #F2D9A6">{{ failTitle }}</span><span style="font-size: 14px; line-height: 1.45; color: #E1E3EE">{{ failText }}</span><span style="margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: rgba(20, 22, 31, 0.6); font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.5; color: #E1E3EE; white-space: pre-wrap">{{ raw }}</span><sc-if value="{{ showWallet }}" hint-placeholder-val="{{ false }}"><a href="#" style="align-self: flex-start; display: flex; align-items: center; min-height: 40px; color: #F2D9A6; font-size: 14px; font-weight: 600">Check in Google Wallet</a></sc-if></span>
 </section>
 </sc-if>
 
-<section aria-labelledby="fill-h" style="display: flex; flex-direction: column; gap: 8px">
-<h2 id="fill-h" style="margin: 0 4px; font-size: 13px; font-weight: 500; color: #A6ACBD">Filled in by Meridian. Tap anything to change it.</h2>
-<div style="border-radius: 16px; background: #1C202C; border: 1px solid #303647; overflow: hidden">
-<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
-<button type="button" onClick="{{ r.open }}" aria-label="{{ r.aria }}" style="width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px 12px 16px; border: none; border-bottom: 1px solid #282C3A; background: transparent; color: #ECEEF4; font-family: inherit; text-align: left; cursor: pointer">
-<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
-<span style="font-size: 12px; color: #A6ACBD">{{ r.label }}</span>
-<span style="font-size: 15px; font-weight: 500">{{ r.value }}</span>
-<sc-if value="{{ r.check }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; line-height: 1.4; color: #F5B451">{{ r.src }}</span></sc-if>
-<sc-if value="{{ r.calm }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; line-height: 1.4; color: #A6ACBD">{{ r.src }}</span></sc-if>
-</span>
-<sc-if value="{{ r.sure }}" hint-placeholder-val="{{ true }}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #12332A; color: #5FE0A2; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></sc-if>
-<sc-if value="{{ r.you }}" hint-placeholder-val="{{ false }}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #262C5A; color: #A3AAFF; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></sc-if>
-<sc-if value="{{ r.check }}" hint-placeholder-val="{{ false }}"><span style="height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid #5A4520; color: #F5B451; font-size: 12px; font-weight: 600; display: flex; align-items: center">Check</span></sc-if>
-</button>
-</sc-for>
+<section aria-label="Purchase" style="flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: linear-gradient(115deg, #1C202C 25%, #2A3080 100%); border: 1px solid #2E3570">
+<div style="display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center">
+<span style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600; background: {{ it.bg }}; color: {{ it.fg }}">{{ it.ini }}</span>
+<label style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #C9CDD8">Merchant</span><input value="{{ v.merchant }}" onChange="{{ onMerchant }}" placeholder="Where?" style="min-width: 0; border: none; border-bottom: {{ merBorder }}; background: transparent; color: #ECEEF4; font-family: inherit; padding: 2px 0; font-size: 18px; font-weight: 600"></label>
+<label style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font-size: 13px; color: #C9CDD8">SGD</span><input inputmode="decimal" value="{{ v.amount }}" onChange="{{ onAmount }}" placeholder="?" aria-label="Amount in SGD" aria-invalid="{{ amtMissing }}" style="min-width: 0; border: none; border-bottom: 1px dashed #4A5270; background: transparent; color: #ECEEF4; font-family: inherit; padding: 2px 0; width: 96px; font-size: 24px; font-weight: 700; text-align: right; border-bottom: {{ amtBorder }}"></label>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #C9CDD8"><span>When</span><input value="{{ v.date }}" onChange="{{ onDate }}" aria-label="Date and time" style="min-width: 0; border: none; border-bottom: 1px dashed #4A5270; background: transparent; color: #ECEEF4; font-family: inherit; padding: 2px 0; width: 150px; font-size: 14px; color: #E1E3EE"></label>
+<sc-if value="{{ allSure }}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px; background: #173A2E; color: #8FE3B9; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>All filled in</span></sc-if>
+<sc-if value="{{ someUnsure }}" hint-placeholder-val="{{ false }}"><span style="height: 30px; padding: 0 12px; border-radius: 15px; background: #2E2616; color: #EBC27A; font-size: 13px; font-weight: 600; display: flex; align-items: center">{{ checkText }}</span></sc-if>
 </div>
 </section>
 
-<sc-if value="{{ showLearnCat }}" hint-placeholder-val="{{ false }}">
-<label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #1C202C; border: 1px solid #303647; font-size: 14px; line-height: 1.4; cursor: pointer">
-<input type="checkbox" checked="{{ learnCatOn }}" onChange="{{ toggleLearnCat }}" style="width: 20px; height: 20px; margin: 0; flex: none; accent-color: #7C86FF">
-<span>{{ learnCatText }}<span style="display: block; font-size: 12px; color: #A6ACBD">Saved as a rule you can edit in Settings.</span></span>
-</label>
+<sc-if value="{{ isDup }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="dup-h" style="flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1px solid #5A4520; background: #221D14">
+<span style="display: flex; flex-direction: column; gap: 3px"><span id="dup-h" style="font-size: 15px; font-weight: 600; color: #EBC27A">Already recorded?</span><span style="font-size: 13px; line-height: 1.4; color: #D5D8E2">Same SGD 62.35 on 2 Dec from your statement import.</span></span>
+<button type="button" onClick="{{ skipDup }}" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #6A5326; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Skip it</button>
+</section>
 </sc-if>
 
-<sc-if value="{{ showLearnAcc }}" hint-placeholder-val="{{ false }}">
-<label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #1C202C; border: 1px solid #303647; font-size: 14px; line-height: 1.4; cursor: pointer">
-<input type="checkbox" checked="{{ learnAccOn }}" onChange="{{ toggleLearnAcc }}" style="width: 20px; height: 20px; margin: 0; flex: none; accent-color: #7C86FF">
-<span>{{ learnAccText }}</span>
-</label>
+<section aria-labelledby="cat-h" style="flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px"><h2 id="cat-h" style="margin: 0; font-size: 15px; font-weight: 600">Category</h2><span style="font-size: 13px; color: {{ catSrcColor }}; text-align: right">{{ catSrc }}</span></div>
+<div role="radiogroup" aria-labelledby="cat-h" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+<sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; border: 2px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{ c.dot }}"></span>{{ c.label }}</button></sc-if>
+<sc-if value="{{ c.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" onClick="{{ c.pick }}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #3A4054; background: #1C202C; color: #D5D8E2; font-family: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{ c.dot }}"></span>{{ c.label }}</button></sc-if>
+</sc-for>
+<button type="button" onClick="{{ startNew }}" aria-label="New category" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #3A4054; background: #1C202C; color: #D5D8E2; font-family: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; cursor: pointer; border-style: dashed; color: #C2C7FF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New</button>
+</div>
+<sc-if value="{{ catAdding }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: #1C202C; border: 1px solid #303647">
+<div style="display: flex; gap: 8px">
+<label style="flex: 1; min-width: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">New category name</span><input value="{{ newName }}" onChange="{{ onNewName }}" placeholder="New category, e.g. Pets" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 15px"></label>
+<button type="button" onClick="{{ addNew }}" style="height: 44px; padding: 0 14px; border-radius: 12px; border: none; background: #5B66F0; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Add</button>
+<button type="button" onClick="{{ cancelNew }}" aria-label="Cancel new category" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #3A4054; background: transparent; color: #C9CDD8; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+<sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: #F2A0A0">{{ err }}</p></sc-if>
+<div role="radiogroup" aria-label="Colour" style="display: flex; gap: 4px">
+<sc-for list="{{ swatches }}" as="w" hint-placeholder-count="7">
+<sc-if value="{{ w.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" aria-label="{{ w.name }}" style="width: 40px; height: 40px; border-radius: 20px; border: 3px solid #ECEEF4; background: {{ w.color }}; cursor: pointer"></button></sc-if>
+<sc-if value="{{ w.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" aria-label="{{ w.name }}" onClick="{{ w.pick }}" style="width: 40px; height: 40px; border-radius: 20px; border: 3px solid transparent; background: {{ w.color }}; cursor: pointer"></button></sc-if>
+</sc-for>
+</div>
+</div>
 </sc-if>
+<sc-if value="{{ showLearnCat }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; font-size: 14px; color: #D5D8E2; cursor: pointer"><input type="checkbox" checked="{{ learnCatOn }}" onChange="{{ toggleLearnCat }}" style="width: 20px; height: 20px; margin: 0; flex: none; accent-color: #7C86FF">{{ learnCatText }}</label>
+</sc-if>
+</section>
+
+<section aria-labelledby="acc-h" style="flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px"><h2 id="acc-h" style="margin: 0; font-size: 15px; font-weight: 600">Paid from</h2><span style="font-size: 13px; color: {{ accSrcColor }}; text-align: right">{{ accSrc }}</span></div>
+<div role="radiogroup" aria-labelledby="acc-h" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ accts }}" as="o" hint-placeholder-count="5">
+<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><button type="button" role="radio" aria-checked="true" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; border: 2px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{ o.label }}</button></sc-if>
+<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}"><button type="button" role="radio" aria-checked="false" onClick="{{ o.pick }}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #3A4054; background: #1C202C; color: #D5D8E2; font-family: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; cursor: pointer">{{ o.label }}</button></sc-if>
+</sc-for>
+</div>
+<sc-if value="{{ showLearnAcc }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; font-size: 14px; color: #D5D8E2; cursor: pointer"><input type="checkbox" checked="{{ learnAccOn }}" onChange="{{ toggleLearnAcc }}" style="width: 20px; height: 20px; margin: 0; flex: none; accent-color: #7C86FF">{{ learnAccText }}</label>
+</sc-if>
+</section>
+
+<label style="flex-shrink: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-radius: 14px; background: #1C202C; border: 1px solid #303647"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Note</span><input value="{{ v.note }}" onChange="{{ onNote }}" placeholder="Add a note (optional)" style="flex: 1; min-width: 0; height: 48px; border: none; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 15px"></label>
+
+<section aria-label="Original alert" style="flex-shrink: 0; border-radius: 14px; border: 1px solid #303647; overflow: hidden">
+<button type="button" onClick="{{ toggleRaw }}" aria-expanded="{{ rawOpen }}" style="width: 100%; display: grid; grid-template-columns: 20px 1fr 18px; gap: 12px; align-items: center; min-height: 48px; padding: 0 14px; border: none; background: #191C27; color: #D5D8E2; font-family: inherit; font-size: 14px; text-align: left; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg><span>{{ rawLabel }}</span><span style="display: flex; transform: {{ rawRot }}; transition: transform 200ms cubic-bezier(0.23,1,0.32,1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span></button>
+<sc-if value="{{ rawOpen }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; background: #14161F">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.03em; color: #B4B9C9">{{ rawFrom }}</span>
+<p style="margin: 0; font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.55; color: #E1E3EE; white-space: pre-wrap">{{ raw }}</p>
+<button type="button" onClick="{{ report }}" style="align-self: flex-start; min-height: 40px; padding: 0; border: none; background: none; color: #C2C7FF; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ reportLabel }}</button>
+</div>
+</sc-if>
+</section>
 
 </main>
 
@@ -101,9 +128,10 @@ input::placeholder{color:#A6ACBD}
 </div>
 </sc-if>
 
-<footer style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; padding: 12px 16px 20px; border-top: 1px solid #282C3A">
-<button type="button" onClick="{{ dismiss }}" style="height: 52px; border-radius: 14px; border: 1px solid #3A4054; background: transparent; color: #C9CDD8; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Not a purchase</button>
-<button type="button" onClick="{{ confirm }}" style="height: 52px; border-radius: 14px; border: none; background: #5B66F0; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{ confirmLabel }}</button>
+<footer style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; padding: 12px 16px 20px; border-top: 1px solid #282C3A">
+<button type="button" onClick="{{ dismiss }}" aria-label="Not a purchase, dismiss" style="height: 56px; border-radius: 16px; border: 1px solid #3A4054; background: transparent; color: #D5D8E2; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg></button>
+<sc-if value="{{ canConfirm }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ confirm }}" style="height: 56px; border-radius: 16px; border: none; background: linear-gradient(135deg, #7C86FF 0%, #4651D9 100%); color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{ confirmLabel }}</button></sc-if>
+<sc-if value="{{ amtMissing }}" hint-placeholder-val="{{ false }}"><button type="button" disabled aria-disabled="true" style="height: 56px; border-radius: 16px; border: 1px solid #3A4054; background: #232838; color: #B4B9C9; font-family: inherit; font-size: 16px; font-weight: 600; cursor: not-allowed">{{ needLabel }}</button></sc-if>
 </footer>
 </sc-if>
 
@@ -135,111 +163,52 @@ input::placeholder{color:#A6ACBD}
 </footer>
 </sc-if>
 
-<sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
-<div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end">
-<button type="button" aria-label="Close" onClick="{{ closeSheet }}" style="position: absolute; inset: 0; border: none; background: rgba(4, 5, 9, 0.66); cursor: pointer"></button>
-<section role="dialog" aria-labelledby="sheet-h" style="position: relative; display: flex; flex-direction: column; max-height: 80%; background: #1C202C; border-top: 1px solid #303647; border-radius: 20px 20px 0 0; padding-top: 8px">
-<span style="display: block; width: 36px; height: 4px; border-radius: 2px; background: #3A4160; margin: 4px auto 12px"></span>
-<h2 id="sheet-h" style="margin: 0; padding: 0 20px 4px; font-size: 17px; font-weight: 600">{{ sheetTitle }}</h2>
-<sc-if value="{{ showNote }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 0 20px 8px; font-size: 13px; color: #A6ACBD">{{ sheetNote }}</p></sc-if>
-<sc-if value="{{ catAdding }}" hint-placeholder-val="{{ false }}">
-<div style="padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 16px">
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A6ACBD">Name
-<input value="{{ newName }}" onChange="{{ onNewName }}" placeholder="For example: Pets" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px">
-</label>
-<sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: -8px 0 0; font-size: 13px; color: #FF8F8F">{{ err }}</p></sc-if>
-<fieldset style="margin: 0; padding: 0; border: none">
-<legend style="padding: 0; margin-bottom: 8px; font-size: 13px; color: #A6ACBD">Colour</legend>
-<div style="display: flex; flex-wrap: wrap; gap: 4px">
-<sc-for list="{{ swatches }}" as="w" hint-placeholder-count="7">
-<sc-if value="{{ w.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" aria-label="{{ w.name }}" onClick="{{ w.pick }}" style="width: 44px; height: 44px; border-radius: 22px; border: 2px solid #ECEEF4; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: {{ w.color }}"></span></button></sc-if>
-<sc-if value="{{ w.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" aria-label="{{ w.name }}" onClick="{{ w.pick }}" style="width: 44px; height: 44px; border-radius: 22px; border: 2px solid transparent; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 13px; background: {{ w.color }}"></span></button></sc-if>
-</sc-for>
-</div>
-</fieldset>
-<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px">
-<button type="button" onClick="{{ cancelNew }}" style="height: 48px; border-radius: 12px; border: 1px solid #3A4054; background: transparent; color: #C9CDD8; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Back</button>
-<button type="button" onClick="{{ addNew }}" style="height: 48px; border-radius: 12px; border: none; background: #5B66F0; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Add and use</button>
-</div>
-</div>
-</sc-if>
-<sc-if value="{{ catPicking }}" hint-placeholder-val="{{ false }}">
-<div style="overflow-y: auto; padding-bottom: 16px">
-<sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
-<sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}">
-<button type="button" aria-pressed="true" onClick="{{ c.pick }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 17px; border: none; border-left: 3px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left">
-<span style="width: 10px; height: 10px; border-radius: 5px; background: {{ c.dot }}"></span><span style="flex: 1">{{ c.label }}</span>
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C86FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
-</button>
-</sc-if>
-<sc-if value="{{ c.off }}" hint-placeholder-val="{{ true }}">
-<button type="button" aria-pressed="false" onClick="{{ c.pick }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border: none; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer; text-align: left">
-<span style="width: 10px; height: 10px; border-radius: 5px; background: {{ c.dot }}"></span><span style="flex: 1">{{ c.label }}</span>
-</button>
-</sc-if>
-</sc-for>
-<button type="button" onClick="{{ startNew }}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border: none; border-top: 1px solid #282C3A; background: transparent; color: #A3AAFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New category</button>
-</div>
-</sc-if>
-<sc-if value="{{ sheetIsAccount }}" hint-placeholder-val="{{ false }}">
-<div style="overflow-y: auto; padding-bottom: 16px">
-<sc-for list="{{ options }}" as="o" hint-placeholder-count="5">
-<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}">
-<button type="button" onClick="{{ o.pick }}" aria-pressed="true" style="width: 100%; min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 17px; border: none; border-left: 3px solid #7C86FF; background: #262C5A; color: #ECEEF4; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span>{{ o.label }}</span><span style="font-size: 12px; font-weight: 400; color: #A6ACBD">{{ o.hint }}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C86FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></button>
-</sc-if>
-<sc-if value="{{ o.off }}" hint-placeholder-val="{{ true }}">
-<button type="button" onClick="{{ o.pick }}" aria-pressed="false" style="width: 100%; min-height: 50px; display: flex; align-items: center; padding: 0 20px; border: none; background: transparent; color: #ECEEF4; font-family: inherit; font-size: 15px; cursor: pointer; text-align: left"><span style="display: flex; flex-direction: column; gap: 2px"><span>{{ o.label }}</span><span style="font-size: 12px; color: #A6ACBD">{{ o.hint }}</span></span></button>
-</sc-if>
-</sc-for>
-</div>
-</sc-if>
-<sc-if value="{{ sheetIsText }}" hint-placeholder-val="{{ false }}">
-<div style="padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 12px">
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A6ACBD">{{ sheetTitle }}
-<input value="{{ draft }}" onChange="{{ onDraft }}" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #3A4160; background: #14161F; color: #ECEEF4; font-family: inherit; font-size: 16px">
-</label>
-<button type="button" onClick="{{ saveDraft }}" style="height: 48px; border: none; border-radius: 12px; background: #5B66F0; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Done</button>
-</div>
-</sc-if>
-</section>
-</div>
-</sc-if>
+
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"unreadable":{"editor":null,"default":false},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = this.fresh();
   }
   fresh() {
+    if (this.props && this.props.unreadable) return {
+      idx: 0, done: false, sheet: null, draft: '', log: [], toast: null, learned: [],
+      adding: false, newName: '', newColor: 0, extra: [], err: '',
+      vals: { 0: { merchant: '', amount: '', date: 'Today, 4:02 PM', account: '', category: '', note: '' } },
+      conf: { 0: { merchant: 'missing', amount: 'missing', date: 'sure', account: 'missing', category: 'missing' } },
+      learnCat: {}, learnAcc: {}, rawOpen: {}, reported: {}
+    };
     return {
       idx: 0, done: false, sheet: null, draft: '', log: [], toast: null, learned: [],
       adding: false, newName: '', newColor: 0, extra: [], err: '',
       vals: {
         0: { merchant: "McDonald's", amount: '9.45', date: 'Today, 12:41 PM', account: 'Everyday account', category: 'Dining' },
         1: { merchant: 'FairPrice Finest', amount: '62.35', date: 'Today, 9:10 AM', account: 'Credit card', category: 'Groceries' },
-        2: { merchant: 'Grab ride', amount: '14.20', date: 'Yesterday, 11:52 PM', account: 'Credit card', category: 'Transport' }
+        2: { merchant: 'Grab ride', amount: '', date: 'Yesterday, 11:52 PM', account: 'Credit card', category: 'Transport' }
       },
       conf: {
         0: { merchant: 'sure', amount: 'sure', date: 'sure', account: 'sure', category: 'sure' },
         1: { merchant: 'sure', amount: 'sure', date: 'sure', account: 'sure', category: 'sure' },
-        2: { merchant: 'sure', amount: 'sure', date: 'sure', account: 'check', category: 'check' }
+        2: { merchant: 'sure', amount: 'missing', date: 'sure', account: 'check', category: 'check' }
       },
-      learnCat: {}, learnAcc: {}
+      learnCat: {}, learnAcc: {}, rawOpen: {}, reported: {}
     };
   }
   renderVals() {
     var s = this.state;
     var items = [
-      { ini: 'M', bg: '#3A1C22', fg: '#FF8F8F', dup: false, card: 'card ending 4821',
+      { ini: 'M', bg: '#3A1C22', fg: '#FF8F8F', dup: false, card: 'card ending 4821', from: 'DBS ALERT \u00b7 TODAY 12:41 PM', raw: 'DBS Card Alert: A transaction of SGD 9.45 was made with your DBS card ending 4821 on 06 Dec 12:41 SGT at BAT McDonalds 930240 SGP. If unauthorised, call 1800 111 1111.',
         src: { merchant: 'Tidied from "BAT McDonalds 930240 SGP"', amount: 'Read from the DBS alert', date: 'When the alert arrived', account: 'Card ending 4821 always goes to this account', category: 'You chose Dining the last 6 times here' } },
-      { ini: 'F', bg: '#3A2C14', fg: '#F5B451', dup: true, card: 'card ending 9034',
+      { ini: 'F', bg: '#3A2C14', fg: '#F5B451', dup: true, card: 'card ending 9034', from: 'DBS ALERT \u00b7 TODAY 9:10 AM', raw: 'DBS Card Alert: A transaction of SGD 62.35 was made with your DBS card ending 9034 on 06 Dec 09:10 SGT at NTUC FAIRPRICE FINEST.',
         src: { merchant: 'Tidied from "NTUC FAIRPRICE FINEST"', amount: 'Same amount in the DBS and Google Wallet alerts', date: 'When the alerts arrived', account: 'Card ending 9034 always goes to this account', category: 'Your rule: payee contains "FAIRPRICE"' } },
-      { ini: 'G', bg: '#11313A', fg: '#5FD3DE', dup: false, card: 'the card Google Wallet calls "DBS Visa"',
-        src: { merchant: 'From the Google Wallet alert', amount: 'Read from the Google Wallet alert', date: 'When the alert arrived', account: 'Best guess: Wallet says "DBS Visa", and Credit card is your only DBS Visa', category: 'AI suggestion from the merchant name. Check it.' } }
+      { ini: 'G', bg: '#11313A', fg: '#5FD3DE', dup: false, card: 'the card Google Wallet calls "DBS Visa"', from: 'GOOGLE WALLET \u00b7 YESTERDAY 11:52 PM', raw: 'Grab\nS$1\u2026 with DBS Visa \u2022\u2022\u2022\u2022 \u2026',
+        src: { merchant: 'From the Google Wallet alert', amount: 'The alert was cut off, so the amount could not be read', date: 'When the alert arrived', account: 'Best guess: Wallet says "DBS Visa", and Credit card is your only DBS Visa', category: 'AI suggestion from the merchant name. Check it.' } }
     ];
+    if (this.props.unreadable) items = [{ ini: '?', bg: '#2E2616', fg: '#EBC27A', dup: false, card: 'this card', from: 'GOOGLE WALLET \u00b7 TODAY 4:02 PM', raw: 'Payment made\nTap to see details',
+      src: { merchant: 'Not in the alert', amount: 'Not in the alert', date: 'When the alert arrived', account: 'Not in the alert, pick one', category: 'Pick one' } }];
     var labels = { merchant: 'Merchant', amount: 'Amount', date: 'Date and time', account: 'Account', category: 'Category' };
     var fields = ['merchant', 'amount', 'date', 'account', 'category'];
     var accounts = [['Everyday account', 'Bank account'], ['Savings account', 'Bank account'], ['Credit card', 'DBS Visa'], ['E-wallet', 'Wallet'], ['MariBank account', 'Bank account']];
@@ -259,6 +228,7 @@ class Component extends DCLogic {
       this.setState(Object.assign({ vals: vals, conf: conf, sheet: null }, extra));
     };
     var advance = (kind, text) => {
+      this.setState({ adding: false });
       var idx = this.state.idx;
       var learned = this.state.learned.slice();
       if (kind === 'saved') {
@@ -270,14 +240,48 @@ class Component extends DCLogic {
       var last = idx >= n - 1;
       this.setState({ log: log, learned: learned, toast: last ? null : text, idx: last ? idx : idx + 1, done: last, sheet: null });
     };
-    var unsure = fields.filter(function (f) { return c[f] === 'check'; }).length;
+    var unsure = fields.filter(function (f) { return c[f] === 'check' || (c[f] === 'missing' && !v[f]); }).length;
+    var need = ['amount', 'merchant', 'account', 'category'].filter(function (f) { return !v[f] || (f === 'amount' && !(parseFloat(v[f]) > 0)); });
+    var nMissing = fields.filter(function (f) { return c[f] === 'missing' && !v[f]; }).length;
     var catChanged = c.category === 'you';
     var accChanged = c.account === 'you' || c.account === 'check';
     var sheetField = s.sheet;
     var options = [];
     if (sheetField === 'account') options = accounts.map((a) => ({ label: a[0], hint: a[1], on: a[0] === v.account, off: a[0] !== v.account, pick: () => setField('account', a[0]) }));
-    var cats = catList.map((k) => ({ label: k[0], dot: k[1], on: k[0] === v.category, off: k[0] !== v.category, pick: () => setField('category', k[0]) }));
+    var cats = catList.filter(function (k) { return k[0] === v.category; }).concat(catList.filter(function (k) { return k[0] !== v.category; })).map((k) => ({ label: k[0], dot: k[1], on: k[0] === v.category, off: k[0] !== v.category, pick: () => setField('category', k[0]) }));
     var isCat = sheetField === 'category';
+
+    var catSrcText = c.category === 'you' ? 'Changed by you' : it.src.category;
+    var accSrcText = c.account === 'you' ? 'Changed by you' : it.src.account;
+    var ordered = catList.filter(function (k) { return k[0] === v.category; }).concat(catList.filter(function (k) { return k[0] !== v.category; }));
+    var textField = (f) => (e) => {
+      var vals = Object.assign({}, this.state.vals); vals[this.state.idx] = Object.assign({}, vals[this.state.idx]); vals[this.state.idx][f] = e.target.value;
+      var conf = Object.assign({}, this.state.conf); conf[this.state.idx] = Object.assign({}, conf[this.state.idx]); conf[this.state.idx][f] = 'you';
+      this.setState({ vals: vals, conf: conf });
+    };
+    var EXTRA = {
+
+      readFailed: nMissing > 0, amtMissing: need.length > 0, canConfirm: need.length === 0,
+      needLabel: need.length === 1 ? 'Add the ' + need[0] + ' to confirm' : 'Fill in ' + need.length + ' things to confirm',
+      failTitle: nMissing > 1 ? 'Couldn\u2019t read this alert' : 'Couldn\u2019t read the amount',
+      failText: nMissing > 1 ? 'It only said a payment was made. Fill in what you know, or tap the bin if it isn\u2019t a purchase.' : 'The alert was cut off. Type the amount, or tap the bin if it isn\u2019t a purchase.',
+      showWallet: nMissing > 1,
+      merBorder: (!v.merchant ? '2px solid #EBC27A' : '1px dashed #4A5270'),
+      amtBorder: (!v.amount ? '2px solid #EBC27A' : '1px dashed #4A5270'),
+      onNote: textField('note'),
+      rawOpen: !!(s.rawOpen[i] !== undefined ? s.rawOpen[i] : nMissing > 0),
+      rawLabel: 'What the alert said',
+      rawRot: (s.rawOpen[i] !== undefined ? s.rawOpen[i] : nMissing > 0) ? 'rotate(180deg)' : 'none',
+      toggleRaw: () => { var r = Object.assign({}, this.state.rawOpen); var cur = r[this.state.idx] !== undefined ? r[this.state.idx] : this.state.conf[this.state.idx].amount === 'missing'; r[this.state.idx] = !cur; this.setState({ rawOpen: r }); },
+      rawFrom: it.from, raw: it.raw,
+      reportLabel: s.reported[i] ? 'Reported. Meridian will learn from your fix.' : 'Report a misread alert',
+      report: () => { var r = Object.assign({}, this.state.reported); r[this.state.idx] = true; this.setState({ reported: r }); },
+      onMerchant: textField('merchant'), onAmount: textField('amount'), onDate: textField('date'),
+      catSrc: catSrcText, catSrcColor: (c.category === 'check' || !v.category) ? '#EBC27A' : '#B4B9C9',
+      accSrc: !v.account ? 'Not in the alert, pick one' : c.account === 'check' ? 'Best guess, check it' : (c.account === 'you' ? 'Changed by you' : 'Usual for ' + it.card), accSrcColor: (c.account === 'check' || !v.account) ? '#EBC27A' : '#B4B9C9',
+      accts: accounts.map((a) => ({ label: a[0], on: a[0] === v.account, off: a[0] !== v.account, pick: () => setField('account', a[0]) })),
+      srcLine: 'Filled in from ' + (it.dup ? 'your DBS and Google Wallet alerts' : (i === 2 ? 'a Google Wallet alert' : 'a DBS alert')) + '. Tap any value above to change it.'
+    };
     var counts = { saved: 0, skipped: 0, dismissed: 0 };
     s.log.forEach(function (l) { counts[l.kind] += 1; });
     var parts = [];
@@ -285,13 +289,13 @@ class Component extends DCLogic {
     if (counts.skipped) parts.push(counts.skipped + ' skipped as already recorded');
     if (counts.dismissed) parts.push(counts.dismissed + ' dismissed');
     var statusText = { saved: 'Saved', skipped: 'Skipped: already recorded', dismissed: 'Dismissed: not a purchase' };
-    return {
+    return Object.assign(EXTRA, {
       working: !s.done, done: s.done,
       counter: s.done ? 'Done' : (i + 1) + ' of ' + n,
       segs: items.map(function (x, k) { return { done: s.done || k < i, cur: !s.done && k === i, todo: !s.done && k > i }; }),
       it: it, v: v,
       allSure: unsure === 0, someUnsure: unsure > 0,
-      checkText: unsure === 1 ? 'Check 1 thing below' : 'Check ' + unsure + ' things below',
+      checkText: nMissing > 1 ? 'Fill in ' + need.length + ' things' : (unsure === 1 ? 'Check 1 thing below' : 'Check ' + unsure + ' things below'),
       isDup: it.dup,
       rows: fields.map((f) => {
         var state = c[f];
@@ -312,7 +316,7 @@ class Component extends DCLogic {
       learnAccOn: !!s.learnAcc[i],
       learnAccText: 'Use ' + v.account + ' for ' + it.card + ' from now on',
       toggleLearnAcc: () => { var la = Object.assign({}, this.state.learnAcc); la[this.state.idx] = !la[this.state.idx]; this.setState({ learnAcc: la }); },
-      confirmLabel: it.dup ? 'Add as new' : (unsure > 0 ? 'Looks right, confirm' : 'Confirm'),
+      confirmLabel: it.dup ? 'Add as new' : 'Confirm',
       confirm: () => advance('saved', 'Saved ' + v.merchant + ' · SGD ' + v.amount),
       skipDup: () => advance('skipped', 'Skipped ' + v.merchant + ': already recorded'),
       dismiss: () => advance('dismissed', 'Dismissed ' + v.merchant),
@@ -329,7 +333,7 @@ class Component extends DCLogic {
       sheetIsAccount: sheetField === 'account',
       sheetIsText: sheetField === 'merchant' || sheetField === 'amount' || sheetField === 'date',
       options: options,
-      catPicking: isCat && !s.adding, catAdding: isCat && s.adding,
+      catPicking: false, catAdding: s.adding,
       cats: cats,
       startNew: () => this.setState({ adding: true, newName: '', newColor: 0, err: '' }),
       cancelNew: () => this.setState({ adding: false, err: '' }),
@@ -353,7 +357,7 @@ class Component extends DCLogic {
       results: s.log.map(function (l) { return { name: s.vals[l.idx].merchant, amt: s.vals[l.idx].amount, status: statusText[l.kind] }; }),
       hasLearned: s.learned.length > 0, learned: s.learned,
       restart: () => this.setState(this.fresh())
-    };
+    });
   }
 }
 </script>
