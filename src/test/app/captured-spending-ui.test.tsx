@@ -46,11 +46,18 @@ beforeEach(async () => {
 });
 afterEach(async () => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); await store.close(); });
 
-/** A filled-in row on the review: "Account: DBS Visa. …". */
-const row = (label: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`^${label}: `) });
+/** A row of chips on the review (Category, Paid from, Type, Status), as on the board. */
+const chips = (label: string): HTMLElement => screen.getByRole('radiogroup', { name: label });
+/** The chip picked in a row, or null. */
+const picked = (label: string): string | null => within(chips(label)).queryByRole('radio', { checked: true })?.textContent ?? null;
+/** Where Meridian's pick in a row came from, shown beside its heading. */
+const source = (label: string): string => screen.getByRole('heading', { name: label }).nextElementSibling!.textContent!;
+const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
+async function pick(user: ReturnType<typeof userEvent.setup>, row: string, name: string): Promise<void> {
+  await user.click(within(chips(row)).getByRole('radio', { name: new RegExp(`^${name}`) }));
+}
 async function pickAccount(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
-  await user.click(row('Account'));
-  await user.click(within(screen.getByRole('list', { name: 'Accounts' })).getByRole('button', { name: new RegExp(`^${name}`) }));
+  await pick(user, screen.queryByRole('radiogroup', { name: 'Paid into' }) !== null ? 'Paid into' : 'Paid from', name);
 }
 
 async function mount(queue: CaptureQueue): Promise<ReturnType<typeof userEvent.setup>> {
@@ -77,12 +84,13 @@ describe('captured spending', () => {
     expect(await store.transactions.list()).toHaveLength(0);
     expect(screen.getByText('Check 1 thing below')).toBeDefined();
     await pickAccount(user, 'DBS Visa');
-    expect(screen.getByText('Everything filled in')).toBeDefined();
-    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    expect(screen.getByText('All filled in')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
     await screen.findByRole('heading', { name: /^To confirm\s*2 of 2$/ });
-    expect(row('Amount').textContent).toContain('SGD 4.20');
-    expect(row('Category').textContent).toContain('Uncategorized');
-    expect(row('Merchant').textContent).toContain('Coffee shop');
+    expect(field('Amount in SGD').value).toBe('4.20');
+    expect(picked('Category')).toBeNull();
+    expect(source('Category')).toBe('Pick one');
+    expect(field('Merchant').value).toBe('Coffee shop');
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(queue.alerts.map((a) => a.id)).toEqual(['older', 'new']);
     expect((await store.transactions.list()).map((t) => t.amount.minorUnits)).toEqual([-957n]);
@@ -95,10 +103,10 @@ describe('captured spending', () => {
     }));
     await pickAccount(user, 'DBS Visa');
     expect(await screen.findByText('Already recorded?')).toBeDefined();
-    expect(screen.getByText(/DBS Visa already has a SGD 9.57 payment on Sun, 11 Oct 2026/)).toBeDefined();
+    expect(screen.getByText(/DBS Visa already has SGD 9.57 on Sun, 11 Oct 2026/)).toBeDefined();
     expect(screen.getByRole('button', { name: 'Add as new' })).toBeDefined();
     expect(queue.alerts).toHaveLength(3);
-    await user.click(screen.getByRole('button', { name: 'Same purchase, skip it' }));
+    await user.click(screen.getByRole('button', { name: 'Skip it, it is already recorded' }));
     await screen.findByRole('heading', { name: /^To confirm\s*2 of 2$/ });
     expect(screen.getByText('Not added: this purchase was already recorded.')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Close' }));
@@ -109,9 +117,9 @@ describe('captured spending', () => {
   it('shows what was done after the last purchase of a run', async () => {
     const { user } = await startBatch();
     await pickAccount(user, 'DBS Visa');
-    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
     await screen.findByRole('heading', { name: /^To confirm\s*2 of 2$/ });
-    await user.click(screen.getByRole('button', { name: 'Not a purchase' }));
+    await user.click(screen.getByRole('button', { name: 'Not a purchase, dismiss' }));
     expect(await screen.findByRole('heading', { name: 'All caught up' })).toBeDefined();
     const done = screen.getByRole('list', { name: 'What happened' });
     expect(within(done).getByText('Saved 9.57 SGD at NTUC FAIRPRICE on 2026-10-11.')).toBeDefined();
@@ -220,13 +228,16 @@ describe('captured spending', () => {
     expect(within(list).getByText(/card ending 1702 · Google Wallet \+ DBS app/)).toBeDefined();
 
     await user.click(within(dialog).getByRole('button', { name: 'Review SGD 9.57 at NTUC FAIRPRICE' }));
-    expect(row('Amount').textContent).toContain('SGD 9.57');
-    expect(row('Date').textContent).toContain('Sun, 11 Oct 2026');
-    expect(row('Category').getAttribute('aria-label')).toMatch(/^Category: Groceries\. Your rule: payee contains "ntuc"\. Sure\./);
-    expect(row('Account').getAttribute('aria-label')).toMatch(/Check this\./);
+    expect(field('Amount in SGD').value).toBe('9.57');
+    expect(field('Date, Sun, 11 Oct 2026').value).toBe('2026-10-11');
+    expect(picked('Category')).toBe('Groceries');
+    expect(source('Category')).toBe('Your rule: payee contains "ntuc"');
+    expect(picked('Paid from')).toBeNull();
+    expect(source('Paid from')).toBe('Not in the alert, pick one');
+    expect(screen.getByRole('button', { name: 'Add the account to confirm' })).toHaveProperty('disabled', true);
     await pickAccount(user, 'DBS Visa');
     expect((screen.getByRole('checkbox', { name: 'Use DBS Visa for card ending 1702 from now on' }) as HTMLInputElement).checked).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
 
     expect(await screen.findByText('Saved 9.57 SGD at NTUC FAIRPRICE on 2026-10-11.')).toBeDefined();
     const [saved] = await store.transactions.list();
@@ -244,12 +255,12 @@ describe('captured spending', () => {
     const user = await mount(queue);
     await user.click(screen.getByRole('button', { name: /^Review/ }));
     await pickAccount(user, 'DBS Visa');
-    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
     await screen.findByText('Saved 9.57 SGD at NTUC FAIRPRICE on 2026-10-11.');
     expect(screen.queryByRole('list', { name: 'Captured purchases' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await screen.findByText('Undone. Nothing was changed.')).toBeDefined();
-    expect(row('Merchant').textContent).toContain('NTUC FAIRPRICE');
+    expect(field('Merchant').value).toBe('NTUC FAIRPRICE');
     expect(await store.transactions.list()).toEqual([]);
     expect(queue.alerts).toHaveLength(1);
   });
@@ -258,8 +269,9 @@ describe('captured spending', () => {
     localStorage.setItem(CARD_ACCOUNTS_KEY, JSON.stringify({ '1702': 'visa' }));
     const user = await mount(fakeQueue([dbsAlert]));
     await user.click(screen.getByRole('button', { name: /^Review/ }));
-    expect(row('Account').getAttribute('aria-label')).toMatch(/^Account: DBS Visa\. Card ending 1702 always goes to this account\. Sure\./);
-    expect(screen.getByText('Everything filled in')).toBeDefined();
+    expect(picked('Paid from')).toBe('DBS Visa');
+    expect(source('Paid from')).toBe('Usual for card ending 1702');
+    expect(screen.getByText('All filled in')).toBeDefined();
     expect(screen.queryByRole('checkbox', { name: /for card ending 1702/ })).toBeNull();
   });
 
@@ -270,13 +282,13 @@ describe('captured spending', () => {
     await user.click(await screen.findByRole('button', { name: /^Captured spending/ }));
     await user.click(screen.getByRole('button', { name: /^Review/ }));
     await pickAccount(user, 'DBS Visa');
-    await user.click(row('Category'));
-    await user.click(screen.getByRole('button', { name: /^Dining/ }));
-    expect(row('Category').getAttribute('aria-label')).toMatch(/^Category: Dining\. You changed this\. Changed by you\./);
+    await pick(user, 'Category', 'Dining');
+    expect(picked('Category')).toBe('Dining');
+    expect(source('Category')).toBe('Changed by you');
     const learn = screen.getByRole('checkbox', { name: 'Always use Dining for NTUC FAIRPRICE' }) as HTMLInputElement;
     expect(learn.checked).toBe(false);
     await user.click(learn);
-    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
     await screen.findByText(/^Saved 9.57 SGD/);
     const rules = await store.categorizationRules.list();
     const added = rules.find((r) => r.id !== 'rule-ntuc')!;
@@ -291,17 +303,21 @@ describe('captured spending', () => {
       text: "You're making a transaction of SGD 81.00 on your card ending 7079. Tap to authorise your transaction.", postedAt: at(9, 17) };
     const user = await mount(fakeQueue([mari]));
     await user.click(screen.getByRole('button', { name: /^Review/ }));
-    expect(row('Amount').textContent).toContain('SGD 81.00');
-    expect(row('Account').getAttribute('aria-label')).toMatch(/^Account: MariBank Savings\. Best guess: your only MariBank account\. Check this\./);
-    expect(row('Status').getAttribute('aria-label')).toMatch(/^Status: Pending\. MariBank asked you to approve this payment/);
-    expect(row('Merchant').getAttribute('aria-label')).toMatch(/Check this\./);
-    await user.click(row('Merchant'));
-    await user.type(screen.getByLabelText('Who you paid'), 'Cold Storage');
-    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(field('Amount in SGD').value).toBe('81.00');
+    expect(picked('Paid from')).toBe('MariBank Savings');
+    expect(source('Paid from')).toBe('Best guess: your only MariBank account. Check it.');
+    expect(picked('Status')).toBe('Pending');
+    expect(source('Status')).toMatch(/^MariBank asked you to approve this/);
+    expect(field('Merchant').value).toBe('');
+    expect(screen.getByText('Fill in 2 things')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Fill in 2 things to confirm' })).toHaveProperty('disabled', true);
+    await user.type(field('Merchant'), 'Cold Storage');
+    await pick(user, 'Category', 'Groceries');
+    expect(screen.getByText('Check 1 thing below')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByText('Saved 81.00 SGD at Cold Storage on 2026-10-11 as pending.')).toBeDefined();
     const [saved] = await store.transactions.list();
-    expect(saved).toMatchObject({ accountId: 'mari', status: 'pending', memo: 'Cold Storage' });
+    expect(saved).toMatchObject({ accountId: 'mari', status: 'pending', memo: 'Cold Storage', categoryId: 'groceries' });
     expect(JSON.parse(localStorage.getItem(CARD_ACCOUNTS_KEY)!)).toEqual({ '7079': 'mari' });
   });
 
@@ -310,26 +326,25 @@ describe('captured spending', () => {
       text: 'S$45.00 is now in your account.', postedAt: at(12, 5) };
     const user = await mount(fakeQueue([received]));
     await user.click(screen.getByRole('button', { name: /^Review/ }));
-    expect(row('Type').getAttribute('aria-label')).toMatch(/^Type: Money out\. Not in the alert\..*Check this\./);
-    await user.click(row('Type'));
-    await user.click(within(screen.getByRole('list', { name: 'Type' })).getByRole('button', { name: /^Money in/ }));
-    expect(row('Type').getAttribute('aria-label')).toMatch(/^Type: Money in\. You changed this\./);
-    await user.click(row('From'));
-    await user.type(screen.getByLabelText('Who sent it'), 'Sam');
-    await user.click(screen.getByRole('button', { name: 'Done' }));
-    await user.click(row('Amount'));
-    await user.type(screen.getByLabelText('Amount in SGD'), '45');
-    await user.click(screen.getByRole('button', { name: 'Done' }));
+    // Board 3b: nothing could be read, so the alert's own words show above the purchase.
+    const unread = screen.getByRole('alert');
+    expect(within(unread).getByText('Couldn’t read this alert')).toBeDefined();
+    expect(within(unread).getByText(/S\$45\.00 is now in your account\./)).toBeDefined();
+    expect(picked('Type')).toBe('Money out');
+    expect(source('Type')).toBe('Not in the alert. Pick Money in for money someone sent you.');
+    await pick(user, 'Type', 'Money in');
+    expect(source('Type')).toBe('Changed by you');
+    await user.type(field('From'), 'Sam');
+    await user.type(field('Amount in SGD'), '45');
+    expect(screen.queryByRole('alert')).toBeNull();
     await pickAccount(user, 'Savings');
-    await user.click(screen.getByRole('button', { name: 'Add a note' }));
-    await user.type(screen.getByLabelText('Note'), 'Dinner split');
-    await user.click(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.getByRole('button', { name: 'Note: Dinner split. Change' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Skip it' })).toBeDefined();
-    await user.click(screen.getByRole('button', { name: /^(Looks right, confirm|Confirm)$/ }));
+    await pick(user, 'Category', 'Groceries');
+    await user.type(field('Note'), 'Dinner split');
+    expect(screen.getByRole('button', { name: 'Not money in, dismiss' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByText('Saved 45.00 SGD from Sam on 2026-10-11.')).toBeDefined();
     const [saved] = await store.transactions.list();
-    expect(saved).toMatchObject({ accountId: 'savings', kind: 'income', memo: 'Sam', status: 'cleared' });
+    expect(saved).toMatchObject({ accountId: 'savings', kind: 'income', memo: 'Sam', status: 'cleared', categoryId: 'groceries' });
     expect(saved!.amount.minorUnits).toBe(4500n);
     expect(await store.transactionAttachments.get(saved!.id)).toMatchObject({ note: 'Dinner split' });
   });
@@ -337,12 +352,45 @@ describe('captured spending', () => {
   it('a payment alert is money out, and a note is optional', async () => {
     const user = await mount(fakeQueue([dbsAlert]));
     await user.click(screen.getByRole('button', { name: /^Review/ }));
-    expect(row('Type').getAttribute('aria-label')).toMatch(/^Type: Money out\. The DBS alert is a payment\. Sure\./);
+    expect(picked('Type')).toBe('Money out');
+    expect(source('Type')).toBe('The DBS alert is a payment');
+    expect(screen.queryByRole('alert')).toBeNull();
     await pickAccount(user, 'DBS Visa');
-    await user.click(screen.getByRole('button', { name: 'Looks right, confirm' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
     await screen.findByText('Saved 9.57 SGD at NTUC FAIRPRICE on 2026-10-11.');
     const [saved] = await store.transactions.list();
     expect(await store.transactionAttachments.get(saved!.id)).toBeUndefined();
+  });
+
+  it('an alert that could not be read asks for everything, shows what it said, and can go in the bin', async () => {
+    const queue = fakeQueue([{ ...dbsAlert, id: 'u1', text: 'A new purchase of USD 31.25 was made at a merchant we do not recognise.' }]);
+    const user = await mount(queue);
+    await user.click(screen.getByRole('button', { name: /^Review/ }));
+    const unread = screen.getByRole('alert');
+    expect(within(unread).getByText('Couldn’t read this alert')).toBeDefined();
+    expect(within(unread).getByText(/DBS digibank\s+A new purchase of USD 31\.25/)).toBeDefined();
+    expect(screen.getByText('Fill in 4 things')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Fill in 4 things to confirm' })).toHaveProperty('disabled', true);
+    await user.click(screen.getByRole('button', { name: 'What the alert said' }));
+    expect(screen.getByText('DBS alert · 6:25 PM')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Not a purchase, dismiss' }));
+    expect(await screen.findByText('Dismissed. Nothing was added.')).toBeDefined();
+    expect(await store.transactions.list()).toEqual([]);
+  });
+
+  it('adds a new category from the chip row and picks it', async () => {
+    const user = await mount(fakeQueue([dbsAlert]));
+    await user.click(screen.getByRole('button', { name: /^Review/ }));
+    await user.click(screen.getByRole('button', { name: 'New category' }));
+    await user.type(screen.getByLabelText('New category name'), 'groceries');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByText('You already have a category called Groceries.')).toBeDefined();
+    await user.clear(screen.getByLabelText('New category name'));
+    await user.type(screen.getByLabelText('New category name'), 'Pets');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(async () => expect((await store.categories.list()).map((c) => c.name)).toContain('Pets'));
+    expect(screen.queryByLabelText('New category name')).toBeNull();
+    expect(source('Category')).toBe('Changed by you');
   });
 
   it('dismissing removes the alert without touching the ledger', async () => {
@@ -361,7 +409,7 @@ describe('captured spending', () => {
     const user = await mount(queue);
     await user.click(screen.getByRole('button', { name: /^Review/ }));
     await pickAccount(user, 'DBS Visa');
-    await user.click(await screen.findByRole('button', { name: 'Same purchase, skip it' }));
+    await user.click(await screen.findByRole('button', { name: 'Skip it, it is already recorded' }));
     expect(await screen.findByText('Not added: this purchase was already recorded.')).toBeDefined();
     expect(await store.transactions.list()).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Close' }));

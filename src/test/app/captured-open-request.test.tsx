@@ -73,7 +73,7 @@ describe('notification tap on a phone', () => {
     await user.click(purchase);
     const dialog = await screen.findByRole('dialog', { name: 'Captured spending' });
     expect(await within(dialog).findByRole('region', { name: 'To confirm' })).toBeDefined();
-    expect(dialog.querySelector('.capture-review__amount')?.textContent).toContain('9.57');
+    expect(within(dialog).getByText(/^The alert is in SGD\. Type what Checking was charged/)).toBeDefined();
     expect(await store!.transactions.list()).toHaveLength(0);
     await user.keyboard('{Escape}');
     await waitFor(() => expect(document.activeElement).toBe(purchase));

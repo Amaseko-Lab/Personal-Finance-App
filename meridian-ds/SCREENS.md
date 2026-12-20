@@ -1,6 +1,6 @@
 # Approved screens
 
-The owner approved these phone screens on 2026-12-14. Each file in [`board/`](board/) is the
+The owner approved these phone screens on 2026-12-14. `Confirm.dc.html` and `ConfirmUnreadable.dc.html` were redesigned by the owner on 2026-12-20. Each file in [`board/`](board/) is the
 exact design for its screen: open it to read the layout, wording, colours, spacing and links.
 The files are prototypes from the design board (HTML with inline styles; `{{ ... }}` holes are
 sample data, and links between files show where each tap goes). Build the app screen to match.
@@ -41,6 +41,7 @@ When a board screen and anything else disagree, the board screen wins (see [DESI
 | `CaptureNotification.dc.html` | 1 Bank alert arrives | system notification |
 | `Main.dc.html` | 2 Home shows "purchases to confirm" | `/` |
 | `Confirm.dc.html` | 3 Check what Meridian filled in | `/transactions` |
+| `ConfirmUnreadable.dc.html` | 3b Alert couldn't be read (the same screen, nothing read from the alert) | `/transactions` |
 | `ActivityQueue.dc.html` | 4 Activity with the to-confirm list, sort and filters | `/transactions` |
 
 ## Transactions
