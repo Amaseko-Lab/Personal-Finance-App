@@ -12,3 +12,20 @@ playwright-report/
 skills-lock.json
 # Agent workflow scratch files
 .agent/
+
+# Secrets: never commit these (the repo is public). Signing keys and
+# tokens live only in GitHub Actions secrets or on your own device.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+key.properties
+signing.properties
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+*credentials*.json
+.npmrc
