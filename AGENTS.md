@@ -95,11 +95,25 @@ regression.
 - **Scope:** do only what the task asks. Note anything else you find as a
   follow-up in the PR description instead of fixing it.
 - **Git:** never push to `main`, never force-push, never edit
-  `.github/workflows/`. Never commit secrets, `.env*` files or `dist/`. Task
+  `.github/workflows/`. Never commit `.env*` files or `dist/`. Task
   agents never push or merge. Only the lead session may merge, and only a PR
   whose CI checks have all passed and whose Codex review has no open
   comments (the owner's standing approval, 2026-10-11); anything else is
   held for the owner.
+
+## Secrets (the repository is public)
+
+This repository is public, so anything committed, on any branch, in any pull
+request or commit message, can be read and copied by anyone, and stays in
+history even after it is deleted. Never commit, paste or print any secret:
+API keys, tokens, passwords, signing keystores (`.jks`, `.keystore`) or their
+passwords, service-account or `google-services.json` files, `.env*` files,
+OAuth client secrets, or real bank, card or account numbers. Signing keys and
+tokens live only in GitHub Actions secrets or on the owner's own device.
+Test data uses obviously fake values (like `sk-ant-test`). Before every
+commit, check the staged diff for secrets. If a secret is ever committed,
+stop and tell the owner at once: deleting it in a later commit is not
+enough, so the secret has to be revoked and replaced.
 
 ## When to stop and ask
 
