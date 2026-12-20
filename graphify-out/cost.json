@@ -5,6 +5,19 @@
       "input_tokens": 0,
       "output_tokens": 0,
       "files": 15
+    },
+    {
+      "date": "2026-12-08",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 864
+    },
+    {
+      "date": "2026-12-08",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 864,
+      "note": "docs semantic pass"
     }
   ],
   "total_input_tokens": 0,
