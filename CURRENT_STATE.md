@@ -1,4 +1,13 @@
-# Current state (2026-12-18)
+# Current state (2026-12-20)
+
+## 2026-12-20 — Version 1.11.0
+
+- Released as 1.11.0.
+- To confirm (CapturedReview) rebuilt to the owner's 2026-12-20 board
+  (`Confirm.dc.html`, `ConfirmUnreadable.dc.html`) (#205). Confirm now needs
+  merchant, amount, account and category. Type and Status kept as chip rows
+  (not on the board). Not built: the board's Google Wallet link, "Report a
+  misread alert", and colours for a new category (no stored colour).
 
 ## 2026-12-18 — Version 1.10.0
 

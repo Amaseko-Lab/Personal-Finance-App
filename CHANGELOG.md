@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.11.0 — 2026-12-20
+
+### Changed
+- To confirm, for card alerts, follows the 2026-12-20 redesign: the
+  merchant, amount and date are typed in place, category and account are
+  rows of chips with where Meridian's pick came from, and a bin and Confirm
+  sit at the bottom. Confirm says what is still missing until the merchant,
+  amount, account and category are filled in (#205).
+- An alert Meridian could not read shows a clear "Couldn't read this alert"
+  card with the alert's own words (#205).
+
 ## 1.10.0 — 2026-12-18
 
 ### Added
