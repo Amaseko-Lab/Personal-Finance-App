@@ -220,7 +220,7 @@ describe('Assistant page (roadmap Stage 18)', () => {
 
     // The key and the consent live in the shared AI settings, and nowhere the assistant keeps its own.
     expect(sessionStorage.getItem(AI_SESSION_KEY)).toContain('sk-ant-test');
-    expect(sessionStorage.getItem(AI_SESSION_KEY)).toContain('assistant:anthropic:claude-opus-5-5');
+    expect(sessionStorage.getItem(AI_SESSION_KEY)).toContain('assistant-v2:anthropic:claude-opus-5-5');
     expect(localStorage.getItem(AI_REMEMBERED_KEYS_KEY)).toBeNull();
     expect(localStorage.getItem(PREFERENCE_KEY)).toBe('{"answerWith":"ai"}');
     expect(JSON.stringify({ ...localStorage })).not.toContain('sk-ant-test');
@@ -239,7 +239,7 @@ describe('Assistant page (roadmap Stage 18)', () => {
     expect(claude.calls).toHaveLength(1);
 
     await user.click(consentBox());
-    expect(sessionStorage.getItem(AI_SESSION_KEY)).not.toContain('assistant:');
+    expect(sessionStorage.getItem(AI_SESSION_KEY)).not.toContain('assistant');
     await user.type(screen.getByLabelText('Your question'), 'What is my net worth?{Enter}');
     await waitFor(() => expect(screen.getAllByRole('article', { name: 'Answer from Built-in (on this device)' })).toHaveLength(1));
     expect(claude.calls).toHaveLength(1);
@@ -312,7 +312,7 @@ describe('Assistant page (roadmap Stage 18)', () => {
     expect(sent.messages[0]!.content).toContain('"bookValue": "70700.00"');
     expect(sent.messages[0]!.content).not.toContain('Everyday Checking');
     expect(sent.messages.at(-1)).toEqual({ role: 'user', content: 'What is my savings rate?' });
-    expect(sessionStorage.getItem(AI_SESSION_KEY)).toContain('assistant:openrouter:acme/vision');
+    expect(sessionStorage.getItem(AI_SESSION_KEY)).toContain('assistant-v2:openrouter:acme/vision');
   });
 
   it('asks again when the provider or model changes in Settings', async () => {

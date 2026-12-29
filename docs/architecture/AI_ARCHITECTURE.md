@@ -125,8 +125,9 @@ The first feature where AI output can reach the ledger. Shape:
 - **Consent per session, per provider, model and feature.** The scan screen
   names where the image goes before anything is sent, including that
   OpenRouter passes it on to the model's own company. The assistant asks
-  separately (`AiPurpose` "assistant"; stored as `assistant:provider:model`),
-  because it sends a different thing, a monthly summary plus the questions, and
+  separately (`AiPurpose` "assistant"; stored as `assistant-v2:provider:model`;
+  the version went up on 2026-12-29, when shops and spends were added, so an
+  older agreement in an open session is asked again), because it sends a different thing, a monthly summary plus the questions, and
   agreeing to one never counts as agreeing to the other.
 - **Minimal input.** One receipt image (shrunk and re-encoded on the device,
   which drops EXIF location) or PDF, plus fixed instructions. The category

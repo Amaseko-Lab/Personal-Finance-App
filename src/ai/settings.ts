@@ -33,6 +33,17 @@ export const AI_SESSION_KEY = 'meridian.ai.session.v1';
 /** Which feature is sending: consent is given, and withdrawn, for each separately. */
 export type AiPurpose = 'receipts' | 'assistant' | 'categories';
 
+/**
+ * How each feature's consent is stored, in front of `provider:model`. Change a
+ * feature's prefix whenever it starts sending something its consent text did
+ * not name, so an agreement already given in an open session is asked again.
+ * `assistant-v2` (2026-12-29): the month's top shops and biggest spends were
+ * added; an `assistant:` consent covered totals only.
+ */
+const CONSENT_PREFIX: Readonly<Record<AiPurpose, string>> = { receipts: '', assistant: 'assistant-v2:', categories: 'categories:' };
+/** Consents that no longer count, dropped when the session is read. */
+const RETIRED_CONSENT = /^assistant:/;
+
 const AI_PURPOSES: readonly AiPurpose[] = ['receipts', 'assistant', 'categories'];
 
 export interface AiSettings {
@@ -92,10 +103,10 @@ function readKeys(value: unknown): Partial<Record<AiProviderId, string>> {
 /**
  * The stored form of one consent. Receipts keep the plain `provider:model`
  * form they have always used in the session; every other feature's is prefixed
- * with its purpose, so the two can never be mistaken for each other.
+ * for its purpose ({@link CONSENT_PREFIX}), so the two can never be mistaken for each other.
  */
 export function consentKey(provider: AiProviderId, modelId: string, purpose: AiPurpose = 'receipts'): string {
-  return purpose === 'receipts' ? `${provider}:${modelId}` : `${purpose}:${provider}:${modelId}`;
+  return `${CONSENT_PREFIX[purpose]}${provider}:${modelId}`;
 }
 
 /** The model that would be used now, if a provider and model are chosen. */
@@ -150,7 +161,7 @@ function load(storage: StorageAccess): AiSettings {
     },
     keys: { ...sessionKeys, ...rememberedKeys },
     remembered: { anthropic: rememberedKeys.anthropic !== undefined, openrouter: rememberedKeys.openrouter !== undefined },
-    consents: Array.isArray(session.consents) ? session.consents.filter((c): c is string => typeof c === 'string') : [],
+    consents: Array.isArray(session.consents) ? session.consents.filter((c): c is string => typeof c === 'string' && !RETIRED_CONSENT.test(c)) : [],
   };
 }
 
