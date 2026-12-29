@@ -1,4 +1,19 @@
-# Current state (2026-12-20)
+# Current state (2026-12-29)
+
+## 2026-12-29 — Version 1.12.0
+
+- Released as 1.12.0 (#207).
+- DBS bank account alerts are read (`parseDbsAlert`, `CaptureNotificationText`):
+  PayNow sent, money received, NETS Scan & Pay, Funds Transfer and Bill
+  Payment. Only the PayNow sent wording comes from the owner's phone; the
+  others come from public examples. PayLah! top-ups are not read.
+- Ask lists a month's biggest spends and top shops, and an AI provider can
+  propose adding or recategorising transactions, each confirmed by the person
+  (`month-detail.ts`, `proposals.ts`, `changes.ts`). The data slice now holds
+  the top shops and up to 20 biggest spends (owner decision, 2026-12-29). Not
+  tried with a real AI provider.
+- Follow-up: the Android reminder can still pair a MariBank PayNow with a
+  Google Wallet alert of the same amount (the app itself keeps them apart).
 
 ## 2026-12-20 — Version 1.11.0
 

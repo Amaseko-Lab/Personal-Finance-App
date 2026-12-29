@@ -94,12 +94,19 @@ The conversational assistant shipped on the principles above, with this shape:
   model, and a preview of exactly what is sent (`src/ai/chat.ts`,
   `src/app/assistant/cloud.ts`). Refusals, failures and cut-off answers are
   handled, and the built-in answer is shown when the provider cannot answer.
-- **Minimal slice.** `data-slice.ts` sends monthly aggregates only: no account
-  or institution names, payees, memos or individual transactions.
-- **Nothing is written.** The assistant never writes to the ledger and does not
-  store conversations, so no `ai_log` is needed yet. It is required once AI
-  output can land on data without a person reviewing each item (for example
-  categorization suggestions applied in bulk).
+- **Minimal slice.** `data-slice.ts` sends monthly aggregates and, since the
+  owner's decision of 2026-12-29, the month's top shops and up to 20 of its
+  largest spends (date, description, amount, category), named by short
+  references. No account or institution names, notes, transaction ids or other
+  transactions.
+- **Changes are proposed, never made by the model.** A reply may end with a
+  `meridian-changes` block that adds a transaction or moves some to another
+  category. `proposals.ts` checks it against the person's own data on the
+  device and drops anything that does not fit. Each change is a "Check before
+  I do this" card listing every transaction; `changes.ts` writes only on
+  Confirm, with Undo. Review is the gate and conversations are not stored, so
+  no `ai_log` is needed. It is required once AI output can land on data
+  without a person reviewing each item.
 - **Deferred:** an on-device model (WebGPU) and a local model server adapter.
 
 ## Receipt scanning (shipped 2026-10-10)

@@ -187,10 +187,14 @@ Verified by:
   is kept per provider, model and feature in `sessionStorage`: agreeing to
   scan receipts does not agree to send the assistant's data summary, a
   different model or provider asks again, and forgetting a key withdraws it.
-- The data slice is monthly aggregates only: no account or institution names,
-  payees, memos, dates or amounts of individual transactions
-  (`src/test/app/assistant-cloud.test.ts` asserts the exclusions). It does
-  include the names the person typed for categories, goals and the plan, which
+- The data slice is monthly aggregates plus, since the owner's decision of
+  2026-12-29, the month's top shops and up to 20 of its largest spends, each
+  with its date, description, amount and category. A description can name a
+  person (a PayNow payee, for example). No account or institution names,
+  notes, transaction ids or other transactions are sent
+  (`src/test/app/assistant-cloud.test.ts` and
+  `src/test/app/assistant-month-detail.test.ts` assert the exclusions). It also
+  includes the names the person typed for categories, goals and the plan, which
   can say something personal; the consent text says so, and the preview shows
   them.
 - The key is whatever Settings → AI providers holds: `sessionStorage`, or

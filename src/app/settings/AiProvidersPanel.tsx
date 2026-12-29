@@ -105,7 +105,7 @@ export function AiProvidersPanel({ settingsStore, loadOpenRouterModels = () => l
   const phone = useIsPhone();
   const provider = settings.provider;
   const sent = provider === null ? null : (
-    <>Before a receipt is sent, the scan screen names where it goes and asks you to agree, once per session. The Assistant asks separately before it sends a summary of your figures, including your category, goal and plan names. Anything sent to {AI_PROVIDERS[provider].label} is seen by {AI_PROVIDERS[provider].recipients}</>
+    <>Before a receipt is sent, the scan screen names where it goes and asks you to agree, once per session. The Assistant asks separately before it sends a summary of your figures, including your category, goal and plan names and the month's top shops and biggest spends. Anything sent to {AI_PROVIDERS[provider].label} is seen by {AI_PROVIDERS[provider].recipients}</>
   );
   return (
     <section className="settings-section m-card" aria-labelledby="ai-providers-title">
