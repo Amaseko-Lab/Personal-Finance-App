@@ -11,6 +11,7 @@
  */
 
 import type { Money } from '../../domain/money/money';
+import type { AssistantProposal } from './proposals';
 
 export type AssistantIntent =
   | 'summary'
@@ -39,6 +40,18 @@ export interface AssistantFact {
   readonly href?: string;
 }
 
+/** One row of a list under an answer (a single spend, or a shop), as on the board's answer card. */
+export interface AssistantListItem {
+  readonly id: string;
+  readonly name: string;
+  /** A second line: the date and category, or how many visits. */
+  readonly sub: string;
+  /** Positive amount spent. */
+  readonly amount: Money;
+  /** The transaction it is, when it is one. */
+  readonly transactionId?: string;
+}
+
 export interface AssistantProviderInfo {
   readonly id: string;
   readonly label: string;
@@ -50,6 +63,8 @@ export interface AssistantReply {
   readonly intent: AssistantIntent;
   readonly text: readonly string[];
   readonly facts: readonly AssistantFact[];
+  /** Rows worked out on this device (never from model output): the month's biggest spends. */
+  readonly list?: { readonly title: string; readonly items: readonly AssistantListItem[]; readonly source: string; readonly href?: string };
   readonly suggestions: readonly string[];
   readonly provider: AssistantProviderInfo;
 }
@@ -64,4 +79,8 @@ export interface AssistantMessage {
   readonly error?: string;
   /** The provider that failed, as the person knows it (for example "OpenRouter"). */
   readonly errorFrom?: string;
+  /** Changes the AI proposed, each waiting for the person to check and confirm it. */
+  readonly proposals?: readonly AssistantProposal[];
+  /** How many proposed changes were dropped because they did not check out. */
+  readonly droppedProposals?: number;
 }

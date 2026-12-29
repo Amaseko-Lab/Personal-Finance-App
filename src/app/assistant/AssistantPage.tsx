@@ -31,6 +31,7 @@ import type { AssistantFact, AssistantMessage } from './types';
 import type { AssistantData } from './useAssistant';
 import { PageHeader } from '../shell/AppShell';
 import { AssistantPhone } from './AssistantPhone';
+import { AnswerList, Proposals } from './AssistantCards';
 import { useIsPhone } from '../shell/useIsPhone';
 import './AssistantPage.css';
 
@@ -55,7 +56,7 @@ function FactCard({ fact }: { readonly fact: AssistantFact }): ReactElement {
   );
 }
 
-function Reply({ message, onAsk, disabled }: { readonly message: AssistantMessage; readonly onAsk: (q: string) => void; readonly disabled: boolean }): ReactElement | null {
+function Reply({ message, onAsk, disabled, data }: { readonly message: AssistantMessage; readonly onAsk: (q: string) => void; readonly disabled: boolean; readonly data: AssistantData }): ReactElement | null {
   const phone = useIsPhone();
   const reply = message.reply;
   if (reply === undefined) return null;
@@ -76,11 +77,13 @@ function Reply({ message, onAsk, disabled }: { readonly message: AssistantMessag
           ? <div className="assistant-msg__caution meridian-with-info"><span>AI text can be wrong.</span><InfoTip label="AI text">{AI_CAUTION}</InfoTip></div>
           : <p className="assistant-msg__caution">{AI_CAUTION}</p>
       )}
+      {reply.list !== undefined && <AnswerList list={reply.list} />}
       {reply.facts.length > 0 && (
         <ul className="assistant-facts" aria-label="Figures from your data">
           {reply.facts.map((fact) => <FactCard key={fact.id} fact={fact} />)}
         </ul>
       )}
+      <Proposals proposals={message.proposals ?? []} dropped={message.droppedProposals ?? 0} data={data} />
       {reply.suggestions.length > 0 && (
         <div className="assistant-suggestions" role="group" aria-label="Follow-up questions">
           {reply.suggestions.map((s) => (
@@ -139,7 +142,7 @@ function AiProviderDetails({ data, onLeave }: { readonly data: AssistantData; re
       </p>
       <Checkbox
         label={`Send the data summary below to ${provider.label} (${ai.model.label}) with each question`}
-        hint={`For this browser session. A summary of your figures: totals, balances by account type, and budget, goal and plan figures. It includes your category, goal and plan names, but no account names, payees or individual transactions. Your questions and up to six earlier answers go too. It is seen by ${provider.recipients}`}
+        hint={`For this browser session. A summary of your figures: totals, balances by account type, and budget, goal and plan figures. It includes your category, goal and plan names, and this month's top shops and up to 20 of its biggest spends (date, shop, amount and category), but no account names or notes. Suggested changes are saved only when you confirm them. Your questions and up to six earlier answers go too. It is seen by ${provider.recipients}`}
         checked={ai.state === 'ready'}
         onChange={(e) => data.setConsent(e.target.checked)}
       />
@@ -246,7 +249,7 @@ function AssistantDesktop({ data }: { readonly data: AssistantData }): ReactElem
             ) : (
               data.messages.map((message) => message.role === 'user'
                 ? <p key={message.id} className="assistant-msg assistant-msg--user"><span className="assistant-visually-hidden">You asked: </span>{message.question}</p>
-                : <Reply key={message.id} message={message} onAsk={data.ask} disabled={data.busy} />)
+                : <Reply key={message.id} message={message} onAsk={data.ask} disabled={data.busy} data={data} />)
             )}
             {data.busy && <p className="assistant-thinking" role="status">Getting an answer…</p>}
           </div>

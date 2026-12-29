@@ -1,0 +1,59 @@
+/* The answer's list of spends and the "Check before I do this" card, as on the Ask board. */
+
+.ask-list-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ask-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 14px; background: var(--m-bg); overflow: hidden; }
+.ask-list__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-bottom: 1px solid var(--m-divider); }
+.ask-list__row:last-child { border-bottom: none; }
+.ask-list__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ask-list__name { font-size: calc(15px * var(--font-scale, 1)); font-weight: 500; overflow-wrap: anywhere; }
+.ask-list__sub { font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
+.ask-list__amount { flex: none; font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; }
+.ask-list__source { align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: var(--tap-target); color: var(--m-icon-action); font-size: calc(14px * var(--font-scale, 1)); font-weight: 600; text-decoration: none; }
+
+.ask-proposal {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--m-border-hero);
+  border-radius: 20px;
+  background: var(--m-hero);
+  animation: ask-rise var(--m-dur-base) var(--m-ease-out) both;
+}
+.ask-proposal__eyebrow { font-size: calc(13px * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--m-icon-action); }
+.ask-proposal__title { margin: 0; font-size: calc(18px * var(--font-scale, 1)); font-weight: 700; color: var(--m-text); }
+.ask-proposal__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 14px; background: var(--m-bg); overflow: hidden; }
+.ask-proposal__rows li { border-bottom: 1px solid var(--m-divider); }
+.ask-proposal__rows li:last-child { border-bottom: none; }
+.ask-proposal__pick { display: flex; align-items: center; gap: 12px; min-height: var(--tap-target); padding: 8px 12px; cursor: pointer; }
+.ask-proposal__pick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--m-tint-indigo); }
+.ask-proposal__pick-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ask-proposal__pick-name { font-size: calc(15px * var(--font-scale, 1)); font-weight: 500; overflow-wrap: anywhere; }
+.ask-proposal__pick-sub { font-size: calc(13px * var(--font-scale, 1)); color: var(--m-text-2); }
+.ask-proposal__pick-amount { flex: none; font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; }
+.ask-proposal__facts { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.ask-proposal__facts > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; font-size: calc(15px * var(--font-scale, 1)); }
+.ask-proposal__facts dt { color: var(--m-text-label); }
+.ask-proposal__facts dd { margin: 0; font-weight: 600; text-align: right; min-width: 0; }
+.ask-proposal__select { min-height: var(--tap-target); max-width: 100%; padding: 0 10px; border: 1px solid var(--m-border-strong); border-radius: 12px; background: var(--m-surface); color: var(--m-text); font: inherit; font-size: calc(15px * var(--font-scale, 1)); }
+.ask-proposal__error { display: block; margin: 0; color: var(--m-negative); font-size: calc(14px * var(--font-scale, 1)); }
+.ask-proposal__buttons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+.ask-proposal__confirm { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.ask-proposal__buttons button:disabled { opacity: 0.6; cursor: default; }
+
+.ask-proposal-done {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--m-positive) 35%, var(--m-positive-bg));
+  border-radius: 16px;
+  background: var(--m-positive-bg);
+  animation: ask-rise var(--m-dur-base) var(--m-ease-out) both;
+}
+.ask-proposal-done__tick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; background: var(--m-positive); color: var(--m-positive-bg); }
+.ask-proposal-done__text { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: calc(15px * var(--font-scale, 1)); font-weight: 600; color: var(--m-text); }
+.ask-proposal-done__undo { flex: none; min-height: var(--tap-target); padding: 0 14px; border: 1px solid var(--m-positive); border-radius: 10px; background: transparent; color: var(--m-text); font: inherit; font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; }
+.ask-proposal-note { align-self: flex-start; margin: 0; color: var(--m-text-2); font-size: calc(14px * var(--font-scale, 1)); }
