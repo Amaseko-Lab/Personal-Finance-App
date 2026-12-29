@@ -225,6 +225,11 @@ it('leaves the total out when the alerts do not agree on a currency', () => {
   expect(confirmTotal([purchase('9.57')])).toBeNull();
 });
 
+it('leaves the total out when one of the alerts is money received', () => {
+  const purchase = (total: string, direction?: 'in') => ({ alerts: [], date: '2026-09-28' as never, postedAt: 0, parsed: { total, currency: 'SGD', ...(direction !== undefined ? { direction } : {}) } });
+  expect(confirmTotal([purchase('9.57'), purchase('1.00', 'in')])).toBeNull();
+});
+
 it('says it could not refresh when a later read of the capture queue fails', async () => {
   vi.spyOn(native, 'isNativeApp').mockReturnValue(true);
   const queue = { list: vi.fn< native.CaptureQueue['list'] >().mockResolvedValueOnce([coffee]).mockRejectedValue(new Error('unreadable')) };
