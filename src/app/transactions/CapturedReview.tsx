@@ -21,7 +21,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { Check, ChevronDown, Pencil, Plus, Trash2, TriangleAlert, X } from 'lucide-react';
-import type { CapturedPurchase } from '../../capture/alerts';
+import { alertAccountName, type CapturedPurchase } from '../../capture/alerts';
 import type { Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
 import type { Transaction, TransactionStatus } from '../../domain/ledger/transaction';
@@ -46,7 +46,7 @@ export type AccountGuess =
 export interface ReviewLearn {
   /** Make a rule: this merchant always gets this category. */
   readonly rule: boolean;
-  /** Remember this card's account. */
+  /** Remember which account this card (or bank account number) is. */
   readonly card: boolean;
 }
 
@@ -159,8 +159,10 @@ export function CapturedReview({
   const sources = [...new Set(purchase.alerts.map((a) => SOURCE_NAME[a.source]))].join(' and ');
   const active = accounts.filter((a) => !a.archived);
   const authorisation = parsed?.kind === 'authorisation';
+  /** The card or bank account the alert names, e.g. "card ending 1702". */
+  const paidWith = alertAccountName(parsed);
 
-  const [direction, setDirection] = useState<Direction>('out');
+  const [direction, setDirection] = useState<Direction>(parsed?.direction ?? 'out');
   const incoming = direction === 'in';
   const [memo, setMemo] = useState(parsed?.merchant ?? '');
   const [note, setNote] = useState('');
@@ -220,19 +222,19 @@ export function CapturedReview({
   const catCalm = catSource !== 'Pick one';
   const accSource = touched.has('account') ? 'Changed by you'
     : account === undefined ? 'Not in the alert, pick one'
-    : guess.kind === 'card' ? `Usual for card ending ${parsed?.cardLast4 ?? ''}`
+    : guess.kind === 'card' ? `Usual for ${paidWith ?? 'this card'}`
     : guess.kind === 'guess' ? `Best guess: ${guess.reason}. Check it.`
     : 'Pick one';
   const accCalm = touched.has('account') || guess.kind === 'card' && account !== undefined;
   const typeSource = touched.has('direction') ? 'Changed by you'
-    : parsed !== undefined ? `The ${sources} alert is a payment`
+    : parsed !== undefined ? `The ${sources} alert is ${parsed.direction === 'in' ? 'money in' : 'a payment'}`
     : 'Not in the alert. Pick Money in for money someone sent you.';
   const statusSource = touched.has('status') ? 'Changed by you'
     : `${sources} asked you to approve this, so it stays Pending until it goes through`;
 
   const name = memo.trim() !== '' ? memo.trim() : '?';
   const showRule = categoryId !== '' && memo.trim() !== '' && !(suggestion !== undefined && suggestion.categoryId === categoryId);
-  const showCard = parsed?.cardLast4 !== undefined && account !== undefined && !(guess.kind === 'card' && guess.accountId === account.id);
+  const showCard = paidWith !== undefined && account !== undefined && !(guess.kind === 'card' && guess.accountId === account.id);
 
   async function addCategory(event: FormEvent): Promise<void> {
     event.preventDefault();
@@ -392,7 +394,7 @@ export function CapturedReview({
             onPick={(id) => { setAccountId(id); change('account'); }} />
           {showCard && account !== undefined && (
             <div className="capture-review__learn">
-              <Checkbox label={`Use ${account.name} for card ending ${parsed?.cardLast4 ?? ''} from now on`}
+              <Checkbox label={`Use ${account.name} for ${paidWith ?? 'this card'} from now on`}
                 checked={learnCard} disabled={busy} onChange={(e) => setLearnCard(e.target.checked)} />
             </div>
           )}

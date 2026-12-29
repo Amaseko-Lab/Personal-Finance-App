@@ -44,6 +44,14 @@ export interface ParsedAlert {
   readonly merchant?: string;
   /** Last four digits of the card, when the alert names them. */
   readonly cardLast4?: string;
+  /**
+   * Last four digits of the bank account the money left or reached, when the
+   * alert names an account ("A/C ending 1234") rather than a card. Such an
+   * alert is a bank transfer, so it never describes a Google Wallet payment.
+   */
+  readonly accountLast4?: string;
+  /** `in` when the alert says money was received. Otherwise the alert is a payment. */
+  readonly direction?: 'in';
   /** The card's name as the alert gives it (e.g. `DBS Visa Plat`). */
   readonly cardLabel?: string;
   /**
@@ -119,13 +127,54 @@ function exactTotal(raw: string): string | undefined {
 
 const DBS_CARD_TXN = /card txn of\s+([A-Z]{3})\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+from\s+(.+?)\s+card ending\s+(\d{4})\s+to\s+(.+)/is;
 
+// Pieces shared by the DBS account alerts. Keep them in sync with CaptureNotificationText.java.
+const DBS_AMOUNT = String.raw`(?:([A-Z]{3})\s*|(S\$|\$)\s*)([0-9][0-9,]*(?:\.[0-9]{1,2})?)`;
+const DBS_WHEN = String.raw`\d{1,2}\s+[A-Za-z]{3}\s+\d{1,2}:\d{2}\s+\(?SGT\)?`;
+/** What DBS puts after a payee: "(MOBILE ending 0000)", "(UEN ending 000A)", "(A/C ending 0000)", "(Ref ending 0000)". */
+const DBS_PROXY = String.raw`(?:\s*\([^()\r\n]*\bending\b[^()\r\n]*\))?`;
+const DBS_FROM_ACCOUNT = String.raw`\s+from\s+(?:your\s+)?A/C ending\s+(\d{4})\s+to\s+([^\r\n]+?)`;
+
+/** Each wording gives, in order: currency code, currency symbol, amount, account digits, payee. */
+const DBS_PAID: readonly RegExp[] = [
+  // "Fr DBS: Successful PayNow: S$8.00 from A/C ending 0001 to NAME (MOBILE ending 0002), 01 Dec 10:20 SGT."
+  String.raw`\bSuccessful PayNow:\s*${DBS_AMOUNT}${DBS_FROM_ACCOUNT}${DBS_PROXY},\s*${DBS_WHEN}`,
+  // "Your NETS Scan & Pay transaction of S$8.80 from A/C ending 0001 to SHOP on 08 Dec 12:49 SGT was successful."
+  String.raw`\bNETS Scan\s*&\s*Pay transaction of\s+${DBS_AMOUNT}${DBS_FROM_ACCOUNT}${DBS_PROXY}\s+on\s+${DBS_WHEN}\s+was successful\b`,
+  // "A FAST Funds Transfer of SGD400.00 from A/C ending 0001 to NAME (A/C ending 0002) on 02 Sep 16:58 (SGT) was completed."
+  // "A Bill Payment of SGD128.00 from A/C ending 0001 to NAME (Ref ending 0002) on 25 Sep 13:10 (SGT) was completed."
+  String.raw`\b(?:Funds Transfer|Bill Payment) of\s+${DBS_AMOUNT}${DBS_FROM_ACCOUNT}${DBS_PROXY}\s+on\s+${DBS_WHEN}(?:\s+was completed\b|\s*\.)`,
+].map((pattern) => new RegExp(pattern, 'i'));
+
+// "You received SGD 12.30 from NAME to your A/C ending 0001 on 06 Dec 16:57 SGT."
+const DBS_RECEIVED = new RegExp(String.raw`\bYou(?:['’]ve| have)? received\s+${DBS_AMOUNT}\s+from\s+([^\r\n]+?)\s+to your\s+A/C ending\s+(\d{4})\s+on\s+${DBS_WHEN}`, 'i');
+
+/** Money that left or reached a DBS / POSB bank account: PayNow, NETS Scan & Pay, transfers and bills. */
+function parseDbsAccountAlert(text: string): ParsedAlert | undefined {
+  const received = DBS_RECEIVED.exec(text);
+  const match = received ?? DBS_PAID.map((pattern) => pattern.exec(text)).find((m) => m !== null) ?? null;
+  if (match === null) return undefined;
+  const total = exactTotal(match[3]!);
+  if (total === undefined) return undefined;
+  const currency = namedCurrency(match[1], match[2]);
+  const [name, last4] = received !== null ? [match[4]!, match[5]!] : [match[5]!, match[4]!];
+  return {
+    total,
+    ...(currency !== undefined ? { currency } : {}),
+    ...(name.trim() !== '' ? { merchant: name.trim() } : {}),
+    accountLast4: last4,
+    ...(received !== null ? { direction: 'in' as const } : {}),
+  };
+}
+
 /**
- * DBS digibank: "A card txn of SGD9.57 from DBS/POSB card ending 1702 to
- * NTUC FAIRPRICE on 11 Oct 18:24 (SGT). If unauthorised, call ..."
+ * DBS digibank card alert: "A card txn of SGD9.57 from DBS/POSB card ending
+ * 1702 to NTUC FAIRPRICE on 11 Oct 18:24 (SGT). If unauthorised, call ...",
+ * and the account alerts above. Other DBS wording, such as a PayLah! top-up
+ * (the person's own money moving), is not parsed.
  */
 export function parseDbsAlert(text: string): ParsedAlert | undefined {
   const match = DBS_CARD_TXN.exec(text);
-  if (match === null) return undefined;
+  if (match === null) return parseDbsAccountAlert(text);
   const [, currency, amount, , last4, rest] = match as unknown as [string, string, string, string, string, string];
   const total = exactTotal(amount);
   if (total === undefined) return undefined;
@@ -244,7 +293,8 @@ const CARD_LAST4_IN_LABEL = /(?<!\d)\d{4}(?!\d)/;
  */
 function sameCard(bank: ParsedAlert, walletCard: ParsedAlert): boolean {
   const label = walletCard.cardLabel;
-  if (label === undefined) return false;
+  // A PayNow or transfer alert names an account, not a card: Wallet never pays that way.
+  if (label === undefined || bank.accountLast4 !== undefined) return false;
   const digits = CARD_LAST4_IN_LABEL.exec(label)?.[0];
   if (digits !== undefined && bank.cardLast4 !== undefined) return digits === bank.cardLast4;
   return DBS_FAMILY_CARD.test(label);
@@ -305,6 +355,13 @@ export function groupAlerts(alerts: readonly CapturedAlert[]): CapturedPurchase[
       };
     })
     .sort((a, b) => b.postedAt - a.postedAt);
+}
+
+/** The card or bank account an alert names, e.g. "card ending 1702" or "A/C ending 0001". */
+export function alertAccountName(parsed: ParsedAlert | undefined): string | undefined {
+  if (parsed?.cardLast4 !== undefined) return `card ending ${parsed.cardLast4}`;
+  if (parsed?.accountLast4 !== undefined) return `A/C ending ${parsed.accountLast4}`;
+  return undefined;
 }
 
 /** What the review form is pre-filled with. */

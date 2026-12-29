@@ -124,6 +124,52 @@ describe('DBS card alert', () => {
   });
 });
 
+// Real DBS wordings with made-up names and digits.
+const PAYNOW_SENT = 'Fr DBS: Successful PayNow: S$12.30 from A/C ending 0001 to TEST PAYEE (MOBILE ending 0002), 01 Dec 10:20 SGT. If unauthorised, call DBS hotline.';
+const PAYNOW_IN = "You received SGD 12.30 from TEST, SENDER to your A/C ending 0001 on 06 Dec 16:57 SGT. Didn't expect this? If it's a joint A/C, it may be for your joint A/C holder. Otherwise, contact DBS hotline.";
+
+describe('DBS account alerts', () => {
+  it('reads an outgoing PayNow to a mobile number, a business or a plain name', () => {
+    expect(parseDbsAlert(PAYNOW_SENT)).toEqual({ total: '12.30', currency: 'SGD', merchant: 'TEST PAYEE', accountLast4: '0001' });
+    expect(parseDbsAlert('Fr DBS: Successful PayNow: S$1,234.00 from A/C ending 0001 to EXAMPLE FOODS (S) PTE. LTD. (UEN ending 000A), 18 Jun 17:39 SGT. If unauthorised, call DBS hotline.'))
+      .toEqual({ total: '1234.00', currency: 'SGD', merchant: 'EXAMPLE FOODS (S) PTE. LTD.', accountLast4: '0001' });
+    expect(parseDbsAlert('Fr DBS: Successful PayNow: S$5.00 from A/C ending 0001 to TEST, PAYEE, 1 Jan 09:05 SGT.'))
+      .toMatchObject({ merchant: 'TEST, PAYEE' });
+  });
+
+  it('reads the notification as Android delivers it, with no title', () => {
+    const alert: CapturedAlert = { ...dbs('p1', PAYNOW_SENT, at(17, 24)), title: '' };
+    expect(filterQueuedAlerts([alert]).kept).toHaveLength(1);
+    expect(purchaseReading(groupAlerts([alert])[0]!)).toEqual({ date: '2026-10-11', total: '12.30', currency: 'SGD', merchant: 'TEST PAYEE' });
+  });
+
+  it('reads money received as money in', () => {
+    expect(parseDbsAlert(PAYNOW_IN)).toEqual({ total: '12.30', currency: 'SGD', merchant: 'TEST, SENDER', accountLast4: '0001', direction: 'in' });
+  });
+
+  it('reads NETS Scan & Pay, transfers and bill payments', () => {
+    expect(parseDbsAlert('Your NETS Scan & Pay transaction of S$8.80 from A/C ending 0001 to TEST KOPI on 08 Dec 12:49 SGT was successful. If unauthorised, call DBS hotline.'))
+      .toEqual({ total: '8.80', currency: 'SGD', merchant: 'TEST KOPI', accountLast4: '0001' });
+    expect(parseDbsAlert('A FAST Funds Transfer of SGD400.00 from A/C ending 0001 to TEST SERVICES (A/C ending 0002) on 02 Sep 16:58 (SGT) was completed. If unauthorised, call DBS.'))
+      .toEqual({ total: '400.00', currency: 'SGD', merchant: 'TEST SERVICES', accountLast4: '0001' });
+    expect(parseDbsAlert('A Bill Payment of SGD128.00 from A/C ending 0001 to TEST POWER (Ref ending 0003) on 25 Sep 13:10 (SGT) was completed.'))
+      .toMatchObject({ total: '128.00', merchant: 'TEST POWER' });
+  });
+
+  it('does not read failed payments, top-ups of an own wallet, or a zero or malformed amount', () => {
+    expect(parseDbsAlert(PAYNOW_SENT.replace('Successful PayNow', 'Unsuccessful PayNow'))).toBeUndefined();
+    expect(parseDbsAlert('A FAST Funds Transfer of SGD400.00 from A/C ending 0001 to TEST (A/C ending 0002) on 02 Sep 16:58 (SGT) was unsuccessful.')).toBeUndefined();
+    expect(parseDbsAlert('Fr DBS: Successful Top Up: S$50.00 from A/C ending 0001 to PayLah! (MOBILE ending 0002), 06 Dec 16:57 SGT.')).toBeUndefined();
+    expect(parseDbsAlert(PAYNOW_SENT.replace('12.30', '0.00'))).toBeUndefined();
+    expect(parseDbsAlert(PAYNOW_SENT.replace('12.30', '12.305'))).toBeUndefined();
+  });
+
+  it('never merges an account alert with a Wallet payment of the same amount', () => {
+    const purchases = groupAlerts([dbs('p1', PAYNOW_SENT, at(17, 24)), wallet('w1', 'Shop', 'SGD12.30 with DBS Visa Plat', at(17, 25))]);
+    expect(purchases).toHaveLength(2);
+  });
+});
+
 describe('Google Wallet alert', () => {
   it('reads amount, currency, merchant and card', () => {
     expect(parseWalletAlert('NTUC FairPrice App Payment', 'SGD9.57 with DBS Visa Plat')).toEqual({ total: '9.57', currency: 'SGD', merchant: 'NTUC FairPrice App Payment', cardLabel: 'DBS Visa Plat' });

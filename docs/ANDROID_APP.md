@@ -37,6 +37,9 @@ Parsers (`src/capture/alerts.ts`) read exact amounts through `Money`:
 | Source | Example | Gives |
 | --- | --- | --- |
 | DBS digibank | `A card txn of SGD9.57 from DBS/POSB card ending 1702 to NTUC FAIRPRICE on 11 Oct 18:24 (SGT)...` | amount, currency, card last 4, merchant |
+| DBS PayNow sent | `Fr DBS: Successful PayNow: S$12.30 from A/C ending 0001 to NAME (MOBILE ending 0002), 01 Dec 10:20 SGT...` | amount, currency, account last 4, payee |
+| DBS money received | `You received SGD 12.30 from NAME to your A/C ending 0001 on 06 Dec 16:57 SGT...` | the same, as money in |
+| DBS NETS Scan & Pay, Funds Transfer, Bill Payment | `Your NETS Scan & Pay transaction of S$8.80 from A/C ending 0001 to SHOP on 08 Dec 12:49 SGT was successful...` | amount, currency, account last 4, payee |
 | Google Wallet | title `NTUC FairPrice App Payment`, text `SGD9.57 with DBS Visa Plat` | amount, currency, merchant, card name |
 | MariBank | no parser yet (no real alert seen) | nothing: shown as-is to fill in by hand |
 
@@ -47,8 +50,9 @@ digits if the name gives any, otherwise a name containing "DBS" or "POSB").
 Anything less stays two items, because the two alerts of a merged purchase are
 removed together; the second one is then caught by the duplicate check when the
 first is saved. An alert no parser recognises is shown as-is to fill in by hand
-or dismiss. The account you confirm a card into is remembered (by its last four
-digits) and pre-selected next time.
+or dismiss. The account you confirm a card or DBS bank account into is
+remembered (by its last four digits) and pre-selected next time. A DBS alert
+that names a bank account is never merged with a Wallet alert.
 
 ## Local purchase notifications
 

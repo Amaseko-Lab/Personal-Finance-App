@@ -297,6 +297,39 @@ describe('captured spending', () => {
     expect((await store.transactions.list())[0]!.categoryId).toBe('dining');
   });
 
+  it('fills in a DBS PayNow alert and remembers its bank account', async () => {
+    const text = 'Fr DBS: Successful PayNow: S$12.30 from A/C ending 0001 to TEST PAYEE (MOBILE ending 0002), 11 Oct 17:24 SGT. If unauthorised, call DBS hotline.';
+    const paynow: CapturedAlert = { ...dbsAlert, id: 'p1', title: '', text, postedAt: at(17, 24) };
+    const user = await mount(fakeQueue([paynow, { ...paynow, id: 'p2', postedAt: at(18, 30) }]));
+    await user.click((await screen.findAllByRole('button', { name: 'Review SGD 12.30 to TEST PAYEE' }))[0]!);
+    expect(screen.queryByText('Couldn’t read this alert')).toBeNull();
+    expect(field('Merchant').value).toBe('TEST PAYEE');
+    expect(field('Amount in SGD').value).toBe('12.30');
+    expect(picked('Type')).toBe('Money out');
+    await pickAccount(user, 'Savings');
+    await pick(user, 'Category', 'Groceries');
+    expect((screen.getByRole('checkbox', { name: 'Use Savings for A/C ending 0001 from now on' }) as HTMLInputElement).checked).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await user.click(await screen.findByRole('button', { name: 'Review SGD 12.30 to TEST PAYEE' }));
+    expect(picked('Paid from')).toBe('Savings');
+    expect(source('Paid from')).toBe('Usual for A/C ending 0001');
+    expect((await store.transactions.list())[0]).toMatchObject({ accountId: 'savings', kind: 'expense', memo: 'TEST PAYEE' });
+  });
+
+  it('opens a DBS money received alert as money in', async () => {
+    const text = "You received SGD 12.30 from TEST SENDER to your A/C ending 0001 on 11 Oct 16:57 SGT. Didn't expect this?";
+    const user = await mount(fakeQueue([{ ...dbsAlert, id: 'r1', title: '', text, postedAt: at(16, 57) }]));
+    await user.click(await screen.findByRole('button', { name: 'Review SGD 12.30 from TEST SENDER' }));
+    expect(picked('Type')).toBe('Money in');
+    expect(source('Type')).toBe('The DBS alert is money in');
+    expect(field('From').value).toBe('TEST SENDER');
+    await pickAccount(user, 'Savings');
+    await pick(user, 'Category', 'Groceries');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(async () => expect((await store.transactions.list())[0]).toMatchObject({ kind: 'income', accountId: 'savings' }));
+    expect((await store.transactions.list())[0]!.amount.minorUnits).toBe(1230n);
+  });
+
   it('fills in a MariBank card authorisation as pending, from the only MariBank account', async () => {
     await store.accounts.create(createAccount({ id: 'mari', name: 'MariBank Savings', type: 'checking', currency: 'SGD' }));
     const mari: CapturedAlert = { id: 'm1', source: 'mari', packageName: 'sg.com.maribankmobile.digitalbank', title: 'Authorise Your Transaction',
