@@ -2,17 +2,22 @@
  * The data slice an external model may see (roadmap Stage 18).
  *
  * Minimal by design (AI_ARCHITECTURE "never-less scopes"): monthly
- * aggregates only. No account names, institution names, transaction memos,
- * payees or dates of individual transactions ever leave the device. The names
- * the person typed for categories, goals and the plan do (`spendingByCategory`,
- * `budget`, `goals`, `plan`), and the consent text says so: keep the two in
- * step. The UI shows this exact object before anything is sent, and the
+ * aggregates, plus (owner decision, 2026-12-29) the selected month's top
+ * shops and up to 20 of its largest spends, each with its date, description,
+ * amount and category, so the assistant can explain the month and propose
+ * changes (`proposals.ts`). Spends are named by short references (`t1`...),
+ * never by their ids. No account or institution names, notes, receipt photos
+ * or other transactions ever leave the device. The names the person typed for
+ * categories, goals and the plan go too (`spendingByCategory`, `budget`,
+ * `goals`, `plan`, `categories`), and the consent text says so: keep the two
+ * in step. The UI shows this exact object before anything is sent, and the
  * provider sends exactly its JSON.
  */
 
 import type { Money } from '../../domain/money/money';
 import { basisPointsText } from '../../viz/format';
 import type { OverviewModel } from '../overview/query';
+import type { MonthDetail } from './month-detail';
 
 const m = (value: Money): string => value.toDecimalString();
 
@@ -43,9 +48,15 @@ export interface DataSlice {
   readonly goals: readonly { readonly name: string; readonly saved: string; readonly target: string; readonly targetMonth: string | null; readonly neededPerMonth: string | null }[];
   readonly investments: { readonly value: string; readonly netContributions: string; readonly gain: string } | null;
   readonly plan: { readonly name: string; readonly horizonYears: number; readonly projectedNetWorth: string; readonly inTodaysMoney: string; readonly financialIndependence: string | null } | null;
+  /** The month's largest cleared spends, largest first (`ref` names one in a proposal). */
+  readonly biggestSpends: readonly { readonly ref: string; readonly date: string; readonly shop: string; readonly amount: string; readonly category: string }[];
+  /** Where the month's cleared spending went, by description, most first. */
+  readonly topShops: readonly { readonly shop: string; readonly count: number; readonly total: string }[];
+  /** The person's active categories: the only ones a proposed change may use. */
+  readonly categories: readonly string[];
 }
 
-export function buildDataSlice(model: OverviewModel): DataSlice {
+export function buildDataSlice(model: OverviewModel, detail: MonthDetail | null = null): DataSlice {
   const byType = new Map<string, Money>();
   for (const row of model.accounts) {
     const type = row.account.type;
@@ -92,6 +103,9 @@ export function buildDataSlice(model: OverviewModel): DataSlice {
       inTodaysMoney: m(model.plan.finalRealNetWorth),
       financialIndependence: model.plan.fiMonth,
     },
+    biggestSpends: (detail?.biggest ?? []).map((s) => ({ ref: s.ref, date: s.date, shop: s.shop, amount: m(s.amount), category: s.category })),
+    topShops: (detail?.shops ?? []).map((s) => ({ shop: s.shop, count: s.count, total: m(s.total) })),
+    categories: model.categories.filter((c) => !c.archived).map((c) => c.name).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
   };
 }
 

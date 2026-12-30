@@ -25,6 +25,22 @@ final class CaptureNotificationText {
         "^\\s*(?:A\\s+)?card txn of\\s+([A-Z]{3})\\s*" + AMOUNT
         + "\\s+from\\s+[^\\r\\n]+?\\s+card ending\\s+\\d{4}\\s+to\\s+([^\\r\\n]+?)\\s+on\\s+\\d{1,2}\\s+[A-Za-z]{3}\\b.*$",
         Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    // Same wordings as DBS_PAID and DBS_RECEIVED in src/capture/alerts.ts: money that left or reached
+    // a bank account. A bare "$" is never read as a currency.
+    private static final String DBS_WHEN = "\\d{1,2}\\s+[A-Z]{3}\\s+\\d{1,2}:\\d{2}\\s+\\(?SGT\\)?";
+    private static final String DBS_TO = "([A-Z]{3}|S\\$)\\s*" + AMOUNT
+        + "\\s+from\\s+(?:your\\s+)?A/C ending\\s+\\d{4}\\s+to\\s+([^\\r\\n]+?)(?:\\s*\\([^()\\r\\n]*\\bending\\b[^()\\r\\n]*\\))?";
+    private static final Pattern[] DBS_PAID = {
+        Pattern.compile("\\bSuccessful PayNow:\\s*" + DBS_TO + ",\\s*" + DBS_WHEN, Pattern.CASE_INSENSITIVE),
+        Pattern.compile("\\bNETS Scan\\s*&\\s*Pay transaction of\\s+" + DBS_TO + "\\s+on\\s+" + DBS_WHEN
+            + "\\s+was successful\\b", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("\\b(?:Funds Transfer|Bill Payment) of\\s+" + DBS_TO + "\\s+on\\s+" + DBS_WHEN
+            + "(?:\\s+was completed\\b|\\s*\\.)", Pattern.CASE_INSENSITIVE),
+    };
+    private static final Pattern DBS_RECEIVED = Pattern.compile(
+        "\\bYou(?:['’]ve| have)? received\\s+([A-Z]{3}|S\\$)\\s*" + AMOUNT
+        + "\\s+from\\s+([^\\r\\n]+?)\\s+to your\\s+A/C ending\\s+\\d{4}\\s+on\\s+" + DBS_WHEN,
+        Pattern.CASE_INSENSITIVE);
     private static final Pattern WALLET = Pattern.compile(
         "^\\s*([A-Z]{3}|S\\$)\\s*" + AMOUNT + "\\s+with\\s+[^\\r\\n]+\\s*$");
     // Same wordings as parseMariAlert in src/capture/alerts.ts. A bare "$" is never read as a currency.
@@ -53,17 +69,25 @@ final class CaptureNotificationText {
         final String merchant;
         /** MariBank is asking the person to approve the payment; it has not gone through yet. */
         final boolean authorisation;
+        /** What joins the amount and the name: "at" a shop, "to" or "from" someone for a bank account alert. */
+        final String link;
 
-        Reading(String code, String amount, String merchant, boolean authorisation) {
+        Reading(String code, String amount, String merchant, boolean authorisation, String link) {
             this.code = code;
             this.amount = amount;
             this.merchant = merchant;
             this.authorisation = authorisation;
+            this.link = link;
         }
 
-        /** "SGD 9.45 at McDonald's", or "SGD 81.00 card payment" when no shop is named. */
+        /** Money someone sent: not a purchase. */
+        boolean received() {
+            return "from".equals(link);
+        }
+
+        /** "SGD 9.45 at McDonald's", "SGD 12.30 to A Friend", or "SGD 81.00 card payment" when no shop is named. */
         String headline() {
-            return code + " " + amount + (merchant != null ? " at " + merchant : " card payment");
+            return code + " " + amount + (merchant != null ? " " + link + " " + merchant : " card payment");
         }
 
         /** "McDonald's SGD 9.45", for the line under "N more purchases to confirm". */
@@ -76,14 +100,27 @@ final class CaptureNotificationText {
             return (merchant != null ? merchant + " · " : "") + code + " " + amount;
         }
 
+        /** Bank account alerts are never the same purchase as another alert; only card payments pair up with Wallet. */
         boolean sameAmount(Reading other) {
-            return other != null && code.equals(other.code) && amount.equals(other.amount);
+            return other != null && "at".equals(link) && "at".equals(other.link)
+                && code.equals(other.code) && amount.equals(other.amount);
         }
     }
 
     private static boolean safeMerchant(String merchant) {
         return merchant != null && !merchant.isEmpty() && merchant.length() <= 80
             && merchant.chars().noneMatch(Character::isISOControl);
+    }
+
+    /** The match for a DBS / POSB bank account alert, or null. Groups: currency, amount, name. */
+    private static Matcher dbsAccountAlert(String joined) {
+        Matcher received = DBS_RECEIVED.matcher(joined);
+        if (received.find()) return received;
+        for (Pattern pattern : DBS_PAID) {
+            Matcher paid = pattern.matcher(joined);
+            if (paid.find()) return paid;
+        }
+        return null;
     }
 
     /** Null unless the alert's own wording gives an exact amount in a known currency. */
@@ -94,6 +131,7 @@ final class CaptureNotificationText {
         Matcher match;
         String merchant;
         boolean authorisation = false;
+        String link = "at";
         if (NotificationCaptureListener.WALLET_PACKAGE.equals(packageName)) {
             match = WALLET.matcher(text);
             if (!match.matches()) return null;
@@ -116,7 +154,11 @@ final class CaptureNotificationText {
         } else {
             match = DBS.matcher(text);
             if (!match.matches()) match = DBS.matcher(title.trim() + " " + text);
-            if (!match.matches()) return null;
+            if (!match.matches()) {
+                match = dbsAccountAlert(title.trim() + "\n" + text);
+                if (match == null) return null;
+                link = match.pattern() == DBS_RECEIVED ? "from" : "to";
+            }
             merchant = match.group(3).trim();
             if (!safeMerchant(merchant)) return null;
         }
@@ -125,7 +167,7 @@ final class CaptureNotificationText {
             Currency.getInstance(code); // Unknown currency stays generic; never guess a bare "$".
             BigDecimal amount = new BigDecimal(match.group(2).replace(",", ""));
             if (amount.signum() <= 0) return null;
-            return new Reading(code, amount.setScale(2, RoundingMode.UNNECESSARY).toPlainString(), merchant, authorisation);
+            return new Reading(code, amount.setScale(2, RoundingMode.UNNECESSARY).toPlainString(), merchant, authorisation, link);
         } catch (IllegalArgumentException | ArithmeticException ignored) {
             return null; // Notification presentation never affects capture or ledger parsing.
         }

@@ -125,10 +125,16 @@ it('asks before the first question goes to the provider; Use built-in answers it
 
   await user.click(screen.getByRole('button', { name: 'How am I doing this month?' }));
   const consent = screen.getByRole('region', { name: 'Before I send anything' });
-  expect(consent.textContent).toContain('No account names, shops or single transactions.');
+  // Owner decision (2026-12-29): the month's top shops and biggest spends go too; account names and notes never do.
+  expect(consent.textContent).toContain("this month's top shops and up to 20 of its biggest spends, each with its date, shop, amount and category. No account names or notes.");
+  expect(consent.textContent).toContain('nothing is saved until you check and confirm it');
   expect(consent.textContent).toContain('Anthropic, the company that makes the model.');
   await user.click(within(consent).getByRole('button', { name: 'See what is sent' }));
-  expect(within(consent).getByTestId('assistant-data-preview').textContent).toContain('"currency"');
+  const preview = within(consent).getByTestId('assistant-data-preview').textContent ?? '';
+  expect(preview).toContain('"currency"');
+  expect(preview).toContain('"biggestSpends"');
+  expect(preview).not.toContain('Everyday Checking');
+  expect(preview).not.toContain('p-2026-09');
   expect(calls).toHaveLength(0);
   await user.click(within(consent).getByRole('button', { name: 'Use built-in' }));
   expect(await screen.findByRole('article', { name: 'Answer from Built-in (on this device)' })).toBeDefined();
@@ -176,4 +182,78 @@ it('keeps the full page with Who answers beside the chat on wider screens', asyn
   expect(screen.getByRole('heading', { level: 1, name: 'Ask about your money' })).toBeDefined();
   expect(screen.getByRole('heading', { name: 'Who answers' })).toBeDefined();
   expect(screen.getByRole('button', { name: 'Ask' })).toBeDefined();
+});
+
+// Owner decision (2026-12-29): the assistant explains a month and proposes changes the person confirms.
+
+it('lists the month\'s biggest spends under a built-in spending answer, linked to the transactions', async () => {
+  const user = userEvent.setup();
+  await mount();
+  await user.click(screen.getByRole('button', { name: 'Where did my money go this month?' }));
+  const answer = await screen.findByRole('article', { name: 'Answer from Built-in (on this device)' });
+  const list = within(answer).getByRole('list', { name: 'Biggest spends, Sep 2026' });
+  const rows = within(list).getAllByRole('listitem');
+  expect(rows).toHaveLength(4);
+  expect(rows[0]!.textContent).toContain('Seed portfolio rent');
+  expect(rows[0]!.textContent).toContain('Sep 2, 2026 · Rent');
+  expect(rows[0]!.textContent).toContain('$2,000.00');
+  expect(within(answer).getByRole('link', { name: 'From 4 spends' }).getAttribute('href')).toContain('/transactions');
+});
+
+async function askClaude(user: ReturnType<typeof userEvent.setup>, reply: string): Promise<HTMLElement> {
+  withClaude();
+  await mount({ anthropicClient: fakeClaude(async () => reply) });
+  await user.click(screen.getByRole('button', { name: /^Answer with:/ }));
+  await user.click(within(screen.getByRole('dialog', { name: 'Answer with' })).getByRole('radio', { name: /AI provider/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.type(screen.getByLabelText('Your question'), 'Move my groceries and dining to Utilities');
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  await user.click(screen.getByRole('button', { name: 'Agree for this session' }));
+  return screen.findByRole('article', { name: 'Answer from Claude Opus 5.5' });
+}
+
+it('shows a proposed move as "Check before I do this", saves only the ticked rows on Confirm, and Undo puts them back', async () => {
+  const user = userEvent.setup();
+  const answer = await askClaude(user, 'I can move those two.\n\n```meridian-changes\n{"changes":[{"type":"recategorise","refs":["t2","t3"],"category":"Utilities"}]}\n```');
+  expect(within(answer).getByText('I can move those two.')).toBeDefined();
+  expect(answer.textContent).not.toContain('meridian-changes');
+
+  const card = screen.getByRole('region', { name: 'Move 2 transactions to Utilities' });
+  expect(card.textContent).toContain('Check before I do this');
+  // Nothing is written before Confirm.
+  expect((await store.transactions.get('p-2026-09-groceries'))?.categoryId).toBe('groceries');
+  await user.click(within(card).getByRole('checkbox', { name: /^Seed portfolio dining/ }));
+  expect(screen.getByRole('region', { name: 'Move 1 transaction to Utilities' })).toBeDefined();
+  await user.click(within(card).getByRole('button', { name: 'Confirm' }));
+
+  const done = await screen.findByText('Moved 1 transaction to Utilities.');
+  expect((await store.transactions.get('p-2026-09-groceries'))?.categoryId).toBe('utilities');
+  expect((await store.transactions.get('p-2026-09-dining'))?.categoryId).toBe('dining');
+
+  await user.click(within(done.closest('[role="status"]') as HTMLElement).getByRole('button', { name: 'Undo' }));
+  await screen.findByRole('region', { name: 'Move 1 transaction to Utilities' });
+  expect((await store.transactions.get('p-2026-09-groceries'))?.categoryId).toBe('groceries');
+});
+
+it('adds a proposed spend to the chosen account on Confirm; Not now changes nothing; bad changes are not shown', async () => {
+  const user = userEvent.setup();
+  const answer = await askClaude(user, 'Done as a proposal.\n\n```meridian-changes\n{"changes":[{"type":"add","date":"2026-09-28","amount":"12.50","direction":"out","shop":"Kopi & Toast","category":"Dining"},{"type":"recategorise","refs":["t1"],"category":"Holidays"},{"type":"add","date":"2026-09-29","amount":"8.00","direction":"out","shop":"Bakery","category":"Groceries"}]}\n```');
+  expect(within(answer).getByText('Done as a proposal.')).toBeDefined();
+  expect(screen.getByText('1 suggested change could not be checked against your data, so it is not shown.')).toBeDefined();
+
+  const add = screen.getByRole('region', { name: 'Add a spend: Kopi & Toast' });
+  expect(add.textContent).toContain('Sep 28, 2026');
+  expect(add.textContent).toContain('$12.50');
+  const account = within(add).getByLabelText('Account') as HTMLSelectElement;
+  expect([...account.options].map((o) => o.text)).not.toContain('Brokerage');
+  await user.selectOptions(account, 'Rewards Card');
+  await user.click(within(add).getByRole('button', { name: 'Confirm' }));
+  await screen.findByText('Added Kopi & Toast to Dining.');
+  const saved = (await store.transactions.list()).find((t) => t.memo === 'Kopi & Toast');
+  expect(saved).toMatchObject({ accountId: 'p-card', kind: 'expense', categoryId: 'dining', date: '2026-09-28' });
+
+  const other = screen.getByRole('region', { name: 'Add a spend: Bakery' });
+  await user.click(within(other).getByRole('button', { name: 'Not now' }));
+  expect(screen.getByText('Okay, nothing changed.')).toBeDefined();
+  expect((await store.transactions.list()).some((t) => t.memo === 'Bakery')).toBe(false);
 });

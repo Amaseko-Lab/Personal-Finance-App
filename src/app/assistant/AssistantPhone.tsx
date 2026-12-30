@@ -12,8 +12,12 @@
  * Choosing an AI provider never sends anything by itself: the first question of a session shows
  * the "Before I send anything" card in the conversation, saying what is sent and to whom, with the
  * exact text behind "See what is sent". Agree sends the waiting question; Use built-in answers it
- * on this device instead. The board's own proposals ("Check before I do this") and the Speak button
- * are not built: the assistant does not change data, and there is no speech input yet.
+ * on this device instead.
+ *
+ * A spending answer lists the month's biggest spends (worked out on this device). When the AI
+ * proposes a change, each one shows as the board's "Check before I do this" card
+ * (`AssistantCards.tsx`): nothing is written until Confirm, and Undo follows. The board's Speak
+ * button is not built: there is no speech input yet.
  */
 
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
@@ -26,6 +30,7 @@ import { dataSliceJson } from './data-slice';
 import { STARTER_QUESTIONS } from './engine';
 import type { AssistantFact, AssistantMessage } from './types';
 import type { AssistantData } from './useAssistant';
+import { AnswerList, Proposals } from './AssistantCards';
 import './AssistantPhone.css';
 
 const SETTINGS_LINK = '/settings/ai-providers';
@@ -84,7 +89,7 @@ function FactRow({ fact }: { readonly fact: AssistantFact }): ReactElement {
   );
 }
 
-function Answer({ message, onAsk, disabled }: { readonly message: AssistantMessage; readonly onAsk: (q: string) => void; readonly disabled: boolean }): ReactElement | null {
+function Answer({ message, onAsk, disabled, data }: { readonly message: AssistantMessage; readonly onAsk: (q: string) => void; readonly disabled: boolean; readonly data: AssistantData }): ReactElement | null {
   const reply = message.reply;
   if (reply === undefined) return null;
   const generated = reply.provider.generated;
@@ -101,12 +106,14 @@ function Answer({ message, onAsk, disabled }: { readonly message: AssistantMessa
         {generated && (
           <div className="ask-answer__caution meridian-with-info"><span>AI text can be wrong.</span><InfoTip label="AI text">{AI_CAUTION}</InfoTip></div>
         )}
+        {reply.list !== undefined && <AnswerList list={reply.list} />}
         {reply.facts.length > 0 && (
           <ul className="ask-facts" aria-label="Figures from your data">
             {reply.facts.map((fact) => <FactRow key={fact.id} fact={fact} />)}
           </ul>
         )}
       </article>
+      <Proposals proposals={message.proposals ?? []} dropped={message.droppedProposals ?? 0} data={data} />
       {reply.suggestions.length > 0 && (
         <div className="ask-actions" role="group" aria-label="Follow-up questions">
           {reply.suggestions.map((s) => (
@@ -131,9 +138,10 @@ function Consent({ data, onAgree, onBuiltIn }: { readonly data: AssistantData; r
       <h2 id="ask-consent-title" className="ask-consent__eyebrow">Before I send anything</h2>
       <p className="ask-consent__text">
         To answer with {ai.model.label}, Meridian sends {provider.label} a summary with each question: totals, balances by
-        account type, and budget, goal and plan figures, with your category, goal and plan names. No account names, shops or
-        single transactions. Your question and up to six earlier answers go too. It is seen by {provider.recipients} This is
-        asked once per session.
+        account type, and budget, goal and plan figures, with your category, goal and plan names. It also sends this
+        month's top shops and up to 20 of its biggest spends, each with its date, shop, amount and category. No account
+        names or notes. Your question and up to six earlier answers go too. It is seen by {provider.recipients} If it
+        suggests a change, nothing is saved until you check and confirm it. This is asked once per session.
       </p>
       {showSent && (
         <pre className="ask-consent__sent" data-testid="assistant-data-preview">
@@ -255,7 +263,7 @@ export function AssistantPhone({ data }: { readonly data: AssistantData }): Reac
           <div className="ask-log" role="log" aria-live="polite" aria-label="Conversation">
             {data.messages.map((message) => message.role === 'user'
               ? <p key={message.id} className="ask-user"><span className="assistant-visually-hidden">You asked: </span>{message.question}</p>
-              : <Answer key={message.id} message={message} onAsk={ask} disabled={data.busy || waiting !== null} />)}
+              : <Answer key={message.id} message={message} onAsk={ask} disabled={data.busy || waiting !== null} data={data} />)}
             {waiting !== null && (
               <>
                 <p className="ask-user"><span className="assistant-visually-hidden">You asked: </span>{waiting}</p>

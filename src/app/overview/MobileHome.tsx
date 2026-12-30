@@ -181,14 +181,14 @@ function AccountsSection({ model, index, hidden }: { model: OverviewModel; index
   </Section>;
 }
 
-/** The total of the purchases to confirm, when every alert names the same currency; otherwise null. */
+/** The total of the purchases to confirm, when every alert is a payment in the same currency; otherwise null. */
 export function confirmTotal(purchases: readonly CapturedPurchase[]): Money | null {
   const currency = purchases[0]?.parsed?.currency;
   if (currency === undefined) return null;
   try {
     let total: Money | null = null;
     for (const purchase of purchases) {
-      if (purchase.parsed?.currency !== currency) return null;
+      if (purchase.parsed?.currency !== currency || purchase.parsed.direction === 'in') return null;
       const amount = Money.fromDecimalString(purchase.parsed.total, currency);
       total = total === null ? amount : total.plus(amount);
     }

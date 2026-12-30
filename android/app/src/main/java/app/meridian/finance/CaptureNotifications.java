@@ -119,7 +119,8 @@ final class CaptureNotifications {
             JSONObject alert = alerts.optJSONObject(first.get(k));
             firstIds[k] = alert == null ? "" : alert.optString("id");
         }
-        CaptureNotificationText summary = CaptureNotificationText.describe(bestReading(readings, packages, first));
+        CaptureNotificationText.Reading firstReading = bestReading(readings, packages, first);
+        CaptureNotificationText summary = CaptureNotificationText.describe(firstReading);
         List<CaptureNotificationText.Reading> rest = new ArrayList<>();
         for (int p = 1; p < purchases.size(); p++) rest.add(bestReading(readings, packages, purchases.get(p)));
         CaptureNotificationText more = CaptureNotificationText.more(rest);
@@ -130,7 +131,7 @@ final class CaptureNotifications {
                 .setContentText(summary.body)
                 .setContentIntent(open(context, ID))
                 .addAction(0, "Review", open(context, ID + 100))
-                .addAction(0, "Not a purchase", action(context, CaptureActionReceiver.DISMISS, ID, firstIds))
+                .addAction(0, firstReading != null && firstReading.received() ? "Not money in" : "Not a purchase", action(context, CaptureActionReceiver.DISMISS, ID, firstIds))
                 .build());
             if (more == null) manager.cancel(ID_MORE);
             else manager.notify(ID_MORE, base(context)

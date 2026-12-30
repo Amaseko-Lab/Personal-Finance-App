@@ -17,7 +17,12 @@ import { basisPointsText, exactSignedCellText } from '../../viz/format';
 import { transactionsDrillLink } from '../overview/links';
 import type { OverviewCategorySpend, OverviewModel } from '../overview/query';
 import { ASSET_CLASS_LABELS } from '../investments/labels';
-import type { AssistantFact, AssistantIntent, AssistantProviderInfo, AssistantReply } from './types';
+import { formatDate } from '../format/dates';
+import type { MonthDetail } from './month-detail';
+import type { AssistantFact, AssistantIntent, AssistantListItem, AssistantProviderInfo, AssistantReply } from './types';
+
+/** How many of the biggest spends the built-in answer lists. */
+export const LISTED_SPENDS = 5;
 
 export const BUILT_IN_PROVIDER: AssistantProviderInfo = { id: 'built-in', label: 'Built-in (on this device)', generated: false };
 
@@ -170,6 +175,37 @@ function spendingByMonth(model: OverviewModel): AssistantReply {
     `From ${window}, you spent the most in ${monthName(high.month)} (${money(high.spending)}) and the least in ${monthName(low.month)} (${money(low.spending)}).`,
     `That is a difference of ${money(high.spending.minus(low.spending))}.`,
   ], [monthFact('spend-month-high', 'Highest spending', high), monthFact('spend-month-low', 'Lowest spending', low)], suggestions);
+}
+
+/** The month's biggest spends and top shops, worked out on this device ("explain a month"). */
+function withDetail(base: AssistantReply, model: OverviewModel, detail: MonthDetail | null): AssistantReply {
+  if (detail === null || detail.month !== model.month || detail.biggest.length === 0) return base;
+  const range = monthRange(model);
+  const items: AssistantListItem[] = detail.biggest.slice(0, LISTED_SPENDS).map((s) => ({
+    id: s.ref,
+    name: s.shop,
+    sub: `${formatDate(s.date)} · ${s.category}`,
+    amount: s.amount,
+    transactionId: s.transactionId,
+  }));
+  const text = [...base.text];
+  const shops = detail.shops.slice(0, 3);
+  if (shops.length > 0) {
+    const line = `Most went to ${shops.map((s) => `${s.shop} ${money(s.total)}${s.count > 1 ? ` (${s.count} times)` : ''}`).join(', ')}.`;
+    // "What stands out" ends with its not-advice line; keep that last.
+    if (base.intent === 'insights' && text.length > 0) text.splice(text.length - 1, 0, line);
+    else text.push(line);
+  }
+  return {
+    ...base,
+    text,
+    list: {
+      title: `Biggest spends, ${monthName(model.month)}`,
+      items,
+      source: detail.spendCount > items.length ? `The ${items.length} largest of ${detail.spendCount} spends` : `From ${detail.spendCount} spend${detail.spendCount === 1 ? '' : 's'}`,
+      href: transactionsDrillLink({ kinds: ['expense'], status: 'cleared', ...range }),
+    },
+  };
 }
 
 function spending(model: OverviewModel, question: string): AssistantReply {
@@ -441,8 +477,12 @@ function help(): AssistantReply {
   ], [], [...STARTER_QUESTIONS.slice(0, 4)]);
 }
 
-/** Answer a question from the Overview read model. Pure and deterministic. */
-export function answerLocally(question: string, model: OverviewModel): AssistantReply {
+/**
+ * Answer a question from the Overview read model, and the month's spends in
+ * detail when given (the biggest spends and top shops, for spending and
+ * "what stands out" questions). Pure and deterministic.
+ */
+export function answerLocally(question: string, model: OverviewModel, detail: MonthDetail | null = null): AssistantReply {
   const intent = detectIntent(question);
   if (intent !== 'help' && noData(model) && model.accounts.length === 0) {
     return reply(intent, ['There is nothing to analyse yet: add or import an account and some transactions first.'], [
@@ -451,14 +491,17 @@ export function answerLocally(question: string, model: OverviewModel): Assistant
   }
   switch (intent) {
     case 'net-worth': return netWorth(model);
-    case 'spending': return spending(model, question);
+    case 'spending': {
+      const base = spending(model, question);
+      return mentionedCategory(question, model) === null && !MONTH_COMPARISON.test(question.toLowerCase()) ? withDetail(base, model, detail) : base;
+    }
     case 'income': return income(model);
     case 'budget': return budget(model, question);
     case 'goals': return goals(model);
     case 'investments': return investments(model);
     case 'plan': return plan(model);
     case 'afford': return afford(model, question);
-    case 'insights': return insights(model);
+    case 'insights': return withDetail(insights(model), model, detail);
     case 'summary': return summary(model);
     case 'help': return help();
   }

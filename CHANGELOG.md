@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.12.0 — 2026-12-29
+
+### Added
+- Ask explains a month: "Where did my money go this month?" lists the
+  biggest spends and top shops, also with the built-in assistant (#207).
+- With an AI provider, Ask can suggest adding a transaction or moving some to
+  another category. Each suggestion shows what it would change, and nothing is
+  saved until you confirm it. Undo follows (#207).
+
+### Changed
+- With an AI provider, Ask also sends the month's top shops and up to 20 of
+  its biggest spends (date, shop, amount and category). It asks first, and
+  never sends account names or notes (#207).
+
+### Fixed
+- DBS PayNow alerts are read: the amount, name and date are filled in, and the
+  account you pick is remembered for next time. So are DBS alerts for money
+  received (as Money in), NETS Scan & Pay, transfers and bill payments (#207).
+
 ## 1.11.0 — 2026-12-20
 
 ### Changed

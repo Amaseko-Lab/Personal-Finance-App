@@ -55,6 +55,28 @@ public class CaptureNotificationTextTest {
         assertFalse(summary.title.contains("1705"));
     }
 
+    @Test public void dbsAccountAlertsNameWhoWasPaidOrPaidYou() {
+        String sent = "Fr DBS: Successful PayNow: S$12.30 from A/C ending 0001 to TEST PAYEE (MOBILE ending 0002), 01 Dec 10:20 SGT. If unauthorised, call DBS hotline.";
+        CaptureNotificationText summary = CaptureNotificationText.describe(DBS_PACKAGE, "", sent);
+        assertEquals("SGD 12.30 to TEST PAYEE", summary.title);
+        assertEquals("Tap to check it and confirm", summary.body);
+        assertEquals("SGD 1234.00 to EXAMPLE FOODS (S) PTE. LTD.", CaptureNotificationText.describe(DBS_PACKAGE, "",
+            "Fr DBS: Successful PayNow: S$1,234.00 from A/C ending 0001 to EXAMPLE FOODS (S) PTE. LTD. (UEN ending 000A), 18 Jun 17:39 SGT.").title);
+        assertEquals("SGD 8.80 to TEST KOPI", CaptureNotificationText.describe(DBS_PACKAGE, "",
+            "Your NETS Scan & Pay transaction of S$8.80 from A/C ending 0001 to TEST KOPI on 08 Dec 12:49 SGT was successful.").title);
+        assertEquals("SGD 400.00 to TEST SERVICES", CaptureNotificationText.describe(POSB_PACKAGE, "",
+            "A FAST Funds Transfer of SGD400.00 from A/C ending 0001 to TEST SERVICES (A/C ending 0002) on 02 Sep 16:58 (SGT) was completed.").title);
+        CaptureNotificationText.Reading in = CaptureNotificationText.read(DBS_PACKAGE, "",
+            "You received SGD 12.30 from TEST, SENDER to your A/C ending 0001 on 06 Dec 16:57 SGT. Didn't expect this?");
+        assertEquals("SGD 12.30 from TEST, SENDER", in.headline());
+        assertTrue(in.received());
+        assertNull(CaptureNotificationText.read(DBS_PACKAGE, "", sent.replace("Successful", "Unsuccessful")));
+        // Same amount within minutes, but a PayNow is never the Wallet payment.
+        CaptureNotificationText.Reading wallet = CaptureNotificationText.read(WALLET_PACKAGE, "Shop", "SGD12.30 with DBS Visa Plat");
+        assertEquals(2, CaptureNotificationText.purchases(
+            Arrays.asList(CaptureNotificationText.read(DBS_PACKAGE, "", sent), wallet), Arrays.asList(1_000L, 2_000L)).size());
+    }
+
     @Test public void unknownOrUnsafeFormatsNeverExposeRawAlertText() {
         String generic = CaptureNotificationText.GENERIC;
         assertEquals(generic, CaptureNotificationText.describe(DBS_PACKAGE, "secret", "Your OTP is 123456").body);

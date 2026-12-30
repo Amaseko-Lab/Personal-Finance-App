@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { filterQueuedAlerts, groupAlerts, type CapturedPurchase } from '../../capture/alerts';
+import { alertAccountName, filterQueuedAlerts, groupAlerts, type CapturedPurchase, type ParsedAlert } from '../../capture/alerts';
 import { nativeCaptureQueue, type CaptureQueue, type CaptureStatus } from '../../capture/native';
 import { createCategory, type Category } from '../../domain/categorization/category';
 import type { Account } from '../../domain/ledger/account';
@@ -73,17 +73,21 @@ function readCardAccounts(): Record<string, string> {
     return parsed !== null && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
   } catch { return {}; }
 }
-function rememberCardAccount(last4: string | undefined, accountId: string): void {
-  if (last4 === undefined) return;
-  try { localStorage.setItem(CARD_ACCOUNTS_KEY, JSON.stringify({ ...readCardAccounts(), [last4]: accountId })); } catch { /* remembered for this page only */ }
+/** What a remembered account is filed under: a card's last four digits, or `ac:` and a bank account's. */
+function cardKey(parsed: ParsedAlert | undefined): string | undefined {
+  return parsed?.cardLast4 ?? (parsed?.accountLast4 !== undefined ? `ac:${parsed.accountLast4}` : undefined);
+}
+function rememberCardAccount(key: string | undefined, accountId: string): void {
+  if (key === undefined) return;
+  try { localStorage.setItem(CARD_ACCOUNTS_KEY, JSON.stringify({ ...readCardAccounts(), [key]: accountId })); } catch { /* remembered for this page only */ }
 }
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
 /** The account to fill in: the one this card went to before, else MariBank's only account, else the only account. */
 function guessAccount(purchase: CapturedPurchase, accounts: readonly Account[]): AccountGuess {
   const active = accounts.filter((a) => !a.archived);
-  const last4 = purchase.parsed?.cardLast4;
-  const remembered = last4 !== undefined ? readCardAccounts()[last4] : undefined;
+  const key = cardKey(purchase.parsed);
+  const remembered = key !== undefined ? readCardAccounts()[key] : undefined;
   if (remembered !== undefined && active.some((a) => a.id === remembered)) return { kind: 'card', accountId: remembered };
   if (purchase.alerts.some((a) => a.source === 'mari')) {
     const mari = active.filter((a) => /mari/i.test(a.name));
@@ -107,7 +111,9 @@ function timeText(epochMs: number): string {
 
 function purchaseTitle(p: CapturedPurchase): string {
   if (p.parsed === undefined) return 'Alert not recognised';
-  return `${p.parsed.currency ?? ''} ${p.parsed.total}${p.parsed.merchant !== undefined ? ` at ${p.parsed.merchant}` : ''}`.trim();
+  // Money from or to a bank account names a person as often as a shop, so "at" fits card payments only.
+  const link = p.parsed.direction === 'in' ? 'from' : p.parsed.accountLast4 !== undefined ? 'to' : 'at';
+  return `${p.parsed.currency ?? ''} ${p.parsed.total}${p.parsed.merchant !== undefined ? ` ${link} ${p.parsed.merchant}` : ''}`.trim();
 }
 
 export function CapturedSpendingPanel({ store, accounts, categories, reload, queue = nativeCaptureQueue, openRequest, hideTrigger = false, returnFocus, onCountChange }: CapturedSpendingPanelProps): ReactElement {
@@ -273,7 +279,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
         ...(next.categoryId !== '' ? { categoryId: next.categoryId } : {}),
         ...(next.memo !== '' ? { memo: next.memo } : {}),
       }, suggestion, next.note);
-      if (learn.card) rememberCardAccount(purchase.parsed?.cardLast4, next.accountId);
+      if (learn.card) rememberCardAccount(cardKey(purchase.parsed), next.accountId);
       if (learn.rule && next.memo !== '' && next.categoryId !== '') await learnRule(next.memo, next.categoryId);
       await reload();
       await handled(purchase, saved.id, `Saved ${saved.amount.abs().toDecimalString()} ${saved.amount.currency}${saved.memo !== undefined ? `${saved.amount.isNegative() ? ' at' : ' from'} ${saved.memo}` : ''} on ${saved.date}${saved.status === 'pending' ? ' as pending' : ''}.`);
@@ -376,7 +382,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
             }}>
             <span aria-hidden="true" className={`capture__avatar m-tint--${billTint(merchant)}`}>{initialOf(merchant)}</span>
             <span className="capture-preview__name">{merchant}<small>{timeText(purchase.postedAt)}</small></span>
-            {purchase.parsed && <span className="num"><span className="num__code">{purchase.parsed.currency}</span> {purchase.parsed.total}</span>}
+            {purchase.parsed && <span className="num"><span className="num__code">{purchase.parsed.currency}</span> {purchase.parsed.direction === 'in' ? '+' : ''}{purchase.parsed.total}</span>}
             <ChevronRight size={16} aria-hidden="true" />
           </button>;
         })}
@@ -425,7 +431,7 @@ export function CapturedSpendingPanel({ store, accounts, categories, reload, que
                   <strong>{purchaseTitle(p)}</strong>
                   <div className="capture__meta">
                     {timeText(p.postedAt)}
-                    {p.parsed?.cardLast4 !== undefined && ` · card ending ${p.parsed.cardLast4}`}
+                    {alertAccountName(p.parsed) !== undefined && ` · ${alertAccountName(p.parsed)}`}
                     {` · ${[...new Set(p.alerts.map((a) => SOURCE_LABEL[a.source]))].join(' + ')}`}
                   </div>
                   {p.parsed === undefined && <p className="capture__raw">{p.alerts.map((a) => [a.title, a.text].filter(Boolean).join(': ')).join(' / ')}</p>}
